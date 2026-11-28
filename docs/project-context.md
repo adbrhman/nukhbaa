@@ -9793,6 +9793,21 @@ The heading is «أبطال كأس النخبة» while a path 2 or 3 champion i
 
 <!-- NK350_01 -->
 
+### The Elite Cup becomes one 16-player bracket from December 2026 (scripts 353-363, 2026-11-28)
+
+Owner decision 2026-11-28, replacing the ten-group plan (scripts 351-352, never shipped): from December 2026 the month is drawn into **eight equal groups of 20** (the first 160 players by the zigzag draw; everyone after them plays in extra groups numbered from 9, with no path to the cup), and the Elite Cup is **one bracket of 16**: the first two of each group, one round per day on path 1 (round of 16, quarter-final, semi-final, final), a spread round-of-16 draw (a group's first meets another group's second), and **one title**. November 2026 and every month before it keep the three paths, unchanged. The month decides, through `H2hCupPolicy.isBracket(month)`, never today's date.
+
+- **Database (355-356)**: `0227` widens the cup constraints (groups 1-8, phase `quarter`, seats 1-4); `0228` adds phase `round16`, seats 1-8, `gamification.h2h_cup_bracket_day` and the stage trigger. Additive only.
+- **Domain (353-354, 357)**: eight groups; `H2hCupStep.bracket`, `bracketDays`, `isBracket`, `titleCountOf`, `roundFor`, `drawBracket`, `pairsOf`; `H2hCupPolicy.qualifiersOf` (3 per group until November 2026, 2 from December).
+- **Server (357-361)**: `PostgresH2hCupStore` reads the bracket stages (flagged `bracket`); `RunH2hCup` runs the bracket (`_keepBracket`) and crowns one title; `RunH2hRounds._cupHoldsBack` and `H2hCupMonthPicker.isOver` count `titleCountOf(month)`; `H2hCupBoardBuilder` (shared by `GetH2hCupBoard` and `GetOwnerH2hCupPicks`) shows one path (`place` 1) with four rounds and the `bye`; `GetMyH2hCup` and `GetOwnerH2hCup` read the same.
+- **App (362a-362f)**: round and path names for the bracket (`h2hCupRoundName`, `h2hCupPathName`, `h2hCupIsBracket`); the tree scrolls sideways with fixed-width columns (`h2h_cup_tree.dart`); the December rules text and the numbering of the first extra group as «المجموعة 9» (`h2hDecemberRules`, `h2hGroupTitle`, `h2hEliteGroupCount`); the cup-seat counter follows the month (`cupZoneOf(..., {qualifiers})`); admin and player texts about the elite groups follow the month (`h2hEliteRangeLabel`, `h2hEliteCountWords`, `h2hAbsenceActiveNote`, `h2hAbsenceRuleNote`); a bracket round without pairs says they come from the previous round's winners (`h2hCupBoardStageEmpty(phase, {round, bracket})`).
+- **Hall of fame and the admin's crowning panel (362g)**: the hall of fame needed no code change (path 1 is never hidden by `visibleCupChampions`; the heading is «بطل كأس النخبة» in the singular while no second place shows); the crowning panel's text now says one title for the cup from December 2026 and one per path before it (`cup_champions_admin_section.dart`). Tests: `hall_of_fame_bracket_cup_test.dart` and `cup_champions_admin_bracket_test.dart`.
+- **Not changed**: points, the ledger and the month board; no row deleted, no dependency added.
+- **State**: everything is committed locally and **not pushed** (nothing since script 339, per the last known state). The last code commit is `59592324` (362g; its run: 167 tests passed). Before the push, apply `0227` then `0228` in the SQL Editor (the migration-drift workflow fails without them and the server cannot write a round of 16), then `git push origin main`, server first.
+- **Tracking**: `docs/handoff/bracket-cup-handoff.md` is finished (no script left); `docs/handoff/ten-groups-elite-cup-plan.md` is history only, its table marked as replaced.
+
+<!-- NK363_01 -->
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source
