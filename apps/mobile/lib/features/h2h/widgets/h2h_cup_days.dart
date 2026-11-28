@@ -212,7 +212,11 @@ class _DaySlotView extends StatelessWidget {
               padding: const EdgeInsets.only(top: AppSpacing.sm),
               child: _EmptyBox(
                 keyName: 'h2h.cupDays.empty.$id',
-                text: h2hCupBoardStageEmpty(stage.phase),
+                text: h2hCupBoardStageEmpty(
+                  stage.phase,
+                  round: stage.round,
+                  bracket: h2hCupIsBracket(slot.path),
+                ),
               ),
             ),
           for (final H2hCupBoardPairDto pair in stage.pairs)

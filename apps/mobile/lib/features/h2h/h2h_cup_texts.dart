@@ -121,10 +121,21 @@ String h2hCupKickoffLabel(String? iso) {
   return h2hKickoffTime(iso);
 }
 
-/// What a stage without pairs says: skipped, or not drawn yet.
-String h2hCupBoardStageEmpty(String phase) => phase == 'skipped'
-    ? 'لا تُلعب هذه المرحلة في هذا المسار'
-    : 'تُسحب المواجهات عند جدولة المرحلة';
+// NK362F_texts
+/// What a stage without pairs says: skipped; in the bracket cup every round
+/// after the first takes its pairs from the winners of the round before it,
+/// nothing is drawn for it; else not drawn yet.
+String h2hCupBoardStageEmpty(
+  String phase, {
+  String round = '',
+  bool bracket = false,
+}) {
+  if (phase == 'skipped') return 'لا تُلعب هذه المرحلة في هذا المسار';
+  if (bracket && round != 'round16') {
+    return 'تتحدد المواجهات بفائزي المرحلة السابقة';
+  }
+  return 'تُسحب المواجهات عند جدولة المرحلة';
+}
 
 /// How a decided pair ended, or an empty string while it is undecided.
 String h2hCupBoardPairResult(H2hCupBoardPairDto pair) {
