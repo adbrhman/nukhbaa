@@ -297,14 +297,16 @@ class _H2hAdminGroupsTabState extends ConsumerState<H2hAdminGroupsTab> {
               const SizedBox(height: AppSpacing.sm),
               AdminSecondaryButton(
                 key: const Key('admin.h2h.groups.shareElite'),
-                label: 'صورة ترتيب المجموعات الأربع',
+                label:
+                    'صورة ترتيب المجموعات ${h2hEliteCountWords(data.monthStart)}',
                 icon: Icons.ios_share_rounded,
                 onPressed: () => unawaited(
                   showH2hStandingsShare(
                     context,
                     heading: 'ترتيب دوري المواجهات',
                     subheading:
-                        'مجموعات النخبة الأربع · ${h2hMonthLabel(data.monthStart)}',
+                        'مجموعات النخبة ${h2hEliteCountWords(data.monthStart)} · '
+                        '${h2hMonthLabel(data.monthStart)}',
                     groups: <H2hShareStandings>[
                       for (final H2hAdminGroupDto g in elite)
                         h2hShareStandingsOf(data.monthStart, g),

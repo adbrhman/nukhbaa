@@ -61,6 +61,32 @@ String h2hGroupTitle(String monthStart, int division, int groupIndex) {
   return 'المجموعة $number';
 }
 
+// NK362E_texts
+/// The elite groups' numbers for [monthStart]: `مجموعات النخبة 1 إلى 4`
+/// before December 2026, `مجموعات النخبة 1 إلى 8` from it.
+String h2hEliteRangeLabel(String monthStart) =>
+    'مجموعات النخبة 1 إلى ${h2hEliteGroupCount(monthStart)}';
+
+/// The same groups counted in words: `الأربع` or `الثماني`.
+String h2hEliteCountWords(String monthStart) =>
+    h2hEliteGroupCount(monthStart) == 8 ? 'الثماني' : 'الأربع';
+
+/// The admin's absence tab, its status line: where the absence rules run.
+String h2hAbsenceActiveNote(String monthStart) =>
+    'الهبوط بالغياب يعمل في ${h2hEliteRangeLabel(monthStart)}.';
+
+/// The admin's absence tab, its rule line: from December 2026 the absent
+/// player falls to the group below and the most committed of it takes the
+/// seat, as the rules read; before it a substitute comes from the extra
+/// groups, which begin after the elite ones.
+String h2hAbsenceRuleNote(String monthStart) => h2hUsesDecemberRules(monthStart)
+    ? 'تنبيه بعد غيابين متتاليين، وهبوط بعد الثالث إلى المجموعة التي '
+          'تلي مجموعته، ويأخذ مقعده الأكثر التزامًا منها. لا هبوط بعد '
+          'الجولة 19.'
+    : 'تنبيه بعد غيابين متتاليين، وهبوط بعد الثالث، بديله أفضل '
+          'الأنشط من المجموعة ${h2hEliteGroupCount(monthStart) + 1} فما '
+          'فوق. لا هبوط بعد الجولة 19.';
+
 /// What the report counts under a division key: the four elite groups and
 /// the extra ones from November 2026, the division before it.
 String h2hDivisionTally(String monthStart, int division, int groups) {

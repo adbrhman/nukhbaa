@@ -206,7 +206,7 @@ class _H2hAdminAbsenceTabState extends ConsumerState<H2hAdminAbsenceTab> {
             const SizedBox(height: AppSpacing.xs),
             Text(
               data.active
-                  ? 'الهبوط بالغياب يعمل في مجموعات النخبة 1 إلى 4.'
+                  ? h2hAbsenceActiveNote(data.monthStart)
                   : 'الهبوط بالغياب غير فعّال هذا الشهر: يعمل في شهر القرعة '
                         'الجديدة بعد إجرائها.',
               key: const Key('admin.h2h.absence.active'),
@@ -222,11 +222,7 @@ class _H2hAdminAbsenceTabState extends ConsumerState<H2hAdminAbsenceTab> {
                 style: muted,
               ),
             const SizedBox(height: AppSpacing.xs),
-            Text(
-              'تنبيه بعد غيابين متتاليين، وهبوط بعد الثالث، بديله أفضل '
-              'الأنشط من المجموعة 5 فما فوق. لا هبوط بعد الجولة 19.',
-              style: muted,
-            ),
+            Text(h2hAbsenceRuleNote(data.monthStart), style: muted),
           ],
         ),
       ),

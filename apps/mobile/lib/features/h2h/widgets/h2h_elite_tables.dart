@@ -153,7 +153,7 @@ class _H2hEliteTablesState extends ConsumerState<H2hEliteTables> {
         OutlinedButton.icon(
           key: const Key('h2h.elite.shareAll'),
           icon: const Icon(Icons.ios_share_rounded),
-          label: const Text('صورة المجموعات الأربع'),
+          label: Text('صورة المجموعات ${h2hEliteCountWords(data.monthStart)}'),
           onPressed: () => unawaited(
             showH2hStandingsShare(
               context,

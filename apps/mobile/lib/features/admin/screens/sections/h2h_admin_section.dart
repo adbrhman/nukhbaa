@@ -74,7 +74,7 @@ String h2hAdminErrorMessage(AppError error) => switch (error.code) {
   'h2h.reason_required' => 'اكتب السبب أولاً، فهو يُسجَّل في سجل الإجراءات.',
   'h2h.absence_inactive' =>
     'الهبوط بالغياب لا يعمل هذا الشهر: لا قرعة نخبة أُجريت له.',
-  'h2h.not_elite_player' => 'هذا اللاعب ليس في مجموعات النخبة 1 إلى 4.',
+  'h2h.not_elite_player' => 'هذا اللاعب ليس في مجموعات النخبة هذا الشهر.',
   'h2h.already_relegated' => 'هذا اللاعب هبط من مقعده في هذا الشهر من قبل.',
   'h2h.no_next_round' =>
     'لا جولة قادمة لم تبدأ بعد يُبدَّل المقعد منها، أو انتهى وقت الهبوط.',
@@ -308,7 +308,9 @@ class _H2hAdminSectionState extends ConsumerState<H2hAdminSection> {
       await showH2hMatchesShare(
         context,
         heading: 'مواجهات الجولة ${round.round}',
-        subheading: '${h2hDayLabel(round.day)} · مجموعات النخبة الأربع',
+        subheading:
+            '${h2hDayLabel(round.day)} · '
+            'مجموعات النخبة ${h2hEliteCountWords(month.monthStart)}',
         groups: blocks,
       );
     } on Object catch (error) {
