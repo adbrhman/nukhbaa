@@ -670,13 +670,19 @@ final class H2hLeaguePolicy {
       ? groupIndex + 1
       : eliteGroupCount + groupIndex + 1;
 
-  /// The top places of a group shown as the Elite Cup's places: three in an
-  /// elite group, none in an extra group.
-  static int cupZoneOf(H2hDivision division, int size) {
+  /// The top places of a group shown as the Elite Cup's places: [qualifiers]
+  /// in an elite group (three, [cupQualifiers], unless the month's cup is the
+  /// bracket: `H2hCupPolicy.qualifiersOf`), none in an extra group.
+  static int cupZoneOf(
+    H2hDivision division,
+    int size, {
+    int qualifiers = cupQualifiers,
+  }) {
+    // NK362D_01
     if (division != eliteDivision) {
       return 0;
     }
-    return size < cupQualifiers ? size : cupQualifiers;
+    return size < qualifiers ? size : qualifiers;
   }
 
   /// The groups of a month drawn from [ordered], the drawing order (fewest

@@ -468,7 +468,12 @@ final class GetMyH2hLeague {
         // NK182: a month of the elite draw shows the Elite Cup's three
         // places in an elite group and no relegation by place.
         promotionZone: H2hLeaguePolicy.usesEliteDraw(month)
-            ? H2hLeaguePolicy.cupZoneOf(seat.division, size)
+            ? H2hLeaguePolicy.cupZoneOf(
+                seat.division,
+                size,
+                // NK362D_01
+                qualifiers: H2hCupPolicy.qualifiersOf(month),
+              )
             : _promotionZone(seat, size),
         relegationZone: H2hLeaguePolicy.usesEliteDraw(month)
             ? 0

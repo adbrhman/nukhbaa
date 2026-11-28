@@ -329,6 +329,14 @@ abstract final class H2hCupPolicy {
   /// elite groups.
   static const int bracketSize = H2hLeaguePolicy.fairGroups * bracketQualifiers;
 
+  // NK362D_01
+  /// The places of each elite group that go to the cup of [month]: the first
+  /// [bracketQualifiers] for a bracket month (see [isBracket]), else the first
+  /// [H2hLeaguePolicy.cupQualifiers] of the three paths. Selected from the
+  /// month itself, never today's date.
+  static int qualifiersOf(DateTime month) =>
+      isBracket(month) ? bracketQualifiers : H2hLeaguePolicy.cupQualifiers;
+
   /// The days of the bracket, one round a day, all on path 1 (owner decision
   /// 2026-11-28): the round of sixteen, the quarter-finals, the semi-finals
   /// and the final. A day starts only once the round before it is decided.

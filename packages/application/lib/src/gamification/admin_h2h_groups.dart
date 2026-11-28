@@ -292,7 +292,12 @@ final class AdminGetH2hGroups {
                 ),
           // NK182: the elite draw shows the cup's places, no relegation.
           promotionZone: H2hLeaguePolicy.usesEliteDraw(month)
-              ? H2hLeaguePolicy.cupZoneOf(ref.division, size)
+              ? H2hLeaguePolicy.cupZoneOf(
+                  ref.division,
+                  size,
+                  // NK362D_01
+                  qualifiers: H2hCupPolicy.qualifiersOf(month),
+                )
               : (divisionGroups <= 1
                     ? single
                     : (certain < single ? certain : single)),
