@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/update/play_store_banner.dart';
-import 'package:mobile/features/update/update_gate.dart';
 
 class _FirstPage extends StatelessWidget {
   const _FirstPage();
@@ -31,12 +30,12 @@ class _FirstPage extends StatelessWidget {
   }
 }
 
-Future<List<Uri>> _pump(
+Future<List<String>> _pump(
   WidgetTester tester, {
   bool android = true,
   PlayBannerSnoozeStore? snooze,
 }) async {
-  final List<Uri> opened = <Uri>[];
+  final List<String> opened = <String>[];
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -44,8 +43,8 @@ Future<List<Uri>> _pump(
         playBannerSnoozeStoreProvider.overrideWithValue(
           snooze ?? InMemoryPlayBannerSnoozeStore(),
         ),
-        storeOpenerProvider.overrideWithValue((Uri uri) async {
-          opened.add(uri);
+        playStoreOpenerProvider.overrideWithValue((String appId) {
+          opened.add(appId);
         }),
       ],
       child: MaterialApp(
@@ -81,10 +80,10 @@ void main() {
   });
 
   testWidgets('the tap opens the Play listing', (tester) async {
-    final List<Uri> opened = await _pump(tester);
+    final List<String> opened = await _pump(tester);
     await tester.tap(find.byKey(const Key('playBanner.open')));
     await tester.pump();
-    expect(opened, <Uri>[Uri.parse(playStoreListing)]);
+    expect(opened, <String>[playStoreAppId]);
   });
 
   testWidgets('the cross hides it and remembers the moment', (tester) async {

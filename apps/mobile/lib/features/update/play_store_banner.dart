@@ -17,12 +17,20 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../core/platform/android_browser.dart';
-import 'update_gate.dart';
+import '../../core/platform/play_store_launch.dart';
 
 /// True when this page runs in an Android browser; overridden in tests.
 final Provider<bool> androidBrowserProvider = Provider<bool>(
   (ref) => isAndroidBrowser,
 );
+
+/// The app's id in Google Play.
+const String playStoreAppId = 'app.nukhbaa';
+
+/// Opens the Google Play app on the app's own page, never a browser tab;
+/// overridden in tests.
+final Provider<void Function(String appId)> playStoreOpenerProvider =
+    Provider<void Function(String appId)>((ref) => openPlayStoreApp);
 
 /// When the player last closed the banner, on this browser.
 abstract interface class PlayBannerSnoozeStore {
@@ -165,9 +173,8 @@ class _PlayStoreBannerHostState extends ConsumerState<PlayStoreBannerHost>
     );
   }
 
-  Future<void> _open() async {
-    await ref.read(storeOpenerProvider)(Uri.parse(playStoreListing));
-  }
+  // Synchronous on purpose: a browser only opens another app from the tap.
+  void _open() => ref.read(playStoreOpenerProvider)(playStoreAppId);
 
   Widget _banner(BuildContext context) {
     final AppTokens tokens = context.tokens;
