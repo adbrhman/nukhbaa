@@ -8,6 +8,9 @@
     "description": "تطبيق نُخبة",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
+    "related_applications": [
+        { "platform": "play", "id": "app.nukhbaa" }
+    ],
     "lang": "ar",
     "dir": "rtl",
     "icons": [

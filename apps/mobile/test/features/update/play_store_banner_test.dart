@@ -36,6 +36,7 @@ Future<List<String>> _pump(
   bool android = true,
   bool region = true,
   PlayBannerSnoozeStore? snooze,
+  bool installed = false,
 }) async {
   final List<String> opened = <String>[];
   await tester.pumpWidget(
@@ -43,6 +44,9 @@ Future<List<String>> _pump(
       overrides: [
         androidBrowserProvider.overrideWithValue(android),
         playStoreRegionProvider.overrideWithValue(region),
+        playAppInstalledProvider.overrideWithValue(
+          (String appId) async => installed && appId == 'app.nukhbaa',
+        ),
         playBannerSnoozeStoreProvider.overrideWithValue(
           snooze ?? InMemoryPlayBannerSnoozeStore(),
         ),
@@ -171,6 +175,23 @@ void main() {
         DateTime.now().toUtc().subtract(const Duration(days: 8)),
       ),
     );
+    await tester.pump();
+    expect(find.byKey(const Key('playBanner')), findsOneWidget);
+  });
+
+  testWidgets('is hidden when the browser says the app is installed', (
+    tester,
+  ) async {
+    await _pump(tester, installed: true);
+    await tester.pump();
+    expect(find.byKey(const Key('playBanner')), findsNothing);
+    expect(find.text('first'), findsOneWidget);
+  });
+
+  testWidgets('shows when the browser says the app is not installed', (
+    tester,
+  ) async {
+    await _pump(tester);
     await tester.pump();
     expect(find.byKey(const Key('playBanner')), findsOneWidget);
   });

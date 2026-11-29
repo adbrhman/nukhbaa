@@ -8,6 +8,8 @@
 /// app stays open, until the player uses the Google Play app instead. "I have
 /// the app" hides it for seven days, for a player who keeps the web version on
 /// purpose, for a second account say.
+/// When the browser says the app is already installed (Chrome on Android,
+/// through the manifest and assetlinks.json) the banner does not show at all.
 /// Opening the store is the player's tap, so no page ever redirects them, and
 /// it opens the Google Play app straight on the app's page, not a browser tab.
 library;
@@ -22,6 +24,7 @@ import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../core/platform/android_browser.dart';
 import '../../core/platform/device_time_zone.dart';
+import '../../core/platform/installed_play_app.dart';
 import '../../core/platform/play_store_launch.dart';
 import '../../core/platform/play_store_regions.dart';
 
@@ -54,6 +57,11 @@ final Provider<bool> playBannerEligibleProvider = Provider<bool>(
 
 /// The app's id in Google Play.
 const String playStoreAppId = 'app.nukhbaa';
+
+/// Asks the browser whether the Play app is installed on this device;
+/// overridden in tests. Never throws: when the browser cannot say, false.
+final Provider<Future<bool> Function(String appId)> playAppInstalledProvider =
+    Provider<Future<bool> Function(String appId)>((ref) => isPlayAppInstalled);
 
 /// Opens the Google Play app on the app's own page, never a browser tab;
 /// overridden in tests.
@@ -208,8 +216,15 @@ class _PlayStoreBannerHostState extends ConsumerState<PlayStoreBannerHost>
     final PlayBannerSnoozeStore store = ref.read(playBannerSnoozeStoreProvider);
     final DateTime? haveAppAt = await store.readHaveApp();
     final DateTime? closedAt = await store.read();
+    final bool installed = await ref.read(playAppInstalledProvider)(
+      playStoreAppId,
+    );
     if (!mounted) return;
     _timer?.cancel();
+    if (installed) {
+      setState(() => _hidden = true);
+      return;
+    }
     final DateTime now = DateTime.now().toUtc();
     if (haveAppAt != null) {
       final Duration since = now.difference(haveAppAt.toUtc());

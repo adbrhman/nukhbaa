@@ -206,6 +206,23 @@ async function main() {
     expect(res.status === 200 && /text\/html/.test(res.headers['content-type'] || ''), `${page} answered ${res.status} ${res.headers['content-type']}`);
     expectSecure(res, page);
   }
+  // Digital Asset Links (batch 370): Chrome answers "is the app installed?"
+  // only for an app this file ties to the site. Fetched without an
+  // Accept-Encoding so the body is the file itself.
+  const links = await get('/.well-known/assetlinks.json', null);
+  expect(links.status === 200 && /application\/json/.test(links.headers['content-type'] || ''), `assetlinks.json answered ${links.status} ${links.headers['content-type']}`);
+  expectSecure(links, '/.well-known/assetlinks.json');
+  try {
+    const statements = JSON.parse(links.body.toString('utf8'));
+    const mine = statements.filter((s) => s?.target?.namespace === 'android_app' && s.target.package_name === 'app.nukhbaa');
+    expect(mine.length === 1, `assetlinks.json has ${mine.length} statements for app.nukhbaa, expected 1`);
+    const statement = mine[0] ?? {};
+    expect((statement.relation ?? []).includes('delegate_permission/common.handle_all_urls'), 'assetlinks.json: no handle_all_urls relation');
+    const prints = statement.target?.sha256_cert_fingerprints ?? [];
+    expect(prints.length >= 1 && prints.every((p) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(p)), 'assetlinks.json: sha256_cert_fingerprints missing or not 32 colon-separated hex bytes');
+  } catch (e) {
+    expect(false, `assetlinks.json is not valid JSON: ${e.message}`);
+  }
   const apkDir = path.join(site, 'apk');
   if (fs.existsSync(apkDir)) {
     const APK = 'application/vnd.android.package-archive';
