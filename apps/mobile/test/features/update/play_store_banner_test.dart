@@ -2,7 +2,7 @@
 /// on top of every page in an Android browser, opens the store listing from the
 /// tap (straight to the Play app), hides for an hour and a half on the cross and comes back on its own, and is never
 /// shown elsewhere, nor outside the countries Google Play serves. "I have the
-/// app" hides it for thirty days.
+/// app" hides it for seven days.
 library;
 
 import 'package:flutter/material.dart';
@@ -149,26 +149,26 @@ void main() {
     expect(find.byKey(const Key('playBanner')), findsNothing);
   });
 
-  testWidgets('stays hidden within thirty days of I have the app', (
+  testWidgets('stays hidden within seven days of I have the app', (
     tester,
   ) async {
     await _pump(
       tester,
       snooze: InMemoryPlayBannerSnoozeStore(
         null,
-        DateTime.now().toUtc().subtract(const Duration(days: 10)),
+        DateTime.now().toUtc().subtract(const Duration(days: 3)),
       ),
     );
     await tester.pump();
     expect(find.byKey(const Key('playBanner')), findsNothing);
   });
 
-  testWidgets('comes back thirty days after I have the app', (tester) async {
+  testWidgets('comes back seven days after I have the app', (tester) async {
     await _pump(
       tester,
       snooze: InMemoryPlayBannerSnoozeStore(
         null,
-        DateTime.now().toUtc().subtract(const Duration(days: 31)),
+        DateTime.now().toUtc().subtract(const Duration(days: 8)),
       ),
     );
     await tester.pump();

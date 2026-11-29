@@ -6,7 +6,7 @@
 /// the countries where the app is in Google Play. The cross hides it for an
 /// hour and a half on this browser; it then comes back by itself, even if the
 /// app stays open, until the player uses the Google Play app instead. "I have
-/// the app" hides it for thirty days, for a player who keeps the web version on
+/// the app" hides it for seven days, for a player who keeps the web version on
 /// purpose, for a second account say.
 /// Opening the store is the player's tap, so no page ever redirects them, and
 /// it opens the Google Play app straight on the app's page, not a browser tab.
@@ -156,7 +156,7 @@ final Provider<PlayBannerSnoozeStore> playBannerSnoozeStoreProvider =
 const Duration playBannerEvery = Duration(minutes: 90);
 
 /// How long "I have the app" hides the banner.
-const Duration playBannerHaveAppFor = Duration(days: 30);
+const Duration playBannerHaveAppFor = Duration(days: 7);
 
 /// Puts the banner above [child], the whole app, pushing the app down while
 /// the banner shows so it never covers a page's own header.
@@ -201,7 +201,7 @@ class _PlayStoreBannerHostState extends ConsumerState<PlayStoreBannerHost>
     }
   }
 
-  /// Hides the banner for thirty days after "I have the app"; otherwise shows
+  /// Hides the banner for seven days after "I have the app"; otherwise shows
   /// it when the player has not closed it in the last hour and a half, and
   /// hides it until that time ends when they have.
   Future<void> _sync() async {
@@ -242,9 +242,8 @@ class _PlayStoreBannerHostState extends ConsumerState<PlayStoreBannerHost>
     );
   }
 
-  /// "I have the app": hidden for thirty days. No timer: a timer that long
-  /// would overflow the browser's own, so the next start or return to the
-  /// page looks again.
+  /// "I have the app": hidden for seven days. No timer: a page is rarely left
+  /// open that long, so the next start or return to the page looks again.
   void _haveApp() {
     _timer?.cancel();
     setState(() => _hidden = true);
