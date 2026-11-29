@@ -118,7 +118,11 @@
       <p class="tag">توقّع نتائج المباريات، اجمع النقاط، وتصدّر الترتيب مع أصدقائك.</p>
 
       <div class="actions">
-        <a id="dl" class="btn primary" href="/apk/nukhbaa.apk">
+        <a id="play" class="btn primary" href="https://play.google.com/store/apps/details?id=app.nukhbaa&amp;referrer=utm_source%3Dnukhbaa.app%26utm_medium%3Dlanding" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.6v16.8L20 12z"/></svg>
+          حمّل من Google Play
+        </a>
+        <a id="dl" class="btn ghost" href="/apk/nukhbaa.apk">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           حمّل التطبيق لأندرويد
         </a>
@@ -147,7 +151,7 @@
     </ul>
 
     <div class="install">
-      <b>طريقة التثبيت:</b>
+      <b>طريقة تثبيت ملف الـ APK:</b>
       <ol>
         <li>اضغط «حمّل التطبيق» وانتظر اكتمال التحميل.</li>
         <li>افتح الملف، وإذا طلب الجوال فاسمح بالتثبيت من هذا المصدر.</li>
@@ -183,6 +187,16 @@
         .catch(function () {
           dl32.href = 'https://github.com/adbrhman/nukhbaa/releases/latest';
         });
+    })();
+  </script>
+  <script>
+    // Google Play has no iPhone or iPad app: the Play button is hidden there.
+    (function () {
+      var ua = navigator.userAgent || "";
+      var ios = /iPhone|iPad|iPod/.test(ua) ||
+        (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+      var play = document.getElementById("play");
+      if (ios && play) play.style.display = "none";
     })();
   </script>
 </body>
