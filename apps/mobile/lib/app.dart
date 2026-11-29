@@ -12,6 +12,7 @@ import 'features/auth/password_reset_screen.dart';
 import 'features/auth/session_gate.dart';
 import 'features/update/update_gate.dart';
 import 'l10n/app_localizations.dart';
+import 'features/update/play_store_banner.dart';
 
 class NukhbaApp extends ConsumerWidget {
   const NukhbaApp({super.key});
@@ -51,7 +52,7 @@ class NukhbaApp extends ConsumerWidget {
             // NK299_05 owner decision 2026-11-21: the 24-hour clock
             // everywhere, the time pickers included.
             data: mq.copyWith(textScaler: capped, alwaysUse24HourFormat: true),
-            child: child ?? const SizedBox.shrink(),
+            child: PlayStoreBannerHost(child: child ?? const SizedBox.shrink()),
           ),
         );
       },

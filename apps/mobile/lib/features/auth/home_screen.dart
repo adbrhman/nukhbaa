@@ -33,7 +33,6 @@ import '../history/prediction_history_screen.dart';
 import '../notifications/notifications_providers.dart';
 import '../notifications/notifications_screen.dart';
 import '../notifications/web_push_card.dart';
-import '../update/play_store_card.dart';
 import '../update/update_gate.dart';
 import 'pending_predictions_provider.dart';
 
@@ -161,8 +160,6 @@ class HomeScreen extends ConsumerWidget {
               // league (2026-10-10); it opens from here.
               const MergeSemantics(child: _MyPredictionsCard()),
               const SizedBox(height: 18),
-              // An Android browser is pointed to the Play app; hidden elsewhere.
-              const PlayStoreCard(),
               // Web notification setup stays secondary to football activity.
               const WebPushCard(),
             ],
