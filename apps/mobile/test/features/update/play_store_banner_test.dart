@@ -1,7 +1,7 @@
 /// The Google Play banner for Android web players, through the real host: shown
 /// on top of every page in an Android browser, opens the store listing from the
-/// tap, hides for an hour on the cross and comes back on its own, and is never
-/// shown elsewhere.
+/// tap (straight to the Play app), hides for an hour and a half on the cross and comes back on its own, and is never
+/// shown elsewhere, nor outside the countries Google Play serves.
 library;
 
 import 'package:flutter/material.dart';
@@ -33,6 +33,7 @@ class _FirstPage extends StatelessWidget {
 Future<List<String>> _pump(
   WidgetTester tester, {
   bool android = true,
+  bool region = true,
   PlayBannerSnoozeStore? snooze,
 }) async {
   final List<String> opened = <String>[];
@@ -40,6 +41,7 @@ Future<List<String>> _pump(
     ProviderScope(
       overrides: [
         androidBrowserProvider.overrideWithValue(android),
+        playStoreRegionProvider.overrideWithValue(region),
         playBannerSnoozeStoreProvider.overrideWithValue(
           snooze ?? InMemoryPlayBannerSnoozeStore(),
         ),
@@ -71,6 +73,14 @@ void main() {
     expect(find.text('first'), findsOneWidget);
   });
 
+  testWidgets('is hidden outside the countries Google Play serves', (
+    tester,
+  ) async {
+    await _pump(tester, region: false);
+    expect(find.byKey(const Key('playBanner')), findsNothing);
+    expect(find.text('first'), findsOneWidget);
+  });
+
   testWidgets('stays on top of every page', (tester) async {
     await _pump(tester);
     await tester.tap(find.byKey(const Key('go')));
@@ -79,11 +89,11 @@ void main() {
     expect(find.byKey(const Key('playBanner')), findsOneWidget);
   });
 
-  testWidgets('the tap opens the Play listing', (tester) async {
+  testWidgets('the tap opens the Play app on this app', (tester) async {
     final List<String> opened = await _pump(tester);
     await tester.tap(find.byKey(const Key('playBanner.open')));
     await tester.pump();
-    expect(opened, <String>[playStoreAppId]);
+    expect(opened, <String>['app.nukhbaa']);
   });
 
   testWidgets('the cross hides it and remembers the moment', (tester) async {
@@ -96,38 +106,41 @@ void main() {
     expect(snooze.at, isNotNull);
   });
 
-  testWidgets('comes back an hour after the cross, app left open', (
+  testWidgets('comes back an hour and a half after the cross, app left open', (
     tester,
   ) async {
     await _pump(tester);
     await tester.tap(find.byKey(const Key('playBanner.close')));
     await tester.pump();
-    await tester.pump(const Duration(minutes: 59));
+    await tester.pump(const Duration(minutes: 89));
     expect(find.byKey(const Key('playBanner')), findsNothing);
     await tester.pump(const Duration(minutes: 2));
     expect(find.byKey(const Key('playBanner')), findsOneWidget);
   });
 
-  testWidgets('stays hidden within the hour and returns when it ends', (
+  testWidgets(
+    'stays hidden within the hour and a half and returns when it ends',
+    (tester) async {
+      await _pump(
+        tester,
+        snooze: InMemoryPlayBannerSnoozeStore(
+          DateTime.now().toUtc().subtract(const Duration(minutes: 20)),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('playBanner')), findsNothing);
+      await tester.pump(const Duration(minutes: 71));
+      expect(find.byKey(const Key('playBanner')), findsOneWidget);
+    },
+  );
+
+  testWidgets('shows when it was closed over an hour and a half ago', (
     tester,
   ) async {
     await _pump(
       tester,
       snooze: InMemoryPlayBannerSnoozeStore(
-        DateTime.now().toUtc().subtract(const Duration(minutes: 20)),
-      ),
-    );
-    await tester.pump();
-    expect(find.byKey(const Key('playBanner')), findsNothing);
-    await tester.pump(const Duration(minutes: 41));
-    expect(find.byKey(const Key('playBanner')), findsOneWidget);
-  });
-
-  testWidgets('shows when it was closed over an hour ago', (tester) async {
-    await _pump(
-      tester,
-      snooze: InMemoryPlayBannerSnoozeStore(
-        DateTime.now().toUtc().subtract(const Duration(minutes: 61)),
+        DateTime.now().toUtc().subtract(const Duration(minutes: 91)),
       ),
     );
     await tester.pump();

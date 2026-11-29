@@ -2,10 +2,12 @@
 /// in Google Play, because this web version will be stopped. It wraps the whole
 /// app (from `MaterialApp.builder`), so it shows over the matches, the home
 /// page, the leaderboards, the account and every other page, only in an Android
-/// browser: never in the native app, on an iPhone or on a computer. The cross
-/// hides it for an hour on this browser; it then comes back by itself, even if
-/// the app stays open, until the player uses the Google Play app instead.
-/// Opening the store is the player's tap, so no page ever redirects them.
+/// browser: never in the native app, on an iPhone or on a computer, and only in
+/// the countries where the app is in Google Play. The cross hides it for an
+/// hour and a half on this browser; it then comes back by itself, even if the
+/// app stays open, until the player uses the Google Play app instead.
+/// Opening the store is the player's tap, so no page ever redirects them, and
+/// it opens the Google Play app straight on the app's page, not a browser tab.
 library;
 
 import 'dart:async';
@@ -17,11 +19,35 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../core/platform/android_browser.dart';
+import '../../core/platform/device_time_zone.dart';
 import '../../core/platform/play_store_launch.dart';
+import '../../core/platform/play_store_regions.dart';
 
 /// True when this page runs in an Android browser; overridden in tests.
 final Provider<bool> androidBrowserProvider = Provider<bool>(
   (ref) => isAndroidBrowser,
+);
+
+/// True when the player is in a country where the app is in Google Play, read
+/// from the device's time zone (its language region when the zone is
+/// unreadable); overridden in tests. Everywhere else the web version simply
+/// keeps working and no banner is shown.
+final Provider<bool> playStoreRegionProvider = Provider<bool>((ref) {
+  final List<String> regions = WidgetsBinding
+      .instance
+      .platformDispatcher
+      .locales
+      .map((Locale locale) => locale.countryCode)
+      .whereType<String>()
+      .toList();
+  return isPlayStoreRegion(timeZone: readDeviceTimeZone(), regions: regions);
+});
+
+/// Whether this player should see the banner at all: in an Android browser, in
+/// a country served by Google Play.
+final Provider<bool> playBannerEligibleProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(androidBrowserProvider) && ref.watch(playStoreRegionProvider),
 );
 
 /// The app's id in Google Play.
@@ -95,8 +121,8 @@ final Provider<PlayBannerSnoozeStore> playBannerSnoozeStoreProvider =
       (ref) => const SecurePlayBannerSnoozeStore(),
     );
 
-/// How long the cross hides the banner.
-const Duration playBannerEvery = Duration(hours: 1);
+/// How long the cross hides the banner: an hour and a half.
+const Duration playBannerEvery = Duration(minutes: 90);
 
 /// Puts the banner above [child], the whole app, pushing the app down while
 /// the banner shows so it never covers a page's own header.
@@ -122,7 +148,7 @@ class _PlayStoreBannerHostState extends ConsumerState<PlayStoreBannerHost>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (ref.read(androidBrowserProvider)) unawaited(_sync());
+    if (ref.read(playBannerEligibleProvider)) unawaited(_sync());
   }
 
   @override
@@ -136,13 +162,13 @@ class _PlayStoreBannerHostState extends ConsumerState<PlayStoreBannerHost>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // A page left in the background may have missed the hour; look again.
     if (state == AppLifecycleState.resumed &&
-        ref.read(androidBrowserProvider)) {
+        ref.read(playBannerEligibleProvider)) {
       unawaited(_sync());
     }
   }
 
-  /// Shows the banner when the player has not closed it in the last hour,
-  /// otherwise hides it and brings it back when that hour ends.
+  /// Shows the banner when the player has not closed it in the last hour and
+  /// a half, otherwise hides it and brings it back when that time ends.
   Future<void> _sync() async {
     final DateTime? closedAt = await ref
         .read(playBannerSnoozeStoreProvider)
@@ -173,7 +199,7 @@ class _PlayStoreBannerHostState extends ConsumerState<PlayStoreBannerHost>
     );
   }
 
-  // Synchronous on purpose: a browser only opens another app from the tap.
+  // Synchronous on purpose: the browser only opens another app from the tap.
   void _open() => ref.read(playStoreOpenerProvider)(playStoreAppId);
 
   Widget _banner(BuildContext context) {
@@ -200,7 +226,7 @@ class _PlayStoreBannerHostState extends ConsumerState<PlayStoreBannerHost>
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  'حدِّث نُخبة من Google Play، فسيتم إيقاف هذه النسخة قريبًا.',
+                  'سيتم إيقاف هذه النسخة قريبًا. حدِّث التطبيق من Google Play.',
                   key: const Key('playBanner.message'),
                   style: text.bodyMedium?.copyWith(
                     color: tokens.textPrimary,
@@ -233,7 +259,7 @@ class _PlayStoreBannerHostState extends ConsumerState<PlayStoreBannerHost>
 
   @override
   Widget build(BuildContext context) {
-    if (!ref.watch(androidBrowserProvider)) return widget.child;
+    if (!ref.watch(playBannerEligibleProvider)) return widget.child;
     final bool showing = !_hidden;
     // The app keeps the same place in the tree whether the banner shows or
     // not, so closing it never rebuilds the pages underneath.
