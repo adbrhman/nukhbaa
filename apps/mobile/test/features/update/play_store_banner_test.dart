@@ -1,7 +1,8 @@
 /// The Google Play banner for Android web players, through the real host: shown
 /// on top of every page in an Android browser, opens the store listing from the
 /// tap (straight to the Play app), hides for an hour and a half on the cross and comes back on its own, and is never
-/// shown elsewhere, nor outside the countries Google Play serves.
+/// shown elsewhere, nor outside the countries Google Play serves. "I have the
+/// app" hides it for thirty days.
 library;
 
 import 'package:flutter/material.dart';
@@ -133,6 +134,46 @@ void main() {
       expect(find.byKey(const Key('playBanner')), findsOneWidget);
     },
   );
+
+  testWidgets('I have the app hides it and remembers the moment', (
+    tester,
+  ) async {
+    final InMemoryPlayBannerSnoozeStore snooze =
+        InMemoryPlayBannerSnoozeStore();
+    await _pump(tester, snooze: snooze);
+    await tester.tap(find.byKey(const Key('playBanner.haveApp')));
+    await tester.pump();
+    expect(find.byKey(const Key('playBanner')), findsNothing);
+    expect(snooze.haveAppAt, isNotNull);
+    await tester.pump(const Duration(hours: 5));
+    expect(find.byKey(const Key('playBanner')), findsNothing);
+  });
+
+  testWidgets('stays hidden within thirty days of I have the app', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      snooze: InMemoryPlayBannerSnoozeStore(
+        null,
+        DateTime.now().toUtc().subtract(const Duration(days: 10)),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('playBanner')), findsNothing);
+  });
+
+  testWidgets('comes back thirty days after I have the app', (tester) async {
+    await _pump(
+      tester,
+      snooze: InMemoryPlayBannerSnoozeStore(
+        null,
+        DateTime.now().toUtc().subtract(const Duration(days: 31)),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('playBanner')), findsOneWidget);
+  });
 
   testWidgets('shows when it was closed over an hour and a half ago', (
     tester,

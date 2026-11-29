@@ -5,7 +5,9 @@
 /// browser: never in the native app, on an iPhone or on a computer, and only in
 /// the countries where the app is in Google Play. The cross hides it for an
 /// hour and a half on this browser; it then comes back by itself, even if the
-/// app stays open, until the player uses the Google Play app instead.
+/// app stays open, until the player uses the Google Play app instead. "I have
+/// the app" hides it for thirty days, for a player who keeps the web version on
+/// purpose, for a second account say.
 /// Opening the store is the player's tap, so no page ever redirects them, and
 /// it opens the Google Play app straight on the app's page, not a browser tab.
 library;
@@ -58,13 +60,20 @@ const String playStoreAppId = 'app.nukhbaa';
 final Provider<void Function(String appId)> playStoreOpenerProvider =
     Provider<void Function(String appId)>((ref) => openPlayStoreApp);
 
-/// When the player last closed the banner, on this browser.
+/// When the player last closed the banner, and when they last said they have
+/// the app, on this browser.
 abstract interface class PlayBannerSnoozeStore {
-  /// The moment, or null when never (or unreadable).
+  /// The moment the cross was last used, or null when never (or unreadable).
   Future<DateTime?> read();
 
-  /// Remembers [at].
+  /// Remembers that the cross was used at [at].
   Future<void> write(DateTime at);
+
+  /// The moment "I have the app" was last used, or null when never.
+  Future<DateTime?> readHaveApp();
+
+  /// Remembers that "I have the app" was used at [at].
+  Future<void> writeHaveApp(DateTime at);
 }
 
 /// [PlayBannerSnoozeStore] over the platform's secure storage. Never throws: a
@@ -75,36 +84,50 @@ final class SecurePlayBannerSnoozeStore implements PlayBannerSnoozeStore {
     FlutterSecureStorage storage = const FlutterSecureStorage(),
   }) : _storage = storage;
 
-  static const String _key = 'nukhba.playBannerClosedAt';
+  static const String _closedKey = 'nukhba.playBannerClosedAt';
+  static const String _haveAppKey = 'nukhba.playBannerHaveAppAt';
   final FlutterSecureStorage _storage;
 
-  @override
-  Future<DateTime?> read() async {
+  Future<DateTime?> _read(String key) async {
     try {
-      final String? raw = await _storage.read(key: _key);
+      final String? raw = await _storage.read(key: key);
       return raw == null ? null : DateTime.tryParse(raw);
     } on Object {
       return null;
     }
   }
 
-  @override
-  Future<void> write(DateTime at) async {
+  Future<void> _write(String key, DateTime at) async {
     try {
-      await _storage.write(key: _key, value: at.toUtc().toIso8601String());
+      await _storage.write(key: key, value: at.toUtc().toIso8601String());
     } on Object {
       // The banner shows again sooner; nothing else depends on it.
     }
   }
+
+  @override
+  Future<DateTime?> read() => _read(_closedKey);
+
+  @override
+  Future<void> write(DateTime at) => _write(_closedKey, at);
+
+  @override
+  Future<DateTime?> readHaveApp() => _read(_haveAppKey);
+
+  @override
+  Future<void> writeHaveApp(DateTime at) => _write(_haveAppKey, at);
 }
 
 /// [PlayBannerSnoozeStore] in memory, for tests.
 final class InMemoryPlayBannerSnoozeStore implements PlayBannerSnoozeStore {
-  /// Creates the store holding [at].
-  InMemoryPlayBannerSnoozeStore([this.at]);
+  /// Creates the store holding [at] and [haveAppAt].
+  InMemoryPlayBannerSnoozeStore([this.at, this.haveAppAt]);
 
-  /// The stored moment.
+  /// The moment the cross was used.
   DateTime? at;
+
+  /// The moment "I have the app" was used.
+  DateTime? haveAppAt;
 
   @override
   Future<DateTime?> read() async => at;
@@ -113,9 +136,17 @@ final class InMemoryPlayBannerSnoozeStore implements PlayBannerSnoozeStore {
   Future<void> write(DateTime at) async {
     this.at = at;
   }
+
+  @override
+  Future<DateTime?> readHaveApp() async => haveAppAt;
+
+  @override
+  Future<void> writeHaveApp(DateTime at) async {
+    haveAppAt = at;
+  }
 }
 
-/// Where the moment the banner was closed is remembered.
+/// Where the moments the banner was closed or dismissed are remembered.
 final Provider<PlayBannerSnoozeStore> playBannerSnoozeStoreProvider =
     Provider<PlayBannerSnoozeStore>(
       (ref) => const SecurePlayBannerSnoozeStore(),
@@ -123,6 +154,9 @@ final Provider<PlayBannerSnoozeStore> playBannerSnoozeStoreProvider =
 
 /// How long the cross hides the banner: an hour and a half.
 const Duration playBannerEvery = Duration(minutes: 90);
+
+/// How long "I have the app" hides the banner.
+const Duration playBannerHaveAppFor = Duration(days: 30);
 
 /// Puts the banner above [child], the whole app, pushing the app down while
 /// the banner shows so it never covers a page's own header.
@@ -167,17 +201,26 @@ class _PlayStoreBannerHostState extends ConsumerState<PlayStoreBannerHost>
     }
   }
 
-  /// Shows the banner when the player has not closed it in the last hour and
-  /// a half, otherwise hides it and brings it back when that time ends.
+  /// Hides the banner for thirty days after "I have the app"; otherwise shows
+  /// it when the player has not closed it in the last hour and a half, and
+  /// hides it until that time ends when they have.
   Future<void> _sync() async {
-    final DateTime? closedAt = await ref
-        .read(playBannerSnoozeStoreProvider)
-        .read();
+    final PlayBannerSnoozeStore store = ref.read(playBannerSnoozeStoreProvider);
+    final DateTime? haveAppAt = await store.readHaveApp();
+    final DateTime? closedAt = await store.read();
     if (!mounted) return;
     _timer?.cancel();
+    final DateTime now = DateTime.now().toUtc();
+    if (haveAppAt != null) {
+      final Duration since = now.difference(haveAppAt.toUtc());
+      if (!since.isNegative && since < playBannerHaveAppFor) {
+        setState(() => _hidden = true);
+        return;
+      }
+    }
     final Duration left = closedAt == null
         ? Duration.zero
-        : playBannerEvery - DateTime.now().toUtc().difference(closedAt.toUtc());
+        : playBannerEvery - now.difference(closedAt.toUtc());
     if (left <= Duration.zero || left > playBannerEvery) {
       setState(() => _hidden = false);
       return;
@@ -196,6 +239,19 @@ class _PlayStoreBannerHostState extends ConsumerState<PlayStoreBannerHost>
     _timer = Timer(playBannerEvery, _show);
     unawaited(
       ref.read(playBannerSnoozeStoreProvider).write(DateTime.now().toUtc()),
+    );
+  }
+
+  /// "I have the app": hidden for thirty days. No timer: a timer that long
+  /// would overflow the browser's own, so the next start or return to the
+  /// page looks again.
+  void _haveApp() {
+    _timer?.cancel();
+    setState(() => _hidden = true);
+    unawaited(
+      ref
+          .read(playBannerSnoozeStoreProvider)
+          .writeHaveApp(DateTime.now().toUtc()),
     );
   }
 
@@ -225,13 +281,29 @@ class _PlayStoreBannerHostState extends ConsumerState<PlayStoreBannerHost>
               Icon(Icons.system_update_rounded, color: tokens.primaryText),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Text(
-                  'سيتم إيقاف هذه النسخة قريبًا. حدِّث التطبيق من Google Play.',
-                  key: const Key('playBanner.message'),
-                  style: text.bodyMedium?.copyWith(
-                    color: tokens.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'سيتم إيقاف هذه النسخة قريبًا. حدِّث التطبيق من Google Play.',
+                      key: const Key('playBanner.message'),
+                      style: text.bodyMedium?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    TextButton(
+                      key: const Key('playBanner.haveApp'),
+                      onPressed: _haveApp,
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        alignment: AlignmentDirectional.centerStart,
+                      ),
+                      child: const Text('لدي التطبيق'),
+                    ),
+                  ],
                 ),
               ),
               TextButton(
