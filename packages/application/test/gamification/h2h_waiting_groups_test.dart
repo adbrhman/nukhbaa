@@ -312,8 +312,8 @@ void main() {
   });
 
   group('the draw', () {
-    test('December: the last extra group under twenty is drawn waiting; '
-        'off, or November, it is not', () async {
+    test('NK385_01: December draws no waiting group, the last extra '
+        'group plays at once; off, or November, neither', () async {
       Future<List<H2hDrawnGroup>> drawn(
         DateTime month, {
         bool on = true,
@@ -335,9 +335,9 @@ void main() {
       final december = await drawn(_december);
       expect(
         [for (final d in december) d.group.waiting],
-        // NK352, NK353_01: eight even groups of twenty and two extra groups
-        // of twenty, then the six left, waiting.
-        [for (var i = 0; i < 10; i++) false, true],
+        // NK385_01: eight even groups of twenty, two extra groups of
+        // twenty and the six left: none of them waits.
+        [for (var i = 0; i < 11; i++) false],
       );
       expect(december.last.group.seats, hasLength(6));
       expect(

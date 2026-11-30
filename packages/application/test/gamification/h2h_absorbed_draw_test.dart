@@ -1,11 +1,11 @@
-/// Script 384 (NK384_01, owner 2026-11-30): the December 2026 draw through
+/// Script 385 (NK385_01, owner 2026-11-30): the December 2026 draw through
 /// the real `DrawH2hMonth`. The first 160 players fill the eight elite
 /// groups of twenty (group 1 to 8, the only ones that reach the Elite Cup);
-/// every player after them goes into the extra groups from group 9, twenty
-/// at a time, in the same order. When what the groups of twenty leave over fits
-/// two more seats to a group, it is shared out over them (88 left: four
-/// groups of 22); otherwise the last group waits for its twentieth player.
-/// November keeps its own draw.
+/// every player after them is dealt over the extra groups from group 9 like
+/// a snake, as the elite ones are, twenty to a group: every group but the
+/// last has twenty, the last has what is left and plays at once, it never
+/// waits. November keeps its own draw. (Script 384 shared the left-over
+/// players out over groups of 22; this replaces it.)
 library;
 
 import 'package:application/application.dart';
@@ -63,17 +63,18 @@ List<(H2hDivision, int, int, int, bool)> _shape(List<H2hDrawGroup> groups) => [
 ];
 
 void main() {
-  group('the December draw shares everyone after the 160', () {
+  group('the December draw deals everyone after the 160 like a snake', () {
     test(
-      '248 players: eight groups of 20, then groups 9 to 12 of 22',
+      '248 players: eight groups of 20, then four of 20 and a last of 8',
       () async {
         final groups = await _drawDecember(248);
 
         expect(_shape(groups), [
           for (var i = 0; i < 8; i++) (H2hDivision.first, i, 20, 20, false),
-          for (var i = 0; i < 4; i++) (H2hDivision.second, i, 22, 22, false),
+          for (var i = 0; i < 4; i++) (H2hDivision.second, i, 20, 20, false),
+          (H2hDivision.second, 4, 8, 20, false),
         ]);
-        // What a player sees: groups 1 to 8, then 9 to 12.
+        // What a player sees: groups 1 to 8, then 9 to 13.
         expect(
           [
             for (final g in groups)
@@ -83,7 +84,7 @@ void main() {
                 eliteGroupCount: H2hLeaguePolicy.fairGroups,
               ),
           ],
-          [for (var n = 1; n <= 12; n++) n],
+          [for (var n = 1; n <= 13; n++) n],
         );
         // Everyone is seated once.
         final seated = <UserId>{
@@ -94,8 +95,8 @@ void main() {
       },
     );
 
-    test('the 160 are the first 160 of the order; the 88 follow in order, '
-        'and every slot of a 22-seat group is distinct', () async {
+    test('the 160 are the first 160 of the order; the 88 after them are '
+        'dealt as a snake over groups 9 to 13', () async {
       final groups = await _drawDecember(248);
 
       final elite = {
@@ -105,40 +106,53 @@ void main() {
       };
       expect(elite, {for (var i = 1; i <= 160; i++) userNo(i)});
 
-      final firstExtra = groups[8];
+      // Five groups: 161..165 go to groups 9..13, 166..170 back from 13 to
+      // 9, and so on, so group 9 holds the 161st, 170th, 171st and 180th.
       expect(
-        [for (final s in firstExtra.seats) s.userId],
-        [for (var i = 161; i <= 182; i++) userNo(i)],
+        [for (final s in groups[8].seats.take(4)) s.userId],
+        [userNo(161), userNo(170), userNo(171), userNo(180)],
       );
       expect(
-        [for (final s in firstExtra.seats) s.slot],
-        [for (var i = 0; i < 22; i++) i],
+        [for (final s in groups[9].seats.take(4)) s.userId],
+        [userNo(162), userNo(169), userNo(172), userNo(179)],
+      );
+      // The last group is full after eight passes and is skipped from then.
+      expect(
+        [for (final s in groups[12].seats) s.userId],
+        [
+          for (final n in [165, 166, 175, 176, 185, 186, 195, 196]) userNo(n),
+        ],
       );
       expect(
-        [for (final s in groups[11].seats) s.userId],
-        [for (var i = 227; i <= 248; i++) userNo(i)],
+        [for (final s in groups[8].seats) s.slot],
+        [for (var i = 0; i < 20; i++) i],
+      );
+      expect(
+        [for (final s in groups[12].seats) s.slot],
+        [for (var i = 0; i < 8; i++) i],
       );
     });
 
     test('only the eight elite groups reach the cup: groups 9 and on have no '
         'cup places', () {
-      expect(H2hLeaguePolicy.cupZoneOf(H2hDivision.second, 22), 0);
+      expect(H2hLeaguePolicy.cupZoneOf(H2hDivision.second, 20), 0);
       expect(
         H2hLeaguePolicy.cupZoneOf(H2hDivision.first, 20, qualifiers: 2),
         2,
       );
     });
 
-    test('243 players: the 83 left make groups of 21, 21, 21 and 20', () async {
-      final groups = await _drawDecember(243);
+    test(
+      '243 players: the 83 left make four groups of 20 and one of 3',
+      () async {
+        final groups = await _drawDecember(243);
 
-      expect(_shape(groups).skip(8).toList(), [
-        (H2hDivision.second, 0, 21, 22, false),
-        (H2hDivision.second, 1, 21, 22, false),
-        (H2hDivision.second, 2, 21, 22, false),
-        (H2hDivision.second, 3, 20, 20, false),
-      ]);
-    });
+        expect(_shape(groups).skip(8).toList(), [
+          for (var i = 0; i < 4; i++) (H2hDivision.second, i, 20, 20, false),
+          (H2hDivision.second, 4, 3, 20, false),
+        ]);
+      },
+    );
 
     test('exactly 160: eight groups and no extra group', () async {
       final groups = await _drawDecember(160);
@@ -156,45 +170,47 @@ void main() {
       ]);
     });
 
-    test('too many left over to share (250: 90 left) keeps groups of twenty '
-        'and a last waiting group', () async {
-      final groups = await _drawDecember(250);
-
-      expect(_shape(groups).skip(8).toList(), [
-        (H2hDivision.second, 0, 20, 20, false),
-        (H2hDivision.second, 1, 20, 20, false),
-        (H2hDivision.second, 2, 20, 20, false),
-        (H2hDivision.second, 3, 20, 20, false),
-        (H2hDivision.second, 4, 10, 20, true),
-      ]);
-    });
-
     test(
-      'fewer than twenty left (170: 10 left) is one waiting group',
+      '250 players: the last group has the 10 left and plays at once',
       () async {
-        final groups = await _drawDecember(170);
+        final groups = await _drawDecember(250);
 
         expect(_shape(groups).skip(8).toList(), [
-          (H2hDivision.second, 0, 10, 20, true),
+          for (var i = 0; i < 4; i++) (H2hDivision.second, i, 20, 20, false),
+          (H2hDivision.second, 4, 10, 20, false),
         ]);
       },
     );
 
-    test('with new players off (no waiting groups) the 88 are still shared '
-        'out over groups of 22', () async {
-      final groups = await _drawDecember(248, waitingGroups: false);
+    test(
+      'fewer than twenty left (170: 10 left) is one group that plays',
+      () async {
+        final groups = await _drawDecember(170);
+
+        expect(_shape(groups).skip(8).toList(), [
+          (H2hDivision.second, 0, 10, 20, false),
+        ]);
+      },
+    );
+
+    test('a single player left over joins the group before him: 181 players '
+        'make one extra group of 21 in 22 seats', () async {
+      final groups = await _drawDecember(181);
 
       expect(_shape(groups).skip(8).toList(), [
-        for (var i = 0; i < 4; i++) (H2hDivision.second, i, 22, 22, false),
+        (H2hDivision.second, 0, 21, 22, false),
       ]);
     });
 
-    test('with new players off, what cannot be shared out plays as a group '
-        'of its own and does not wait', () async {
-      final groups = await _drawDecember(250, waitingGroups: false);
+    test(
+      'with new players off (no waiting groups) the draw is the same',
+      () async {
+        final on = await _drawDecember(250);
+        final off = await _drawDecember(250, waitingGroups: false);
 
-      expect(_shape(groups).last, (H2hDivision.second, 4, 10, 20, false));
-    });
+        expect(_shape(off), _shape(on));
+      },
+    );
   });
 
   group('November keeps its own draw', () {

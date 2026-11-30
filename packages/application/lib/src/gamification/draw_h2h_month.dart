@@ -204,10 +204,13 @@ final class DrawH2hMonth {
     final groups = H2hLeaguePolicy.usesEliteDraw(monthStart)
         ? H2hLeaguePolicy.eliteDraw(
             order,
-            waitingRest:
-                waitingGroups && H2hLeaguePolicy.usesDecemberRules(monthStart),
             eliteGroupCount: H2hLeaguePolicy.eliteGroupsOf(monthStart),
-            absorbRest: H2hLeaguePolicy.usesDecemberRules(monthStart),
+            // NK385_01 (owner, 2026-11-30): from December 2026 the players
+            // after the eight groups are dealt over the extra groups like a
+            // snake, twenty to a group, the last one with what is left; it
+            // plays at once and never waits. It replaces the waiting last
+            // group (NK277) and the groups of 22 (NK384_01).
+            snakeRest: H2hLeaguePolicy.usesDecemberRules(monthStart),
           )
         : H2hLeaguePolicy.draw(H2hLeaguePolicy.cut(order));
     final drawn = <H2hDrawnGroup>[];

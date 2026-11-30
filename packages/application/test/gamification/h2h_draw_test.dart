@@ -172,7 +172,8 @@ void main() {
           (H2hDivision.second, 2, 6),
         ],
       );
-      expect(drawn.last.group.waiting, isTrue);
+      // NK385_01: the last group plays at once, it does not wait.
+      expect(drawn.last.group.waiting, isFalse);
       // The snake over eight groups: the 1st, 16th and 17th share group 1.
       expect(
         [for (final s in drawn[0].group.seats.take(3)) s.userId],

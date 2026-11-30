@@ -724,6 +724,14 @@ final class H2hLeaguePolicy {
   /// 21, 21, 21 and 20). Leftovers that do not fit (more than two a group)
   /// stay a last group of their own, waiting as before.
   ///
+  /// **NK385_01 (owner, 2026-11-30):** with [snakeRest] (the December
+  /// draw) the players after the elite groups are dealt over the extra
+  /// groups like a snake, as the elite ones are: as many groups as
+  /// twenty seats a group need, every group of twenty but the last,
+  /// which takes what is left and plays as it is, whatever its size.
+  /// A single player left alone at the end still joins the group before
+  /// it. It replaces the cut of twenty at a time and [absorbRest].
+  ///
   /// **NK351:** [eliteGroupCount] is the number of elite groups, [eliteGroups]
   /// (four) unless the month opened [fairGroups] (eight, December 2026 on:
   /// [eliteGroupsOf]); the elite seats are then [eliteGroupCount] times
@@ -733,6 +741,7 @@ final class H2hLeaguePolicy {
     bool waitingRest = false,
     int eliteGroupCount = eliteGroups,
     bool absorbRest = false,
+    bool snakeRest = false,
   }) {
     final eliteSeatCount = eliteGroupCount * groupCapacity;
     final eliteCount = ordered.length < eliteSeatCount
@@ -770,7 +779,34 @@ final class H2hLeaguePolicy {
     final fullGroups = rest.length ~/ groupCapacity;
     final left = rest.length % groupCapacity;
     final room = fullGroups * (absorbedGroupSeats - groupCapacity);
-    if (absorbRest && fullGroups > 0 && left > 0 && left <= room) {
+    if (snakeRest && rest.isNotEmpty) {
+      // NK385_01: a snake over as many groups as twenty seats a group
+      // need; the last group takes the rest. A full group is skipped.
+      final groupsNeeded = (rest.length + groupCapacity - 1) ~/ groupCapacity;
+      final limits = <int>[
+        for (var g = 0; g < groupsNeeded; g++)
+          g < groupsNeeded - 1
+              ? groupCapacity
+              : rest.length - groupCapacity * (groupsNeeded - 1),
+      ];
+      for (var g = 0; g < groupsNeeded; g++) {
+        chunks.add(<UserId>[]);
+      }
+      var pass = 0;
+      var at = 0;
+      for (final player in rest) {
+        int target;
+        do {
+          if (at >= groupsNeeded) {
+            pass++;
+            at = 0;
+          }
+          target = pass.isEven ? at : groupsNeeded - 1 - at;
+          at++;
+        } while (chunks[target].length >= limits[target]);
+        chunks[target].add(player);
+      }
+    } else if (absorbRest && fullGroups > 0 && left > 0 && left <= room) {
       final share = left ~/ fullGroups;
       final over = left % fullGroups;
       var from = 0;
