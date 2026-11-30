@@ -63,6 +63,27 @@ Future<Response> _handle(
     Ok<void>() => Response.json(
       body: const PasswordResetResponseDto(success: true).toJson(),
     ),
-    Err<void>(:final error) => errorResponse(error),
+    Err<void>(:final error) => _refusal(error),
   };
 }
+
+/// The answer to a failed request.
+///
+/// GoTrue refuses a second reset e-mail for the same address within a minute
+/// and answers 429; this server maps that to `auth.rate_limited`, a
+/// `transient` error that used to be answered 503 and kept in the error log
+/// (EMY2) although the player had only asked twice. It is answered 429 with
+/// `Retry-After`, like this route's own limit, which the error log does not
+/// keep. The app shows `auth.rate_limited` and `request.rate_limited` with the
+/// same words, so no installed app changes. Every other failure keeps its
+/// status.
+Response _refusal(AppError error) {
+  if (error.code == 'auth.rate_limited') {
+    return tooManyRequests(_goTrueResetInterval);
+  }
+  return errorResponse(error);
+}
+
+/// The wait announced for a second reset e-mail: the minute the app already
+/// tells the player to wait.
+const Duration _goTrueResetInterval = Duration(minutes: 1);
