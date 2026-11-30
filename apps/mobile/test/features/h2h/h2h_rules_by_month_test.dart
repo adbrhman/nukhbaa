@@ -180,8 +180,10 @@ void main() {
       expect(all, isNot(contains('80 لاعبًا')));
       expect(all, contains('المجموعات 1 إلى 8 تضم 160 لاعبًا'));
       expect(all, contains('تبدأ بالمجموعة 9'));
-      // NK384: the extra groups hold 20 to 22 players.
-      expect(all, contains('مجموعات من 20 إلى 22 لاعبًا'));
+      // NK385_01: the extra groups hold twenty, the last what is left.
+      expect(all, contains('مجموعات من 20 لاعبًا تبدأ بالمجموعة 9'));
+      expect(all, isNot(contains('20 إلى 22')));
+      expect(all, contains('تأخذ الأخيرة ما تبقّى'));
     });
 
     test('December says an absent player goes down from groups 1 to 8 to '
