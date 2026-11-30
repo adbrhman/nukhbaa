@@ -413,7 +413,9 @@ final class H2hDrawGroup {
 
   /// Seats of the group's round-robin: [H2hLeaguePolicy.groupCapacity],
   /// or 22 for the one group of the elite draw that takes a last single
-  /// player as its 21st member (`H2hLeaguePolicy.eliteDraw`). Always even.
+  /// player as its 21st member (`H2hLeaguePolicy.eliteDraw`), and for each
+  /// extra group that absorbs the players left over (NK383, `absorbRest`).
+  /// Always even.
   final int capacity;
 
   /// NK277: the group is a waiting list, not a competing group: it has
@@ -633,6 +635,13 @@ final class H2hLeaguePolicy {
   /// Players of the [fairGroups]: 20 a group.
   static const int fairSeats = fairGroups * groupCapacity;
 
+  // NK383_01 (owner, 2026-11-30)
+  /// The most seats of an extra group of the December draw. The players the
+  /// groups of twenty leave over are shared out over them (`eliteDraw`,
+  /// `absorbRest`), up to this many seats a group. A group of 22 seats plays
+  /// [maxRounds] rounds: each member meets 19 of the 21 others.
+  static const int absorbedGroupSeats = 22;
+
   /// How many elite groups the draw of [monthOrDay] opens: [eliteGroups]
   /// before December 2026, [fairGroups] from then on. Selected from the
   /// month itself, never today's date.
@@ -708,6 +717,13 @@ final class H2hLeaguePolicy {
   /// joins. No 21st member: a single player left at the end is a waiting
   /// group of one.
   ///
+  /// **NK383:** with [absorbRest] (the December draw) the players the groups
+  /// of twenty leave over do not make a small group of their own: they are
+  /// shared out, in the same order, over the full extra groups, up to
+  /// [absorbedGroupSeats] seats each (88 left over: four groups of 22; 83:
+  /// 21, 21, 21 and 20). Leftovers that do not fit (more than two a group)
+  /// stay a last group of their own, waiting as before.
+  ///
   /// **NK351:** [eliteGroupCount] is the number of elite groups, [eliteGroups]
   /// (four) unless the month opened [fairGroups] (eight, December 2026 on:
   /// [eliteGroupsOf]); the elite seats are then [eliteGroupCount] times
@@ -716,6 +732,7 @@ final class H2hLeaguePolicy {
     List<UserId> ordered, {
     bool waitingRest = false,
     int eliteGroupCount = eliteGroups,
+    bool absorbRest = false,
   }) {
     final eliteSeatCount = eliteGroupCount * groupCapacity;
     final eliteCount = ordered.length < eliteSeatCount
@@ -749,11 +766,26 @@ final class H2hLeaguePolicy {
 
     final rest = ordered.sublist(eliteCount);
     final chunks = <List<UserId>>[];
-    for (var start = 0; start < rest.length; start += groupCapacity) {
-      final end = start + groupCapacity < rest.length
-          ? start + groupCapacity
-          : rest.length;
-      chunks.add(rest.sublist(start, end));
+    // NK383_01
+    final fullGroups = rest.length ~/ groupCapacity;
+    final left = rest.length % groupCapacity;
+    final room = fullGroups * (absorbedGroupSeats - groupCapacity);
+    if (absorbRest && fullGroups > 0 && left > 0 && left <= room) {
+      final share = left ~/ fullGroups;
+      final over = left % fullGroups;
+      var from = 0;
+      for (var g = 0; g < fullGroups; g++) {
+        final size = groupCapacity + share + (g < over ? 1 : 0);
+        chunks.add(rest.sublist(from, from + size));
+        from += size;
+      }
+    } else {
+      for (var start = 0; start < rest.length; start += groupCapacity) {
+        final end = start + groupCapacity < rest.length
+            ? start + groupCapacity
+            : rest.length;
+        chunks.add(rest.sublist(start, end));
+      }
     }
     if (!waitingRest && chunks.length > 1 && chunks.last.length == 1) {
       final single = chunks.removeLast();
