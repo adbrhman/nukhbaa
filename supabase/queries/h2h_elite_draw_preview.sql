@@ -1,6 +1,7 @@
 -- Preview of the elite draw (NK182, decided 2026-10-31; NK352D, NK354: eight
 -- even groups from December 2026, owner's decisions of 2026-11-27 and
--- 2026-11-28) -- READ ONLY.
+-- 2026-11-28; NK385_01: the rest dealt like a snake, owner's decision of
+-- 2026-11-30) -- READ ONLY.
 --
 -- One SELECT and nothing else: it writes nothing. Paste it into the
 -- Supabase SQL Editor before the draw to see, on the live data, exactly
@@ -12,17 +13,15 @@
 --   before December 2026  four elite groups of the first 80, then extra
 --                         groups of twenty from group 5
 --   from December 2026    eight even groups of the first 160 (group_index
---                         0..7, shown as groups 1..8), then extra groups
---                         from group 9, twenty at a time; NK384: when what
---                         the groups of twenty leave over is at most two
---                         seats a group, it is shared out over them (88
---                         left: groups 9 to 12 of 22; 83: 21, 21, 21, 20),
---                         as H2hLeaguePolicy.eliteDraw does with absorbRest
--- `params.waiting_groups` is true unless the server runs with
--- NUKHBA_H2H_NEWCOMERS=off. From December 2026 the last extra group, when
--- it has fewer than twenty players (what could not be shared out), waits for
--- its twentieth: no single player is moved up into the group before him
--- then. The sharing out does not depend on it.
+--                         0..7, shown as groups 1..8), then the rest dealt
+--                         like a snake over as many extra groups (from
+--                         group 9) as twenty seats a group need: every one
+--                         of twenty but the last, which takes what is left
+--                         and plays at once (248 players: groups 9 to 12 of
+--                         20 and group 13 of 8); NK385_01, as
+--                         H2hLeaguePolicy.eliteDraw does with snakeRest. A
+--                         single player left alone in the last group joins
+--                         the group before it. No group waits.
 --
 -- The facts are those of PostgresH2hDrawSource.activeOrderSql, column for
 -- column:
@@ -40,8 +39,9 @@
 -- eligible player is drawn afresh from December 2026.
 -- The order is then dealt as H2hLeaguePolicy.eliteDraw deals it: the elite
 -- seats like a snake into the elite groups (1 2 .. 8, 8 7 .. 1, ...), the
--- rest twenty at a time into the groups after them; where the last group
--- does not wait, a single player left at the end joins the group before him.
+-- rest into the groups after them (from December 2026 like a snake, before
+-- it twenty at a time); a single player left at the end joins the group
+-- before him.
 --
 -- One row per player of the month: place in the order, group, name, the
 -- seven facts, eligible (false: too few days, not drawn), and per group its
@@ -50,10 +50,9 @@
 -- Suspended and hidden accounts are left out, as in the draw.
 with params as (
   select m.month,
-         m.waiting_groups and f.fair         as waits,
          f.fair                              as fair,
          case when f.fair then 8 else 4 end  as elite_groups
-  from (select date '2026-11-01' as month, true as waiting_groups) m
+  from (select date '2026-11-01' as month) m
   cross join lateral (
     select (m.month + interval '1 month')::date >= date '2026-12-01' as fair
   ) f
@@ -109,65 +108,78 @@ sizes as (
          least(count(*) filter (where o.eligible),
                pr.elite_groups * 20)         as elite_n,
          pr.elite_groups                     as eg,
-         pr.waits                            as waits,
          pr.fair                             as fair
   from ordered o
   cross join params pr
-  group by pr.elite_groups, pr.waits, pr.fair
+  group by pr.elite_groups, pr.fair
 ),
--- NK384: the players the groups of twenty leave over, and how they are shared
--- out (H2hLeaguePolicy.eliteDraw, absorbRest): from December 2026, when there
--- is at least one full extra group and what is left over (1 to 19) is at most
--- two seats a full group, each full group takes an equal share and the first
--- ones one more.
+-- NK385_01: the players after the elite groups. extra_groups is how many
+-- groups of twenty seats they need, last_n the seats of the last one (1 to
+-- 20): every other extra group has twenty, the last takes what is left.
 plan as (
   select sz.*,
-         (sz.n - sz.elite_n) / 20 as full_groups,
-         (sz.n - sz.elite_n) % 20 as left_over
+         (sz.n - sz.elite_n + 19) / 20                              as extra_groups,
+         sz.n - sz.elite_n - 20 * ((sz.n - sz.elite_n + 19) / 20 - 1) as last_n
   from sizes sz
-),
-split as (
-  select pl.*,
-         pl.fair and pl.full_groups > 0 and pl.left_over > 0
-           and pl.left_over <= pl.full_groups * 2             as absorb,
-         case when pl.full_groups > 0
-              then pl.left_over / pl.full_groups else 0 end   as per_group,
-         case when pl.full_groups > 0
-              then pl.left_over % pl.full_groups else 0 end   as bigger_groups
-  from plan pl
 ),
 dealt as (
   select o.*,
          case
            when not o.eligible then null
-           when o.pos < sz.elite_n then
+           when o.pos < pl.elite_n then
              1 + case
                    when (o.pos / g.k) % 2 = 0 then o.pos % g.k
                    else g.k - 1 - o.pos % g.k
                  end
-           when sz.absorb then
-             -- NK384: the first bigger_groups extra groups hold
-             -- 20 + per_group + 1 players, the others 20 + per_group
-             sz.eg + 1 + case
-               when o.pos - sz.elite_n < sz.bigger_groups * (21 + sz.per_group)
-                 then (o.pos - sz.elite_n) / (21 + sz.per_group)
-               else sz.bigger_groups
-                    + (o.pos - sz.elite_n - sz.bigger_groups * (21 + sz.per_group))
-                      / (20 + sz.per_group)
+           when pl.fair then
+             -- NK385_01: a snake over the extra groups; a single player left
+             -- alone in the last group joins the group before it
+             pl.eg + 1 + case
+               when pl.extra_groups > 1 and pl.last_n = 1
+                    and r.j = pl.extra_groups - 1
+                 then pl.extra_groups - 2
+               else r.slot
              end
-           when not sz.waits
-                and (sz.n - sz.elite_n) % 20 = 1
-                and sz.n - sz.elite_n > 1
-                and o.pos = sz.n - 1 then
-             -- the single last player joins the group before him
-             sz.eg + (o.pos - sz.elite_n) / 20
-           else sz.eg + 1 + (o.pos - sz.elite_n) / 20
+           when pl.n - pl.elite_n > 1
+                and (pl.n - pl.elite_n) % 20 = 1
+                and o.pos = pl.n - 1 then
+             -- before December 2026: the single last player joins the group
+             -- before him
+             pl.eg + (o.pos - pl.elite_n) / 20
+           else pl.eg + 1 + (o.pos - pl.elite_n) / 20
          end as grp
   from ordered o
-  cross join split sz
+  cross join plan pl
   cross join lateral (
-    select greatest(1, least(sz.eg, sz.elite_n / 2)) as k
+    select greatest(1, least(pl.eg, pl.elite_n / 2)) as k
   ) g
+  cross join lateral (
+    -- j: the place among those after the elite groups. The first last_n
+    -- passes go over all the extra groups, the later ones over all but the
+    -- last (it is full); every pass reverses the one before it. nullif
+    -- keeps the division off the rows that do not use it.
+    select o.pos - pl.elite_n as j,
+           case
+             when o.pos - pl.elite_n < pl.last_n * pl.extra_groups then
+               case
+                 when ((o.pos - pl.elite_n) / nullif(pl.extra_groups, 0)) % 2 = 0
+                   then (o.pos - pl.elite_n) % nullif(pl.extra_groups, 0)
+                 else pl.extra_groups - 1
+                      - (o.pos - pl.elite_n) % nullif(pl.extra_groups, 0)
+               end
+             else
+               case
+                 when (pl.last_n
+                       + (o.pos - pl.elite_n - pl.last_n * pl.extra_groups)
+                         / nullif(pl.extra_groups - 1, 0)) % 2 = 0
+                   then (o.pos - pl.elite_n - pl.last_n * pl.extra_groups)
+                        % nullif(pl.extra_groups - 1, 0)
+                 else pl.extra_groups - 2
+                      - (o.pos - pl.elite_n - pl.last_n * pl.extra_groups)
+                        % nullif(pl.extra_groups - 1, 0)
+               end
+           end as slot
+  ) r
 )
 select case when d.eligible then d.pos + 1 end                      as place,
        d.grp                                                        as "group",
