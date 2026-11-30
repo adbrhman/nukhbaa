@@ -302,12 +302,15 @@ class SessionController extends _$SessionController {
 
   /// With fingerprint unlock on, the refresh token outlives a sign-out in
   /// its own slot, so the sign-in screen can offer the fingerprint.
-  Future<void> _keepForFingerprint() async {
-    final BiometricPreferenceStore prefs = ref.read(
-      biometricPreferenceStoreProvider,
-    );
+  ///
+  /// [store] and [prefs] are taken by the caller before its first await, so
+  /// this does not read the Ref (see [signOut]).
+  Future<void> _keepForFingerprint(
+    TokenStore store,
+    BiometricPreferenceStore prefs,
+  ) async {
     if (!await prefs.isEnabled()) return;
-    final String? token = await _store.readRefreshToken();
+    final String? token = await store.readRefreshToken();
     if (token != null && token.isNotEmpty) {
       await prefs.saveRefreshToken(token);
     }
@@ -420,26 +423,35 @@ class SessionController extends _$SessionController {
   /// Signs the current user out: clear the persisted token and drop to
   /// [SessionUnauthenticated]. Idempotent.
   Future<void> signOut() async {
+    // C8ZS: everything this method needs is taken before its first await.
+    // The controller can be disposed during the waits below, and a disposed
+    // Ref refuses every read: the try blocks swallowed that refusal, so the
+    // token could stay on the phone, and the last state write threw.
+    final TokenStore store = _store;
+    final BiometricPreferenceStore prefs = ref.read(
+      biometricPreferenceStoreProvider,
+    );
+    final pushService = ref.read(pushTokenServiceProvider);
     // While the session still holds: this phone stops receiving the
     // player's pushes (audit M-05). Bounded, and never in the way.
     try {
-      await ref
-          .read(pushTokenServiceProvider)
-          .unregisterCurrentDevice()
-          .timeout(const Duration(seconds: 8));
+      await pushService.unregisterCurrentDevice().timeout(
+        const Duration(seconds: 8),
+      );
     } on Object {
       // A push to a signed-out phone, at worst.
     }
     try {
-      await _keepForFingerprint();
+      await _keepForFingerprint(store, prefs);
     } on Object {
       // Losing the fingerprint slot only costs a password sign-in.
     }
     try {
-      await _store.clear();
+      await store.clear();
     } on Object {
       // A failed erase must not strand the user in a signed-in UI.
     }
+    if (!ref.mounted) return;
     state = const AsyncData(SessionUnauthenticated());
   }
 

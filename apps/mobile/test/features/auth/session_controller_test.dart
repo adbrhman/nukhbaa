@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'package:contracts/contracts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mobile/core/auth/biometric_unlock.dart';
 import 'package:mobile/features/auth/session_controller.dart';
 import 'package:mobile/features/auth/session_state.dart';
 import 'package:shared/shared.dart';
@@ -222,6 +223,32 @@ void main() {
       );
       expect(await harness.store.read(), isNull);
     });
+
+    test(
+      'a controller disposed while signing out still ends the session (C8ZS)',
+      () async {
+        final _SlowBiometricStore biometric = _SlowBiometricStore();
+        final harness = buildAuthHarness(
+          (_) async => okMe(sampleUser),
+          seedToken: 'saved-jwt',
+          biometricStore: biometric,
+        );
+        await harness.container.read(sessionControllerProvider.future);
+
+        final Future<void> signingOut = harness.container
+            .read(sessionControllerProvider.notifier)
+            .signOut();
+        // Sign-out is now waiting on the fingerprint store; the app closes.
+        await biometric.reached.future;
+        harness.dispose();
+        biometric.release.complete();
+
+        // Before the fix: UnmountedRefException from the last state write.
+        await signingOut;
+
+        expect(await harness.store.read(), isNull);
+      },
+    );
   });
 
   group('SessionController.retry (after a transient failure)', () {
@@ -416,4 +443,21 @@ void main() {
       },
     );
   });
+}
+
+/// A fingerprint store whose first question waits, so a test can end the
+/// controller while [SessionController.signOut] is in the middle of it.
+class _SlowBiometricStore extends InMemoryBiometricPreferenceStore {
+  /// Completes when sign-out has asked whether the fingerprint is on.
+  final Completer<void> reached = Completer<void>();
+
+  /// Lets that question be answered.
+  final Completer<void> release = Completer<void>();
+
+  @override
+  Future<bool> isEnabled() async {
+    if (!reached.isCompleted) reached.complete();
+    await release.future;
+    return super.isEnabled();
+  }
 }
