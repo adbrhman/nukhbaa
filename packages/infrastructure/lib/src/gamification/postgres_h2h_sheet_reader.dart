@@ -60,6 +60,9 @@ final class PostgresH2hSheetReader implements H2hSheetReader, H2hOutcomeReader {
   /// returning player on a seat he left is in). A seat left for absence is
   /// vacant from its round (no holder: the null row ends the last holder's
   /// rounds) until a fill puts a player of the waiting list in it.
+  ///
+  /// NK388 (migration 0229): a late seat in a group that plays is held
+  /// from its round; a seat row with a late seat is read from it.
   static const String membersSql = '''
 WITH seats AS (
   SELECT m.user_id, m.slot, m.joined_at, 1 AS from_round
@@ -69,6 +72,16 @@ WITH seats AS (
       SELECT 1 FROM gamification.h2h_waiting_groups w0
       WHERE w0.league_id = m.league_id
     )
+    AND NOT EXISTS (
+      SELECT 1 FROM gamification.h2h_late_seats ls0
+      WHERE ls0.league_id = m.league_id
+        AND ls0.user_id = m.user_id
+        AND ls0.slot = m.slot
+    )
+  UNION ALL
+  SELECT ls.user_id, ls.slot, ls.created_at, ls.from_round
+  FROM gamification.h2h_late_seats ls
+  WHERE ls.league_id = @league_id::uuid
   UNION ALL
   SELECT h.user_id, h.slot, h.held_at, 1
   FROM gamification.h2h_waiting_groups w1
@@ -142,6 +155,10 @@ WITH members AS (
     FROM gamification.h2h_vacancy_fills f
     JOIN gamification.h2h_seat_vacancies v ON v.id = f.vacancy_id
     WHERE v.league_id = @league_id::uuid
+    UNION
+    SELECT ls.user_id
+    FROM gamification.h2h_late_seats ls
+    WHERE ls.league_id = @league_id::uuid
   ) x
   JOIN identity.users u ON u.id = x.user_id AND u.status <> 'suspended' AND u.hidden_at IS NULL
 ),

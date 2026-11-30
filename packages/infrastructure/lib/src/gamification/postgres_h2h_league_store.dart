@@ -67,7 +67,8 @@ VALUES (@league_id::uuid, @month::date)
   /// gave him, or the waiting seat he took again; none (no row) when his
   /// latest move left his seat for absence: he is on the waiting list. From
   /// December the latest move is the latest written; earlier months are
-  /// read by the round, as before.
+  /// read by the round, as before. NK388 (migration 0229): or the late seat
+  /// he took in a group that plays.
   static const String seatSql = '''
 WITH held AS (
   SELECT m.league_id, m.slot, m.joined_at, 1 AS from_round
@@ -100,6 +101,11 @@ WITH held AS (
   FROM gamification.h2h_waiting_seats ws
   WHERE ws.user_id = @user_id::uuid
     AND ws.month_start = @month::date
+  UNION ALL
+  SELECT ls.league_id, ls.slot, ls.created_at, ls.from_round
+  FROM gamification.h2h_late_seats ls
+  WHERE ls.user_id = @user_id::uuid
+    AND ls.month_start = @month::date
 ),
 seat AS (
   SELECT * FROM held

@@ -140,8 +140,17 @@ void main() {
       _facts(71, predicted: 40, activeDays: 4),
     ];
 
+    // NK388_01: each group's table, best first. 52 leads المجموعة 5 though
+    // 51 is more committed; 63 leads المجموعة 6.
+    final tables = {
+      _g1: [_u(11), _u(12), _u(13), _u(10)],
+      _g5: [_u(52), _u(51), _u(53), _u(50)],
+      _g6: [_u(63), _u(62), _u(61), _u(60)],
+    };
+
     H2hDecemberPlan plan({
       List<H2hCandidateFacts>? withFacts,
+      List<H2hCountedRound>? withCounted,
       List<H2hOpenVacancy> open = const [],
       Set<UserId> alreadyOut = const {},
       Set<UserId> alreadyIn = const {},
@@ -150,12 +159,13 @@ void main() {
       groups: groups,
       waiting: waiting,
       open: open,
-      counted: counted,
+      counted: withCounted ?? counted,
       facts: withFacts ?? facts,
       monthStart: _december,
       alreadyOut: alreadyOut,
       alreadyIn: alreadyIn,
       wouldRepeat: wouldRepeat ?? ((_, _) => false),
+      tableOrder: tables,
     );
 
     test('each group sends its absent player one group down', () {
@@ -165,9 +175,9 @@ void main() {
           for (final m in p.moves)
             (m.out, m.eliteSeat.leagueId, m.substitute, m.extraSeat.leagueId),
         ],
-        [(_u(10), _g1, _u(51), _g5), (_u(50), _g5, _u(62), _g6)],
+        [(_u(10), _g1, _u(52), _g5), (_u(50), _g5, _u(63), _g6)],
       );
-      expect(p.moves.first.extraSeat.slot, 1);
+      expect(p.moves.first.extraSeat.slot, 2);
       expect(p.moves.first.absentRounds, hasLength(3));
       expect(p.unfilled, isEmpty);
     });
@@ -184,10 +194,35 @@ void main() {
       expect(p.fills, isEmpty);
     });
 
-    test('the most committed comes up: fewer absences, then predictions, '
-        'before points', () {
-      // 52 scored the most but predicted less than 51.
-      expect(plan().moves.first.substitute, _u(51));
+    test('the top of the table below comes up, not the most committed', () {
+      // 51 predicted more than 52, but 52 leads المجموعة 5.
+      final p = plan();
+      expect(p.moves.first.substitute, _u(52));
+      // He keeps his facts on the move; a player without facts has zeros.
+      expect(p.moves.first.facts.points, 99);
+      expect(H2hAbsencePolicy.factsOf(_u(99), facts).activeDays, 0);
+      // 52 missed the latest round: the next of the table, 51, comes up.
+      final latestMissed = [
+        ...counted,
+        _round(4, everyone.difference({...absent, 52})),
+      ];
+      expect(plan(withCounted: latestMissed).moves.first.substitute, _u(51));
+      // A seat taken late with no counted round in it is not eligible.
+      final late = H2hHeldSeat(
+        userId: _u(52),
+        leagueId: _g5,
+        groupIndex: 0,
+        slot: 2,
+        fromRound: 4,
+      );
+      expect(
+        H2hAbsencePolicy.playedLatestIn(late, counted, _december),
+        isFalse,
+      );
+    });
+
+    test('the most committed fills a seat: fewer absences, then '
+        'predictions, before points', () {
       // 51 missed a round of the month: 52 comes up instead.
       final withAbsence = H2hAbsencePolicy.rankCommitted(
         facts: [_facts(51, predicted: 30), _facts(52, predicted: 20)],
@@ -217,10 +252,17 @@ void main() {
     });
 
     test('no qualifying player below: he stays, tried again next round', () {
+      // 62 and 63 missed the latest round: nobody of المجموعة 6 qualifies.
       final p = plan(
-        withFacts: [
-          for (final f in facts)
-            if (f.userId != _u(62) && f.userId != _u(63)) f,
+        withCounted: [
+          for (var n = 1; n <= 3; n++)
+            _round(
+              n,
+              everyone.difference({
+                ...absent,
+                if (n == 3) ...{62, 63},
+              }),
+            ),
         ],
       );
       expect(p.unfilled.map((u) => u.out).toList(), [_u(50)]);
@@ -243,9 +285,10 @@ void main() {
 
     test('nobody moves twice: who went down or came up this month is left '
         'alone, and never comes back up', () {
-      final p = plan(alreadyOut: {_u(10), _u(70)}, alreadyIn: {_u(51)});
+      final p = plan(alreadyOut: {_u(10), _u(70)}, alreadyIn: {_u(63)});
       expect(p.moves.map((m) => m.out), isNot(contains(_u(10))));
-      expect(p.moves.map((m) => m.substitute), isNot(contains(_u(51))));
+      expect(p.moves.map((m) => m.substitute), isNot(contains(_u(63))));
+      expect(p.moves.single.substitute, _u(62));
       expect(p.vacancies.every((v) => v.fill == null), isTrue);
       final users = [
         for (final m in p.moves) ...[m.out, m.substitute],
@@ -272,9 +315,9 @@ void main() {
 
     test('a substitute whose seat repeats a match is passed over', () {
       final p = plan(
-        wouldRepeat: (out, seat) => out == _u(10) && seat.userId == _u(51),
+        wouldRepeat: (out, seat) => out == _u(10) && seat.userId == _u(52),
       );
-      expect(p.moves.first.substitute, _u(52));
+      expect(p.moves.first.substitute, _u(51));
     });
 
     test('the last group that plays may be an elite group', () {
@@ -288,6 +331,7 @@ void main() {
         alreadyOut: const {},
         alreadyIn: const {},
         wouldRepeat: (_, _) => false,
+        tableOrder: tables,
       );
       expect(p.moves, isEmpty);
       expect(p.vacancies.single.out, _u(10));

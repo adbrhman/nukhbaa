@@ -164,8 +164,10 @@ void main() {
     final String all = h2hDecemberRules.join('\n');
     expect(all, contains('الغياب في كل المجموعات'));
     expect(all, contains('إلى المجموعة التي تلي مجموعتك'));
-    expect(all, contains('يترك مقعده إلى قائمة الانتظار'));
-    expect(all, contains('لا يُحسب في مجموعة الانتظار حتى يتوقّع'));
+    expect(all, contains('يترك مقعده وينتقل إلى مجموعة'));
+    expect(all, contains('أعلى لاعب في'));
+    expect(all, isNot(contains('الأكثر التزامًا من مجموعة الانتظار')));
+    expect(all, contains('يعود عند أول توقّع له إلى مجموعة تلعب'));
     expect(all, isNot(contains('الغياب في المجموعات 1 إلى 4')));
     expect(
       h2hRulesForMonth('2026-11-01').join('\n'),
@@ -178,14 +180,15 @@ void main() {
         H2hRoundViewDto(round: 4, day: day, status: 'settled', fixtureCount: 6);
     expect(h2hOpponentOf(round('2026-12-04')), h2hVacantSeat);
     expect(h2hOpponentOf(round('2026-11-04')), h2hAverageOpponent);
-    expect(h2hAdminStateLabel('waiting_list'), 'في قائمة الانتظار بعد غيابه');
+    expect(h2hAdminStateLabel('waiting_list'), 'في مجموعة الغائبين بعد غيابه');
   });
 
-  test('December\'s rules tell the waiting group and the late group', () {
+  // NK388_10: a new player joins a group that plays, no waiting group.
+  test('December\'s rules tell the new player and the late group', () {
     final String all = h2hDecemberRules.join('\n');
-    expect(all, contains('عند أول توقّع له مجموعة الانتظار'));
-    expect(all, contains('حتى يكتمل 20 لاعبًا'));
-    expect(all, contains('ولا تتأثر المجموعات الأخرى'));
+    expect(all, contains('عند أول توقّع له مجموعة تلعب'));
+    expect(all, contains('فُتحت مجموعة جديدة تلعب فورًا'));
+    expect(all, isNot(contains('مجموعة الانتظار')));
     expect(all, contains('أقل من 7 جولات'));
     expect(all, isNot(contains('يدخل القرعة التالية في آخر المجموعات')));
     expect(

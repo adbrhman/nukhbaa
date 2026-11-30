@@ -76,6 +76,10 @@ void main() {
 
   H2hDecemberPlan plan({int? eliteGroupCount}) {
     bool noRepeat(UserId _, H2hHeldSeat _) => false;
+    // NK388_01: the top of group 9's table comes up.
+    final order = {
+      _lg(9): [_u(91), _u(90)],
+    };
     return eliteGroupCount == null
         ? H2hAbsencePolicy.planDecemberMoves(
             groups: groups,
@@ -87,6 +91,7 @@ void main() {
             alreadyOut: const <UserId>{},
             alreadyIn: const <UserId>{},
             wouldRepeat: noRepeat,
+            tableOrder: order,
           )
         : H2hAbsencePolicy.planDecemberMoves(
             groups: groups,
@@ -98,6 +103,7 @@ void main() {
             alreadyOut: const <UserId>{},
             alreadyIn: const <UserId>{},
             wouldRepeat: noRepeat,
+            tableOrder: order,
             eliteGroupCount: eliteGroupCount,
           );
   }

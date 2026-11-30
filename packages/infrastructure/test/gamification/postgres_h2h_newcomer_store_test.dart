@@ -81,23 +81,29 @@ void main() {
     },
   );
 
-  test('waitingGroupOf reads the open group, or none', () async {
+  // NK388_08: the seat the next player takes, or none.
+  test('openSeatOf reads the seat for the player, or none', () async {
+    final connection = _answers([
+      [
+        {'league_id': _league, 'slot': 3},
+      ],
+    ]);
     final open = await PostgresH2hNewcomerStore(
-      _answers([
-        [
-          {'league_id': _league, 'group_index': 1, 'seated': BigInt.from(13)},
-        ],
-      ]),
-    ).waitingGroupOf(december);
-    final group = (open as Ok<H2hWaitingGroup?>).value!;
-    expect(group.leagueId, const H2hLeagueId(_league));
-    expect(group.groupIndex, 1);
-    expect(group.seated, 13);
+      connection,
+    ).openSeatOf(december, const UserId(_userA));
+    final seat = (open as Ok<H2hOpenSeat?>).value!;
+    expect(seat.leagueId, const H2hLeagueId(_league));
+    expect(seat.slot, 3);
+    expect(connection.sqls.single, PostgresH2hNewcomerStore.openSeatSql);
+    expect(connection.parameters.single, {
+      'month': '2026-12-01',
+      'user_id': _userA,
+    });
 
     final none = await PostgresH2hNewcomerStore(
       _answers([<Map<String, dynamic>>[]]),
-    ).waitingGroupOf(december);
-    expect((none as Ok<H2hWaitingGroup?>).value, isNull);
+    ).openSeatOf(december, const UserId(_userA));
+    expect((none as Ok<H2hOpenSeat?>).value, isNull);
   });
 
   test('a corrupt row is an error, never a guess', () async {
@@ -112,11 +118,11 @@ void main() {
     expect(result, isA<Err<List<UserId>>>());
   });
 
-  test('opening writes the group, its waiting row and its order of turns, '
-      'in one transaction', () async {
+  test('opening writes the group and its order of turns, in one '
+      'transaction, with no waiting row: it plays at once', () async {
     final connection = _answers([<Map<String, dynamic>>[]]);
 
-    final result = await PostgresH2hNewcomerStore(connection).openWaitingGroup(
+    final result = await PostgresH2hNewcomerStore(connection).openGroup(
       monthStart: december,
       leagueId: const H2hLeagueId(_league),
       groupIndex: 2,
@@ -126,7 +132,6 @@ void main() {
     expect(connection.transactions, 1);
     expect(connection.sqls, [
       PostgresH2hLeagueStore.insertGroupSql,
-      PostgresH2hLeagueStore.insertWaitingSql,
       PostgresH2hTurnKeeper.ensureSql,
     ]);
     expect(connection.parameters.first, {
@@ -138,43 +143,69 @@ void main() {
     });
   });
 
-  test('the twentieth seat writes the seat, the record and the start, in '
-      'one transaction; another seat no start', () async {
-    final connection = _answers([<Map<String, dynamic>>[]]);
-    final store = PostgresH2hNewcomerStore(connection);
+  group('a late seat (NK388)', () {
+    Future<_FakeConnection> seat({
+      required bool returning,
+      required bool slotUsed,
+    }) async {
+      final connection = _answers([
+        [
+          {'is_return': returning, 'slot_used': slotUsed},
+        ],
+        <Map<String, dynamic>>[],
+      ]);
+      final result = await PostgresH2hNewcomerStore(connection).seatLate(
+        monthStart: december,
+        leagueId: const H2hLeagueId(_league),
+        userId: const UserId(_userA),
+        slot: 3,
+        fromRound: 8,
+      );
+      expect(result, isA<Ok<void>>());
+      expect(connection.transactions, 1);
+      return connection;
+    }
 
-    await store.seat(
-      monthStart: december,
-      leagueId: const H2hLeagueId(_league),
-      userId: const UserId(_userA),
-      slot: 19,
-      startFrom: 8,
-    );
-    await store.seat(
-      monthStart: december,
-      leagueId: const H2hLeagueId(_league),
-      userId: const UserId(_userB),
-      slot: 3,
-    );
-
-    expect(connection.transactions, 2);
-    // NK278: each seat first asks how it is taken (a new seat here).
-    expect(connection.sqls, [
-      PostgresH2hNewcomerStore.seatKindSql,
-      PostgresH2hLeagueStore.insertSeatSql,
-      PostgresH2hNewcomerStore.newcomerSql,
-      PostgresH2hNewcomerStore.startSql,
-      PostgresH2hNewcomerStore.seatKindSql,
-      PostgresH2hLeagueStore.insertSeatSql,
-      PostgresH2hNewcomerStore.newcomerSql,
-    ]);
-    expect(connection.parameters[1], {
-      'league_id': _league,
-      'month': '2026-12-01',
-      'user_id': _userA,
-      'slot': 19,
+    test('a seat never used: the late seat, then the seat row', () async {
+      final connection = await seat(returning: false, slotUsed: false);
+      expect(connection.sqls, [
+        PostgresH2hNewcomerStore.lateKindSql,
+        PostgresH2hNewcomerStore.lateSeatSql,
+        PostgresH2hLeagueStore.insertSeatSql,
+      ]);
+      expect(connection.parameters[1], {
+        'month': '2026-12-01',
+        'league_id': _league,
+        'slot': 3,
+        'user_id': _userA,
+        'from_round': 8,
+        'reason': 'newcomer',
+      });
+      expect(connection.parameters[2], {
+        'league_id': _league,
+        'month': '2026-12-01',
+        'user_id': _userA,
+        'slot': 3,
+      });
     });
-    expect(connection.parameters[3], {'league_id': _league, 'from_round': 8});
+
+    test('a seat used before: the late seat alone', () async {
+      final connection = await seat(returning: false, slotUsed: true);
+      expect(connection.sqls, [
+        PostgresH2hNewcomerStore.lateKindSql,
+        PostgresH2hNewcomerStore.lateSeatSql,
+      ]);
+      expect(connection.parameters.last['reason'], 'newcomer');
+    });
+
+    test('a player back from absence: a return, no second seat row', () async {
+      final connection = await seat(returning: true, slotUsed: false);
+      expect(connection.sqls, [
+        PostgresH2hNewcomerStore.lateKindSql,
+        PostgresH2hNewcomerStore.lateSeatSql,
+      ]);
+      expect(connection.parameters.last['reason'], 'return');
+    });
   });
 
   test('a failure is returned, not thrown', () async {

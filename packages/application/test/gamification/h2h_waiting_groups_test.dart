@@ -1,8 +1,8 @@
 /// New players and the waiting group through the real use-cases (NK277,
-/// decided by the owner on 2026-11-14, December 2026 on): a new player is
-/// seated at his first prediction, never twice; the twentieth starts the
-/// group from the next round not started; a waiting group plays nothing and
-/// is never a substitute; a late group takes no part in the month's moves
+/// decided by the owner on 2026-11-14, December 2026 on; NK388, 2026-11-30):
+/// a new player is seated at his first prediction, never twice, in a group
+/// that plays from the next round not started; a waiting group (of a draw
+/// before NK385) plays nothing and is never a substitute; a late group takes no part in the month's moves
 /// and keeps its results; the groups already playing are not touched; and
 /// November keeps every rule it had.
 library;
@@ -25,22 +25,47 @@ H2hRoundId _rid(DateTime month, int n) => H2hRoundId(
   '${n.toString().padLeft(8, '0')}',
 );
 
-/// The database as the newcomer job sees it, with its refusals: one seat a
-/// month a player, one open waiting group, a start only with twenty and
-/// never from a round that has started.
+/// The database as the newcomer job sees it (NK388, migration 0229), with
+/// its refusals: a seat held, a round started, a player seated twice, and
+/// a group he held a seat in this month.
 final class _Newcomers implements H2hNewcomerStore {
   _Newcomers(this.rounds);
 
   final FakeH2hRoundStore rounds;
   final List<UserId> candidates = <UserId>[];
-  final Map<H2hLeagueId, List<UserId>> seats = <H2hLeagueId, List<UserId>>{};
+
+  /// Each group's twenty seats, null when nobody holds it.
+  final Map<H2hLeagueId, List<UserId?>> seats = <H2hLeagueId, List<UserId?>>{};
   final Map<H2hLeagueId, int> indexOf = <H2hLeagueId, int>{};
-  final Map<H2hLeagueId, int> starts = <H2hLeagueId, int>{};
-  final List<UserId> newcomerRecords = <UserId>[];
+
+  /// Who held a seat of each group this month.
+  final Map<H2hLeagueId, Set<UserId>> held = <H2hLeagueId, Set<UserId>>{};
+
+  /// Seats left for absence, the oldest first.
+  final List<(H2hLeagueId, int)> vacated = <(H2hLeagueId, int)>[];
+
+  /// The late seats written: player, group, seat, round.
+  final List<(UserId, H2hLeagueId, int, int)> late =
+      <(UserId, H2hLeagueId, int, int)>[];
   int nextIndex = 1;
   bool frozen = false;
 
-  bool _seated(UserId u) => seats.values.any((s) => s.contains(u));
+  void group(H2hLeagueId id, int index, List<UserId> players) {
+    seats[id] = [
+      for (var s = 0; s < 20; s++) s < players.length ? players[s] : null,
+    ];
+    indexOf[id] = index;
+    held[id] = {...players};
+    nextIndex = index + 1;
+  }
+
+  void vacate(H2hLeagueId id, int slot) {
+    seats[id]![slot] = null;
+    vacated.add((id, slot));
+  }
+
+  bool _seated(UserId u) =>
+      seats.values.any((s) => s.contains(u)) || late.any((l) => l.$1 == u);
 
   @override
   Future<Result<List<UserId>>> newcomersOf(DateTime monthStart) async =>
@@ -50,16 +75,25 @@ final class _Newcomers implements H2hNewcomerStore {
       ]);
 
   @override
-  Future<Result<H2hWaitingGroup?>> waitingGroupOf(DateTime monthStart) async {
-    for (final e in seats.entries) {
-      if (!starts.containsKey(e.key)) {
-        return Result.ok(
-          H2hWaitingGroup(
-            leagueId: e.key,
-            groupIndex: indexOf[e.key]!,
-            seated: e.value.length,
-          ),
-        );
+  Future<Result<H2hOpenSeat?>> openSeatOf(
+    DateTime monthStart,
+    UserId userId,
+  ) async {
+    bool mine(H2hLeagueId id) => held[id]!.contains(userId);
+    for (final (id, slot) in vacated) {
+      if (seats[id]![slot] == null && !mine(id)) {
+        return Result.ok(H2hOpenSeat(leagueId: id, slot: slot));
+      }
+    }
+    final byIndex = seats.keys.toList()
+      ..sort((a, b) => indexOf[b]!.compareTo(indexOf[a]!));
+    for (final id in byIndex) {
+      if (mine(id)) {
+        continue;
+      }
+      final slot = seats[id]!.indexOf(null);
+      if (slot >= 0) {
+        return Result.ok(H2hOpenSeat(leagueId: id, slot: slot));
       }
     }
     return const Result.ok(null);
@@ -70,54 +104,41 @@ final class _Newcomers implements H2hNewcomerStore {
       Result.ok(nextIndex);
 
   @override
-  Future<Result<void>> openWaitingGroup({
+  Future<Result<void>> openGroup({
     required DateTime monthStart,
     required H2hLeagueId leagueId,
     required int groupIndex,
   }) async {
-    if (seats.keys.any((k) => !starts.containsKey(k))) {
-      return const Result.err(
-        AppError.invariant('h2h.newcomer_refused', 'one open'),
-      );
-    }
-    seats[leagueId] = <UserId>[];
-    indexOf[leagueId] = groupIndex;
-    nextIndex = groupIndex + 1;
+    group(leagueId, groupIndex, const <UserId>[]);
     return const Result.ok(null);
   }
 
   @override
-  Future<Result<void>> seat({
+  Future<Result<void>> seatLate({
     required DateTime monthStart,
     required H2hLeagueId leagueId,
     required UserId userId,
     required int slot,
-    int? startFrom,
+    required int fromRound,
   }) async {
     if (frozen) {
       return const Result.err(
         AppError.invariant('h2h.newcomers_frozen', 'frozen'),
       );
     }
-    final group = seats[leagueId]!;
-    if (_seated(userId) || slot != group.length || starts[leagueId] != null) {
+    final rs = (await rounds.roundsOf(monthStart) as Ok<List<H2hRound>>).value;
+    final played = rs.where((r) => r.locked).length;
+    if (seats[leagueId]![slot] != null ||
+        fromRound <= played ||
+        held[leagueId]!.contains(userId) ||
+        _seated(userId)) {
       return const Result.err(
         AppError.invariant('h2h.newcomer_refused', 'refused'),
       );
     }
-    if (startFrom != null) {
-      final rs =
-          (await rounds.roundsOf(monthStart) as Ok<List<H2hRound>>).value;
-      final played = rs.where((r) => r.locked).length;
-      if (group.length + 1 < 20 || startFrom <= played) {
-        return const Result.err(
-          AppError.invariant('h2h.newcomer_refused', 'start refused'),
-        );
-      }
-      starts[leagueId] = startFrom;
-    }
-    group.add(userId);
-    newcomerRecords.add(userId);
+    seats[leagueId]![slot] = userId;
+    held[leagueId]!.add(userId);
+    late.add((userId, leagueId, slot, fromRound));
     return const Result.ok(null);
   }
 }
@@ -196,50 +217,77 @@ H2hMember _member(int user, int slot, {int fromRound = 1}) => H2hMember(
 void main() {
   group('SeatH2hNewcomers', () {
     final now = DateTime.utc(2026, 12, 8, 12);
+    List<UserId> players(int from, int count) => [
+      for (var i = from; i < from + count; i++) userNo(i),
+    ];
 
-    test('the twentieth new player starts the group from the next round '
-        'not started; the next one opens a new waiting group', () async {
+    // NK388_09 (owner, 2026-11-30): a group that plays, from the next round.
+    test('a new player takes the lowest free seat of the last group, from '
+        'the next round not started; with the group full, a new group '
+        'plays at once', () async {
       final w = _world(_december);
-      // The draw's waiting group holds seventeen.
-      w.store.seats[_group(6)] = [for (var i = 0; i < 17; i++) userNo(i)];
-      w.store.indexOf[_group(6)] = 1;
-      w.store.nextIndex = 2;
-      w.store.candidates.addAll([for (var i = 100; i < 104; i++) userNo(i)]);
+      // المجموعة 9 holds twenty, 10 (the last) eighteen.
+      w.store
+        ..group(_group(9), 0, players(0, 20))
+        ..group(_group(10), 1, players(20, 18));
+      w.store.candidates.addAll(players(100, 4));
 
-      final result = await _job(w)(now: now);
+      final run = (await _job(w)(now: now) as Ok<H2hNewcomersRun>).value;
 
-      final run = (result as Ok<H2hNewcomersRun>).value;
       expect(run.seated, 4);
-      expect(run.started, 1);
       expect(run.opened, 1);
-      expect(w.store.seats[_group(6)], hasLength(20));
-      expect(w.store.starts[_group(6)], 8);
-      final next = w.store.seats.keys.singleWhere((k) => k != _group(6));
-      expect(w.store.seats[next], [userNo(103)]);
-      expect(w.store.indexOf[next], 2);
-      expect(w.store.starts.containsKey(next), isFalse);
+      expect(
+        [for (final l in w.store.late) (l.$1, l.$2, l.$3, l.$4)],
+        [
+          (userNo(100), _group(10), 18, 8),
+          (userNo(101), _group(10), 19, 8),
+          (userNo(102), w.store.late[2].$2, 0, 8),
+          (userNo(103), w.store.late[2].$2, 1, 8),
+        ],
+      );
+      final opened = w.store.late[2].$2;
+      expect(w.store.indexOf[opened], 2);
+    });
+
+    test('a seat left for absence comes first; a player back from absence '
+        'never returns to a group he held a seat in', () async {
+      final w = _world(_december);
+      w.store
+        ..group(_group(9), 0, players(0, 20))
+        ..group(_group(10), 1, players(20, 20))
+        ..vacate(_group(10), 3);
+      // 23 left seat 3 of المجموعة 10 and predicted again; 100 is new.
+      w.store.candidates.addAll([userNo(23), userNo(100)]);
+
+      final run = (await _job(w)(now: now) as Ok<H2hNewcomersRun>).value;
+
+      expect(run.seated, 2);
+      expect(run.opened, 1);
+      final byUser = {for (final l in w.store.late) l.$1: l};
+      expect(byUser[userNo(23)]!.$2, isNot(_group(10)));
+      expect(byUser[userNo(23)]!.$3, 0);
+      expect(
+        (byUser[userNo(100)]!.$2, byUser[userNo(100)]!.$3),
+        (_group(10), 3),
+      );
     });
 
     test('a player is seated once: a second run seats nobody', () async {
       final w = _world(_december);
+      w.store.group(_group(10), 1, players(20, 5));
       w.store.candidates.addAll([userNo(1), userNo(2)]);
       await _job(w)(now: now);
       final again = await _job(w)(now: now);
 
       expect((again as Ok<H2hNewcomersRun>).value.seated, 0);
-      expect(w.store.newcomerRecords, [userNo(1), userNo(2)]);
-      expect(w.store.seats.values.expand((s) => s).toList(), [
-        userNo(1),
-        userNo(2),
-      ]);
+      expect(w.store.late.map((l) => l.$1).toList(), [userNo(1), userNo(2)]);
     });
 
     test('a refused seat is skipped, the others are seated', () async {
       final w = _world(_december);
-      w.store.seats[_group(6)] = [userNo(1)];
-      w.store.indexOf[_group(6)] = 1;
-      // userNo(1) is offered again (seated meanwhile by another run).
-      w.store.candidates.addAll([userNo(1), userNo(2)]);
+      w.store.group(_group(10), 1, players(20, 5));
+      // 20 is offered again (seated meanwhile by another run).
+      w.store.candidates.addAll([userNo(20), userNo(2)]);
       final store = w.store;
       final job = SeatH2hNewcomers(
         newcomers: _Offering(store),
@@ -251,11 +299,12 @@ void main() {
       final run = (await job(now: now) as Ok<H2hNewcomersRun>).value;
 
       expect(run.seated, 1);
-      expect(store.seats[_group(6)], [userNo(1), userNo(2)]);
+      expect(store.late.single.$1, userNo(2));
     });
 
     test('a freeze by the owner stops the run with its own code', () async {
       final w = _world(_december);
+      w.store.group(_group(10), 1, players(20, 5));
       w.store.candidates.add(userNo(1));
       w.store.frozen = true;
 
@@ -699,36 +748,36 @@ final class _Offering implements H2hNewcomerStore {
       Result.ok(List<UserId>.of(_store.candidates));
 
   @override
-  Future<Result<H2hWaitingGroup?>> waitingGroupOf(DateTime monthStart) =>
-      _store.waitingGroupOf(monthStart);
+  Future<Result<H2hOpenSeat?>> openSeatOf(DateTime monthStart, UserId userId) =>
+      _store.openSeatOf(monthStart, userId);
 
   @override
   Future<Result<int>> nextExtraIndexOf(DateTime monthStart) =>
       _store.nextExtraIndexOf(monthStart);
 
   @override
-  Future<Result<void>> openWaitingGroup({
+  Future<Result<void>> openGroup({
     required DateTime monthStart,
     required H2hLeagueId leagueId,
     required int groupIndex,
-  }) => _store.openWaitingGroup(
+  }) => _store.openGroup(
     monthStart: monthStart,
     leagueId: leagueId,
     groupIndex: groupIndex,
   );
 
   @override
-  Future<Result<void>> seat({
+  Future<Result<void>> seatLate({
     required DateTime monthStart,
     required H2hLeagueId leagueId,
     required UserId userId,
     required int slot,
-    int? startFrom,
-  }) => _store.seat(
+    required int fromRound,
+  }) => _store.seatLate(
     monthStart: monthStart,
     leagueId: leagueId,
     userId: userId,
     slot: slot,
-    startFrom: startFrom,
+    fromRound: fromRound,
   );
 }

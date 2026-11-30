@@ -76,16 +76,15 @@ Future<void> _runOnce(CompositionRoot root) async {
       Err<H2hAbsenceRun>(:final error) => Result<String?>.err(error),
     };
   });
-  // NK277: new players into the waiting group (0213), after the absence
-  // swaps; a group that fills starts from the next round not started.
+  // NK388_07: new players, and players back from absence, into a group
+  // that plays (0229), after the absence swaps; a new group plays at once.
   await _job(root, 'h2h-newcomers', () async {
     final result = await root.seatH2hNewcomers(now: now);
     return switch (result) {
       Ok<H2hNewcomersRun>(:final value) => Result<String?>.ok(
-        value.seated + value.opened + value.started == 0
+        value.seated + value.opened == 0
             ? null
-            : 'seated ${value.seated}, opened ${value.opened}, '
-                  'started ${value.started}',
+            : 'seated ${value.seated}, opened ${value.opened}',
       ),
       Err<H2hNewcomersRun>(:final error) => Result<String?>.err(error),
     };

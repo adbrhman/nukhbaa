@@ -12,7 +12,10 @@ import 'package:shared/shared.dart';
 /// A late seat is an ordinary insert into `h2h_league_members`; 0100's own
 /// constraints refuse a taken slot, a second seat for the same player in a
 /// month, and a slot outside the group, and those refusals come back as
-/// [ErrorKind.invariant] errors with stable codes.
+/// [ErrorKind.invariant] errors with stable codes. NK388 (migration 0229):
+/// from December 2026, in a group that plays, the seat is also written to
+/// `h2h_late_seats` from the first round not started, so no round before it
+/// counts as an absence.
 ///
 /// Total (Application ADR, Section 2): never throws, binds every value
 /// through a `@named` parameter (Security ADR, Section 2).
@@ -66,6 +69,24 @@ RETURNING 1 AS included
 INSERT INTO gamification.h2h_league_members
   (league_id, month_start, user_id, slot)
 VALUES (@league_id::uuid, @month::date, @user_id::uuid, @slot::smallint)
+''';
+
+  /// NK388: the late seat's round in a group that plays (migration 0229):
+  /// the first round of the month not started. A waiting group writes none.
+  static const String addLateSeatSql = '''
+INSERT INTO gamification.h2h_late_seats
+  (id, month_start, league_id, slot, user_id, from_round, reason)
+SELECT gen_random_uuid(), @month::date, @league_id::uuid, @slot::smallint,
+       @user_id::uuid,
+       (SELECT COALESCE(max(r.round_no), 0) + 1
+          FROM gamification.h2h_rounds r
+          JOIN gamification.h2h_round_locks k ON k.round_id = r.id
+         WHERE r.month_start = @month::date)::smallint,
+       'newcomer'
+WHERE NOT EXISTS (
+  SELECT 1 FROM gamification.h2h_waiting_groups w
+  WHERE w.league_id = @league_id::uuid
+)
 ''';
 
   static const String recordSql = '''
@@ -195,19 +216,39 @@ LIMIT @limit::integer
     required UserId userId,
     required int slot,
   }) async {
-    final result = await _connection.query(
-      addSeatSql,
-      parameters: {
-        'league_id': leagueId.value,
-        'month': _isoDay(monthStart),
-        'user_id': userId.value,
-        'slot': slot,
-      },
-    );
-    if (result is Err<List<Map<String, dynamic>>>) {
-      return Result.err(_reclassify(result.error));
+    final parameters = <String, Object?>{
+      'league_id': leagueId.value,
+      'month': _isoDay(monthStart),
+      'user_id': userId.value,
+      'slot': slot,
+    };
+    if (!H2hLeaguePolicy.usesDecemberRules(monthStart)) {
+      final result = await _connection.query(
+        addSeatSql,
+        parameters: parameters,
+      );
+      if (result is Err<List<Map<String, dynamic>>>) {
+        return Result.err(_reclassify(result.error));
+      }
+      return const Result.ok(null);
     }
-    return const Result.ok(null);
+    // NK388_12: the late seat first (its guard reads the seat and the
+    // player before the seat row exists), then the seat row.
+    final result = await _connection.runInTransaction<void>((tx) async {
+      final late = await tx.query(addLateSeatSql, parameters: parameters);
+      if (late is Err<List<Map<String, dynamic>>>) {
+        return Result.err(late.error);
+      }
+      final member = await tx.query(addSeatSql, parameters: parameters);
+      if (member is Err<List<Map<String, dynamic>>>) {
+        return Result.err(member.error);
+      }
+      return const Result.ok(null);
+    });
+    return switch (result) {
+      Ok<void>() => const Result.ok(null),
+      Err<void>(:final error) => Result.err(_reclassify(error)),
+    };
   }
 
   @override
@@ -300,6 +341,17 @@ LIMIT @limit::integer
         'h2h.player_seated',
         'This player already holds a seat this month',
       ),
+      // NK388: a late seat of 0229 refused for the same reasons.
+      'h2h_late_seats_seat_free' => const AppError.invariant(
+        'h2h.seat_taken',
+        'This seat is taken',
+      ),
+      'h2h_late_seats_newcomer_unseated' ||
+      'h2h_late_seats_new_group' => const AppError.invariant(
+        'h2h.player_seated',
+        'This player already holds a seat this month',
+      ),
+      'h2h_late_seats_slot_in_capacity' ||
       'h2h_league_members_slot_in_capacity' => const AppError.invariant(
         'h2h.seat_outside_group',
         'This seat is outside the group',

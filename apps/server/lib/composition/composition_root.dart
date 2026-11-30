@@ -178,6 +178,7 @@ final class CompositionRoot {
     required this.h2hAdminDesk,
     required this.runH2hAbsence,
     required this.h2hAbsenceDesk,
+    required this.listH2hInactive,
     required this.runH2hCup,
     required this.seatH2hNewcomers,
     required this.addH2hGroups,
@@ -431,6 +432,7 @@ final class CompositionRoot {
     H2hAdminDesk? h2hAdminDesk,
     RunH2hAbsence? runH2hAbsence,
     AdminH2hAbsence? h2hAbsenceDesk,
+    ListH2hInactive? listH2hInactive,
     RunH2hCup? runH2hCup,
     SeatH2hNewcomers? seatH2hNewcomers,
     AddH2hGroups? addH2hGroups,
@@ -730,6 +732,7 @@ final class CompositionRoot {
        h2hAdminDesk = h2hAdminDesk ?? _absentH2hAdminDesk(),
        runH2hAbsence = runH2hAbsence ?? _absentRunH2hAbsence(),
        h2hAbsenceDesk = h2hAbsenceDesk ?? _absentH2hAbsenceDesk(),
+       listH2hInactive = listH2hInactive ?? _absentListH2hInactive(),
        runH2hCup = runH2hCup ?? _absentRunH2hCup(),
        seatH2hNewcomers = seatH2hNewcomers ?? _absentSeatH2hNewcomers(),
        addH2hGroups = addH2hGroups ?? _absentAddH2hGroups(),
@@ -1714,6 +1717,12 @@ final class CompositionRoot {
     leagues: _unwiredH2h,
     rounds: _unwiredH2h,
     idGenerator: _unwiredIdGenerator,
+  );
+
+  /// Backs the "absent" [ListH2hInactive] (NK388): its reader throws.
+  static ListH2hInactive _absentListH2hInactive() => ListH2hInactive(
+    reader: _UnwiredH2hInactiveReader(),
+    clock: _unwiredClock,
   );
 
   /// Backs the "absent" [AdminH2hAbsence] (0189): every port throws.
@@ -2710,11 +2719,11 @@ final class CompositionRoot {
   /// of its own month and judges every month at its end again.
   final RunH2hCup runH2hCup;
 
-  /// New players and the waiting group (NK277, migration 0213): a player
-  /// joins at his first real prediction, into the waiting group, which
-  /// starts when it holds twenty. December 2026 on; driven by the
-  /// scheduler. Off when the host sets `NUKHBA_H2H_NEWCOMERS=off` (the draw
-  /// then opens no waiting group either).
+  /// New players (NK277, migration 0213; NK388, migration 0229): a player
+  /// joins at his first real prediction a group that plays, from the next
+  /// round not started, and a player back from absence the same way.
+  /// December 2026 on; driven by the scheduler. Off when the host sets
+  /// `NUKHBA_H2H_NEWCOMERS=off`.
   final SeatH2hNewcomers seatH2hNewcomers;
 
   /// The admin's desk for relegation for absence: the watch list, the next
@@ -2722,6 +2731,11 @@ final class CompositionRoot {
   /// Backs `/admin/h2h/absence`, `/admin/h2h/relegations` and
   /// `/admin/h2h/excusals`. Admin only.
   final AdminH2hAbsence h2hAbsenceDesk;
+
+  /// NK388: the group of the absent and the registered who never predicted,
+  /// a count and a list that plays no round. Backs
+  /// `GET /admin/h2h/inactive`. Admin only.
+  final ListH2hInactive listH2hInactive;
 
   /// Adds groups to the head-to-head month open now: the players
   /// waiting for a seat, most days of predictions first, twenty to a
@@ -4354,6 +4368,10 @@ final class CompositionRoot {
         profiles: PostgresWeeklyLeagueProfileReader(connection),
         sender: pushSender,
         idGenerator: idGenerator,
+        clock: clock,
+      ),
+      listH2hInactive: ListH2hInactive(
+        reader: PostgresH2hInactiveReader(connection),
         clock: clock,
       ),
       addH2hGroups: AddH2hGroups(
@@ -6690,7 +6708,15 @@ final class _UnwiredH2hGroupExtension implements H2hGroupExtension {
   }) => _unwired();
 }
 
-/// Backs the "absent" seating of new players (0213): each port method
+/// Backs the "absent" [ListH2hInactive] (NK388): its reader throws if a test
+/// reaches it without wiring it.
+final class _UnwiredH2hInactiveReader implements H2hInactiveReader {
+  @override
+  Future<Result<List<H2hInactivePlayer>>> inactiveAt(DateTime now) =>
+      throw StateError('The inactive list was not wired into this test root');
+}
+
+/// Backs the "absent" seating of new players (0213, 0229): each port method
 /// throws if a test reaches it without wiring it.
 final class _UnwiredH2hNewcomers implements H2hNewcomerStore {
   static Never _unwired() =>
@@ -6700,26 +6726,26 @@ final class _UnwiredH2hNewcomers implements H2hNewcomerStore {
   Future<Result<List<UserId>>> newcomersOf(DateTime monthStart) => _unwired();
 
   @override
-  Future<Result<H2hWaitingGroup?>> waitingGroupOf(DateTime monthStart) =>
+  Future<Result<H2hOpenSeat?>> openSeatOf(DateTime monthStart, UserId userId) =>
       _unwired();
 
   @override
   Future<Result<int>> nextExtraIndexOf(DateTime monthStart) => _unwired();
 
   @override
-  Future<Result<void>> openWaitingGroup({
+  Future<Result<void>> openGroup({
     required DateTime monthStart,
     required H2hLeagueId leagueId,
     required int groupIndex,
   }) => _unwired();
 
   @override
-  Future<Result<void>> seat({
+  Future<Result<void>> seatLate({
     required DateTime monthStart,
     required H2hLeagueId leagueId,
     required UserId userId,
     required int slot,
-    int? startFrom,
+    required int fromRound,
   }) => _unwired();
 }
 

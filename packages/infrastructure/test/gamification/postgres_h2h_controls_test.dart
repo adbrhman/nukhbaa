@@ -158,6 +158,31 @@ void main() {
       });
     });
 
+    // NK388_12: from December the late seat is read from its round.
+    test('December: the late seat, then the seat row, in one '
+        'transaction', () async {
+      final connection = _answers([<Map<String, dynamic>>[]]);
+
+      final result = await PostgresH2hControlStore(connection).addSeat(
+        leagueId: const H2hLeagueId('11111111-1111-4111-8111-111111111111'),
+        monthStart: DateTime.utc(2026, 12),
+        userId: _admin,
+        slot: 3,
+      );
+
+      expect(result, isA<Ok<void>>());
+      expect(connection.sqls, [
+        PostgresH2hControlStore.addLateSeatSql,
+        PostgresH2hControlStore.addSeatSql,
+      ]);
+      expect(connection.parameters.first, {
+        'league_id': '11111111-1111-4111-8111-111111111111',
+        'month': '2026-12-01',
+        'user_id': _admin.value,
+        'slot': 3,
+      });
+    });
+
     test('the log: written as JSON, read back newest first', () async {
       final connection = _answers([
         <Map<String, dynamic>>[],

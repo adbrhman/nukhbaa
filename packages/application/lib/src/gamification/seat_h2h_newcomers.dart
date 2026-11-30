@@ -1,4 +1,5 @@
-/// The scheduler's seating of new players (NK277, migration 0213).
+/// The scheduler's seating of new players (NK277, migration 0213; NK388,
+/// migration 0229).
 library;
 
 import 'package:application/src/common/id_generator.dart';
@@ -14,44 +15,36 @@ import 'package:shared/shared.dart';
 /// What one run of [SeatH2hNewcomers] did.
 final class H2hNewcomersRun {
   /// Creates a report.
-  const H2hNewcomersRun({this.seated = 0, this.opened = 0, this.started = 0});
+  const H2hNewcomersRun({this.seated = 0, this.opened = 0});
 
-  /// New players seated.
+  /// Players seated.
   final int seated;
 
-  /// Waiting groups opened.
+  /// Groups opened, playing at once.
   final int opened;
-
-  /// Waiting groups started (their twentieth player joined).
-  final int started;
 }
 
 /// Use-case: seats the new players of the head-to-head month open now
-/// (decided by the owner on 2026-11-14; December 2026 on).
+/// (decided by the owner on 2026-11-14 and, for where, on 2026-11-30;
+/// December 2026 on).
 ///
 /// * **Who.** A player with no seat in the month who made a prediction on
 ///   a real match since the month was drawn, his account neither suspended
 ///   nor hidden ([H2hNewcomerStore.newcomersOf]): he joins at his first
-///   real prediction, not at registration. First prediction first.
-/// * **Where.** The month's waiting group that has not started, at its
-///   next seat; with none, a new extra group of twenty is opened as the
-///   waiting group. A waiting group is not a competing group: it plays no
-///   round, and no result or absence counts, until it starts.
-/// * **Start.** The twentieth player starts the group in the same
-///   transaction, from the first round of the month that has not started
-///   ([H2hLeaguePolicy.countsForMovement] then says whether it takes part
-///   in the month's promotion and relegation). The groups already playing
-///   are never touched.
-/// * **Back from absence (NK278, migration 0214).** A player who left his
-///   seat in the last group for absence is on the waiting list with no
-///   seat; his first real prediction after that seats him in the waiting
-///   group like a new player, on its lowest free seat, a seat a filler left
-///   included.
+///   real prediction, not at registration. And a player of the last group
+///   who left his seat for absence (the group of the absent): he comes back
+///   at his first real prediction after he left. First prediction first.
+/// * **Where (NK388).** A group that plays, from the first round that has
+///   not started: the oldest seat an absent player left, else the lowest
+///   free seat of the last extra group ([H2hNewcomerStore.openSeatOf]),
+///   never in a group he held a seat in this month; with none, a new extra
+///   group of twenty seats is opened and plays at once with him. No
+///   waiting group. No round before his counts against him.
 /// * **When not.** November 2026 and every earlier month (their rules stay
 ///   as they were), a month not drawn, a pilot, a month judged, and once
 ///   the month's last round has started: nobody joins a month that has no
-///   round left; he joins the next month's waiting group at his next
-///   prediction after its draw.
+///   round left; he joins the next month at his next prediction after its
+///   draw.
 ///
 /// Never throws. A seat the database refuses (taken meanwhile by another
 /// run, a round that started meanwhile) is skipped and tried again on the
@@ -137,14 +130,14 @@ final class SeatH2hNewcomers {
 
     var seated = 0;
     var opened = 0;
-    var started = 0;
     for (final player in players) {
-      final waitingResult = await _newcomers.waitingGroupOf(month);
-      if (waitingResult is Err<H2hWaitingGroup?>) {
-        return Result.err(waitingResult.error);
+      // NK388_06: a seat of a group that plays, else a new group.
+      final seatResult = await _newcomers.openSeatOf(month, player);
+      if (seatResult is Err<H2hOpenSeat?>) {
+        return Result.err(seatResult.error);
       }
-      var waiting = (waitingResult as Ok<H2hWaitingGroup?>).value;
-      if (waiting == null) {
+      var seat = (seatResult as Ok<H2hOpenSeat?>).value;
+      if (seat == null) {
         final indexResult = await _newcomers.nextExtraIndexOf(month);
         if (indexResult is Err<int>) {
           return Result.err(indexResult.error);
@@ -154,50 +147,32 @@ final class SeatH2hNewcomers {
           return Result.err(idResult.error);
         }
         final leagueId = (idResult as Ok<H2hLeagueId>).value;
-        final groupIndex = (indexResult as Ok<int>).value;
-        final openResult = await _newcomers.openWaitingGroup(
+        final openResult = await _newcomers.openGroup(
           monthStart: month,
           leagueId: leagueId,
-          groupIndex: groupIndex,
+          groupIndex: (indexResult as Ok<int>).value,
         );
         if (openResult is Err<void>) {
           return Result.err(openResult.error);
         }
         opened++;
-        waiting = H2hWaitingGroup(
-          leagueId: leagueId,
-          groupIndex: groupIndex,
-          seated: 0,
-        );
+        seat = H2hOpenSeat(leagueId: leagueId, slot: 0);
       }
-      if (waiting.seated >= H2hLeaguePolicy.groupCapacity) {
-        // A full group that has not started: the round it should start
-        // from had started when it filled. It starts on a later run.
-        return Result.ok(
-          H2hNewcomersRun(seated: seated, opened: opened, started: started),
-        );
-      }
-      final fills = waiting.seated + 1 == H2hLeaguePolicy.groupCapacity;
-      final seatResult = await _newcomers.seat(
+      final seatedResult = await _newcomers.seatLate(
         monthStart: month,
-        leagueId: waiting.leagueId,
+        leagueId: seat.leagueId,
         userId: player,
-        slot: waiting.nextSlot,
-        startFrom: fills ? lastStarted + 1 : null,
+        slot: seat.slot,
+        fromRound: lastStarted + 1,
       );
-      if (seatResult is Err<void>) {
-        if (seatResult.error.code == 'h2h.newcomer_refused') {
+      if (seatedResult is Err<void>) {
+        if (seatedResult.error.code == 'h2h.newcomer_refused') {
           continue;
         }
-        return Result.err(seatResult.error);
+        return Result.err(seatedResult.error);
       }
       seated++;
-      if (fills) {
-        started++;
-      }
     }
-    return Result.ok(
-      H2hNewcomersRun(seated: seated, opened: opened, started: started),
-    );
+    return Result.ok(H2hNewcomersRun(seated: seated, opened: opened));
   }
 }

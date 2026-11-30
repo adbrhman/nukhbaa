@@ -305,7 +305,7 @@ void main() {
       await _pump(tester, _waiting('waiting_list'));
 
       expect(find.byKey(const Key('h2h.state.waiting_list')), findsOneWidget);
-      expect(find.text('أنت في قائمة الانتظار'), findsOneWidget);
+      expect(find.text('أنت في مجموعة الغائبين'), findsOneWidget);
     });
   });
 

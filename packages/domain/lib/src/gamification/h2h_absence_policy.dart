@@ -572,15 +572,84 @@ final class H2hAbsencePolicy {
     return List<H2hCandidateFacts>.unmodifiable(eligible);
   }
 
+  // NK388_01 (owner, 2026-11-30): the top of the table below comes up.
+  /// Whether [seat]'s holder played each of the last [presentRounds]
+  /// counted rounds since he took the seat (the counted rounds of
+  /// [monthStart] from his first round, when he took it after round 1), and
+  /// at least one of them.
+  static bool playedLatestIn(
+    H2hHeldSeat seat,
+    List<H2hCountedRound> counted,
+    DateTime monthStart,
+  ) {
+    final own = seat.fromRound <= 1
+        ? counted
+        : [
+            for (final round in counted)
+              if (round.monthStart.year == monthStart.year &&
+                  round.monthStart.month == monthStart.month &&
+                  round.number >= seat.fromRound)
+                round,
+          ];
+    return own.isNotEmpty && playedLatest(seat.userId, own);
+  }
+
+  /// The seats of [seats] whose holders may come up, in the order of their
+  /// group's table [order] (best first; a holder the table does not list
+  /// comes after it, by seat): eligible when [playedLatestIn] and not
+  /// [excluded]. The owner's rule from December 2026: the top of the group
+  /// below takes the place of a player who goes down, not the most
+  /// committed.
+  static List<H2hHeldSeat> rankByTable({
+    required List<H2hHeldSeat> seats,
+    required List<UserId> order,
+    required List<H2hCountedRound> counted,
+    required DateTime monthStart,
+    required Set<UserId> excluded,
+  }) {
+    final place = <UserId, int>{
+      for (var i = 0; i < order.length; i++) order[i]: i,
+    };
+    final eligible =
+        <H2hHeldSeat>[
+          for (final seat in seats)
+            if (!excluded.contains(seat.userId) &&
+                playedLatestIn(seat, counted, monthStart))
+              seat,
+        ]..sort((a, b) {
+          final pa = place[a.userId] ?? order.length;
+          final pb = place[b.userId] ?? order.length;
+          return pa != pb ? pa.compareTo(pb) : a.slot.compareTo(b.slot);
+        });
+    return List<H2hHeldSeat>.unmodifiable(eligible);
+  }
+
+  /// [facts] of [user], or none: zero over the window.
+  static H2hCandidateFacts factsOf(UserId user, List<H2hCandidateFacts> facts) {
+    for (final f in facts) {
+      if (f.userId == user) {
+        return f;
+      }
+    }
+    return H2hCandidateFacts(
+      userId: user,
+      missed: 0,
+      points: 0,
+      exact: 0,
+      activeDays: 0,
+    );
+  }
+
   /// What to do before a round of December 2026 or later.
   ///
   /// Every holder of a seat of [groups] (the groups that play) whose run of
   /// absences in [counted] reached [relegationStreak] goes down one group
   /// ([groupBelow]), in the order of the groups and seats:
   ///
-  /// * the group below plays: he swaps seats with its most committed
-  ///   eligible holder ([rankCommitted]); with none, he stays and is tried
-  ///   again before the next round ([H2hDecemberPlan.unfilled]);
+  /// * the group below plays: he swaps seats with the first eligible
+  ///   holder of its table ([tableOrder], [rankByTable]: NK388, owner
+  ///   2026-11-30); with none, he stays and is tried again before the next
+  ///   round ([H2hDecemberPlan.unfilled]);
   /// * it does not (his group is the last that plays): he leaves his seat
   ///   for the waiting list, and the most committed eligible holder of a
   ///   seat of [waiting] takes it at once; with none, it stays vacant.
@@ -605,6 +674,7 @@ final class H2hAbsencePolicy {
     required Set<UserId> alreadyOut,
     required Set<UserId> alreadyIn,
     required bool Function(UserId relegated, H2hHeldSeat seat) wouldRepeat,
+    required Map<H2hLeagueId, List<UserId>> tableOrder,
     int eliteGroupCount = H2hLeaguePolicy.eliteGroups,
   }) {
     final byNumber = <int, H2hAbsenceGroup>{
@@ -677,23 +747,18 @@ final class H2hAbsencePolicy {
           );
           continue;
         }
-        final seatOf = <UserId, H2hHeldSeat>{
-          for (final s in below.seats) s.userId: s,
-        };
-        final ranked = rankCommitted(
-          facts: [
-            for (final f in facts)
-              if (seatOf.containsKey(f.userId)) f,
-          ],
+        // NK388_01: the first eligible holder of the table below.
+        final ranked = rankByTable(
+          seats: below.seats,
+          order: tableOrder[below.leagueId] ?? const <UserId>[],
           counted: counted,
           monthStart: monthStart,
           excluded: {...taken, seat.userId},
         );
         (H2hCandidateFacts, H2hHeldSeat)? chosen;
-        for (final candidate in ranked) {
-          final lower = seatOf[candidate.userId]!;
+        for (final lower in ranked) {
           if (!wouldRepeat(seat.userId, lower)) {
-            chosen = (candidate, lower);
+            chosen = (factsOf(lower.userId, facts), lower);
             break;
           }
         }

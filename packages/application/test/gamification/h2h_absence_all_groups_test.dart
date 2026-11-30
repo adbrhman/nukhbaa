@@ -90,8 +90,10 @@ final class _World {
         20,
       );
     }
-    // The commitment decides, not the points: x1 predicted more than x2,
-    // who scored more; y2 more than y3; w0 qualifies, w1 has four days.
+    // NK388_04: the table decides, not the commitment: x1 predicted more
+    // than x2, but x2 scores more each round and leads المجموعة 5; y3
+    // leads المجموعة 6 though y2 predicted more. w0 qualifies for the
+    // waiting list, w1 has four days.
     _facts(_x[1], predicted: 30, points: 10);
     _facts(_x[2], predicted: 20, points: 99);
     _facts(_x[3], predicted: 10, points: 50);
@@ -110,7 +112,7 @@ final class _World {
           H2hRoundScore(
             userId: u,
             round: n,
-            points: 3,
+            points: u == _x[2] || u == _y[3] ? 4 : 3,
             exactCount: 0,
             predictedCount: 3,
           ),
@@ -356,16 +358,16 @@ void main() {
       expect(run.vacated, 2);
       expect(run.filled, 1);
       expect(run.unfilled, 0);
-      // المجموعة 1 to 5: x1, the most committed, comes up (not x2, who
-      // scored more).
+      // المجموعة 1 to 5: x2, the top of its table, comes up (not x1, the
+      // most committed).
       final fromElite = world.moves.moves.firstWhere((m) => m.outUser == _e[0]);
-      expect(fromElite.inUser, _x[1]);
+      expect(fromElite.inUser, _x[2]);
       expect((fromElite.eliteLeagueId, fromElite.eliteSlot), (_e1, 0));
-      expect((fromElite.extraLeagueId, fromElite.extraSlot), (_g5, 1));
+      expect((fromElite.extraLeagueId, fromElite.extraSlot), (_g5, 2));
       expect(fromElite.fromRound, 4);
-      // المجموعة 5 to 6: y2 comes up.
+      // المجموعة 5 to 6: y3, the top of its table, comes up.
       final fromFive = world.moves.moves.firstWhere((m) => m.outUser == _x[0]);
-      expect(fromFive.inUser, _y[2]);
+      expect(fromFive.inUser, _y[3]);
       expect((fromFive.eliteLeagueId, fromFive.extraLeagueId), (_g5, _g6));
       // المجموعة 6 is the last that plays: y0's seat goes to w0 at once,
       // y1's stays vacant (w1 predicted on four days only).
@@ -387,7 +389,7 @@ void main() {
       expect(movedUsers.toSet(), hasLength(movedUsers.length));
       // Everybody is told.
       final told = {for (final s in world.sender.sent) s.$1.single};
-      for (final u in [_e[0], _x[1], _x[0], _y[2], _y[0], _y[1], _w[0]]) {
+      for (final u in [_e[0], _x[2], _x[0], _y[3], _y[0], _y[1], _w[0]]) {
         expect(told.contains('token-${u.value}'), isTrue, reason: '$u');
       }
       expect(
@@ -481,12 +483,49 @@ void main() {
       expect((fill.fromLeagueId, fill.fromSlot), (_w7, 1));
     });
 
+    // NK388_04: the admin's desk shows and takes the same substitute as
+    // the job: the top of the first extra group's table.
+    test('the admin desk follows the table: candidates and a relegation '
+        'by hand', () async {
+      final world = _World(december);
+      final desk = AdminH2hAbsence(
+        leagues: world.leagues,
+        rounds: world.rounds,
+        sheets: world.sheets,
+        moves: world.moves,
+        profiles: NamingProfiles(),
+        sender: world.sender,
+        idGenerator: world.ids,
+        clock: AtClock(world.relegationTime),
+      );
+
+      final view =
+          ((await desk.view(principal: admin)) as Ok<H2hAbsenceView>).value;
+      // x0 missed the latest rounds: not a candidate; x2 leads.
+      expect(view.candidates.map((c) => c.seat.userId).toList(), [
+        _x[2],
+        _x[1],
+        _x[3],
+      ]);
+      expect(view.candidates.first.groupNumber, 9);
+
+      final moved =
+          ((await desk.relegate(
+                    principal: admin,
+                    userId: _e[1],
+                    reason: 'breach',
+                  ))
+                  as Ok<H2hSeatMove>)
+              .value;
+      expect(moved.inUser, _x[2]);
+      expect((moved.extraLeagueId, moved.extraSlot), (_g5, 2));
+    });
+
     test('a player of a group with no qualifying substitute below stays, '
         'and is tried again', () async {
       final world = _World(december);
-      for (final u in _y) {
-        world.moves.facts.remove(u);
-      }
+      // y2 and y3 missed the latest round: nobody of المجموعة 6 qualifies.
+      world.moves.present[_rid(december, 3)]!.removeAll({_y[2], _y[3]});
 
       final run =
           ((await world.job.call(now: world.relegationTime))

@@ -235,18 +235,20 @@ final class RunH2hAbsence {
 
   // NK278_10
   /// The December warning (absence in every group, owner 2026-11-14).
+  // NK388_02 (owner, 2026-11-30): the last group's absent player goes to
+  // the group of the absent, not to a waiting list.
   static const String warningBodyDecember =
       'غبت عن جولتين متتاليتين في دوري المواجهات. إن لم تتوقع في الجولة '
       'القادمة تهبط إلى المجموعة التي تلي مجموعتك، وإن كانت مجموعتك '
-      'الأخيرة تترك مقعدك وتنتقل إلى قائمة الانتظار.';
+      'الأخيرة تترك مقعدك وتنتقل إلى مجموعة الغائبين.';
 
   /// The push to a player of the last group who left his seat.
-  static const String vacatedTitle = 'انتقلت إلى قائمة الانتظار';
+  static const String vacatedTitle = 'انتقلت إلى مجموعة الغائبين';
 
   /// Its text, from round [round].
   static String vacatedBody(int round) =>
       'غبت عن 3 جولات متتالية فتركت مقعدك من الجولة $round. تعود إلى '
-      'مجموعة حين تتوقع من جديد، ولا تُحسب في مجموعة الانتظار قبل ذلك.';
+      'مجموعة تلعب حين تتوقع من جديد.';
 
   /// The push to a player of the waiting list who took a vacant seat, in
   /// group [group] from round [round].
@@ -276,8 +278,14 @@ final class RunH2hAbsence {
 
   /// Its text, from round [round]. [keepsRecord]: the seat's record stays
   /// with the seat (NK216), so he takes the points of the seat he fills.
-  static String promotedBody(int round, {bool keepsRecord = false}) =>
-      'لالتزامك صعدت بدلاً من لاعب غاب 3 جولات متتالية. تلعب في مجموعتك '
+  /// [byTable]: NK388, he came up for his place in his group's table.
+  static String promotedBody(
+    int round, {
+    bool keepsRecord = false,
+    bool byTable = false,
+  }) =>
+      '${byTable ? 'لترتيبك في جدول مجموعتك' : 'لالتزامك'} صعدت بدلاً من '
+      'لاعب غاب 3 جولات متتالية. تلعب في مجموعتك '
       'الجديدة من الجولة $round، '
       '${keepsRecord ? 'وتأخذ نقاط المقعد الذي جلست فيه.' : 'ونقاطك معك.'}';
 
@@ -703,6 +711,22 @@ Future<Result<({int moved, int unfilled})>> applyH2hAbsenceMoves({
   return Result.ok((moved: moved, unfilled: plan.unfilled.length));
 }
 
+// NK388_02 (owner, 2026-11-30)
+/// Each group's table now, best first, as its players see it: the players
+/// who hold its seats over its settled rounds ([H2hMonthBook.placingsOf]).
+/// The December rules take a substitute from the top of it.
+Map<H2hLeagueId, List<UserId>> h2hTableOrder(H2hAbsenceState state) => {
+  for (final group in state.book.groups)
+    if (state.book.sheets[group.leagueId] case final sheet?)
+      group.leagueId: [
+        for (final placing in state.book.placingsOf(group.leagueId, [
+          for (final round in state.rounds)
+            if (sheet.settledRounds.contains(round.number)) round.ref,
+        ]))
+          placing.standing.userId,
+      ],
+};
+
 /// Tells the two players of [move] what happened, by push.
 Future<void> tellH2hSeatMove({
   required H2hAbsenceState state,
@@ -754,7 +778,12 @@ Future<void> tellH2hSeatMove({
       tokens: inTokens.value,
       title: RunH2hAbsence.promotedTitle(eliteNumber),
       body: move.kind == H2hSeatMoveKind.absence
-          ? RunH2hAbsence.promotedBody(move.fromRound, keepsRecord: keepsRecord)
+          ? RunH2hAbsence.promotedBody(
+              move.fromRound,
+              keepsRecord: keepsRecord,
+              // NK388_02: from December the top of the table comes up.
+              byTable: H2hLeaguePolicy.usesDecemberRules(state.monthStart),
+            )
           : 'لالتزامك صعدت إلى المجموعة $eliteNumber من الجولة '
                 '${move.fromRound}، '
                 '${keepsRecord ? 'وتأخذ نقاط المقعد الذي جلست فيه.' : 'ونقاطك معك.'}',
@@ -820,6 +849,7 @@ Future<Result<H2hAbsenceRun>> applyH2hDecemberMoves({
     alreadyOut: state.relegated,
     alreadyIn: state.promoted,
     wouldRepeat: (out, seat) => state.wouldRepeat(out, seat, fromRound),
+    tableOrder: h2hTableOrder(state),
   );
 
   H2hVacancyFill fillOf(String vacancyId, H2hPlannedFill planned) =>

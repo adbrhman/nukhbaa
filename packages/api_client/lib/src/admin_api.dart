@@ -1091,6 +1091,15 @@ final class AdminApi {
     );
   }
 
+  /// `GET /admin/h2h/inactive` -- NK388: the group of the absent and the
+  /// registered who never predicted, the absent first, each with its days.
+  Future<Result<H2hInactiveListDto>> h2hInactive() {
+    return _transport.getObject<H2hInactiveListDto>(
+      '/admin/h2h/inactive',
+      parse: H2hInactiveListDto.fromJson,
+    );
+  }
+
   /// `POST /admin/h2h/relegations` -- relegates the elite player [userId]
   /// by hand for [reason], from the next round not started, with the
   /// substitute the rules take. Answers the round the swap starts from.

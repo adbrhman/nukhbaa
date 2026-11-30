@@ -27,6 +27,7 @@ import '../../../h2h/h2h_texts.dart';
 import '../../../h2h/widgets/h2h_share_cards.dart';
 import '../../widgets/admin_ui_kit.dart';
 import 'h2h_admin_absence_tab.dart';
+import 'h2h_admin_inactive_tab.dart';
 import 'h2h_admin_tabs.dart';
 
 /// `GET /admin/h2h/rounds?day=`: the month containing [day], or the
@@ -112,6 +113,9 @@ enum _H2hAdminTab {
   rounds('الجولات'),
   groups('المجموعات'),
   absence('الصعود والهبوط'),
+  // NK388_11: the group of the absent and the registered who never
+  // predicted.
+  inactive('الغائبون'),
   player('لاعب'),
   controls('الإعدادات'),
   report('التقرير والسجل');
@@ -366,6 +370,7 @@ class _H2hAdminSectionState extends ConsumerState<H2hAdminSection> {
       _H2hAdminTab.rounds => _rounds(context, header),
       _H2hAdminTab.groups => H2hAdminGroupsTab(day: _day, header: header),
       _H2hAdminTab.absence => H2hAdminAbsenceTab(header: header),
+      _H2hAdminTab.inactive => H2hAdminInactiveTab(header: header),
       _H2hAdminTab.player => H2hAdminPlayerTab(header: header),
       _H2hAdminTab.controls => H2hAdminControlsTab(day: _day, header: header),
       _H2hAdminTab.report => H2hAdminReportTab(day: _day, header: header),
@@ -381,8 +386,8 @@ class _H2hAdminSectionState extends ConsumerState<H2hAdminSection> {
       const AdminSectionHeader(
         title: h2hLeagueName,
         subtitle:
-            'لوحة الدوري: الجولات، والمجموعات، والصعود والهبوط، واللاعبون، '
-            'والإعدادات، والتقرير والسجل.',
+            'لوحة الدوري: الجولات، والمجموعات، والصعود والهبوط، والغائبون، '
+            'واللاعبون، والإعدادات، والتقرير والسجل.',
       ),
       Wrap(
         spacing: AppSpacing.sm,
@@ -398,7 +403,8 @@ class _H2hAdminSectionState extends ConsumerState<H2hAdminSection> {
         ],
       ),
       if (_tab != _H2hAdminTab.player &&
-          _tab != _H2hAdminTab.absence) ...<Widget>[
+          _tab != _H2hAdminTab.absence &&
+          _tab != _H2hAdminTab.inactive) ...<Widget>[
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.sm,

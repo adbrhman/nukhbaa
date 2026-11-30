@@ -10,6 +10,8 @@ drop trigger if exists h2h_newcomer_seatings_frozen
   on gamification.h2h_newcomer_seatings;
 drop trigger if exists h2h_group_starts_frozen
   on gamification.h2h_group_starts;
+drop trigger if exists h2h_late_seats_frozen
+  on gamification.h2h_late_seats;
 drop function if exists gamification.refuse_h2h_newcomers_frozen();
 
 commit;

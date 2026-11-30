@@ -46,6 +46,7 @@ export 'src/h2h_cup_board_dto.dart';
 export 'src/h2h_cup_dto.dart';
 export 'src/h2h_group_round_dto.dart';
 export 'src/h2h_groups_added_dto.dart';
+export 'src/h2h_inactive_dto.dart';
 export 'src/h2h_league_dto.dart';
 export 'src/h2h_round_detail_dto.dart';
 export 'src/health_dto.dart';

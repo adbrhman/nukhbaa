@@ -294,8 +294,9 @@ final class AdminH2hAbsence {
     if (factsResult is Err<List<H2hCandidateFacts>>) {
       return Result.err(factsResult.error);
     }
+    final allFacts = (factsResult as Ok<List<H2hCandidateFacts>>).value;
     final ranked = H2hAbsencePolicy.rankCandidates(
-      facts: (factsResult as Ok<List<H2hCandidateFacts>>).value,
+      facts: allFacts,
       counted: state.counted,
       excluded: {...state.relegated, ...state.promoted},
     );
@@ -305,18 +306,32 @@ final class AdminH2hAbsence {
       for (final s in state.extra)
         if (!december || s.groupIndex == 0) s.userId: s,
     };
+    // NK388_03 (owner, 2026-11-30): from December the top of the first
+    // extra group's table, as the rules take them.
+    final firstExtra = december ? _firstExtraByTable(state) : null;
     final candidates = <H2hAbsenceCandidate>[
-      for (final f in ranked.take(shownCandidates))
-        if (seatOf[f.userId] != null)
+      if (firstExtra != null)
+        for (final seat in firstExtra.take(shownCandidates))
           H2hAbsenceCandidate(
-            seat: seatOf[f.userId]!,
-            // NK352C: the first extra group follows the month's elite ones.
+            seat: seat,
             groupNumber:
                 H2hLeaguePolicy.eliteGroupsOf(state.monthStart) +
-                seatOf[f.userId]!.groupIndex +
+                seat.groupIndex +
                 1,
-            facts: f,
-          ),
+            facts: H2hAbsencePolicy.factsOf(seat.userId, allFacts),
+          )
+      else
+        for (final f in ranked.take(shownCandidates))
+          if (seatOf[f.userId] != null)
+            H2hAbsenceCandidate(
+              seat: seatOf[f.userId]!,
+              // NK352C: the first extra group follows the month's elite ones.
+              groupNumber:
+                  H2hLeaguePolicy.eliteGroupsOf(state.monthStart) +
+                  seatOf[f.userId]!.groupIndex +
+                  1,
+              facts: f,
+            ),
     ];
 
     DateTime? relegatesAt;
@@ -445,18 +460,27 @@ final class AdminH2hAbsence {
     // NK278 (migration 0214): from December 2026 an elite player goes down
     // to المجموعة 5 only, the group below his.
     final december = H2hLeaguePolicy.usesDecemberRules(state.monthStart);
-    final chosen = H2hAbsencePolicy.chooseSubstitute(
-      out: userId,
-      extra: [
-        for (final s in state.extra)
-          if (!december || s.groupIndex == 0) s,
-      ],
-      counted: state.counted,
-      facts: (factsResult as Ok<List<H2hCandidateFacts>>).value,
-      excluded: {...state.relegated, ...state.promoted},
-      wouldRepeat: (out, extraSeat) =>
-          state.wouldRepeat(out, extraSeat, next.number),
-    );
+    final allFacts = (factsResult as Ok<List<H2hCandidateFacts>>).value;
+    // NK388_03: from December the first eligible of the table below.
+    (H2hCandidateFacts, H2hHeldSeat)? chosen;
+    if (december) {
+      for (final lower in _firstExtraByTable(state, out: userId)) {
+        if (!state.wouldRepeat(userId, lower, next.number)) {
+          chosen = (H2hAbsencePolicy.factsOf(lower.userId, allFacts), lower);
+          break;
+        }
+      }
+    } else {
+      chosen = H2hAbsencePolicy.chooseSubstitute(
+        out: userId,
+        extra: state.extra,
+        counted: state.counted,
+        facts: allFacts,
+        excluded: {...state.relegated, ...state.promoted},
+        wouldRepeat: (out, extraSeat) =>
+            state.wouldRepeat(out, extraSeat, next.number),
+      );
+    }
     if (chosen == null) {
       return const Result.err(
         AppError.invariant(
@@ -496,6 +520,29 @@ final class AdminH2hAbsence {
       sender: _sender,
     );
     return Result.ok(move);
+  }
+
+  /// NK388_03: the eligible holders of the first extra group (المجموعة 9
+  /// from December 2026), in the order of its table: who would come up in
+  /// place of an elite player ([out] excluded).
+  static List<H2hHeldSeat> _firstExtraByTable(
+    H2hAbsenceState state, {
+    UserId? out,
+  }) {
+    final seats = [
+      for (final s in state.extra)
+        if (s.groupIndex == 0) s,
+    ];
+    if (seats.isEmpty) {
+      return const <H2hHeldSeat>[];
+    }
+    return H2hAbsencePolicy.rankByTable(
+      seats: seats,
+      order: h2hTableOrder(state)[seats.first.leagueId] ?? const <UserId>[],
+      counted: state.counted,
+      monthStart: state.monthStart,
+      excluded: {...state.relegated, ...state.promoted, ?out},
+    );
   }
 
   /// [principal] takes round [roundId] out of the absence count for

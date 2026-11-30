@@ -193,20 +193,12 @@ void main() {
       expect(all, isNot(contains('إلى المجموعة 5)')));
     });
 
-    test('December ranks commitment, for filling an absent seat, in the '
-        'owner\'s order', () {
-      final String line = h2hDecemberRules.singleWhere(
-        (String r) => r.startsWith('الالتزام عند ملء مقعد غائب:'),
-      );
-      final List<int> at = <String>[
-        'الأقل غيابًا',
-        'الأكثر توقّعات',
-        'الأكثر إصابات دقيقة',
-        'الأكثر نتائج صحيحة',
-        'الأكثر نقاطًا',
-      ].map(line.indexOf).toList();
-      expect(at.every((int i) => i >= 0), isTrue, reason: '$at');
-      expect(at, orderedEquals(<int>[...at]..sort()));
+    // NK388_10: the top of the table below takes an absent seat; the
+    // commitment order no longer fills one.
+    test('December takes the substitute from the table below', () {
+      final String all = h2hDecemberRules.join('\n');
+      expect(all, contains('أعلى لاعب في جدولها لعب آخر 3 جولات'));
+      expect(all, isNot(contains('الالتزام عند ملء مقعد غائب')));
     });
 
     test('December says how a tie inside a group is broken, in order', () {

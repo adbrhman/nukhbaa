@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
 import 'package:infrastructure/src/db/postgres_connection.dart';
-import 'package:infrastructure/src/gamification/postgres_h2h_league_store.dart';
-import 'package:infrastructure/src/gamification/postgres_h2h_newcomer_store.dart';
 import 'package:infrastructure/src/gamification/postgres_h2h_vacancy_store.dart';
 import 'package:shared/shared.dart';
 import 'package:test/test.dart';
@@ -216,77 +214,5 @@ void main() {
 
     expect(result, isA<Ok<void>>());
     expect(connection.sqls, [PostgresH2hVacancyStore.insertFillSql]);
-  });
-
-  group('a waiting seat taken again (NK278)', () {
-    Future<_FakeConnection> seat({
-      required bool returning,
-      required bool slotUsed,
-    }) async {
-      final connection = _answers([
-        [
-          {'is_return': returning, 'slot_used': slotUsed},
-        ],
-        <Map<String, dynamic>>[],
-      ]);
-      await PostgresH2hNewcomerStore(connection).seat(
-        monthStart: _december,
-        leagueId: const H2hLeagueId(_waiting),
-        userId: const UserId(_userA),
-        slot: 2,
-      );
-      return connection;
-    }
-
-    test('a player back from absence takes it as a return', () async {
-      final connection = await seat(returning: true, slotUsed: false);
-      expect(connection.sqls, [
-        PostgresH2hNewcomerStore.seatKindSql,
-        PostgresH2hNewcomerStore.waitingSeatSql,
-      ]);
-      expect(connection.parameters.last, {
-        'month': '2026-12-01',
-        'user_id': _userA,
-        'league_id': _waiting,
-        'slot': 2,
-        'reason': 'return',
-      });
-    });
-
-    test(
-      'a new player on a seat a filler left takes it as a newcomer',
-      () async {
-        final connection = await seat(returning: false, slotUsed: true);
-        expect(connection.sqls.last, PostgresH2hNewcomerStore.waitingSeatSql);
-        expect(connection.parameters.last['reason'], 'newcomer');
-      },
-    );
-
-    test('a seat never taken is a new seat, as in 0213', () async {
-      final connection = await seat(returning: false, slotUsed: false);
-      expect(connection.sqls, [
-        PostgresH2hNewcomerStore.seatKindSql,
-        PostgresH2hLeagueStore.insertSeatSql,
-        PostgresH2hNewcomerStore.newcomerSql,
-      ]);
-    });
-
-    test('the waiting group reads its free seat', () async {
-      final read = await PostgresH2hNewcomerStore(
-        _answers([
-          [
-            {
-              'league_id': _waiting,
-              'group_index': 2,
-              'seated': 18,
-              'free_slot': 3,
-            },
-          ],
-        ]),
-      ).waitingGroupOf(_december);
-      final group = (read as Ok<H2hWaitingGroup?>).value!;
-      expect(group.seated, 18);
-      expect(group.nextSlot, 3);
-    });
   });
 }
