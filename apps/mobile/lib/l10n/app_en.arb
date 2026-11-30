@@ -43,7 +43,7 @@
   "toggleToRegister": "New here? Create an account",
   "tagline": "Football prediction platform",
   "authTabSignIn": "Sign in",
-  "authTabRegister": "Register",
+  "authTabRegister": "New account",
   "confirmPassword": "Confirm password",
   "confirmPasswordRequired": "Please confirm your password.",
   "passwordMismatch": "Passwords do not match.",

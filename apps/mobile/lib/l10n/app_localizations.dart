@@ -335,7 +335,7 @@ abstract class AppLocalizations {
   /// No description provided for @authTabRegister.
   ///
   /// In en, this message translates to:
-  /// **'Register'**
+  /// **'New account'**
   String get authTabRegister;
 
   /// No description provided for @confirmPassword.

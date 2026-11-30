@@ -132,7 +132,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authTabSignIn => 'دخول';
 
   @override
-  String get authTabRegister => 'تسجيل';
+  String get authTabRegister => 'تسجيل جديد';
 
   @override
   String get confirmPassword => 'تأكيد كلمة المرور';

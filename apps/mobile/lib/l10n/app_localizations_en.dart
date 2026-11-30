@@ -133,7 +133,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authTabSignIn => 'Sign in';
 
   @override
-  String get authTabRegister => 'Register';
+  String get authTabRegister => 'New account';
 
   @override
   String get confirmPassword => 'Confirm password';
