@@ -381,12 +381,14 @@ const List<String> h2hRules = <String>[
 /// They tell the month as the server plays it (NK276, owner 2026-11-14;
 /// NK362C, owner 2026-11-28): eight even groups of twenty, every player
 /// dealt afresh each month with no carry, and the Elite Cup as one bracket
-/// of sixteen in four days.
+/// of sixteen in four days. NK384 (owner, 2026-11-30): everyone after the
+/// first 160 is in the extra groups from group 9, of 20 to 22 players.
 const List<String> h2hDecemberRules = <String>[
   // NK276_rules
   // NK362C_rules
   'المجموعات 1 إلى 8 تضم 160 لاعبًا، 20 في كل مجموعة، والباقون في '
-      'مجموعات من 20 تبدأ بالمجموعة 9 ولا طريق لها إلى كأس النخبة.',
+      'مجموعات من 20 إلى 22 لاعبًا تبدأ بالمجموعة 9 ولا طريق لها إلى '
+      'كأس النخبة.',
   // NK279_rules
   'في كل جولة تواجه لاعبًا واحدًا من مجموعتك، وفي الدوري 19 جولة تُلعب '
       'كلها: إذا انتهى الشهر قبلها تستمر الجولات في الشهر التالي حتى '

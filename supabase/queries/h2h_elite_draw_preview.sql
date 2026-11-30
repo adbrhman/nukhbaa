@@ -13,11 +13,16 @@
 --                         groups of twenty from group 5
 --   from December 2026    eight even groups of the first 160 (group_index
 --                         0..7, shown as groups 1..8), then extra groups
---                         of twenty from group 9
+--                         from group 9, twenty at a time; NK384: when what
+--                         the groups of twenty leave over is at most two
+--                         seats a group, it is shared out over them (88
+--                         left: groups 9 to 12 of 22; 83: 21, 21, 21, 20),
+--                         as H2hLeaguePolicy.eliteDraw does with absorbRest
 -- `params.waiting_groups` is true unless the server runs with
 -- NUKHBA_H2H_NEWCOMERS=off. From December 2026 the last extra group, when
--- it has fewer than twenty players, waits for its twentieth: no single
--- player is moved up into the group before him then.
+-- it has fewer than twenty players (what could not be shared out), waits for
+-- its twentieth: no single player is moved up into the group before him
+-- then. The sharing out does not depend on it.
 --
 -- The facts are those of PostgresH2hDrawSource.activeOrderSql, column for
 -- column:
@@ -46,6 +51,7 @@
 with params as (
   select m.month,
          m.waiting_groups and f.fair         as waits,
+         f.fair                              as fair,
          case when f.fair then 8 else 4 end  as elite_groups
   from (select date '2026-11-01' as month, true as waiting_groups) m
   cross join lateral (
@@ -103,10 +109,32 @@ sizes as (
          least(count(*) filter (where o.eligible),
                pr.elite_groups * 20)         as elite_n,
          pr.elite_groups                     as eg,
-         pr.waits                            as waits
+         pr.waits                            as waits,
+         pr.fair                             as fair
   from ordered o
   cross join params pr
-  group by pr.elite_groups, pr.waits
+  group by pr.elite_groups, pr.waits, pr.fair
+),
+-- NK384: the players the groups of twenty leave over, and how they are shared
+-- out (H2hLeaguePolicy.eliteDraw, absorbRest): from December 2026, when there
+-- is at least one full extra group and what is left over (1 to 19) is at most
+-- two seats a full group, each full group takes an equal share and the first
+-- ones one more.
+plan as (
+  select sz.*,
+         (sz.n - sz.elite_n) / 20 as full_groups,
+         (sz.n - sz.elite_n) % 20 as left_over
+  from sizes sz
+),
+split as (
+  select pl.*,
+         pl.fair and pl.full_groups > 0 and pl.left_over > 0
+           and pl.left_over <= pl.full_groups * 2             as absorb,
+         case when pl.full_groups > 0
+              then pl.left_over / pl.full_groups else 0 end   as per_group,
+         case when pl.full_groups > 0
+              then pl.left_over % pl.full_groups else 0 end   as bigger_groups
+  from plan pl
 ),
 dealt as (
   select o.*,
@@ -117,6 +145,16 @@ dealt as (
                    when (o.pos / g.k) % 2 = 0 then o.pos % g.k
                    else g.k - 1 - o.pos % g.k
                  end
+           when sz.absorb then
+             -- NK384: the first bigger_groups extra groups hold
+             -- 20 + per_group + 1 players, the others 20 + per_group
+             sz.eg + 1 + case
+               when o.pos - sz.elite_n < sz.bigger_groups * (21 + sz.per_group)
+                 then (o.pos - sz.elite_n) / (21 + sz.per_group)
+               else sz.bigger_groups
+                    + (o.pos - sz.elite_n - sz.bigger_groups * (21 + sz.per_group))
+                      / (20 + sz.per_group)
+             end
            when not sz.waits
                 and (sz.n - sz.elite_n) % 20 = 1
                 and sz.n - sz.elite_n > 1
@@ -126,7 +164,7 @@ dealt as (
            else sz.eg + 1 + (o.pos - sz.elite_n) / 20
          end as grp
   from ordered o
-  cross join sizes sz
+  cross join split sz
   cross join lateral (
     select greatest(1, least(sz.eg, sz.elite_n / 2)) as k
   ) g

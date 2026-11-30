@@ -6,7 +6,8 @@
 -- PostgresH2hDrawSource.activeOrderSql (fewest missed, then points, then
 -- right outcomes) and deal like H2hLeaguePolicy.eliteDraw. A 2099 month is
 -- drawn by the December rules: eight even groups of twenty, then extra groups
--- from group 9, the last one a waiting group of one. The same file run again
+-- from group 9 (NK384: the 61 after the 160 are shared out in order over
+-- groups 9 to 11 of 21, 20 and 20, no waiting group). The same file run again
 -- with its December date moved to 2100 is drawn by the November rules: four
 -- elite groups, then twenty a group, a last single player joining the group
 -- before him. The expected places were dealt by a port of eliteDraw.
@@ -95,8 +96,8 @@ values (pg_temp.nk('fixture', 2), pg_temp.nk('participant', 12), 1, 'correct_out
 create temp table preview_out as :preview;
 create temp table preview_nov_out as :preview_nov;
 
--- December rules (a 2099 month): eight even groups, groups 9 to 11 of twenty,
--- and the last single player alone in the waiting group 12.
+-- December rules (a 2099 month): eight even groups, then the 61 left shared
+-- out in order over groups 9 to 11 (21, 20, 20): the one over joins group 9.
 do $$
 begin
   perform pg_temp.check(
@@ -130,8 +131,16 @@ begin
   perform pg_temp.check(
     (select array_agg(n order by g) from (
        select "group" as g, count(*) as n from preview_out
-        where eligible group by 1) s) = array[20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 1]::bigint[],
-    'December: eight elite groups of 20, groups 9 to 11 of 20, the 221st alone in group 12');
+        where eligible group by 1) s) = array[20, 20, 20, 20, 20, 20, 20, 20, 21, 20, 20]::bigint[],
+    'December: eight elite groups of 20, then groups 9 to 11 of 21, 20 and 20');
+  perform pg_temp.check(
+    (select min(place) = 161 and max(place) = 181 and count(*) = 21
+       from preview_out where "group" = 9)
+    and (select min(place) = 182 and max(place) = 201 and count(*) = 20
+       from preview_out where "group" = 10)
+    and (select min(place) = 202 and max(place) = 221 and count(*) = 20
+       from preview_out where "group" = 11),
+    'December: the 61 after the 160 keep the order: 161-181, 182-201, 202-221');
   perform pg_temp.check(
     (select array_agg(place::int order by place) from preview_out
       where "group" = 2) = array[2, 15, 18, 31, 34, 47, 50, 63, 66, 79, 82, 95, 98, 111, 114, 127, 130, 143, 146, 159],
@@ -159,9 +168,9 @@ begin
     (select outcomes = 2 from preview_out where user_id = pg_temp.nk('user', 12)),
     'the facts: right outcomes counted over every fixture of the month');
   perform pg_temp.check(
-    (select bool_and(group_size = 20) from preview_out
-      where eligible and "group" <= 11),
-    'each full group row carries its group size');
+    (select bool_and(group_size = case when "group" = 9 then 21 else 20 end)
+       from preview_out where eligible and "group" <= 11),
+    'each group row carries its group size (group 9 holds 21)');
 end $$;
 
 -- November rules (the December date moved to 2100): four elite groups of 20,
