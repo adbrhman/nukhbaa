@@ -9822,6 +9822,20 @@ Owner decisions 2026-11-30, from December 2026 (November and every month before 
 
 <!-- NK388_13 -->
 
+### Google Play and the web in step: the 907 bundle predates the all-groups tab (scripts 390-393, 2026-12-01)
+
+Owner request 2026-12-01: the web shows 13 groups (1-8, then the extra groups 9-13) and the Google Play app only eight. Finding: a version gap, not a code difference. No code, server, migration or rule changes.
+
+- **The bundle on Play** (`app-release.aab`, uploaded again in this session as `app-release_1.aab`): package `app.nukhbaa`, `versionCode` 907, `versionName` 0.1.0. Its `libapp.so` (all three ABIs in the first check, arm64-v8a again in this session) has no «كل المجموعات» tab title (the words appear once, inside the absence rules text), no «مجموعة إضافية» badge and no «المجموعات الإضافية» heading; it has `extraGroups`, `extra_group` and `h2h_groups_added_dto.dart`. It was built before script 389, which added the tab. This is a string check in a compiled file: a missing string is strong evidence, not proof.
+- **The tree (390, read only)**: no `kIsWeb`, no `play` channel and no allow-list in `apps/mobile/lib/features/h2h/`. The chain is `GET /me/h2h-league/elite` -> `h2hEliteTablesProvider` -> `h2hAllGroupsOf` -> `H2hEliteTables` -> the tab in `h2h_screen.dart`, and it shows from `h2hUsesEliteDraw` (November 2026 onward, by the server's month) on every platform.
+- **Why they drift**: the web is built and deployed on every green push; the Play bundle is built only by hand (`play_bundle` in `.github/workflows/build-verification.yml`; `versionCode` is the run number; channel `NUKHBA_CHANNEL=play`) and uploaded by the owner to Play Console, and a Play install never updates itself.
+- **The fix is a new bundle from `main`** (389 is pushed: `origin/main` at `e0968443`), then its upload, then the Play build floor. The owner's manual steps (392): run Build Verification by hand on `main` with `play_bundle` on (a new run each time: a re-run is refused, its `versionCode` would not grow); take the artifact `nukhba-play-bundle` (kept 14 days; a zip holding `app-release.aab`); send it for inspection (`versionCode` above 907, the «كل المجموعات» tab and «مجموعة إضافية» present) **before** uploading it to Play; upload, and wait until it is available to everyone; only then set «حد نسخة Play» (`PUT /admin/app/min-play-build`, the owner's page, script 253) to the new `versionCode`, otherwise players on the old build are stuck on the forced-update screen with no update to take. Last check by eye: the new Play build, matches then the table, against the web (13 groups, the «كل المجموعات» tab).
+- **Two traps seen on 2026-12-01**: `build-verification` has a concurrency group per ref with `cancel-in-progress`, so **any push to `main` cancels a running bundle build** (scripts 391 and 393 are local commits: push them after the bundle is built); and `gh` is not installed in the owner's Termux (`gh: command not found`), so the run is started from the Actions page in the browser (the first version of the 392 steps assumed `gh`, which was wrong).
+- **State when script 393 ran**: the file sent for inspection in this session was still the 907 bundle, so the new bundle is not built, not inspected, not uploaded, and the build floor is unchanged. 393 records this and does not close the fix: what is left is 392 by the owner, then the inspection of the new bundle.
+- **Tracking**: `docs/handoff/play-web-parity-plan.md` (section 13) and the manual item in `docs/remediation-plan.md` section 5.
+
+<!-- NK393_01 -->
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source
