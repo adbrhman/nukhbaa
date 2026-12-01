@@ -479,6 +479,32 @@ void main() {
       <String>['g-1', 'g-2'],
     );
     expect(h2hEliteGroupsOf(month('2026-10-01')), isEmpty);
+
+    // Every group for the table tab, the elite first, whatever the wire's
+    // order (owner, 2026-12-01).
+    expect(
+      h2hAllGroupsOf(month('2026-11-01')).map((g) => g.leagueId).toList(),
+      <String>['g-1', 'g-2', 'g-5'],
+    );
+    expect(
+      h2hAllGroupsOf(
+        H2hAdminGroupsDto(
+          monthStart: '2026-12-01',
+          drawn: true,
+          isPilot: false,
+          seatedCount: 0,
+          rounds: const <H2hRoundDto>[],
+          groups: <H2hAdminGroupDto>[
+            group('g-6', 2, 1),
+            group('g-5', 2, 0),
+            group('g-2', 1, 1),
+            group('g-1', 1, 0),
+          ],
+        ),
+      ).map((g) => g.leagueId).toList(),
+      <String>['g-1', 'g-2', 'g-5', 'g-6'],
+    );
+    expect(h2hAllGroupsOf(month('2026-10-01')), isEmpty);
   });
 
   testWidgets('the share button hands the drawn picture and its text over', (

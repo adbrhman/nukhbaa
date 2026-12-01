@@ -69,7 +69,8 @@ class _H2hScreenState extends ConsumerState<H2hScreen> {
     h2hSectionLabels.length - 1,
   );
 
-  /// The standings section shows the four elite groups, not the caller's own.
+  /// The standings section shows every group of the month, not the caller's
+  /// own alone.
   bool _eliteView = false;
 
   @override
@@ -157,7 +158,7 @@ class _H2hScreenState extends ConsumerState<H2hScreen> {
   ];
 
   /// The standings section. From the elite draw a switch picks the caller's
-  /// own group or the four elite groups (every player may read those).
+  /// own group or every group of the month (every player may read those).
   Widget _tableSection(MyH2hLeagueDto league) {
     if (!h2hUsesEliteDraw(league.monthStart)) {
       return H2hTable(league: league);
@@ -167,7 +168,7 @@ class _H2hScreenState extends ConsumerState<H2hScreen> {
       children: <Widget>[
         SegmentedPills(
           key: const Key('h2h.tableView'),
-          labels: const <String>['جدول مجموعتي', 'مجموعات النخبة'],
+          labels: const <String>['جدول مجموعتي', 'كل المجموعات'],
           selectedIndex: _eliteView ? 1 : 0,
           keyPrefix: 'h2h.tableView',
           onSelected: (int index) => setState(() => _eliteView = index == 1),

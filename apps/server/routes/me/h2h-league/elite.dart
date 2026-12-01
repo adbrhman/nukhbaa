@@ -8,11 +8,14 @@ import 'package:server/http/error_envelope.dart';
 import 'package:server/http/h2h_admin_dto_mapper.dart';
 import 'package:shared/shared.dart';
 
-/// `GET /me/h2h-league/elite` -- the tables of the four elite groups of the
-/// current head-to-head month (2026-11-08): each group's standings over the
-/// settled rounds, best first, with the caller's own line marked (`is_me`).
-/// Every player may read them. Before the elite draw (or while the month is
-/// a hidden pilot, or not drawn) `groups` is empty.
+/// `GET /me/h2h-league/elite` -- the tables of every group of the current
+/// head-to-head month, the elite ones first and then the extra ones
+/// (2026-11-08; the extra groups from 2026-12-01): each group's standings
+/// over the settled rounds, best first, with the caller's own line marked
+/// (`is_me`). Every player may read them. Before the elite draw (or while
+/// the month is a hidden pilot, or not drawn) `groups` is empty. The path
+/// keeps its name: an older app narrows the groups to the elite ones
+/// itself.
 ///
 /// Names, records and points only: no match, no prediction and no empty
 /// seat crosses this wire. The shape is the admin's `H2hAdminGroupsDto`.

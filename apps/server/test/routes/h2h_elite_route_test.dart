@@ -178,7 +178,7 @@ List<Map<Object?, Object?>> _list(Object? raw) =>
 
 void main() {
   group('GET /me/h2h-league/elite', () {
-    test('the elite groups, the caller marked, nothing else', () async {
+    test('every group, the caller marked, nothing else', () async {
       final response = await elite_route.onRequest(
         wireContext(
           root: _root(_november, _novemberNow),
@@ -192,12 +192,15 @@ void main() {
       expect(body['month_start'], '2026-11-01');
       expect(body['drawn'], true);
       final groups = _list(body['groups']);
-      expect([for (final g in groups) g['league_id']], [_groupA, _groupB]);
-      expect([for (final g in groups) g['division']], [1, 1]);
+      expect(
+        [for (final g in groups) g['league_id']],
+        [_groupA, _groupB, _groupC],
+      );
+      expect([for (final g in groups) g['division']], [1, 1, 2]);
       // No empty seat is announced to the players.
       expect(
         [for (final g in groups) g['free_slots']],
-        [<Object?>[], <Object?>[]],
+        [<Object?>[], <Object?>[], <Object?>[]],
       );
       final first = _list(groups.first['standings']);
       expect(first, hasLength(2));
@@ -216,7 +219,7 @@ void main() {
       // No match and no prediction on this wire.
       final text = body.toString();
       expect(text, isNot(contains('matches')));
-      expect(text, isNot(contains(_groupC)));
+      expect(_list(groups[2]['standings']), hasLength(1));
     });
 
     test('before the elite draw there are no groups', () async {

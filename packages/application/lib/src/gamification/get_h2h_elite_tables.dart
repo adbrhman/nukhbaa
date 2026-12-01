@@ -1,8 +1,9 @@
-/// Use-case: the tables of the four elite groups of the head-to-head league
-/// (2026-11-08), read by any player. The player's own league shows only the
-/// player's group; the elite groups are the month's showcase, so every
-/// player may see all four (names, records and points -- never a match
-/// still secret, never a prediction).
+/// Use-case: the tables of every group of the head-to-head league (the
+/// elite groups from 2026-11-08, the extra groups from 2026-12-01), read by
+/// any player. The player's own league shows only the player's group; the
+/// month's tables are open to all (names, records and points -- never a
+/// match still secret, never a prediction), so a player seated in an extra
+/// group is seen by the others too (owner, 2026-12-01).
 library;
 
 import 'package:application/src/gamification/admin_h2h_groups.dart';
@@ -11,12 +12,13 @@ import 'package:application/src/identity/authorization.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
 
-/// Reads the elite groups of the current month.
+/// Reads the groups of the current month.
 ///
 /// It adds no ranking of its own: the tables are [AdminGetH2hGroups]'s
-/// (the same ones the admin reads), narrowed to the elite division and to
-/// the months drawn by the elite draw. A month that is not drawn, is a
-/// hidden pilot, or predates the elite draw has no elite groups: the result
+/// (the same ones the admin reads), narrowed to the months drawn by the
+/// elite draw, with the elite and the extra groups alike (by division then
+/// index, as the admin reads them). A month that is not drawn, is a
+/// hidden pilot, or predates the elite draw has no groups: the result
 /// is then a month with an empty `groups`.
 ///
 /// Never throws; returns a typed [Result].
@@ -45,13 +47,9 @@ final class GetH2hEliteTables {
         info != null &&
         !info.isPilot &&
         H2hLeaguePolicy.usesEliteDraw(month.monthStart);
-    final elite = <H2hAdminGroup>[
-      if (shown)
-        for (final group in month.groups)
-          if (group.ref.division == H2hLeaguePolicy.eliteDivision) group,
-    ];
+    final shownGroups = <H2hAdminGroup>[if (shown) ...month.groups];
     final seated = <UserId>{
-      for (final group in elite)
+      for (final group in shownGroups)
         for (final member in group.members) member.userId,
     };
     return Result.ok(
@@ -59,7 +57,7 @@ final class GetH2hEliteTables {
         monthStart: month.monthStart,
         info: info,
         rounds: const [],
-        groups: List<H2hAdminGroup>.unmodifiable(elite),
+        groups: List<H2hAdminGroup>.unmodifiable(shownGroups),
         profiles: <UserId, WeeklyLeagueMemberProfile>{
           for (final entry in month.profiles.entries)
             if (seated.contains(entry.key)) entry.key: entry.value,

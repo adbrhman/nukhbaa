@@ -97,7 +97,7 @@ GetH2hEliteTables _useCase({
 
 void main() {
   group('GetH2hEliteTables', () {
-    test('a player reads the elite groups, not the open division', () async {
+    test('a player reads every group, the elite ones first', () async {
       final result = await _useCase()(principal: player);
 
       final month = (result as Ok<H2hAdminMonth>).value;
@@ -105,23 +105,25 @@ void main() {
       expect(month.groups.map((g) => g.ref.leagueId).toList(), [
         _groupA,
         _groupB,
+        _groupC,
       ]);
-      expect(
-        month.groups.every((g) => g.ref.division == H2hDivision.first),
-        isTrue,
-      );
+      expect(month.groups.map((g) => g.ref.division).toList(), [
+        H2hDivision.first,
+        H2hDivision.first,
+        H2hDivision.fourth,
+      ]);
       // The table is the settled round's.
       expect(month.groups.first.placings.first.standing.played, 1);
       // No cup places beyond the elite's, nobody goes down.
       expect(month.groups.first.relegationZone, 0);
     });
 
-    test('only the elite members are named', () async {
+    test('every seated member is named', () async {
       final result = await _useCase()(principal: player);
 
       final month = (result as Ok<H2hAdminMonth>).value;
       expect(month.profiles.keys.toSet(), {
-        for (var n = 1; n <= 8; n++) userNo(n),
+        for (var n = 1; n <= 12; n++) userNo(n),
       });
     });
 
@@ -134,7 +136,7 @@ void main() {
     test('an admin may read it too', () async {
       final result = await _useCase()(principal: admin);
 
-      expect((result as Ok<H2hAdminMonth>).value.groups, hasLength(2));
+      expect((result as Ok<H2hAdminMonth>).value.groups, hasLength(3));
     });
 
     test('a month before the elite draw has none', () async {

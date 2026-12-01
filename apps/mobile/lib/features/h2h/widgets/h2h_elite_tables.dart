@@ -1,10 +1,10 @@
-/// ترتيب مجموعات النخبة الأربع للاعب (2026-11-08): يختار المجموعة من أزرار
-/// الأرقام، فيرى جدولها بالأعمدة المسمّاة، ويشارك صورتها أو صورة المجموعات
-/// الأربع معاً.
+/// ترتيب كل مجموعات الشهر للاعب (2026-11-08، وتشمل من 2026-12-01 المجموعات
+/// الإضافية 9 فما فوق بقرار المالك): يختار المجموعة من أزرار الأرقام،
+/// مجموعات النخبة في صف والإضافية في صف تحته، فيرى جدولها بالأعمدة المسمّاة،
+/// ويشارك صورتها أو صورة مجموعات النخبة معاً.
 ///
 /// كل رقم وكل مركز من الخادم (`GET /me/h2h-league/elite`): هنا لا يُرتَّب
-/// شيء ولا يُجمع. تُفتح المجموعة التي فيها اللاعب إن كان في النخبة، وإلا
-/// الأولى.
+/// شيء ولا يُجمع. تُفتح المجموعة التي فيها اللاعب أياً كانت، وإلا الأولى.
 library;
 
 import 'dart:async';
@@ -54,51 +54,80 @@ class _H2hEliteTablesState extends ConsumerState<H2hEliteTables> {
 
   Widget _body(BuildContext context, H2hAdminGroupsDto data) {
     final AppTokens t = context.tokens;
-    final List<H2hAdminGroupDto> elite = h2hEliteGroupsOf(data);
-    if (elite.isEmpty) {
+    final List<H2hAdminGroupDto> all = h2hAllGroupsOf(data);
+    if (all.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
         child: Text(
-          'تظهر مجموعات النخبة بعد قرعة الشهر.',
+          'تظهر المجموعات بعد قرعة الشهر.',
           key: const Key('h2h.elite.empty'),
           textAlign: TextAlign.center,
           style: context.text.bodyMedium?.copyWith(color: t.textSecondary),
         ),
       );
     }
-    final int mine = elite.indexWhere(
+    final List<H2hAdminGroupDto> elite = h2hEliteGroupsOf(data);
+    // مجموعات النخبة أولاً في [all] ثم الإضافية بعدها.
+    final int eliteCount = all
+        .where((H2hAdminGroupDto g) => g.division <= 1)
+        .length;
+    final int eliteGroups = h2hEliteGroupCount(data.monthStart);
+    String numberOf(H2hAdminGroupDto g) =>
+        '${h2hGroupNumber(g.division, g.groupIndex, eliteGroups: eliteGroups)}';
+    final int mine = all.indexWhere(
       (H2hAdminGroupDto g) => g.standings.any((H2hStandingDto s) => s.isMe),
     );
     final int selected = (_picked ?? (mine < 0 ? 0 : mine)).clamp(
       0,
-      elite.length - 1,
+      all.length - 1,
     );
-    final H2hAdminGroupDto group = elite[selected];
+    final H2hAdminGroupDto group = all[selected];
     final String title = h2hGroupTitle(
       data.monthStart,
       group.division,
       group.groupIndex,
     );
     final String month = h2hMonthLabel(data.monthStart);
+    final TextStyle? caption = context.text.labelMedium?.copyWith(
+      color: t.textSecondary,
+    );
     return Column(
       key: const Key('h2h.elite'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(
-          'اختر المجموعة',
-          style: context.text.labelMedium?.copyWith(color: t.textSecondary),
-        ),
+        Text('اختر المجموعة', style: caption),
         const SizedBox(height: AppSpacing.xs),
-        SegmentedPills(
-          key: const Key('h2h.elite.groups'),
-          labels: <String>[
-            for (final H2hAdminGroupDto g in elite)
-              '${h2hGroupNumber(g.division, g.groupIndex)}',
-          ],
-          selectedIndex: selected,
-          keyPrefix: 'h2h.elite.group',
-          onSelected: (int index) => setState(() => _picked = index),
-        ),
+        if (eliteCount > 0)
+          SegmentedPills(
+            key: const Key('h2h.elite.groups'),
+            labels: <String>[
+              for (final H2hAdminGroupDto g in all.take(eliteCount))
+                numberOf(g),
+            ],
+            selectedIndex: selected < eliteCount ? selected : -1,
+            keyPrefix: 'h2h.elite.group',
+            onSelected: (int index) => setState(() => _picked = index),
+          ),
+        if (eliteCount < all.length) ...<Widget>[
+          if (eliteCount > 0) const SizedBox(height: AppSpacing.sm),
+          Text(
+            'المجموعات الإضافية',
+            key: const Key('h2h.elite.extraLabel'),
+            style: caption,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          SegmentedPills(
+            key: const Key('h2h.elite.extraGroups'),
+            labels: <String>[
+              for (final H2hAdminGroupDto g in all.skip(eliteCount))
+                numberOf(g),
+            ],
+            selectedIndex: selected >= eliteCount ? selected - eliteCount : -1,
+            keyPrefix: 'h2h.elite.extraGroup',
+            onSelected: (int index) =>
+                setState(() => _picked = eliteCount + index),
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
         Row(
           children: <Widget>[
@@ -112,6 +141,15 @@ class _H2hEliteTablesState extends ConsumerState<H2hEliteTables> {
                 ),
               ),
             ),
+            if (group.division > 1)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+                child: Text(
+                  'مجموعة إضافية',
+                  key: const Key('h2h.elite.extra'),
+                  style: caption,
+                ),
+              ),
             if (selected == mine)
               Text(
                 'مجموعتك',
@@ -154,17 +192,19 @@ class _H2hEliteTablesState extends ConsumerState<H2hEliteTables> {
           key: const Key('h2h.elite.shareAll'),
           icon: const Icon(Icons.ios_share_rounded),
           label: Text('صورة المجموعات ${h2hEliteCountWords(data.monthStart)}'),
-          onPressed: () => unawaited(
-            showH2hStandingsShare(
-              context,
-              heading: 'ترتيب دوري المواجهات',
-              subheading: 'مجموعات النخبة · $month',
-              groups: <H2hShareStandings>[
-                for (final H2hAdminGroupDto g in elite)
-                  h2hShareStandingsOf(data.monthStart, g),
-              ],
-            ),
-          ),
+          onPressed: elite.isEmpty
+              ? null
+              : () => unawaited(
+                  showH2hStandingsShare(
+                    context,
+                    heading: 'ترتيب دوري المواجهات',
+                    subheading: 'مجموعات النخبة · $month',
+                    groups: <H2hShareStandings>[
+                      for (final H2hAdminGroupDto g in elite)
+                        h2hShareStandingsOf(data.monthStart, g),
+                    ],
+                  ),
+                ),
         ),
       ],
     );
@@ -186,7 +226,7 @@ class _Failed extends StatelessWidget {
       child: Column(
         children: <Widget>[
           Text(
-            'تعذّر تحميل مجموعات النخبة.',
+            'تعذّر تحميل المجموعات.',
             textAlign: TextAlign.center,
             style: context.text.bodyMedium?.copyWith(color: t.textSecondary),
           ),

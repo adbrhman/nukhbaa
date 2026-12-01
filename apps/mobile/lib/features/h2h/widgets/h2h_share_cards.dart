@@ -140,6 +140,19 @@ List<H2hAdminGroupDto> h2hEliteGroupsOf(H2hAdminGroupsDto data) =>
           if (g.division <= 1) g,
     ];
 
+/// كل مجموعات الشهر لمن يقرأ جدول المجموعات (قرار المالك 2026-12-01):
+/// مجموعات النخبة أولاً ثم الإضافية، كلٌّ منها بترتيب فهرسها مهما كان
+/// ترتيب الخادم، وفارغة في غير شهر قرعة النخبة. للمشرف [h2hEliteGroupsOf].
+List<H2hAdminGroupDto> h2hAllGroupsOf(H2hAdminGroupsDto data) {
+  if (!h2hUsesEliteDraw(data.monthStart)) return const <H2hAdminGroupDto>[];
+  return <H2hAdminGroupDto>[...data.groups]..sort(_byDivisionThenIndex);
+}
+
+int _byDivisionThenIndex(H2hAdminGroupDto a, H2hAdminGroupDto b) {
+  final int byDivision = a.division.compareTo(b.division);
+  return byDivision != 0 ? byDivision : a.groupIndex.compareTo(b.groupIndex);
+}
+
 /// ترتيب [group] لبطاقة الصورة.
 H2hShareStandings h2hShareStandingsOf(
   String monthStart,
