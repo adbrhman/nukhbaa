@@ -56,6 +56,7 @@
       --text: #eef3fb; --muted: #9fb0c8; --brand: #1978D1; --accent: #2E6AFF;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; } /* NK394_2 */
     html, body { margin: 0; background: var(--bg); color: var(--text); }
     body {
       font-family: "Plex Ar", system-ui, sans-serif; line-height: 1.7;
@@ -122,13 +123,8 @@
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.6v16.8L20 12z"/></svg>
           حمّل من Google Play
         </a>
-        <a id="dl" class="btn ghost" href="/apk/nukhbaa.apk">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-          حمّل التطبيق لأندرويد
-        </a>
-        <a id="web" class="btn ghost" href="/nukhbaa/">افتح نسخة الويب</a>
-        <div id="dlnote" class="note"></div>
-        <a id="dl32" class="note" href="/apk/nukhbaa-32bit.apk">هاتف قديم (32-bit)؟ حمّل هذه النسخة</a>
+        <!-- NK394_1: Google Play for every device; the web build only for iPhone and iPad -->
+        <a id="web" class="btn primary" href="/nukhbaa/" hidden>افتح نسخة الآيفون</a>
       </div>
     </section>
 
@@ -150,53 +146,23 @@
       <li><b>نافس أصدقاءك</b><span>ترتيب شهري ومنافسات ودوريات خاصة بينك وبين أصحابك.</span></li>
     </ul>
 
-    <div class="install">
-      <b>طريقة تثبيت ملف الـ APK:</b>
-      <ol>
-        <li>اضغط «حمّل التطبيق» وانتظر اكتمال التحميل.</li>
-        <li>افتح الملف، وإذا طلب الجوال فاسمح بالتثبيت من هذا المصدر.</li>
-        <li>بعدها تصلك التحديثات من داخل التطبيق تلقائياً.</li>
-      </ol>
-    </div>
+    <!-- NK394_3: no APK install steps; Google Play only -->
   </main>
 
   <footer>© نُخبة · <a href="/privacy/">سياسة الخصوصية</a> · <a href="/rules/">شروط المسابقة</a> · <a href="/delete-account/">حذف الحساب</a></footer>
 
+  <!-- NK394_4: no APK size or fallback script -->
   <script>
-    // ملف الـ APK من هذا الموقع (script 144): خوادم GitHub بطيئة جدًا في
-    // اليمن بدون VPN. إن لم يكن الملف هنا بعد يفتح الزر صفحة الإصدارات.
-    (function () {
-      var btn = document.getElementById('dl');
-      var note = document.getElementById('dlnote');
-      var dl32 = document.getElementById('dl32');
-      fetch('/apk/nukhbaa.apk', { method: 'HEAD', cache: 'no-store' })
-        .then(function (r) {
-          if (!r.ok) throw 0;
-          var size = Number(r.headers.get('content-length') || 0);
-          var when = r.headers.get('last-modified');
-          var parts = [];
-          if (size) parts.push('الحجم ' + (size / 1048576).toFixed(0) + ' م.ب');
-          if (when) parts.push('آخر تحديث ' + new Date(when).toLocaleDateString('ar'));
-          note.textContent = parts.join(' · ');
-        })
-        .catch(function () {
-          btn.href = 'https://github.com/adbrhman/nukhbaa/releases/latest';
-        });
-      fetch('/apk/nukhbaa-32bit.apk', { method: 'HEAD', cache: 'no-store' })
-        .then(function (r) { if (!r.ok) throw 0; })
-        .catch(function () {
-          dl32.href = 'https://github.com/adbrhman/nukhbaa/releases/latest';
-        });
-    })();
-  </script>
-  <script>
-    // Google Play has no iPhone or iPad app: the Play button is hidden there.
+    // NK394_5: Google Play has no iPhone or iPad app: there the Play button is hidden and the iPhone
+    // button is shown; every other device sees Google Play only.
     (function () {
       var ua = navigator.userAgent || "";
       var ios = /iPhone|iPad|iPod/.test(ua) ||
         (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
       var play = document.getElementById("play");
+      var web = document.getElementById("web");
       if (ios && play) play.style.display = "none";
+      if (ios && web) web.hidden = false;
     })();
   </script>
 </body>

@@ -9836,6 +9836,18 @@ Owner request 2026-12-01: the web shows 13 groups (1-8, then the extra groups 9-
 
 <!-- NK393_01 -->
 
+### The landing page offers Google Play alone; the web button is for iPhone only (script 394, 2026-12-02)
+
+Owner request 2026-12-02: a player who opens `https://nukhbaa.app` finds only the Google Play version and the iPhone version: no web build button, no direct APK, no 32-bit link. The landing page and these docs only: no Dart, server, migration or CI change.
+
+- **What the page does now** (`deploy/web-mirror/landing/index.html`): Android and every other device see the Google Play button alone. iPhone and iPad (the page's own test: `iPhone|iPad|iPod`, or `Macintosh` with touch points) see one button, the iPhone version, that opens `/nukhbaa/`, and the Play button is hidden there. Removed: the direct-APK button, the size and date note, the 32-bit link, the APK install steps, and the script that asked `/apk/` for its files.
+- **Why one web button stays**: the tree holds no iOS app and no App Store address (the head comment of the page, from script 109: the web build is the iPhone's only way in). Hiding it there too would leave an iPhone player no way in. When an App Store address exists, that one button's `href` becomes it.
+- **What did not change**: `/nukhbaa/` still opens by its typed address, a league invitation (`leagueLinkFor`, `inviteWebBase` in `apps/mobile/lib/core/config/web_links.dart`) still opens the web build, and the `/apk/` files are still published and served (`deploy-pages.yml`, `nginx.conf`) because the in-app updater downloads from them. A shared card carries `https://nukhbaa.app` (`appSiteLink`), so it shows this page with no app change. Stopping `/nukhbaa/` itself would break league invitations: a decision for the owner, not taken here.
+- **Supersedes** the landing-page lines of script 144 (the button to `/apk/nukhbaa.apk` and the 32-bit link).
+- **Ships with Deploy Web** after the push (Build Verification first, then the `web-dist` branch the Northflank mirror serves). Not tested in a browser: the assistant's sandbox has none. The owner checks Android and iPhone after the deploy.
+
+<!-- NK394_01 -->
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source
