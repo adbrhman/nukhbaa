@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
@@ -213,6 +214,7 @@ final class CompositionRoot {
     this.ownerPersonLinks,
     this.getCrestManifest,
     this.ownerCrests,
+    this.uploadTeamCrest,
     this.ownerNotices,
     this.ownerAuditLog,
     this.adminActivityLog,
@@ -466,6 +468,7 @@ final class CompositionRoot {
     this.ownerPersonLinks,
     this.getCrestManifest,
     this.ownerCrests,
+    this.uploadTeamCrest,
     this.ownerNotices,
     this.ownerAuditLog,
     this.adminActivityLog,
@@ -2830,6 +2833,11 @@ final class CompositionRoot {
   /// one.
   final OwnerCrests? ownerCrests;
 
+  /// A team's crest uploaded by an owner seat alone (script 397b, wired by
+  /// 399a; its route comes with 399b). Null in tests that do not provide
+  /// one.
+  final UploadTeamCrest? uploadTeamCrest;
+
   /// The app's mode in the owners' hands (`/owner/mode`, script 292,
   /// migration 0222). Null in tests that do not provide one.
   // NK292_08
@@ -3338,6 +3346,9 @@ final class CompositionRoot {
     // name the accounts that share a new one's first and last name.
     final accountNames = PostgresAccountNameDirectory(connection);
     final crestCatalog = PostgresCrestCatalog(connection);
+    // One adapter for the manifest and the upload: an upload drops the
+    // held list, so the new crest shows at the next start of the app.
+    final teamCrestLinks = PostgresTeamCrestLinks(connection);
     final String crestRef = (env['NUKHBA_SUPABASE_PROJECT_REF'] ?? '').trim();
     final String? crestBase = crestRef.isEmpty
         ? null
@@ -3795,6 +3806,7 @@ final class CompositionRoot {
       getCrestManifest: GetCrestManifest(
         catalog: crestCatalog,
         baseUrl: crestBase,
+        teamLinks: teamCrestLinks,
       ),
       // The app's mode in the owners' hands (script 292, migration 0222).
       ownerAppMode: OwnerAppMode(
@@ -3892,6 +3904,26 @@ final class CompositionRoot {
           idGenerator: idGenerator,
           clock: clock,
         ),
+      ),
+      // A team's crest uploaded by an owner seat (scripts 397b and 399a,
+      // migration 0230): the file goes to the bucket `crests` with the
+      // project's secret key; without it the upload is refused.
+      uploadTeamCrest: UploadTeamCrest(
+        owner: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+        files:
+            SupabaseCrestFiles.fromEnv(env, http.Client()) ??
+            const _UnwiredCrestUploader(),
+        links: teamCrestLinks,
       ),
       // The owners' hand on the admins (script 294, migration 0223).
       ownerAdmins: OwnerAdmins(
@@ -6939,4 +6971,19 @@ final class _UnwiredCrestFiles implements CrestFileEraser {
       'Crest files cannot be erased on this server',
     ),
   );
+}
+
+/// Without the project's secret key no crest file can be stored: an upload
+/// is refused and nothing changes (script 399a).
+final class _UnwiredCrestUploader implements CrestFileUploader {
+  const _UnwiredCrestUploader();
+
+  @override
+  Future<Result<void>> put(String objectPath, Uint8List bytes) async =>
+      const Result.err(
+        AppError.transient(
+          'storage.unavailable',
+          'Crest files cannot be stored on this server',
+        ),
+      );
 }

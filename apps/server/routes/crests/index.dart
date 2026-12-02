@@ -13,7 +13,8 @@ import 'package:shared/shared.dart';
 /// the app: a crest absent from it is not shown, and the copy the app kept
 /// is dropped. Its `version` is also the `ETag`: an `If-None-Match` that
 /// carries it is `304` with no body. Any signed-in user; `405` on any
-/// non-GET method.
+/// non-GET method. `teams` (team id to the URL of the crest the owner
+/// uploaded for it, script 399a) is left out while none is uploaded.
 Future<Response> onRequest(RequestContext context) async {
   if (context.request.method != HttpMethod.get) {
     return Response(statusCode: HttpStatus.methodNotAllowed);
@@ -50,6 +51,7 @@ Response _answer(RequestContext context, CrestManifest manifest) {
       version: manifest.version,
       clubsEnabled: manifest.clubsEnabled,
       crests: manifest.crests,
+      teams: manifest.teams,
     ).toJson(),
   );
 }

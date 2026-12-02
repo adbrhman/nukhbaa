@@ -18,6 +18,7 @@ import 'competition_route_harness.dart';
 
 const _base = 'https://ref.supabase.co/storage/v1/object/public/crests/';
 const _otherAdmin = '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b';
+const _team = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 
 final class _Owner implements OwnerNotices {
   const _Owner();
@@ -107,18 +108,48 @@ final class _Files implements CrestFileEraser {
   }
 }
 
+final class _Links implements TeamCrestLinks {
+  List<TeamCrestLink> rows = <TeamCrestLink>[];
+  bool fail = false;
+
+  @override
+  Future<Result<List<TeamCrestLink>>> links() async => fail
+      ? const Result.err(
+          AppError.transient('media.read_failed', 'Team crests unavailable'),
+        )
+      : Result.ok(rows);
+
+  @override
+  Future<Result<bool>> upload({
+    required TeamRef team,
+    required String objectPath,
+    required int byteSize,
+    required String reason,
+    required UserId by,
+  }) async => const Result.ok(false);
+}
+
+TeamCrestLink _link(String team, String path) => TeamCrestLink(
+  team: TeamRef(team),
+  objectPath: path,
+  byteSize: 1000,
+  uploadedAt: DateTime.utc(2026, 12, 2),
+);
+
 /// Script 265: the crests the app may show, and the owner's page, through
 /// the real wiring.
 void main() {
   late _Catalog catalog;
   late _Files files;
+  late _Links links;
 
   CompositionRoot root({bool wired = true}) {
     catalog = _Catalog();
     files = _Files();
+    links = _Links();
     return CompositionRoot.forTesting(
       getCrestManifest: wired
-          ? GetCrestManifest(catalog: catalog, baseUrl: _base)
+          ? GetCrestManifest(catalog: catalog, baseUrl: _base, teamLinks: links)
           : null,
       ownerCrests: wired
           ? OwnerCrests(
@@ -170,6 +201,68 @@ void main() {
 
       expect(again.statusCode, HttpStatus.notModified);
       expect(await again.body(), isEmpty);
+    });
+
+    test('an uploaded team crest is in teams and moves the version', () async {
+      final r = root();
+      final before = await manifest_route.onRequest(
+        wireContext(
+          root: r,
+          principal: userPrincipal(),
+          method: HttpMethod.get,
+        ),
+      );
+      final String oldTag = before.headers[HttpHeaders.etagHeader]!;
+      expect(await decodeBody(before), isNot(contains('teams')));
+
+      links.rows = <TeamCrestLink>[_link(_team, 'teams/$_team.1a2b3c4d.png')];
+      final after = await manifest_route.onRequest(
+        wireContext(
+          root: r,
+          principal: userPrincipal(),
+          method: HttpMethod.get,
+          headers: {HttpHeaders.ifNoneMatchHeader: oldTag},
+        ),
+      );
+
+      expect(after.statusCode, HttpStatus.ok);
+      final body = await decodeBody(after);
+      expect(body['teams'], {_team: '${_base}teams/$_team.1a2b3c4d.png'});
+      expect(body['crests'], {'arsenal': '${_base}clubs/arsenal.11111111.png'});
+      expect(after.headers[HttpHeaders.etagHeader], isNot(oldTag));
+    });
+
+    test('team crests follow the club crests switch', () async {
+      final r = root();
+      links.rows = <TeamCrestLink>[_link(_team, 'teams/$_team.1a2b3c4d.png')];
+      catalog.enabled = false;
+
+      final response = await manifest_route.onRequest(
+        wireContext(
+          root: r,
+          principal: userPrincipal(),
+          method: HttpMethod.get,
+        ),
+      );
+
+      final body = await decodeBody(response);
+      expect(body['clubs_enabled'], isFalse);
+      expect(body, isNot(contains('teams')));
+    });
+
+    test('a failed read of the team links fails the manifest', () async {
+      final r = root();
+      links.fail = true;
+
+      final response = await manifest_route.onRequest(
+        wireContext(
+          root: r,
+          principal: userPrincipal(),
+          method: HttpMethod.get,
+        ),
+      );
+
+      expect(response.statusCode, HttpStatus.serviceUnavailable);
     });
 
     test('an unwired root is 503; another method 405', () async {
