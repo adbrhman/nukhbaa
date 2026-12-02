@@ -375,6 +375,7 @@ class _Side extends StatelessWidget {
         TeamLogo(
           displayName: team.displayName,
           crestSlug: team.crestSlug,
+          crestTeamId: team.crestTeamId,
           assetPath: team.assetPath,
           brandColor: team.brandColor,
           size: 44,

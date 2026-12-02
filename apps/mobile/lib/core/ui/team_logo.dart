@@ -16,8 +16,8 @@ import '../design/app_tokens.dart';
 /// The club crests are their owners' marks: none ships inside the app, none
 /// is read from a provider's or a third party's address, and a crest the
 /// owner hid is gone from the next frame. The caller resolves the team
-/// (`resolveTeamIdentity`) and passes [crestSlug], [assetPath] and
-/// [brandColor] as data, so `core/ui` imports no feature.
+/// (`resolveTeamIdentity`) and passes [crestSlug], [crestTeamId],
+/// [assetPath] and [brandColor] as data, so `core/ui` imports no feature.
 class TeamLogo extends StatelessWidget {
   /// Creates a team mark.
   const TeamLogo({
@@ -25,6 +25,7 @@ class TeamLogo extends StatelessWidget {
     required this.size,
     this.assetPath,
     this.crestSlug,
+    this.crestTeamId,
     this.brandColor,
     super.key,
   });
@@ -35,6 +36,11 @@ class TeamLogo extends StatelessWidget {
   /// The club's slug in the owner's crest list (`GET /crests`), drawn when
   /// this device holds its file.
   final String? crestSlug;
+
+  /// The team's id when the fixture gave one: the crest the owner uploaded
+  /// for this very team is drawn first (script 401a2), then the club's by
+  /// [crestSlug].
+  final String? crestTeamId;
 
   /// The best display name (`teamDisplayName`), for the disc's letters.
   final String displayName;
@@ -66,7 +72,11 @@ class TeamLogo extends StatelessWidget {
       tint: brandColor ?? tokens.surfaceHigh,
       initials: teamInitials(displayName),
     );
-    final ImageProvider? crest = ClubCrestScope.imageOf(context, crestSlug);
+    final ImageProvider? crest = ClubCrestScope.imageOf(
+      context,
+      crestSlug,
+      teamId: crestTeamId,
+    );
     final String asset = assetPath?.trim() ?? '';
     if (crest == null && asset.isEmpty) return fallback;
 
@@ -87,8 +97,11 @@ class TeamLogo extends StatelessWidget {
         fallback: fallback,
       );
     }
+    // The key names what is drawn: the club's slug, or else the team's own
+    // uploaded crest.
+    final String crestKey = crestSlug ?? ClubCrests.teamKey(crestTeamId ?? '');
     final Widget image = Image(
-      key: ValueKey<String>('teamLogo.crest.$crestSlug'),
+      key: ValueKey<String>('teamLogo.crest.$crestKey'),
       image: decodeSize == null
           ? crest
           : ResizeImage(

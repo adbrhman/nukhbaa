@@ -706,6 +706,7 @@ class _FotmobMatchCardState extends ConsumerState<FotmobMatchCard> {
                             child: _TeamColumn(
                               displayName: home.displayName,
                               crestSlug: home.crestSlug,
+                              crestTeamId: home.crestTeamId,
                               assetPath: home.assetPath,
                               brandColor: home.brandColor,
                             ),
@@ -740,6 +741,7 @@ class _FotmobMatchCardState extends ConsumerState<FotmobMatchCard> {
                             child: _TeamColumn(
                               displayName: away.displayName,
                               crestSlug: away.crestSlug,
+                              crestTeamId: away.crestTeamId,
                               assetPath: away.assetPath,
                               brandColor: away.brandColor,
                             ),
@@ -1019,12 +1021,14 @@ class _TeamColumn extends StatelessWidget {
   const _TeamColumn({
     required this.displayName,
     required this.crestSlug,
+    required this.crestTeamId,
     required this.assetPath,
     required this.brandColor,
   });
 
   final String displayName;
   final String? crestSlug;
+  final String? crestTeamId;
   final String? assetPath;
   final Color? brandColor;
 
@@ -1051,6 +1055,7 @@ class _TeamColumn extends StatelessWidget {
             child: TeamLogo(
               displayName: displayName,
               crestSlug: crestSlug,
+              crestTeamId: crestTeamId,
               assetPath: assetPath,
               brandColor: brandColor,
               size: _crestSize,
@@ -2031,6 +2036,7 @@ class _StartedSide extends StatelessWidget {
     final Widget crest = TeamLogo(
       displayName: team.displayName,
       crestSlug: team.crestSlug,
+      crestTeamId: team.crestTeamId,
       assetPath: team.assetPath,
       brandColor: team.brandColor,
       size: _crestSize,

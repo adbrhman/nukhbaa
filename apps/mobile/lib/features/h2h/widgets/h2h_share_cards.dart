@@ -885,6 +885,7 @@ class _FixtureRow extends StatelessWidget {
       size: 24,
       assetPath: team.assetPath,
       crestSlug: team.crestSlug,
+      crestTeamId: team.crestTeamId,
       brandColor: team.brandColor,
     );
     return Row(

@@ -552,6 +552,7 @@ class _TeamMini extends StatelessWidget {
     final Widget crest = TeamLogo(
       displayName: display,
       crestSlug: identity.crestSlug,
+      crestTeamId: identity.crestTeamId,
       assetPath: identity.assetPath,
       brandColor: identity.brandColor,
       size: _crestSize,

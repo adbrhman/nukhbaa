@@ -63,3 +63,35 @@ Future<ClubCrests> crestsHolding(Iterable<String> slugs) async {
   await crests.refresh();
   return crests;
 }
+
+/// The bucket URL of the crest the owner uploaded for team [id] in the
+/// tests (script 400).
+String teamCrestUrlOf(String id) =>
+    'https://ref.supabase.co/storage/v1/object/public/crests/teams/'
+    '$id.0a1b2c3d.png';
+
+/// Crests holding the files uploaded for the teams [teamIds] (and the club
+/// crests of [slugs]), as a phone holds them once the list was read.
+Future<ClubCrests> crestsHoldingTeams(
+  Iterable<String> teamIds, {
+  Iterable<String> slugs = const <String>[],
+}) async {
+  final ClubCrests crests = ClubCrests(
+    shelf: MemoryCrestShelf(),
+    readList: () async => Result.ok(
+      CrestManifestDto(
+        version: 'v1',
+        clubsEnabled: true,
+        crests: <String, String>{
+          for (final String slug in slugs) slug: crestUrlOf(slug),
+        },
+        teams: <String, String>{
+          for (final String id in teamIds) id: teamCrestUrlOf(id),
+        },
+      ),
+    ),
+    readFile: (String url) async => Result.ok(tinyPng),
+  );
+  await crests.refresh();
+  return crests;
+}

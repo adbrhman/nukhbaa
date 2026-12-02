@@ -448,6 +448,7 @@ class _HighlightRow extends ConsumerWidget {
     Widget crest(ResolvedTeamIdentity team) => TeamLogo(
       displayName: team.displayName,
       crestSlug: team.crestSlug,
+      crestTeamId: team.crestTeamId,
       assetPath: team.assetPath,
       brandColor: team.brandColor,
       size: _crestSize,
