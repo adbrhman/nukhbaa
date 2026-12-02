@@ -254,6 +254,7 @@ export 'src/media/club_crests.dart';
 export 'src/media/ports/crest_catalog.dart';
 export 'src/media/ports/team_crest_links.dart';
 export 'src/media/team_crest_path.dart';
+export 'src/media/upload_team_crest.dart';
 export 'src/notification/create_notification.dart';
 export 'src/notification/flush_notification_queue.dart';
 export 'src/notification/get_my_notification_preferences.dart';

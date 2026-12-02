@@ -3,7 +3,7 @@
 ملحق القسم 12 من `docs/handoff/owner-audit-plan.md`. البروتوكول: `docs/agent-script-protocol.md`. القالب: `docs/handoff/fix-section-template.md`.
 تحلّ هذه الخطة محل خطة العشر مجموعات وكأس النخبة (حُذفت بقرار المالك 2026-12-02).
 
-الحالة: القرارات الهندسية محسومة (انظر القسم أدناه)؛ 395 تم (هجرة `0230` واختبارها وحفظ هذه الخطة، علامة `NK395`)؛ 396 تم (حقل `teams` في `CrestManifestDto`، علامة `NK396`)؛ 397a تم (منفذا `TeamCrestLinks` و`CrestFileUploader` و`TeamCrestPath`، علامة `NK397a`)؛ التالي 397b. آخر تحديث للخطة 2026-12-02 بعد 397a.
+الحالة: القرارات الهندسية محسومة (انظر القسم أدناه)؛ 395 تم (هجرة `0230` واختبارها وحفظ هذه الخطة، علامة `NK395`)؛ 396 تم (حقل `teams` في `CrestManifestDto`، علامة `NK396`)؛ 397a تم (منفذا `TeamCrestLinks` و`CrestFileUploader` و`TeamCrestPath`، علامة `NK397a`)؛ 397b تم (حالة الاستعمال `UploadTeamCrest`، علامة `NK397b`)؛ التالي 397c. آخر تحديث للخطة 2026-12-02 بعد 397b.
 
 ## استئناف الجلسة (للجلسة الجديدة من أي حساب)
 
@@ -62,6 +62,13 @@
 - `packages/contracts/lib/src/crest_dto.dart`: `teams` خريطة اختيارية من معرّف الفريق إلى رابط شعاره المرفوع، افتراضها `{}`. تُقرأ بتسامح (مفتاح ناقص أو قيمة غير نصية تُهمَل)، ولا تُكتب في `toJson` إلا إن لم تكن فارغة، فتبقى حمولة `GET /crests` الحالية كما هي حرفاً بحرف و`schema_version` 1. أُخرج تحليل الخريطة إلى `_stringMap` لـ`crests` و`teams` معاً.
 - لا يقرأ الحقل ولا يملؤه أي كود بعد: 397c تدخله في `version`، و399a يملؤه في المسار، و401a يقرؤه في التطبيق.
 
+## ما سلّمه 397b (حالة الاستعمال `UploadTeamCrest`)
+
+- `packages/application/lib/src/media/upload_team_crest.dart`: `call({principal, teamId, bytes})` يُرجع `Result<String>` هو مسار الملف (`teams/<id>.<8 hex>.png`). الترتيب: بوابة المالك (`admin.owner_only`، وفشل القراءة يرفض) ثم معرّف الفريق (`TeamRef.tryParse`) ثم توقيع PNG (`crest.not_png`، والفارغ منه) ثم الحجم (`crest.too_large` فوق 262144) ثم `CrestFileUploader.put` ثم `TeamCrestLinks.upload`، و`Ok(false)` منه يعود `crest.team_not_found`.
+- الملف يُخزَّن قبل الربط، فلا ربط لملف غائب إن فشل التخزين. ثمنها: فريق غير موجود أو فشل الربط يترك ملفاً يتيماً في السلة (لا ضرر، ولا تحذف هذه الحالة منفذ مسح). كذلك الملف القديم عند الاستبدال يبقى في السلة بلا ربط (مسحه خارج نطاق هذه الخطة).
+- سبب حدث `uploaded` ثابت (`UploadTeamCrest.eventReason`) لأن المسار القادم (399b) بايتات خام بلا حقل سبب، وقيد `0210` يشترط سبباً غير فارغ.
+- لا `crypto` ولا ساعة: اللاحقة من `TeamCrestPath` (397a)، و`uploaded_at` تضعه القاعدة.
+
 ## جدول المتابعة
 
 الترقيم يتبع آخر علامة في `docs/checkpoints/session-log.md`.
@@ -71,7 +78,7 @@
 | 395 | هجرة `0230`: `media.team_crest_links` + `uploaded` في `crest_events` + اختبار SQL + حفظ الخطة | `supabase/migrations/0230_*`، `supabase/tests/0230_*`، هذه الخطة، session-log | تم (NK395) |
 | 396 | عقد: حقل `teams` (معرّف الفريق إلى slug) اختياري في `CrestManifestDto` وافتراضه `{}` + اختبار | `packages/contracts/lib/src/crest_dto.dart`، `packages/contracts/test/crest_dto_test.dart` | تم (NK396) |
 | 397a | تطبيق: منفذا `TeamCrestLinks` و`CrestFileUploader` (واجهات فقط) + دالة مسار الملف واللاحقة + اختبار الدالة | `packages/application/lib/src/media/ports/*`، اختبارها | تم (NK397a) |
-| 397b | تطبيق: حالة استعمال `UploadTeamCrest` (بوابة المالك، التحقق من معرّف الفريق وتوقيع PNG والحجم، `Result/AppError`) + اختباراتها بأجهزة وهمية | `packages/application/lib/src/media/*`، اختبارها | لم يبدأ |
+| 397b | تطبيق: حالة استعمال `UploadTeamCrest` (بوابة المالك، التحقق من معرّف الفريق وتوقيع PNG والحجم، `Result/AppError`) + اختباراتها بأجهزة وهمية | `packages/application/lib/src/media/*`، اختبارها | تم (NK397b) |
 | 397c | تطبيق: `GetCrestManifest` يُرجع `teams` ويدخلها في `version` + اختبار | `packages/application/lib/src/media/club_crests.dart`، اختبارها | لم يبدأ |
 | 398a | بنية تحتية: تنفيذ `TeamCrestLinks` على Postgres (كتابة الربط وصف الشعار وحدث `uploaded` في عبارة واحدة) + اختبار | `packages/infrastructure/lib/src/media/*`، اختبارها | لم يبدأ |
 | 398b | بنية تحتية: تنفيذ `CrestFileUploader` فوق `SupabaseCrestFiles` (`put` بنوع `image/png`) + اختبار | `packages/infrastructure/lib/src/media/supabase_crest_files.dart`، اختبارها | لم يبدأ |
@@ -102,4 +109,4 @@
 
 ### سطر القسم 9 («الحالة الحالية»)
 
-- **إصلاح جديد (395 إلى 401)** قيد العمل بطلب المالك 2026-12-02: رفع شعار الفريق من لوحة المالك بربط معرّف الفريق بشعاره على الخادم (الخيار 1؛ PNG حتى 256 ك.ب). آخر سكربت مُلتزَم: 397a (منفذا `TeamCrestLinks` و`CrestFileUploader` ودالة `TeamCrestPath`، علامة `NK397a`)؛ قبله 396 (حقل `teams` الاختياري في `CrestManifestDto`، علامة `NK396`؛ قبله 395: هجرة `0230`، علامة `NK395`). الخطوة التالية الدقيقة: سكربت 397b (حالة الاستعمال `UploadTeamCrest`)؛ ويُطبَّق `0230` في SQL Editor قبل أي دفع.
+- **إصلاح جديد (395 إلى 401)** قيد العمل بطلب المالك 2026-12-02: رفع شعار الفريق من لوحة المالك بربط معرّف الفريق بشعاره على الخادم (الخيار 1؛ PNG حتى 256 ك.ب). آخر سكربت مُلتزَم: 397b (حالة الاستعمال `UploadTeamCrest`، علامة `NK397b`)؛ قبله 397a (منفذا `TeamCrestLinks` و`CrestFileUploader` ودالة `TeamCrestPath`، علامة `NK397a`)؛ قبله 396 (حقل `teams` الاختياري في `CrestManifestDto`، علامة `NK396`؛ قبله 395: هجرة `0230`، علامة `NK395`). الخطوة التالية الدقيقة: سكربت 397c (`GetCrestManifest` يُرجع `teams` ويدخلها في `version`)؛ ويُطبَّق `0230` في SQL Editor قبل أي دفع.
