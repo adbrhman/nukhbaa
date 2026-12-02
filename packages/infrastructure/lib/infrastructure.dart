@@ -79,6 +79,7 @@ export 'src/ledger/postgres_ledger_repository.dart';
 export 'src/ledger/postgres_participant_reader.dart';
 export 'src/ledger/cached_participant_reader.dart';
 export 'src/media/postgres_crest_catalog.dart';
+export 'src/media/postgres_team_crest_links.dart';
 export 'src/media/supabase_crest_files.dart';
 export 'src/notification/postgres_admin_push_target_reader.dart';
 export 'src/notification/postgres_announcement_repository.dart';
