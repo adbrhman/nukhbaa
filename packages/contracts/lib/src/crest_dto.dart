@@ -7,6 +7,14 @@ Map<String, Object?> _map(Object? value) =>
     ((value as Map<Object?, Object?>?) ?? const <Object?, Object?>{})
         .cast<String, Object?>();
 
+/// The string entries of a JSON object; anything else is dropped.
+Map<String, String> _stringMap(Object? value) => <String, String>{
+  if (value is Map<Object?, Object?>)
+    for (final MapEntry<Object?, Object?> e in value.entries)
+      if (e.key is String && e.value is String)
+        e.key! as String: e.value! as String,
+};
+
 /// `GET /crests`: the URL of every club crest the app may show, by slug.
 /// A crest absent from it is not shown, and a copy the app kept is dropped.
 final class CrestManifestDto {
@@ -15,6 +23,7 @@ final class CrestManifestDto {
     required this.version,
     required this.clubsEnabled,
     required this.crests,
+    this.teams = const <String, String>{},
     this.schemaVersion = currentSchemaVersion,
   });
 
@@ -24,12 +33,8 @@ final class CrestManifestDto {
         schemaVersion: (json['schema_version'] as int?) ?? 1,
         version: (json['version'] as String?) ?? '',
         clubsEnabled: (json['clubs_enabled'] as bool?) ?? false,
-        crests: <String, String>{
-          for (final MapEntry<String, Object?> e in _map(
-            json['crests'],
-          ).entries)
-            if (e.value is String) e.key: e.value! as String,
-        },
+        crests: _stringMap(json['crests']),
+        teams: _stringMap(json['teams']),
       );
 
   /// The current schema version for this DTO.
@@ -44,6 +49,11 @@ final class CrestManifestDto {
   /// The URL of each crest, by slug.
   final Map<String, String> crests;
 
+  /// The crest the owner uploaded for a team (migration 0230, script 395): the
+  /// URL by team id. Optional: an older server sends none, and the app then
+  /// shows a team by its name as before.
+  final Map<String, String> teams;
+
   /// The schema version of this payload.
   final int schemaVersion;
 
@@ -53,6 +63,7 @@ final class CrestManifestDto {
     'version': version,
     'clubs_enabled': clubsEnabled,
     'crests': crests,
+    if (teams.isNotEmpty) 'teams': teams,
   };
 }
 
