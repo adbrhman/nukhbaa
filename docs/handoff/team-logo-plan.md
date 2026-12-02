@@ -3,7 +3,7 @@
 ملحق القسم 12 من `docs/handoff/owner-audit-plan.md`. البروتوكول: `docs/agent-script-protocol.md`. القالب: `docs/handoff/fix-section-template.md`.
 تحلّ هذه الخطة محل خطة العشر مجموعات وكأس النخبة (حُذفت بقرار المالك 2026-12-02).
 
-الحالة: القرارات الهندسية محسومة (انظر القسم أدناه)؛ 395 تم (هجرة `0230` واختبارها وحفظ هذه الخطة، علامة `NK395`)؛ 396 تم (حقل `teams` في `CrestManifestDto`، علامة `NK396`)؛ التالي 397a. آخر تحديث للخطة 2026-12-02 بعد 396.
+الحالة: القرارات الهندسية محسومة (انظر القسم أدناه)؛ 395 تم (هجرة `0230` واختبارها وحفظ هذه الخطة، علامة `NK395`)؛ 396 تم (حقل `teams` في `CrestManifestDto`، علامة `NK396`)؛ 397a تم (منفذا `TeamCrestLinks` و`CrestFileUploader` و`TeamCrestPath`، علامة `NK397a`)؛ التالي 397b. آخر تحديث للخطة 2026-12-02 بعد 397a.
 
 ## استئناف الجلسة (للجلسة الجديدة من أي حساب)
 
@@ -70,7 +70,7 @@
 |---|---|---|---|
 | 395 | هجرة `0230`: `media.team_crest_links` + `uploaded` في `crest_events` + اختبار SQL + حفظ الخطة | `supabase/migrations/0230_*`، `supabase/tests/0230_*`، هذه الخطة، session-log | تم (NK395) |
 | 396 | عقد: حقل `teams` (معرّف الفريق إلى slug) اختياري في `CrestManifestDto` وافتراضه `{}` + اختبار | `packages/contracts/lib/src/crest_dto.dart`، `packages/contracts/test/crest_dto_test.dart` | تم (NK396) |
-| 397a | تطبيق: منفذا `TeamCrestLinks` و`CrestFileUploader` (واجهات فقط) + دالة مسار الملف واللاحقة + اختبار الدالة | `packages/application/lib/src/media/ports/*`، اختبارها | لم يبدأ |
+| 397a | تطبيق: منفذا `TeamCrestLinks` و`CrestFileUploader` (واجهات فقط) + دالة مسار الملف واللاحقة + اختبار الدالة | `packages/application/lib/src/media/ports/*`، اختبارها | تم (NK397a) |
 | 397b | تطبيق: حالة استعمال `UploadTeamCrest` (بوابة المالك، التحقق من معرّف الفريق وتوقيع PNG والحجم، `Result/AppError`) + اختباراتها بأجهزة وهمية | `packages/application/lib/src/media/*`، اختبارها | لم يبدأ |
 | 397c | تطبيق: `GetCrestManifest` يُرجع `teams` ويدخلها في `version` + اختبار | `packages/application/lib/src/media/club_crests.dart`، اختبارها | لم يبدأ |
 | 398a | بنية تحتية: تنفيذ `TeamCrestLinks` على Postgres (كتابة الربط وصف الشعار وحدث `uploaded` في عبارة واحدة) + اختبار | `packages/infrastructure/lib/src/media/*`، اختبارها | لم يبدأ |
@@ -102,4 +102,4 @@
 
 ### سطر القسم 9 («الحالة الحالية»)
 
-- **إصلاح جديد (395 إلى 401)** قيد العمل بطلب المالك 2026-12-02: رفع شعار الفريق من لوحة المالك بربط معرّف الفريق بشعاره على الخادم (الخيار 1؛ PNG حتى 256 ك.ب). آخر سكربت مُلتزَم: 396 (حقل `teams` الاختياري في `CrestManifestDto`، علامة `NK396`؛ قبله 395: هجرة `0230`، علامة `NK395`). الخطوة التالية الدقيقة: سكربت 397a (منفذا `TeamCrestLinks` و`CrestFileUploader` ودالة المسار واللاحقة)؛ ويُطبَّق `0230` في SQL Editor قبل أي دفع.
+- **إصلاح جديد (395 إلى 401)** قيد العمل بطلب المالك 2026-12-02: رفع شعار الفريق من لوحة المالك بربط معرّف الفريق بشعاره على الخادم (الخيار 1؛ PNG حتى 256 ك.ب). آخر سكربت مُلتزَم: 397a (منفذا `TeamCrestLinks` و`CrestFileUploader` ودالة `TeamCrestPath`، علامة `NK397a`)؛ قبله 396 (حقل `teams` الاختياري في `CrestManifestDto`، علامة `NK396`؛ قبله 395: هجرة `0230`، علامة `NK395`). الخطوة التالية الدقيقة: سكربت 397b (حالة الاستعمال `UploadTeamCrest`)؛ ويُطبَّق `0230` في SQL Editor قبل أي دفع.
