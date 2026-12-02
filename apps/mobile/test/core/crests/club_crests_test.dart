@@ -15,7 +15,16 @@ import 'package:shared/shared.dart';
 
 import '../../support/team_marks.dart';
 
+const String _team = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+const String _otherTeam = '6ba7b810-9dad-41d1-80b4-00c04fd430c8';
+
+/// The bucket URL of [id]'s uploaded crest file (script 400).
+String _teamCrestUrlOf(String id, [String hash = '0a1b2c3d']) =>
+    'https://ref.supabase.co/storage/v1/object/public/crests/teams/'
+    '$id.$hash.png';
+
 final class _Server {
+  Map<String, String> teams = <String, String>{};
   Map<String, String> crests = <String, String>{
     'arsenal': crestUrlOf('arsenal'),
     'chelsea': crestUrlOf('chelsea'),
@@ -31,6 +40,7 @@ final class _Server {
             version: 'v${crests.length}',
             clubsEnabled: enabled,
             crests: enabled ? crests : const <String, String>{},
+            teams: enabled ? teams : const <String, String>{},
           ),
         )
       : const Result.err(AppError.transient('net', 'offline'));
@@ -190,5 +200,77 @@ void main() {
       ClubCrests.fileNameOf('https://x/clubs/Arsenal.0a1b2c3d.png'),
       isNull,
     );
+  });
+
+  test(
+    'a team crest is drawn by its id and wins over the club crest',
+    () async {
+      final _Server server = _Server()
+        ..teams = <String, String>{_team: _teamCrestUrlOf(_team)};
+      final MemoryCrestShelf shelf = MemoryCrestShelf();
+      final ClubCrests crests = _crests(server, shelf);
+      addTearDown(crests.dispose);
+
+      await crests.refresh();
+
+      final ImageProvider? uploaded = crests.imageOf(null, teamId: _team);
+      expect(uploaded, isA<MemoryImage>());
+      expect(crests.imageOf('arsenal', teamId: _team), same(uploaded));
+      expect(
+        crests.imageOf('arsenal', teamId: _otherTeam),
+        same(crests.imageOf('arsenal')),
+      );
+      expect(crests.imageOf(null, teamId: _otherTeam), isNull);
+      expect(shelf.files.keys, contains('$_team.0a1b2c3d.png'));
+      expect(server.downloads, hasLength(3));
+    },
+  );
+
+  test('a new upload for a team replaces the old file at once', () async {
+    final _Server server = _Server()
+      ..teams = <String, String>{_team: _teamCrestUrlOf(_team)};
+    final MemoryCrestShelf shelf = MemoryCrestShelf();
+    final ClubCrests crests = _crests(server, shelf);
+    addTearDown(crests.dispose);
+    await crests.refresh();
+
+    server.teams = <String, String>{_team: _teamCrestUrlOf(_team, '9f8e7d6c')};
+    await crests.refresh();
+
+    expect(crests.imageOf(null, teamId: _team), isNotNull);
+    expect(shelf.files.keys.toSet(), <String>{
+      'arsenal.0a1b2c3d.png',
+      'chelsea.0a1b2c3d.png',
+      '$_team.9f8e7d6c.png',
+    });
+  });
+
+  test('with club crests off, the team crests go too', () async {
+    final _Server server = _Server()
+      ..teams = <String, String>{_team: _teamCrestUrlOf(_team)};
+    final MemoryCrestShelf shelf = MemoryCrestShelf();
+    final ClubCrests crests = _crests(server, shelf);
+    addTearDown(crests.dispose);
+    await crests.refresh();
+
+    server.enabled = false;
+    await crests.refresh();
+
+    expect(crests.imageOf(null, teamId: _team), isNull);
+    expect(crests.count, 0);
+    expect(shelf.files, isEmpty);
+  });
+
+  test('a shared picture draws no team crest either', () async {
+    final _Server server = _Server()
+      ..teams = <String, String>{_team: _teamCrestUrlOf(_team)};
+    final ClubCrests crests = _crests(server, MemoryCrestShelf());
+    addTearDown(crests.dispose);
+    await crests.refresh();
+
+    expect(crests.hideForSharing(), isTrue);
+    expect(crests.imageOf(null, teamId: _team), isNull);
+    crests.showAfterSharing();
+    expect(crests.imageOf(null, teamId: _team), isNotNull);
   });
 }

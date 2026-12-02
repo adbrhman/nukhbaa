@@ -90,5 +90,41 @@ void main() {
 
       expect(identity.displayName, 'ليفربول');
     });
+
+    test('the identity carries the team id, found in the catalog or not', () {
+      final matched = resolveTeamIdentity(
+        catalog: catalog,
+        teamId: 't-1',
+        teamName: 'Real Madrid',
+      );
+      final unresolved = resolveTeamIdentity(
+        catalog: null,
+        teamId: 't-1',
+        teamName: 'Liverpool',
+      );
+
+      expect(matched.crestTeamId, 't-1');
+      expect(unresolved.crestTeamId, 't-1');
+      // The club's crest by name is still there for a team with no upload.
+      expect(matched.crestSlug, 'real-madrid');
+      expect(unresolved.crestSlug, 'liverpool');
+    });
+
+    test('no team id, or a blank one, is no id for a crest', () {
+      final none = resolveTeamIdentity(
+        catalog: catalog,
+        teamId: null,
+        teamName: 'Liverpool',
+      );
+      final blank = resolveTeamIdentity(
+        catalog: catalog,
+        teamId: '  ',
+        teamName: 'Liverpool',
+      );
+
+      expect(none.crestTeamId, isNull);
+      expect(blank.crestTeamId, isNull);
+      expect(blank.crestSlug, 'liverpool');
+    });
   });
 }

@@ -73,9 +73,22 @@ final class ClubCrests extends ChangeNotifier {
   Future<void>? _refreshing;
   String? _version;
 
-  /// The crest of [slug], or null: the card then draws the team's disc.
-  ImageProvider? imageOf(String? slug) =>
-      slug == null || _sharing ? null : _images[slug];
+  /// The crest to draw, or null: the card then draws the team's disc. The one
+  /// the owner uploaded for [teamId] wins over the club crest of [slug]
+  /// (script 401a): an id never mistakes one team for another, and it lets
+  /// the owner correct a wrong crest.
+  ImageProvider? imageOf(String? slug, {String? teamId}) {
+    if (_sharing) return null;
+    if (teamId != null) {
+      final ImageProvider? uploaded = _images[teamKey(teamId)];
+      if (uploaded != null) return uploaded;
+    }
+    return slug == null ? null : _images[slug];
+  }
+
+  /// The key of an uploaded team crest among the images. A club slug has no
+  /// colon, so a team's key never meets a club's.
+  static String teamKey(String teamId) => 'team:$teamId';
 
   /// How many crests can be drawn now.
   int get count => _images.length;
@@ -145,6 +158,11 @@ final class ClubCrests extends ChangeNotifier {
     if (list.clubsEnabled)
       for (final MapEntry<String, String> e in list.crests.entries)
         if (fileNameOf(e.value) case final String name) e.key: (name, e.value),
+    // The crests the owner uploaded for teams follow the same switch.
+    if (list.clubsEnabled)
+      for (final MapEntry<String, String> e in list.teams.entries)
+        if (fileNameOf(e.value) case final String name)
+          teamKey(e.key): (name, e.value),
   };
 
   Future<void> _load() async {
@@ -277,14 +295,19 @@ class ClubCrestScope extends InheritedNotifier<ClubCrests> {
     required super.child,
   }) : super(notifier: crests);
 
-  /// The crest of [slug] for [context], which redraws when it changes; null
-  /// without a scope (the tests) or without the crest.
-  static ImageProvider? imageOf(BuildContext context, String? slug) {
-    if (slug == null) return null;
+  /// The crest of [slug], or the one uploaded for [teamId] (which wins), for
+  /// [context], which redraws when it changes; null without a scope (the
+  /// tests) or without the crest.
+  static ImageProvider? imageOf(
+    BuildContext context,
+    String? slug, {
+    String? teamId,
+  }) {
+    if (slug == null && teamId == null) return null;
     return context
         .dependOnInheritedWidgetOfExactType<ClubCrestScope>()
         ?.notifier
-        ?.imageOf(slug);
+        ?.imageOf(slug, teamId: teamId);
   }
 
   /// The crests above [context], without listening to them.
