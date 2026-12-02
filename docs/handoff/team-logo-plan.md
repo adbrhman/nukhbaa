@@ -3,7 +3,7 @@
 ملحق القسم 12 من `docs/handoff/owner-audit-plan.md`. البروتوكول: `docs/agent-script-protocol.md`. القالب: `docs/handoff/fix-section-template.md`.
 تحلّ هذه الخطة محل خطة العشر مجموعات وكأس النخبة (حُذفت بقرار المالك 2026-12-02).
 
-الحالة: القرارات الهندسية محسومة (انظر القسم أدناه)؛ 395 تم (هجرة `0230` واختبارها وحفظ هذه الخطة، علامة `NK395`)؛ 396 تم (حقل `teams` في `CrestManifestDto`، علامة `NK396`)؛ 397a تم (منفذا `TeamCrestLinks` و`CrestFileUploader` و`TeamCrestPath`، علامة `NK397a`)؛ 397b تم (حالة الاستعمال `UploadTeamCrest`، علامة `NK397b`)؛ 397c تم (`GetCrestManifest` يُرجع `teams` ويدخلها في `version`، علامة `NK397c`)؛ 398a تم (تنفيذ `TeamCrestLinks` على Postgres، علامة `NK398a`)؛ التالي 398b. آخر تحديث للخطة 2026-12-02 بعد 398a.
+الحالة: القرارات الهندسية محسومة (انظر القسم أدناه)؛ 395 تم (هجرة `0230` واختبارها وحفظ هذه الخطة، علامة `NK395`)؛ 396 تم (حقل `teams` في `CrestManifestDto`، علامة `NK396`)؛ 397a تم (منفذا `TeamCrestLinks` و`CrestFileUploader` و`TeamCrestPath`، علامة `NK397a`)؛ 397b تم (حالة الاستعمال `UploadTeamCrest`، علامة `NK397b`)؛ 397c تم (`GetCrestManifest` يُرجع `teams` ويدخلها في `version`، علامة `NK397c`)؛ 398a تم (تنفيذ `TeamCrestLinks` على Postgres، علامة `NK398a`)؛ 398b تم (تنفيذ `CrestFileUploader` فوق `SupabaseCrestFiles`، علامة `NK398b`)؛ التالي 399a. آخر تحديث للخطة 2026-12-02 بعد 398b.
 
 ## استئناف الجلسة (للجلسة الجديدة من أي حساب)
 
@@ -85,6 +85,13 @@
 - ما لا يغطيه الاختبار الهرمتي: تحويل `ServerException` إلى `Ok(false)` (لا بانٍ عام له، كما في `PostgresFavoriteTeamRepository`). القيد واسمه يثبّتهما اختبار SQL (`a team that does not exist`) على CI، ويُجرَّب الباقي باليد على قاعدة حقيقية بعد تطبيق `0230`.
 - لم يُمسّ `composition_root.dart`: 399a يركّب المنفِّذ ويمرّره لـ`GetCrestManifest` و`UploadTeamCrest`.
 
+## ما سلّمه 398b (`CrestFileUploader` فوق `SupabaseCrestFiles`)
+
+- `packages/infrastructure/lib/src/media/supabase_crest_files.dart`: `SupabaseCrestFiles` صار ينفّذ `CrestFileEraser` و`CrestFileUploader` معاً، و`put(objectPath, bytes)` تُرسل إلى `SupabaseStorageImageStore.put` بنوع `image/png` ثابت (السلة `crests` تقبل PNG وحده منذ `0210`، وحالة الاستعمال تحقّقت من التوقيع قبلها).
+- المتحكم بالتخزين هو `SupabaseStorageImageStore.put` كما هو لا جديد فيه: `x-upsert: true` (الرفع الثاني لنفس المسار يستبدل) و`cache-control: max-age=31536000` (آمن لأن المسار يحمل لاحقة محتواه، فالشعار الجديد مسار جديد). الفشل `storage.refused` أو `storage.unreachable` عابران كما في بقية المخزن.
+- الاختبار `packages/infrastructure/test/media/supabase_crest_files_test.dart` (جديد) بـ`MockClient`: الرفع إلى `object/crests/<مسار>` بمفتاح الخادم و`image/png` والبايتات كما هي، والرفض وانقطاع الشبكة، وبقاء المسح على حاله (`DELETE` إلى السلة `crests`)، وغياب المحوّل بلا المفتاح أو المشروع.
+- لم يُمسّ `composition_root.dart`: الموضع الوحيد الذي يبني `SupabaseCrestFiles` هو `ownerCrests.files` (مع بديله `_UnwiredCrestFiles` لمن لا مفتاح له، وهو ينفّذ `CrestFileEraser` وحده)؛ 399a يركّب منفّذاً للرفع بالمفتاح نفسه، ويُقرَّر هناك ما يفعله من لا مفتاح له (الأرجح خطأ عابر لا إنجاح وهمي).
+
 ## جدول المتابعة
 
 الترقيم يتبع آخر علامة في `docs/checkpoints/session-log.md`.
@@ -97,7 +104,7 @@
 | 397b | تطبيق: حالة استعمال `UploadTeamCrest` (بوابة المالك، التحقق من معرّف الفريق وتوقيع PNG والحجم، `Result/AppError`) + اختباراتها بأجهزة وهمية | `packages/application/lib/src/media/*`، اختبارها | تم (NK397b) |
 | 397c | تطبيق: `GetCrestManifest` يُرجع `teams` ويدخلها في `version` + اختبار | `packages/application/lib/src/media/club_crests.dart`، اختبارها | تم (NK397c) |
 | 398a | بنية تحتية: تنفيذ `TeamCrestLinks` على Postgres (كتابة الربط وصف الشعار وحدث `uploaded` في عبارة واحدة) + اختبار | `packages/infrastructure/lib/src/media/*`، اختبارها | تم (NK398a) |
-| 398b | بنية تحتية: تنفيذ `CrestFileUploader` فوق `SupabaseCrestFiles` (`put` بنوع `image/png`) + اختبار | `packages/infrastructure/lib/src/media/supabase_crest_files.dart`، اختبارها | لم يبدأ |
+| 398b | بنية تحتية: تنفيذ `CrestFileUploader` فوق `SupabaseCrestFiles` (`put` بنوع `image/png`) + اختبار | `packages/infrastructure/lib/src/media/supabase_crest_files.dart`، اختبارها | تم (NK398b) |
 | 399a | الخادم: التركيب في `composition_root.dart` + `GET /crests` يكتب `teams` في الـDTO + اختبار المسار | `apps/server/lib/composition/composition_root.dart`، `apps/server/routes/crests/index.dart`، اختباراتهما | لم يبدأ |
 | 399b | الخادم: `POST /owner/crests/teams/{teamId}` (بايتات خام، `404` لغير المالك، `405` لغير POST، `400` لنوع/حجم/معرّف خاطئ) + اختبارات عبر المسار الحقيقي | `apps/server/routes/owner/crests/teams/[teamId]/index.dart`، اختبارها | لم يبدأ |
 | 400 | `api_client`: دالة `uploadTeamCrest(teamId, bytes)` عبر `postBytes` + اختبار | `packages/api_client/lib/src/admin_api.dart`، `packages/api_client/test/*` | لم يبدأ |
@@ -125,4 +132,4 @@
 
 ### سطر القسم 9 («الحالة الحالية»)
 
-- **إصلاح جديد (395 إلى 401)** قيد العمل بطلب المالك 2026-12-02: رفع شعار الفريق من لوحة المالك بربط معرّف الفريق بشعاره على الخادم (الخيار 1؛ PNG حتى 256 ك.ب). آخر سكربت مُلتزَم: 398a (تنفيذ `TeamCrestLinks` على Postgres، علامة `NK398a`)؛ قبله 397c (`GetCrestManifest` يُرجع `teams` ويدخلها في `version`، علامة `NK397c`)؛ قبله 397b (حالة الاستعمال `UploadTeamCrest`، علامة `NK397b`)؛ قبله 397a (منفذا `TeamCrestLinks` و`CrestFileUploader` ودالة `TeamCrestPath`، علامة `NK397a`)؛ قبله 396 (حقل `teams` الاختياري في `CrestManifestDto`، علامة `NK396`؛ قبله 395: هجرة `0230`، علامة `NK395`). الخطوة التالية الدقيقة: سكربت 398b (تنفيذ `CrestFileUploader` فوق `SupabaseCrestFiles`: `put` بنوع `image/png`)؛ ويُطبَّق `0230` في SQL Editor قبل أي دفع.
+- **إصلاح جديد (395 إلى 401)** قيد العمل بطلب المالك 2026-12-02: رفع شعار الفريق من لوحة المالك بربط معرّف الفريق بشعاره على الخادم (الخيار 1؛ PNG حتى 256 ك.ب). آخر سكربت مُلتزَم: 398b (تنفيذ `CrestFileUploader` فوق `SupabaseCrestFiles`، علامة `NK398b`)؛ قبله 398a (تنفيذ `TeamCrestLinks` على Postgres، علامة `NK398a`)؛ قبله 397c (`GetCrestManifest` يُرجع `teams` ويدخلها في `version`، علامة `NK397c`)؛ قبله 397b (حالة الاستعمال `UploadTeamCrest`، علامة `NK397b`)؛ قبله 397a (منفذا `TeamCrestLinks` و`CrestFileUploader` ودالة `TeamCrestPath`، علامة `NK397a`)؛ قبله 396 (حقل `teams` الاختياري في `CrestManifestDto`، علامة `NK396`؛ قبله 395: هجرة `0230`، علامة `NK395`). الخطوة التالية الدقيقة: سكربت 399a (التركيب في `composition_root.dart` وكتابة `teams` في الـDTO من `GET /crests`)؛ ويُطبَّق `0230` في SQL Editor قبل أي دفع.

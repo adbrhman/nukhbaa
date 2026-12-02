@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:application/application.dart';
 import 'package:http/http.dart' as http;
 import 'package:infrastructure/src/support/supabase_image_store.dart';
@@ -11,11 +13,11 @@ const String crestsBucket = 'crests';
 String crestsPublicBase(String ref) =>
     'https://$ref.supabase.co/storage/v1/object/public/$crestsBucket/';
 
-/// [CrestFileEraser] over Supabase Storage (script 265): the support
-/// pictures' REST client on the bucket `crests`, with the project's secret
-/// key, which only this server holds.
-final class SupabaseCrestFiles implements CrestFileEraser {
-  /// Creates the eraser over [_store].
+/// [CrestFileEraser] and [CrestFileUploader] over Supabase Storage
+/// (scripts 265 and 398b): the support pictures' REST client on the bucket
+/// `crests`, with the project's secret key, which only this server holds.
+final class SupabaseCrestFiles implements CrestFileEraser, CrestFileUploader {
+  /// Creates the files adapter over [_store].
   const SupabaseCrestFiles(this._store);
 
   /// The eraser for [env], or null without `NUKHBA_SUPABASE_SERVICE_KEY` or
@@ -42,4 +44,12 @@ final class SupabaseCrestFiles implements CrestFileEraser {
   @override
   Future<Result<void>> erase(String objectPath) =>
       _store.erase(<String>[objectPath]);
+
+  /// A crest is a PNG, whatever the path: migration 0210 and the bucket
+  /// accept nothing else, and the use case has already checked the bytes.
+  /// The path ends in 8 hex digits of the file's own content, so a
+  /// year-long cache on it is safe: a new crest is a new path.
+  @override
+  Future<Result<void>> put(String objectPath, Uint8List bytes) =>
+      _store.put(objectPath, bytes, 'image/png');
 }
