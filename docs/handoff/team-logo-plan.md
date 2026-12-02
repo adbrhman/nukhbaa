@@ -1,0 +1,100 @@
+# خطة: رفع شعار الفريق من لوحة المالك (395 إلى 401)
+
+ملحق القسم 12 من `docs/handoff/owner-audit-plan.md`. البروتوكول: `docs/agent-script-protocol.md`. القالب: `docs/handoff/fix-section-template.md`.
+تحلّ هذه الخطة محل خطة العشر مجموعات وكأس النخبة (حُذفت بقرار المالك 2026-12-02).
+
+الحالة: القرارات الهندسية محسومة (انظر القسم أدناه)؛ 395 تم (هجرة `0230` واختبارها وحفظ هذه الخطة، علامة `NK395`)؛ التالي 396. آخر تحديث للخطة 2026-12-02 بعد 395.
+
+## استئناف الجلسة (للجلسة الجديدة من أي حساب)
+
+1. ارفع هذا الملف مع zip حديث، وابدأ بالقراءة لا بالذاكرة.
+2. افحص: `git log --oneline -3` وآخر أسطر `docs/checkpoints/session-log.md` (علامة `NK395`، ثم أي علامة لاحقة). آخر سكربت مُلتزَم هو آخر علامة موجودة.
+3. آخر علامة `NK` في session-log هي آخر سكربت مُلتزَم؛ ابدأ من التالي في الجدول. (إن غابت `NK395` فسكربت 395 لم يُشغَّل بعد: أعد تسليمه.)
+4. سلّم السكربت التالي من الجدول فقط، واحداً في كل رد. لا تُعد عمل ما نُفِّذ.
+5. حدّث عمود «الحالة» في الجدول وسطر «الحالة الحالية» في القسم 9 مع كل سكربت.
+
+## قاعدة حجم السكربت (لئلا ينتهي رصيد الجلسة)
+
+- سكربت واحد = طبقة واحدة، حتى 4 ملفات، ونحو 150 سطراً متغيّراً، وكل سكربت مُجتاز (`dart analyze` والاختبارات) بمفرده.
+- تجزئة بالحروف (`397a`، `397b`) على نمط `362a/362b`؛ لا يُقسَّم سكربت دون حاجة، ولا يُجمع سكربتان في رد.
+- التغيير الإضافي (حقل اختياري، منفذ جديد) يسبق ما يعتمد عليه، فلا ينكسر الترجمة بين سكربتين.
+- قراءة الملفات في كل سكربت تقتصر على ما يلمسه؛ الحقائق أدناه تغني عن إعادة المسح.
+
+## قرارات المالك
+
+- الصلاحية: المالك فقط، والفرض في الخادم (بوابة المالك: `404` لغيره، كما في `/owner/crests`).
+- الخيار 1: ربط معرّف الفريق بشعاره على الخادم (جدول `media.team_crest_links`)، والملف PNG حتى 256 ك.ب.
+- المصدر: صورة من معرض الهاتف. النطاق: أي فريق بلا شعار.
+- لا مساس بالنقاط ولا السجل ولا الترتيب. لا حذف صفوف؛ الرفع الجديد يستبدل الشعار السابق.
+- لا تبعيات جديدة، ولا تغيير معماري دون موافقة.
+
+## حقائق مؤكدة من الشجرة (zip عند 394)
+
+- مصدر الشعارات: `media.club_crests` (الهجرة `0210_club_crests.sql`)؛ الـslug بالنمط `^[a-z0-9]+(-[a-z0-9]+)*$`، ومسار الملف `clubs/<slug>.<8 hex>.png`، والسلة العامة `crests` (PNG فقط، 262144 بايت). `media.crest_events.action` يقبل حالياً hidden/shown/deleted/clubs_on/clubs_off (و`0230` تضيف `uploaded`).
+- القراءة: `GET /crests` في `apps/server/routes/crests/index.dart` يبني `CrestManifestDto(version, clubsEnabled, crests)` من `GetCrestManifest` (`packages/application/lib/src/media/club_crests.dart`)؛ والـDTO في `packages/contracts/lib/src/crest_dto.dart` (`schema_version` 1، ويتسامح مع المفاتيح الناقصة).
+- المنافذ: `CrestCatalog` و`CrestFileEraser` في `packages/application/lib/src/media/ports/crest_catalog.dart`؛ التنفيذ `packages/infrastructure/lib/src/media/postgres_crest_catalog.dart` و`supabase_crest_files.dart` (وفوقه `SupabaseStorageImageStore.put(path, bytes, mime)` في `support/supabase_image_store.dart`).
+- المالك: `OwnerCrests` يفرض `_ownerOnly`؛ المسارات `apps/server/routes/owner/crests/index.dart` و`[slug]/index.dart` (علامة `NK287_01`)؛ التركيب في `apps/server/lib/composition/composition_root.dart` (`getCrestManifest` و`ownerCrests`).
+- عرض الشعار في التطبيق: يُحلّ **بالاسم** حالياً: `resolveTeamIdentity` في `apps/mobile/lib/features/competition/team_identity.dart` يستعمل `teamCrestSlug(name)`؛ و`TeamLogo` يرسم `crestSlug` عبر `ClubCrestScope.imageOf`؛ ومن بلا شعار يظهر له القرص الاحتياطي. `ClubCrests` (`apps/mobile/lib/core/crests/club_crests.dart`) يتحقق من الملف: توقيع PNG وحجم أقصى (`isCrestFile`) واسم `<slug>.<8 hex>.png`.
+- الرفع: `image_picker ^1.2.0` موجود في `apps/mobile/pubspec.yaml` (سابقة الاستعمال: `champion_admin_section.dart`)؛ و`_transport.postBytes` في `api_client` (سابقة: `replySupportImage` في `admin_api.dart`). شاشة المالك الحالية: `apps/mobile/lib/features/admin/screens/sections/club_crests_section.dart`. لا حاجة لتبعية جديدة.
+- لا `crypto` مباشرة في أي `pubspec`، (موجودة انتقالياً فقط في `pubspec.lock`): لا sha256 متاح دون إضافة تبعية.
+
+## قرارات هندسية محسومة (2026-12-02، بتفويض المالك: «اختر الأفضل في كل الأحوال»)
+
+لا تُعاد مناقشتها في الجلسات اللاحقة إلا إن ظهر في الشجرة ما ينقضها.
+
+1. **المنافذ:** منفذان جديدان `TeamCrestLinks` و`CrestFileUploader` بدل تعديل `CrestCatalog`. السبب: التعديل يكسر كل منفِّذ ووهمي قائم ويُلزم سكربتاً كبيراً غير مُجتاز في منتصفه، والإضافة تُبقي كل سكربت مُجتازة وتفصل الربط عن إدارة شعارات الأندية. شرط: كتابة الربط وصف الشعار وحدث `uploaded` في عبارة واحدة كما في `CrestCatalog`.
+2. **لاحقة الـ8 hex:** FNV-1a (32 بت) على بايتات الملف، تُحسب في 397a وتُوثَّق. البدائل مرفوضة: sha256 يحتاج `crypto` وهي انتقالية فقط (تبعية جديدة ممنوعة ويكسر lint)، والعشوائية تفقد ثبات المسار عند إعادة رفع الملف نفسه. العميل لا يتحقق إلا من النمط. يتأكد 396 أن قيود `0230` لا تشترط sha256.
+3. **التحويل إلى PNG:** في الجهاز بـ`dart:ui` (تصغير حتى 256 ك.ب مع بقاء الشفافية) في 401b. البدائل مرفوضة: التحويل في الخادم يحتاج حزمة صور جديدة، وقبول JPEG يغيّر عقد `0210` (السلة وتوقيع `isCrestFile`). والخادم يعيد التحقق من التوقيع والحجم ولا يثق بالواجهة.
+4. **الأسبقية:** الربط بمعرّف الفريق يغلب الحلَّ بالاسم في 401a: أدقّ (المعرّف لا يلتبس) ويتيح للمالك تصحيح شعار خاطئ.
+5. **صيغة الرفع:** بايتات خام عبر `postBytes` (سابقة `replySupportImage`، الهجرة 0188) لا JSON/base64: أصغر وأبسط وبلا تبعية.
+
+## ما سلّمه 395 (هجرة `0230_team_crest_links.sql`)
+
+- `media.team_crest_links`: `team_id` (مفتاح أساسي، يشير إلى `football_data.teams(id)` ويُحذف الصف بحذف الفريق)، `object_path` (فريد)، `byte_size` (من 1 إلى 262144)، `uploaded_at`، `uploaded_by` (إلى `identity.users`، `ON DELETE SET NULL`). صف واحد لكل فريق، والرفع الثاني يستبدله (`ON CONFLICT (team_id) DO UPDATE` في 398a).
+- مسار الملف: `teams/<team_id>.<8 hex صغيرة>.png`، والقيد `team_crest_links_path_check` يربط المسار بمعرّف الصف نفسه، فلا ربط بملف فريق آخر ولا بمسار `clubs/`. اللاحقة نمط فقط (8 hex)، فلا تشترط sha256.
+- `media.crest_events`: عمود جديد `team_id` (اختياري، `ON DELETE SET NULL` فيبقى السجل)، والقيد `crest_events_action_check` يقبل `uploaded` فوق الخمسة القديمة، والقيد `crest_events_uploaded_slug_check` يمنع `slug` في حدث الرفع. حدث الرفع: `slug` فارغ و`team_id` معبّأ و`reason` غير فارغ (قيد `0210`).
+- الجدول للخادم فقط (RLS مفعّل، لا منح لـ`anon` ولا `authenticated`)، والسلة هي `crests` نفسها (0210).
+- الاختبار `supabase/tests/0230_team_crest_links_test.sql` فيه دالة `pg_temp.upload`، وهي العبارة الواحدة (الربط واستبداله والحدث) التي سينفّذها 398a: انسخها نصّاً لا من الذاكرة.
+- لم يُشغَّل SQL في بيئة الإعداد (لا PostgreSQL): تُجرَّب الهجرة والاختبار على CI (`db-tests`) عند الدفع. وإعادة التشغيل آمنة بالبناء (`if not exists` و`drop constraint if exists`) لا بالتجربة.
+
+## جدول المتابعة
+
+الترقيم يتبع آخر علامة في `docs/checkpoints/session-log.md`.
+
+| # | السكربت | الملفات | الحالة |
+|---|---|---|---|
+| 395 | هجرة `0230`: `media.team_crest_links` + `uploaded` في `crest_events` + اختبار SQL + حفظ الخطة | `supabase/migrations/0230_*`، `supabase/tests/0230_*`، هذه الخطة، session-log | تم (NK395) |
+| 396 | عقد: حقل `teams` (معرّف الفريق إلى slug) اختياري في `CrestManifestDto` وافتراضه `{}` + اختبار | `packages/contracts/lib/src/crest_dto.dart`، `packages/contracts/test/crest_dto_test.dart` | لم يبدأ |
+| 397a | تطبيق: منفذا `TeamCrestLinks` و`CrestFileUploader` (واجهات فقط) + دالة مسار الملف واللاحقة + اختبار الدالة | `packages/application/lib/src/media/ports/*`، اختبارها | لم يبدأ |
+| 397b | تطبيق: حالة استعمال `UploadTeamCrest` (بوابة المالك، التحقق من معرّف الفريق وتوقيع PNG والحجم، `Result/AppError`) + اختباراتها بأجهزة وهمية | `packages/application/lib/src/media/*`، اختبارها | لم يبدأ |
+| 397c | تطبيق: `GetCrestManifest` يُرجع `teams` ويدخلها في `version` + اختبار | `packages/application/lib/src/media/club_crests.dart`، اختبارها | لم يبدأ |
+| 398a | بنية تحتية: تنفيذ `TeamCrestLinks` على Postgres (كتابة الربط وصف الشعار وحدث `uploaded` في عبارة واحدة) + اختبار | `packages/infrastructure/lib/src/media/*`، اختبارها | لم يبدأ |
+| 398b | بنية تحتية: تنفيذ `CrestFileUploader` فوق `SupabaseCrestFiles` (`put` بنوع `image/png`) + اختبار | `packages/infrastructure/lib/src/media/supabase_crest_files.dart`، اختبارها | لم يبدأ |
+| 399a | الخادم: التركيب في `composition_root.dart` + `GET /crests` يكتب `teams` في الـDTO + اختبار المسار | `apps/server/lib/composition/composition_root.dart`، `apps/server/routes/crests/index.dart`، اختباراتهما | لم يبدأ |
+| 399b | الخادم: `POST /owner/crests/teams/{teamId}` (بايتات خام، `404` لغير المالك، `405` لغير POST، `400` لنوع/حجم/معرّف خاطئ) + اختبارات عبر المسار الحقيقي | `apps/server/routes/owner/crests/teams/[teamId]/index.dart`، اختبارها | لم يبدأ |
+| 400 | `api_client`: دالة `uploadTeamCrest(teamId, bytes)` عبر `postBytes` + اختبار | `packages/api_client/lib/src/admin_api.dart`، `packages/api_client/test/*` | لم يبدأ |
+| 401a | التطبيق (قراءة): `ClubCrests` يحمل `teams`، و`resolveTeamIdentity` يفضّل الربط بالمعرّف ثم الاسم + اختبار | `apps/mobile/lib/core/crests/club_crests.dart`، `apps/mobile/lib/features/competition/team_identity.dart`، اختباراتهما | لم يبدأ |
+| 401b | التطبيق (واجهة المالك): فرق بلا شعار، اختيار صورة، تحويل إلى PNG ≤256 ك.ب، معاينة، رفع، ظهور الشعار + اختبار الشاشة بـ`ProviderScope` override | `apps/mobile/lib/features/admin/screens/sections/*`، اختباره | لم يبدأ |
+| 401c | التوثيق الختامي: project-context + تعليم الجدول | `docs/project-context.md`، session-log، هذه الخطة | لم يبدأ |
+
+الترتيب بالتسلسل أعلاه. الهجرة قبل الخادم، والخادم قبل التطبيق، والتوثيق آخراً.
+
+## الاختبارات (عبر نقاط الدخول الحقيقية، ويُشغَّل معها `test/audit/`)
+
+1. رفض الرفع من غير المالك (المسار الحقيقي `POST /owner/crests/teams/{teamId}`).
+2. رفض غير PNG وما فوق 262144 بايت ومعرّف فريق غير صالح.
+3. رفع ناجح: صف الربط والملف والحدث `uploaded`، ثم `GET /crests` يُرجع الفريق في `teams`.
+4. رفع ثانٍ لنفس الفريق يستبدل الشعار (مسار جديد، فلا يبقى الكاش القديم).
+5. الشاشة الحقيقية: فريق بلا شعار يظهر في لوحة المالك، وبعد الرفع يظهر بشعاره في بطاقة المباراة.
+
+## ملاحظات التسليم
+
+- لا يُشغَّل Dart في بيئة الإعداد، فتُجرَّب السكربتات على جهاز المالك: `dart format` ثم `dart analyze --fatal-warnings` ثم `import_lint` ثم الاختبارات المتأثرة. وكذلك SQL (لا PostgreSQL في بيئة الإعداد): الاختبار على CI عند الدفع.
+- **تطبيق `0230` في SQL Editor قبل أي دفع**، ثم الخادم، ثم التطبيق. لا دفع دون إذن المالك الصريح (`git push origin main`).
+- التجربة النهائية على الهاتف: رفع شعار لفريق بلا شعار ثم فتح المباراة للتأكد من ظهوره.
+
+---
+
+### سطر القسم 9 («الحالة الحالية»)
+
+- **إصلاح جديد (395 إلى 401)** قيد العمل بطلب المالك 2026-12-02: رفع شعار الفريق من لوحة المالك بربط معرّف الفريق بشعاره على الخادم (الخيار 1؛ PNG حتى 256 ك.ب). آخر سكربت مُلتزَم: 395 (هجرة `0230` واختبارها وحفظ الخطة، علامة `NK395`). الخطوة التالية الدقيقة: سكربت 396 (حقل `teams` في `CrestManifestDto`)؛ ويُطبَّق `0230` في SQL Editor قبل أي دفع.
