@@ -118,6 +118,55 @@ final class _Files implements CrestFileEraser {
   }
 }
 
+const String _teamA = '11111111-1111-4111-8111-111111111111';
+const String _teamB = '22222222-2222-4222-8222-222222222222';
+
+final class _Links implements TeamCrestLinks {
+  _Links({this.fails = false});
+
+  final bool fails;
+  final Map<String, String> paths = <String, String>{
+    _teamB: 'teams/$_teamB.bbbbbbbb.png',
+    _teamA: 'teams/$_teamA.aaaaaaaa.png',
+  };
+  int reads = 0;
+
+  @override
+  Future<Result<List<TeamCrestLink>>> links() async {
+    reads++;
+    if (fails) return const Result.err(AppError.transient('db.down', 'x'));
+    return Result.ok(<TeamCrestLink>[
+      for (final MapEntry<String, String> e in paths.entries)
+        TeamCrestLink(
+          team: TeamRef(e.key),
+          objectPath: e.value,
+          byteSize: 1000,
+          uploadedAt: DateTime.utc(2026, 12, 2),
+        ),
+    ]);
+  }
+
+  @override
+  Future<Result<bool>> upload({
+    required TeamRef team,
+    required String objectPath,
+    required int byteSize,
+    required String reason,
+    required UserId by,
+  }) async => const Result.ok(true);
+}
+
+/// FNV-1a over [text]'s code units, as 8 hex digits. Written out here so the
+/// test pins the manifest's version instead of echoing the code under test.
+String _fnv1a(String text) {
+  int hash = 0x811c9dc5;
+  for (final int unit in text.codeUnits) {
+    hash ^= unit;
+    hash = (hash * 0x01000193) & 0xffffffff;
+  }
+  return hash.toRadixString(16).padLeft(8, '0');
+}
+
 void main() {
   group('GetCrestManifest', () {
     test('lists the active crests by URL, for any player', () async {
@@ -167,6 +216,90 @@ void main() {
       expect((none as Ok<CrestManifest>).value.crests, isEmpty);
       expect(none.value.clubsEnabled, isFalse);
       expect((noBase as Ok<CrestManifest>).value.crests, isEmpty);
+    });
+
+    test('the uploaded team crests are listed by team id', () async {
+      final result = await GetCrestManifest(
+        catalog: _Catalog(),
+        baseUrl: _base,
+        teamLinks: _Links(),
+      )(principal: _player);
+
+      final manifest = (result as Ok<CrestManifest>).value;
+      expect(manifest.teams, <String, String>{
+        _teamA: '${_base}teams/$_teamA.aaaaaaaa.png',
+        _teamB: '${_base}teams/$_teamB.bbbbbbbb.png',
+      });
+      expect(manifest.crests, hasLength(2));
+      expect(manifest.version, hasLength(8));
+    });
+
+    test('the version stays as it was without team crests, then moves '
+        'with them', () async {
+      Future<String> versionOf(GetCrestManifest read) async =>
+          ((await read(principal: _player)) as Ok<CrestManifest>).value.version;
+      final String legacy = _fnv1a(
+        'on\narsenal=${_base}clubs/arsenal.11111111.png\n'
+        'chelsea=${_base}clubs/chelsea.22222222.png',
+      );
+      final links = _Links();
+      final withTeams = GetCrestManifest(
+        catalog: _Catalog(),
+        baseUrl: _base,
+        teamLinks: links,
+      );
+
+      expect(
+        await versionOf(GetCrestManifest(catalog: _Catalog(), baseUrl: _base)),
+        legacy,
+      );
+      expect(
+        await versionOf(
+          GetCrestManifest(
+            catalog: _Catalog(),
+            baseUrl: _base,
+            teamLinks: _Links()..paths.clear(),
+          ),
+        ),
+        legacy,
+      );
+      final String first = await versionOf(withTeams);
+      expect(first, isNot(legacy));
+      expect(await versionOf(withTeams), first);
+      links.paths[_teamA] = 'teams/$_teamA.cccccccc.png';
+      expect(await versionOf(withTeams), isNot(first));
+    });
+
+    test(
+      'club crests off, or no bucket address, show no team crests',
+      () async {
+        final links = _Links();
+        final off = _Catalog()..enabled = false;
+
+        final none = await GetCrestManifest(
+          catalog: off,
+          baseUrl: _base,
+          teamLinks: links,
+        )(principal: _player);
+        final noBase = await GetCrestManifest(
+          catalog: _Catalog(),
+          teamLinks: links,
+        )(principal: _player);
+
+        expect((none as Ok<CrestManifest>).value.teams, isEmpty);
+        expect((noBase as Ok<CrestManifest>).value.teams, isEmpty);
+        expect(links.reads, 0);
+      },
+    );
+
+    test('a failed read of the team crests fails the manifest', () async {
+      final result = await GetCrestManifest(
+        catalog: _Catalog(),
+        baseUrl: _base,
+        teamLinks: _Links(fails: true),
+      )(principal: _player);
+
+      expect((result as Err<CrestManifest>).error.code, 'db.down');
     });
   });
 

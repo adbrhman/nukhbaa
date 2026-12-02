@@ -1,17 +1,21 @@
 import 'package:application/src/identity/authorization.dart';
 import 'package:application/src/media/ports/crest_catalog.dart';
+import 'package:application/src/media/ports/team_crest_links.dart';
 import 'package:application/src/notification/owner_inbox.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
 
 /// What the app may show (`GET /crests`, script 265): the URL of every
-/// active club crest by slug, or none while club crests are off.
+/// active club crest by slug, or none while club crests are off. Since
+/// script 397c it also carries the crests the owner uploaded for single
+/// teams, by team id.
 final class CrestManifest {
   /// Creates the manifest.
   const CrestManifest({
     required this.version,
     required this.clubsEnabled,
     required this.crests,
+    this.teams = const <String, String>{},
   });
 
   /// Changes whenever the list changes: the app keeps its copy while it is
@@ -23,6 +27,10 @@ final class CrestManifest {
 
   /// The URL of each crest the app may show, by slug.
   final Map<String, String> crests;
+
+  /// The URL of each team crest the owner uploaded, by team id (script
+  /// 397c); empty while club crests are off.
+  final Map<String, String> teams;
 }
 
 /// Query use-case: the club crests the app may show (script 265, decided by
@@ -32,15 +40,24 @@ final class CrestManifest {
 ///
 /// Any signed-in user. [baseUrl] is the bucket's public address
 /// (`https://<ref>.supabase.co/storage/v1/object/public/crests/`); without
-/// it the list is empty and the app draws its discs. Never throws.
+/// it the list is empty and the app draws its discs. [teamLinks] holds the
+/// crests the owner uploaded for single teams (script 397c): they follow
+/// the club crests' switch and the bucket's address, and a failed read of
+/// them fails the manifest, so no phone drops its team crests over a
+/// passing outage. Never throws.
 final class GetCrestManifest {
   /// Creates the use-case over its collaborators.
-  const GetCrestManifest({required CrestCatalog catalog, String? baseUrl})
-    : _catalog = catalog,
-      _baseUrl = baseUrl;
+  const GetCrestManifest({
+    required CrestCatalog catalog,
+    String? baseUrl,
+    TeamCrestLinks? teamLinks,
+  }) : _catalog = catalog,
+       _baseUrl = baseUrl,
+       _teamLinks = teamLinks;
 
   final CrestCatalog _catalog;
   final String? _baseUrl;
+  final TeamCrestLinks? _teamLinks;
 
   /// The manifest, for [principal].
   Future<Result<CrestManifest>> call({
@@ -62,18 +79,47 @@ final class GetCrestManifest {
             crest.slug: '$base${crest.objectPath}',
     };
     final List<String> keys = crests.keys.toList()..sort();
+    final Result<Map<String, String>> linked = await _teamCrests(
+      showing: list.clubsEnabled && base.isNotEmpty,
+      base: base,
+    );
+    if (linked is Err<Map<String, String>>) return Result.err(linked.error);
+    final Map<String, String> teams = (linked as Ok<Map<String, String>>).value;
+    final List<String> teamIds = teams.keys.toList()..sort();
     return Result.ok(
       CrestManifest(
         version: _fnv1a(
           <String>[
             if (list.clubsEnabled) 'on' else 'off',
             for (final String slug in keys) '$slug=${crests[slug]}',
+            for (final String id in teamIds) 'team:$id=${teams[id]}',
           ].join('\n'),
         ),
         clubsEnabled: list.clubsEnabled,
         crests: crests,
+        teams: teams,
       ),
     );
+  }
+
+  /// The uploaded team crests by team id: none while [showing] is false or
+  /// without team links. A failed read is an error, never an empty map, or
+  /// a passing outage would make the phones drop their team crests.
+  Future<Result<Map<String, String>>> _teamCrests({
+    required bool showing,
+    required String base,
+  }) async {
+    final TeamCrestLinks? store = _teamLinks;
+    if (!showing || store == null) {
+      return const Result.ok(<String, String>{});
+    }
+    final Result<List<TeamCrestLink>> read = await store.links();
+    if (read is Err<List<TeamCrestLink>>) return Result.err(read.error);
+    final List<TeamCrestLink> found = (read as Ok<List<TeamCrestLink>>).value;
+    return Result.ok(<String, String>{
+      for (final TeamCrestLink link in found)
+        link.team.value: '$base${link.objectPath}',
+    });
   }
 
   /// FNV-1a over [text]'s code units, as 8 hex digits: the same on every
