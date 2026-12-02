@@ -273,6 +273,20 @@ final class AdminApi {
     );
   }
 
+  /// `POST /owner/crests/teams/{teamId}` -- gives team [teamId] a crest
+  /// (script 400, route 399b): the raw PNG [bytes], not JSON, which the
+  /// server checks again (PNG signature, at most 256 KB). Answers the stored
+  /// file's path, `teams/<id>.<8 hex>.png`; the file's address is in
+  /// `GET /crests` (`teams`). The owner seat alone.
+  Future<Result<String>> uploadTeamCrest(String teamId, List<int> bytes) {
+    return _transport.postBytes<String>(
+      '/owner/crests/teams/${Uri.encodeComponent(teamId)}',
+      bytes: bytes,
+      contentType: 'image/png',
+      parse: (json) => (json['path'] as String?) ?? '',
+    );
+  }
+
   /// `GET /owner/h2h-cup` -- the whole Elite Cup of a month for the owners'
   /// page (script 304): the month's rounds and the three paths with their
   /// qualifiers, stages, pairs, results and titles. [month] (`YYYY-MM-DD`)
