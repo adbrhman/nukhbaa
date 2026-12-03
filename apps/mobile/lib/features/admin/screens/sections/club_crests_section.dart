@@ -25,6 +25,7 @@ import '../../../../core/format/timestamps.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/ui/app_button.dart';
 import '../../widgets/admin_ui_kit.dart';
+import 'team_crests_panel.dart';
 
 /// `GET /owner/crests`.
 final adminCrestsProvider = FutureProvider.autoDispose<AdminCrestsDto>((
@@ -272,6 +273,12 @@ class _ClubCrestsSectionState extends ConsumerState<ClubCrestsSection> {
                 onChanged: _busy ? null : (bool on) => unawaited(_switch(on)),
               ),
             ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // Script 401b2a: the teams with no crest, for the owner to give one.
+          TeamCrestsPanel(
+            key: const Key('admin.teamCrests'),
+            clubsEnabled: data.clubsEnabled,
           ),
           const SizedBox(height: AppSpacing.md),
           AdminTextField(
