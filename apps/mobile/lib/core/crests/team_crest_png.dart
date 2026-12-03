@@ -23,29 +23,43 @@ const List<int> teamCrestSides = <int>[512, 384, 256, 192, 128, 96];
 /// with its proportions and its transparency kept, and never enlarged (a
 /// small picture keeps its own size). An animated picture gives its first
 /// frame. Null when [source] is not a picture the phone can read, or when none
-/// of the sizes fits [maxBytes]; the cause is logged, never thrown.
+/// of the sizes fits [maxBytes]; the cause is logged, never thrown, and
+/// given to [onFailure] (short, for the screen that says why).
 Future<Uint8List?> teamCrestPng(
   Uint8List source, {
   int maxBytes = ClubCrests.maxBytes,
+  void Function(String reason)? onFailure,
 }) async {
   ui.ImmutableBuffer? buffer;
   ui.ImageDescriptor? descriptor;
   try {
     buffer = await ui.ImmutableBuffer.fromUint8List(source);
     descriptor = await ui.ImageDescriptor.encoded(buffer);
+    int? smallest;
     for (final int side in teamCrestSides) {
       final Uint8List? png = await _fit(descriptor, side);
       if (png != null && png.length <= maxBytes) return png;
+      if (png != null) smallest = png.length;
     }
+    final String why = smallest == null
+        ? 'the engine gave no PNG bytes'
+        : 'smallest PNG is $smallest bytes, limit $maxBytes';
+    debugPrint('teamCrestPng: $why');
+    onFailure?.call(why);
     return null;
   } on Object catch (error) {
     debugPrint('teamCrestPng: $error');
+    onFailure?.call(_short('$error'));
     return null;
   } finally {
     descriptor?.dispose();
     buffer?.dispose();
   }
 }
+
+/// [text] cut to 160 characters, so a long engine message fits a snack bar.
+String _short(String text) =>
+    text.length <= 160 ? text : text.substring(0, 160);
 
 /// [descriptor]'s picture with its longest side at most [side], as a PNG.
 Future<Uint8List?> _fit(ui.ImageDescriptor descriptor, int side) async {

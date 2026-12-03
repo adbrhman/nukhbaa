@@ -148,11 +148,16 @@ class _TeamCrestsPanelState extends ConsumerState<TeamCrestsPanel> {
       return;
     }
     if (picked == null) return;
-    final Uint8List? png = await teamCrestPng(picked);
+    String? why;
+    final Uint8List? png = await teamCrestPng(
+      picked,
+      onFailure: (String reason) => why = reason,
+    );
     if (!mounted) return;
     if (png == null) {
       _say(
-        'تعذّر تحويل الصورة إلى شعار. اختر صورة JPEG أو PNG أو WEBP أخرى.',
+        'تعذّر تحويل الصورة إلى شعار. اختر صورة JPEG أو PNG أو WEBP أخرى.\n'
+        '(الملف ${picked.length} بايت، السبب: ${why ?? 'غير معروف'})',
         key: const Key('admin.teamCrests.refused'),
       );
       return;

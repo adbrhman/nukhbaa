@@ -129,4 +129,41 @@ void main() {
     );
     expect(await teamCrestPng(Uint8List(0)), isNull);
   });
+
+  _test('a failure gives its cause to onFailure', () async {
+    final List<String> reasons = <String>[];
+
+    expect(
+      await teamCrestPng(
+        Uint8List.fromList(utf8.encode('not a picture')),
+        onFailure: reasons.add,
+      ),
+      isNull,
+    );
+    expect(
+      await teamCrestPng(
+        await _picture(64, 64),
+        maxBytes: 10,
+        onFailure: reasons.add,
+      ),
+      isNull,
+    );
+
+    expect(reasons, hasLength(2));
+    expect(reasons.first, isNotEmpty);
+    expect(reasons.first.length, lessThanOrEqualTo(160));
+    expect(reasons.last, contains('limit 10'));
+  });
+
+  _test('a picture that fits never calls onFailure', () async {
+    final List<String> reasons = <String>[];
+
+    final Uint8List? png = await teamCrestPng(
+      await _picture(64, 48),
+      onFailure: reasons.add,
+    );
+
+    expect(png, isNotNull);
+    expect(reasons, isEmpty);
+  });
 }
