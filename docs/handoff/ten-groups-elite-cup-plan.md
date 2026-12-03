@@ -68,7 +68,7 @@
 
 | # | السكربت | الملفات | الحالة |
 |---|---|---|---|
-| 402 | مسبار قراءة فقط لا يمسّ الشجرة: رمزا `DED` و`BSA` وأنديتهما من football-data.org؛ ومعرّفات Highlightly لدوري نجوم قطر والدوري التركي وكأس ملك إسبانيا وأنديتها؛ والموسم الجاري للدوري البرازيلي. يكتب الناتج في `/sdcard/Download/402_probe_*.txt` ويُدخله المالك في «حقائق» أعلاه | لا ملفات في الشجرة | جزء Highlightly: سكربت 402h نُفّذ (NK402h) وناتجه مُدخَل في «حقائق» (NK402h2)؛ جزء football-data (`DED` و`BSA` والموسم البرازيلي) لم يُنفَّذ بعد |
+| 402 | مسبار قراءة فقط لا يمسّ الشجرة: رمزا `DED` و`BSA` وأنديتهما من football-data.org؛ ومعرّفات Highlightly لدوري نجوم قطر والدوري التركي وكأس ملك إسبانيا وأنديتها؛ والموسم الجاري للدوري البرازيلي. يكتب الناتج في `/sdcard/Download/402_probe_*.txt` ويُدخله المالك في «حقائق» أعلاه | لا ملفات في الشجرة | جزء Highlightly: سكربت 402h نُفّذ (NK402h) وناتجه مُدخَل في «حقائق» (NK402h2)؛ جزء football-data: سكربت 402f نُفّذ (NK402f) وناتجه في `/sdcard/Download/402_probe_footballdata_*.txt` ينتظر إدخاله في «حقائق» |
 | 403 | بذرة الدوري الهولندي: صف `football_data.leagues` (`short_name` `DED`) وأنديته وهوياتها `football-data` بنمط بذرة الدوري الفرنسي | `supabase/seed/eredivisie_2026_27.sql`، session-log | لم يبدأ |
 | 404 | بذرة الدوري البرازيلي: صف (`short_name` `BSA`) وأنديته وهوياتها `football-data` | `supabase/seed/brasileirao_2027.sql`، session-log | لم يبدأ |
 | 405 | بذرة الدوري التركي: صف وأنديته وهوياتها `highlightly` | `supabase/seed/super_lig_2026_27.sql`، session-log | لم يبدأ |
