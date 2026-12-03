@@ -30,14 +30,11 @@ Future<Uint8List?> teamCrestPng(
   int maxBytes = ClubCrests.maxBytes,
   void Function(String reason)? onFailure,
 }) async {
-  ui.ImmutableBuffer? buffer;
-  ui.ImageDescriptor? descriptor;
   try {
-    buffer = await ui.ImmutableBuffer.fromUint8List(source);
-    descriptor = await ui.ImageDescriptor.encoded(buffer);
+    final (int, int) full = await _sizeOf(source);
     int? smallest;
     for (final int side in teamCrestSides) {
-      final Uint8List? png = await _fit(descriptor, side);
+      final Uint8List? png = await _fit(source, full.$1, full.$2, side);
       if (png != null && png.length <= maxBytes) return png;
       if (png != null) smallest = png.length;
     }
@@ -51,9 +48,6 @@ Future<Uint8List?> teamCrestPng(
     debugPrint('teamCrestPng: $error');
     onFailure?.call(_short('$error'));
     return null;
-  } finally {
-    descriptor?.dispose();
-    buffer?.dispose();
   }
 }
 
@@ -61,13 +55,39 @@ Future<Uint8List?> teamCrestPng(
 String _short(String text) =>
     text.length <= 160 ? text : text.substring(0, 160);
 
-/// [descriptor]'s picture with its longest side at most [side], as a PNG.
-Future<Uint8List?> _fit(ui.ImageDescriptor descriptor, int side) async {
-  final int longest = math.max(descriptor.width, descriptor.height);
+/// The size in pixels of [source]'s first frame. It is read from a decoded
+/// frame because the width and height of the engine's picture descriptor are
+/// not supported on web: the first run on the owner's web build threw that
+/// (script 401e), and nothing could be converted there.
+Future<(int, int)> _sizeOf(Uint8List source) async {
+  final ui.Codec codec = await ui.instantiateImageCodec(source);
+  try {
+    final ui.FrameInfo frame = await codec.getNextFrame();
+    try {
+      return (frame.image.width, frame.image.height);
+    } finally {
+      frame.image.dispose();
+    }
+  } finally {
+    codec.dispose();
+  }
+}
+
+/// [source]'s picture of [width] x [height] with its longest side at most
+/// [side], as a PNG.
+Future<Uint8List?> _fit(
+  Uint8List source,
+  int width,
+  int height,
+  int side,
+) async {
+  final int longest = math.max(width, height);
   final double scale = longest <= side ? 1 : side / longest;
-  final ui.Codec codec = await descriptor.instantiateCodec(
-    targetWidth: math.max(1, (descriptor.width * scale).round()),
-    targetHeight: math.max(1, (descriptor.height * scale).round()),
+  final ui.Codec codec = await ui.instantiateImageCodec(
+    source,
+    targetWidth: math.max(1, (width * scale).round()),
+    targetHeight: math.max(1, (height * scale).round()),
+    allowUpscaling: false,
   );
   try {
     final ui.FrameInfo frame = await codec.getNextFrame();

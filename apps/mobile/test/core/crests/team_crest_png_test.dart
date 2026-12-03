@@ -7,6 +7,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -165,5 +166,13 @@ void main() {
 
     expect(png, isNotNull);
     expect(reasons, isEmpty);
+  });
+
+  test('the converter reads no size from the engine descriptor (web)', () {
+    final String source = File(
+      'lib/core/crests/team_crest_png.dart',
+    ).readAsStringSync();
+
+    expect(source.contains('ImageDescriptor'), isFalse);
   });
 }
