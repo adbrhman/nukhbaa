@@ -145,6 +145,75 @@ void main() {
     );
   });
 
+  // NK409_02
+  test('Dutch league: its own clubs only; Copa del Rey: the clubs on its '
+      'matches, then the catalog by name', () {
+    const LeagueDto dutch = LeagueDto(
+      id: 'l-ded',
+      name: 'الدوري الهولندي',
+      shortName: 'DED',
+      logoUrl: null,
+    );
+    const LeagueDto copa = LeagueDto(
+      id: 'l-cdr',
+      name: 'كأس ملك إسبانيا',
+      shortName: null,
+      logoUrl: null,
+      isContinental: true,
+    );
+    final TeamDto ajax = _team('t-aja', 'أياكس', 'l-ded');
+    final TeamDto psv = _team('t-psv', 'آيندهوفن', 'l-ded');
+    final TeamDto real = _team('t-rma', 'ريال مدريد', 'l-ll');
+    final TeamDto barca = _team('t-bar', 'برشلونة', 'l-ll');
+    final List<TeamDto> catalog = <TeamDto>[ajax, psv, real, barca];
+    final List<SeasonFixtureCardDto> copaMonth = <SeasonFixtureCardDto>[
+      _match(
+        'f-c1',
+        barca.name,
+        real.name,
+        homeId: barca.id,
+        league: copa.name,
+      ),
+    ];
+
+    List<String> options(
+      String query,
+      LeagueDto league,
+      List<SeasonFixtureCardDto> month, {
+      bool fallback = false,
+    }) => teamPickerLeagueOptions(
+      query,
+      catalog: catalog,
+      league: league,
+      monthFixtures: month,
+      fallbackToCatalog: fallback,
+    );
+
+    expect(options('', dutch, <SeasonFixtureCardDto>[]).toSet(), <String>{
+      ajax.name,
+      psv.name,
+    });
+    expect(options(real.name, dutch, <SeasonFixtureCardDto>[]), isEmpty);
+
+    expect(options('', copa, <SeasonFixtureCardDto>[]), isEmpty);
+    expect(
+      options(real.name, copa, <SeasonFixtureCardDto>[], fallback: true),
+      <String>[real.name],
+    );
+    expect(options('', copa, copaMonth, fallback: true).toSet(), <String>{
+      barca.name,
+      real.name,
+    });
+    expect(
+      teamPlaysInLeague(ajax, league: copa, monthFixtures: copaMonth),
+      isFalse,
+    );
+    expect(
+      teamPlaysInLeague(barca, league: copa, monthFixtures: copaMonth),
+      isTrue,
+    );
+  });
+
   test('each name is offered once', () {
     final List<TeamDto> twice = <TeamDto>[
       ..._catalog,

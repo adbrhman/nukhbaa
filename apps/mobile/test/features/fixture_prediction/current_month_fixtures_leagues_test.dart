@@ -203,6 +203,44 @@ void main() {
     expect(find.byKey(const ValueKey<String>('f-2')), findsNothing);
   });
 
+  // NK409_01
+  testWidgets('each new competition is a header under its own name', (
+    tester,
+  ) async {
+    final String at = futureIso();
+    const List<String> names = <String>[
+      'الدوري الهولندي',
+      'الدوري البرازيلي',
+      'الدوري التركي',
+      'كأس ملك إسبانيا',
+      'دوري نجوم قطر',
+    ];
+    await _pump(tester, <CurrentMonthFixtureItemDto>[
+      for (int i = 0; i < names.length; i++) _item('n-$i', names[i], at),
+    ]);
+
+    for (int i = 0; i < names.length; i++) {
+      final Finder header = find.byKey(Key('currentMonthFixtures.league.$i'));
+      expect(header, findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(Key('currentMonthFixtures.league.$i.name')),
+            )
+            .data,
+        names[i],
+      );
+      expect(find.byKey(ValueKey<String>('n-$i')), findsNothing);
+      await tester.ensureVisible(header);
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey<String>('n-$i')), findsOneWidget);
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey<String>('n-$i')), findsNothing);
+    }
+  });
+
   testWidgets('the header shows the wordmark, read as the tab name', (
     tester,
   ) async {
