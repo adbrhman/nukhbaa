@@ -51,6 +51,7 @@ String _actionLabel(String action) => switch (action) {
   'hidden' => 'أُخفي',
   'shown' => 'أُظهر',
   'deleted' => 'حُذف',
+  'uploaded' => 'رُفع شعار فريق',
   'clubs_on' => 'شُغّلت شعارات الأندية',
   'clubs_off' => 'أُوقفت شعارات الأندية',
   _ => action,
@@ -279,6 +280,7 @@ class _ClubCrestsSectionState extends ConsumerState<ClubCrestsSection> {
           TeamCrestsPanel(
             key: const Key('admin.teamCrests'),
             clubsEnabled: data.clubsEnabled,
+            onUploaded: () => ref.invalidate(adminCrestsProvider),
           ),
           const SizedBox(height: AppSpacing.md),
           AdminTextField(
