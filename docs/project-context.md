@@ -9870,6 +9870,21 @@ Owner request 2026-12-02: some teams show in the app with no crest (the referenc
 
 <!-- NK401c_01 -->
 
+### Five competitions added to the catalogue: Copa del Rey, Qatar Stars League, Eredivisie, Brasileirao, Super Lig (scripts 402-410, 2026-12-03)
+
+Owner request 2026-12-03: the five competitions enter the app under these Arabic names, the values of `football_data.leagues.name`: «كأس ملك إسبانيا», «دوري نجوم قطر», «الدوري الهولندي», «الدوري البرازيلي», «الدوري التركي». Owner decision the same day (NK408, script 408 cancelled): no provider sync for them. Their fixtures are entered by hand from the admin panel (the fixture scheduling form), so none of them has a `ProviderLeagueRule` in `phaseOneRules` and no server code changed.
+
+- **Probes (402h, 402f; read only, nothing in the tree)**: Highlightly league ids read on 2026-12-03, season `2026`: Super Lig `173537`, Qatar Stars League `260339`, Copa del Rey `122477`, La Liga `119924`; football-data codes `DED` (id 2003) and `BSA` (id 2013, season 2026 finished, the 2027 list not yet published). The results are in the facts section of the plan.
+- **Seeds (403-407)**, applied by hand in the SQL Editor (seeds are not migrations; CI does not run them), re-runnable without duplicates, each with a before/after check query inside the file: `eredivisie_2026_27.sql` (`DED`, 18 clubs, `football-data` identities); `brasileirao_2026.sql` (`BSA`, the 20 clubs of the 2026 list, `football-data` identities; named 2026 by the owner because the 2027 list is not out); `super_lig_2026_27.sql` (`TSL`, 18 clubs, `highlightly` identities); `qatar_stars_2026_27.sql` (`QSL`, 12 clubs, `highlightly` identities); `copa_del_rey_2026_27.sql` (one cup row, `is_continental = true`, no clubs and no `short_name`, after migrations 0038 and 0045; its last statement is a read-only check that the 20 La Liga clubs have a `highlightly` identity). A club already in the catalogue is matched by id and then by name, so none repeats; the Copa del Rey creates no team row, its clubs are those of La Liga.
+- **Applied (owner, session log entry 408)**: the Dutch 18, the Brazilian 20, the Turkish 18, the Qatari 12, and 20 of 20 Spanish identities. `short_name` of the Dutch (`DED`) and Qatari (`QSL`) rows was corrected in the SQL Editor after the run (the seed files already carry those values).
+- **Why the seeds matter without a sync**: the admin's fixture form reads the catalogue of competitions and clubs, and refuses a non-test fixture whose club is not in it (`competition.fixture_teams_required`).
+- **App (409)**: no app code changed; two tests added. `current_month_fixtures_leagues_test.dart` (NK409_01): each new competition is a league header with its name, and opens and closes with its fixtures. `team_picker_league_scope_test.dart` (NK409_02): the Dutch league lists its own clubs only; the Copa del Rey lists the clubs of its fixtures, then the catalogue by name. They passed on the owner's device together with `test/audit`: 148 tests, `dart format` unchanged, `dart analyze --fatal-warnings` clean (NK409b). NK409_01 first failed because `find.text` found two widgets once the header opened (the card shows the competition name); it was fixed by targeting the header key `currentMonthFixtures.league.N` and checking the name by its `.name` key.
+- **Not changed**: the server, points, the ledger, the cups, the groups and `dailySelectionLeagues`; no row deleted, no migration, no dependency added. The seeds hold no crest (`crest_url` empty): the owner uploads crests with the team-crest upload of the previous section.
+- **Not verified**: that Highlightly's `season=2026` is the 2026-27 season and that its lists are complete (the probe read no fixtures); that the Brazilian 2027 list matches the 20 clubs seeded (promotion and relegation: a later seed if it differs); that the Arabic names of the new clubs were reviewed by the owner (the log records the seeds as applied, not a review). Dart and SQL never ran in the assistant's setup.
+- **Tracking**: `docs/handoff/ten-groups-elite-cup-plan.md` is finished (no script left) and its tables are marked.
+
+<!-- NK410_01 -->
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source
