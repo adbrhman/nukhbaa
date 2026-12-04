@@ -4,6 +4,7 @@ import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/ads/ad_banner_slot.dart';
 import '../../core/analytics/screen_views.dart';
 import '../../core/crests/club_crests_provider.dart';
 import '../../core/design/app_typography.dart';
@@ -335,9 +336,14 @@ class _NukhbaaShellState extends ConsumerState<NukhbaaShell>
                 ),
               ),
             ),
-            bottomNavigationBar: NukhbaaBottomNav(
-              index: currentIndex,
-              onChanged: _select,
+            bottomNavigationBar: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                // Script 02: a banner above the bar; zero height until an
+                // ad has loaded, and always zero on the web build.
+                const AdBannerSlot(),
+                NukhbaaBottomNav(index: currentIndex, onChanged: _select),
+              ],
             ),
           ),
         ),

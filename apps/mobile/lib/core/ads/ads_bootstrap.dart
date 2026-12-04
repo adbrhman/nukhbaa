@@ -7,6 +7,8 @@
 /// ads.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -23,11 +25,27 @@ Future<bool> startAdsSdk({
   Future<Object?> Function()? initialize,
 }) async {
   if (!adsSupported(isWeb: isWeb, platform: platform)) return false;
-  try {
-    await (initialize ?? MobileAds.instance.initialize)();
-    return true;
-  } on Object catch (error) {
-    debugPrint('ads: the SDK did not start: $error');
-    return false;
+  final Completer<bool> result = Completer<bool>();
+  void finish(bool started) {
+    if (!result.isCompleted) result.complete(started);
   }
+
+  Future<void> start() async {
+    try {
+      await (initialize ?? MobileAds.instance.initialize)();
+      finish(true);
+    } on Object catch (error) {
+      debugPrint('ads: the SDK did not start: $error');
+      finish(false);
+    }
+  }
+
+  // The plugin sends a message of its own when first touched and nobody
+  // awaits it, so its failure is no exception of the call above. Caught
+  // here, it never reaches the app (nor a widget test that builds the shell).
+  runZonedGuarded<void>(() => unawaited(start()), (Object error, StackTrace _) {
+    debugPrint('ads: the SDK reported: $error');
+    finish(false);
+  });
+  return result.future;
 }

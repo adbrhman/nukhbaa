@@ -9911,6 +9911,21 @@ the foundation; no ad is drawn yet.
 
 <!-- NK_ADS_01 -->
 
+### AdMob banner (script 02, 2026-12-04)
+
+- **Widget**: `lib/core/ads/ad_banner_slot.dart` `AdBannerSlot`, placed in the
+  shell's `bottomNavigationBar` above `NukhbaaBottomNav`. It has zero size
+  until the SDK started and an ad loaded; on the web build and off Android it
+  stays zero. A failed load removes it; the app is the same without ads.
+- **Unit id**: Google's published SAMPLE banner unit (test ads only), the
+  `bannerUnitId` constant. The owner's own unit id replaces it there.
+- **Not changed**: the server, points, migrations, layers, `import_lint`.
+- **Open before release**: the owner's AdMob app id and banner unit id; the
+  Play Console data-safety form and ads declaration; the consent message
+  (UMP) for users in the EEA and UK.
+
+<!-- NK_ADS_02 -->
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source

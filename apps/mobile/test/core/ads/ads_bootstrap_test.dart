@@ -2,6 +2,8 @@
 /// never reaches the caller.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/ads/ads_bootstrap.dart';
@@ -54,6 +56,19 @@ void main() {
       expect(started, isFalse, reason: '$platform');
       expect(starts, 0, reason: '$platform');
     }
+  });
+
+  test('an error the plugin raises on its own never escapes', () async {
+    await startAdsSdk(
+      isWeb: false,
+      platform: TargetPlatform.android,
+      initialize: () {
+        unawaited(Future<void>.error(StateError('plugin init failed')));
+        return Future<Object?>.value();
+      },
+    );
+    await Future<void>.delayed(Duration.zero);
+    // never escapes: an uncaught error would fail this test by itself.
   });
 
   test('a failed start returns false and throws nothing', () async {
