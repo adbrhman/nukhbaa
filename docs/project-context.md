@@ -9953,6 +9953,24 @@ the foundation; no ad is drawn yet.
 
 <!-- NK_ADS_03 -->
 
+### AdMob app-ads.txt (script 04, 2026-12-04)
+
+- **File**: `deploy/web-mirror/landing/app-ads.txt`, one line, the one AdMob
+  shows for the app: `google.com, pub-7361358458126788, DIRECT,
+  f08c47fec0942fa0`. Deploy Web copies the landing folder to the site root
+  (`cp -R deploy/web-mirror/landing/.`) and nginx's `location /` serves it as
+  plain text at `https://nukhbaa.app/app-ads.txt`. No nginx, workflow or app
+  change.
+- **Why**: AdMob keeps the app on "Limited ad serving" until it finds the
+  file on the developer-website domain of the Play listing.
+- **Not changed**: the app, the server, migrations, nginx, the workflows.
+- **Not verified here**: that nukhbaa.app is served by this mirror and that
+  the Website on the Play listing is exactly `nukhbaa.app`. The file is live
+  only after the push, a green Build Verification and Deploy Web; then
+  "Check for updates" in AdMob (verification can take hours).
+
+<!-- NK_ADS_04 -->
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source
