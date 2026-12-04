@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'app.dart';
+import 'core/ads/ads_bootstrap.dart';
 import 'core/auth/install_id.dart';
 import 'core/auth/token_store.dart';
 import 'core/config/app_config.dart';
@@ -97,6 +98,9 @@ Future<void> _startApp() async {
       child: const NukhbaApp(),
     ),
   );
+  // After the first frame is queued, so starting the ads SDK never delays
+  // the app. It shows nothing by itself, and never throws.
+  unawaited(startAdsSdk());
 }
 
 class _ConfigErrorApp extends StatelessWidget {

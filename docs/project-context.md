@@ -9885,6 +9885,32 @@ Owner request 2026-12-03: the five competitions enter the app under these Arabic
 
 <!-- NK410_01 -->
 
+### AdMob foundation (script 01, 2026-12-04)
+
+Owner request 2026-12-04: ads in the app, banner first. This batch only lays
+the foundation; no ad is drawn yet.
+
+- **New dependency, approved 2026-12-04**: `google_mobile_ads ^9.2.0`.
+  Verified on pub.dev 2026-12-04: 9.2.0, Google's verified publisher, published
+  43 days earlier; Dart ^3.10 and Flutter >=3.38.1, below the 3.44.0 pin. It
+  supports Android and iOS only.
+- **Start**: `lib/core/ads/ads_bootstrap.dart` `startAdsSdk()` starts the SDK
+  after `runApp` (`unawaited`, so the first frame never waits). It does nothing
+  on the web build or off Android (the web build has no ads plugin) and never
+  throws: a failed start returns `false` and the app is the same without ads.
+- **Manifest**: the Android folder is generated in CI, so the application id
+  is written by the build_android step "Inject AdMob application id
+  (idempotent)" (`com.google.android.gms.ads.APPLICATION_ID`). The value is
+  Google's published SAMPLE application id: the SDK serves test ads only. The
+  owner's own id replaces it on that step's `ADMOB_APP_ID` line.
+- **Not changed**: the server, points, the ledger, migrations, the layers and
+  `import_lint`. No ad unit, banner or screen yet.
+- **Not verified here**: the Gradle build and the Play bundle checks with the
+  SDK's merged manifest (the SDK adds the `AD_ID` permission, which the sensitive
+  list does not include) run only in CI.
+
+<!-- NK_ADS_01 -->
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source

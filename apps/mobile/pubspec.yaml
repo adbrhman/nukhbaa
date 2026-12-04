@@ -64,6 +64,14 @@ dependencies:
   # now; the ID token goes to POST /auth/google (Supabase id_token grant).
   google_sign_in: ^7.2.0
 
+  # Google AdMob (approved 2026-12-04). Verified on pub.dev 2026-12-04:
+  # google_mobile_ads 9.2.0 from Google's verified publisher, published 43
+  # days earlier; it needs Dart ^3.10 and Flutter >=3.38.1, both below the
+  # 3.44.0 pin. Android only here: lib/core/ads/ads_bootstrap.dart never
+  # starts it on the web build, and CI writes the AdMob application id into
+  # the generated manifest (build-verification, build_android).
+  google_mobile_ads: ^9.2.0
+
   image_picker: ^1.2.0
   intl: any
 

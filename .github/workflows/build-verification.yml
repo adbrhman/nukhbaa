@@ -332,6 +332,42 @@ jobs:
           PYEOF
           echo "NUKHBAA notification icon installed"
 
+      # The Google Mobile Ads SDK stops the app at start when the manifest has
+      # no application id (script 01, 2026-12-04). This is Google's published
+      # SAMPLE id: the SDK starts and serves test ads only. The owner's own id
+      # (ca-app-pub-<16 digits>~<10 digits>) replaces it on the env line below
+      # once the AdMob app exists.
+      - name: Inject AdMob application id (idempotent)
+        working-directory: apps/mobile
+        shell: bash
+        env:
+          ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713
+        run: |
+          set -euo pipefail
+          python3 - <<'PYEOF'
+          import os
+          import re
+          import sys
+
+          app_id = os.environ["ADMOB_APP_ID"]
+          if not re.fullmatch(r"ca-app-pub-\d{16}~\d{10}", app_id):
+              sys.exit("::error::ADMOB_APP_ID is not an AdMob application id")
+          manifest = "android/app/src/main/AndroidManifest.xml"
+          m = open(manifest, encoding="utf-8").read()
+          if "com.google.android.gms.ads.APPLICATION_ID" not in m:
+              meta = (
+                  '\n        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID"'
+                  ' android:value="' + app_id + '" />'
+              )
+              m, n = re.subn(
+                  r"(<application\b[^>]*>)", lambda mo: mo.group(1) + meta, m, count=1
+              )
+              if n != 1:
+                  sys.exit("::error::<application> not found in AndroidManifest.xml")
+              open(manifest, "w", encoding="utf-8").write(m)
+          print("AndroidManifest.xml: AdMob application id set")
+          PYEOF
+
       - name: Decode release keystore
         working-directory: apps/mobile
         env:
