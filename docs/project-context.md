@@ -9926,6 +9926,33 @@ the foundation; no ad is drawn yet.
 
 <!-- NK_ADS_02 -->
 
+### AdMob owner ids (script 03, 2026-12-04)
+
+- **Ids**: the owner's AdMob app for `app.nukhbaa` (linked to the Google
+  Play listing) and its banner unit `nukhbaa_bottom_banner`. The application
+  id is on the `ADMOB_APP_ID` line of the CI step "Inject AdMob application
+  id"; the unit id is the `bannerUnitId` constant. Both replace Google's
+  SAMPLE ids. They are not secrets: they ship inside the APK.
+- **Test**: `test/core/ads/ad_ids_test.dart` checks the unit id's shape, that
+  it is not the SAMPLE publisher's, and that its publisher number equals the
+  one in the application id (a swapped or mixed pair is the likely mistake).
+- **Not changed**: the server, points, migrations, layers, `import_lint`; no
+  dependency.
+- **Not verified here**: a real ad on the device (a new unit can take up to
+  an hour, and AdMob shows "Limited ad serving" until the app passes
+  app-ads.txt verification); the Gradle build in CI with the SDK's merged
+  manifest (the `AD_ID` permission).
+- **Open before release**: `app-ads.txt` on the developer website (the
+  domain must match the one on the Google Play listing); in Play Console the
+  ads declaration (Yes), the data-safety form, the advertising ID declaration
+  and the privacy policy's mention of ads; the consent message (UMP) for the
+  EEA and UK, the owner's decision. The release is planned for about
+  2026-12-07; the ads declaration is changed on that day, not before.
+- **While testing**: a release build shows real ads from the owner's unit;
+  never tap them (invalid traffic can suspend the AdMob account).
+
+<!-- NK_ADS_03 -->
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source

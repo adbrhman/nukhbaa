@@ -12,9 +12,10 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../design/app_tokens.dart';
 import 'ads_bootstrap.dart';
 
-/// Google's published SAMPLE banner unit: serves test ads only. The owner's
-/// own unit id replaces it here once it exists in AdMob.
-const String bannerUnitId = 'ca-app-pub-3940256099942544/6300978111';
+/// The owner's own AdMob banner unit (script 03, 2026-12-04), a unit of the
+/// AdMob app whose id the CI step writes to the manifest. Before it this was
+/// Google's published SAMPLE unit (test ads only).
+const String bannerUnitId = 'ca-app-pub-7361358458126788/4086046558';
 
 class AdBannerSlot extends StatefulWidget {
   const AdBannerSlot({this.start = startAdsSdk, super.key});

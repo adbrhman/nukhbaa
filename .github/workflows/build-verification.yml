@@ -333,15 +333,14 @@ jobs:
           echo "NUKHBAA notification icon installed"
 
       # The Google Mobile Ads SDK stops the app at start when the manifest has
-      # no application id (script 01, 2026-12-04). This is Google's published
-      # SAMPLE id: the SDK starts and serves test ads only. The owner's own id
-      # (ca-app-pub-<16 digits>~<10 digits>) replaces it on the env line below
-      # once the AdMob app exists.
+      # no application id (script 01, 2026-12-04). The id on the env line below
+      # is the owner's own AdMob application id (script 03, 2026-12-04); before
+      # it the line held Google's published SAMPLE id (test ads only).
       - name: Inject AdMob application id (idempotent)
         working-directory: apps/mobile
         shell: bash
         env:
-          ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713
+          ADMOB_APP_ID: ca-app-pub-7361358458126788~5848674031
         run: |
           set -euo pipefail
           python3 - <<'PYEOF'
