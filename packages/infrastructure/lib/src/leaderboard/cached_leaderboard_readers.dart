@@ -87,6 +87,100 @@ final class CachedFixtureTotalsReader implements FixtureTotalsReader {
   }
 }
 
+/// Caches [WeekFixtureReader] answers per exact span.
+///
+/// A span's fixtures change only when a match is added, hidden or moved, so
+/// a minute is enough to turn the week board's two span reads (the week and
+/// its tie-break span) from one query per open into one per minute. The key
+/// is the span's two instants in UTC, so one week always lands on one entry.
+///
+/// **For display only.** A crowning reads the Postgres reader directly, as
+/// the month's crowning does, so it never decides on an answer that is up to
+/// the ttl old.
+final class CachedWeekFixtureReader implements WeekFixtureReader {
+  /// Wraps [inner]; [now] is injectable for tests.
+  CachedWeekFixtureReader(
+    this._inner, {
+    Duration ttl = const Duration(seconds: 60),
+    int maxEntries = 16,
+    DateTime Function() now = DateTime.now,
+  }) : _cache = _TtlCache<String, List<FixtureRef>>(
+         ttl: ttl,
+         maxEntries: maxEntries,
+         now: now,
+       );
+
+  final WeekFixtureReader _inner;
+  final _TtlCache<String, List<FixtureRef>> _cache;
+  final ReadCoalescer<String, Result<List<FixtureRef>>> _loads =
+      ReadCoalescer<String, Result<List<FixtureRef>>>();
+
+  @override
+  Future<Result<List<FixtureRef>>> fixturesBetween({
+    required DateTime fromAt,
+    required DateTime toAt,
+  }) async {
+    final from = fromAt.toUtc().microsecondsSinceEpoch;
+    final to = toAt.toUtc().microsecondsSinceEpoch;
+    final key = '$from-$to';
+    final cached = _cache.read(key);
+    if (cached != null) {
+      return Result.ok(cached);
+    }
+    return _loads.run(key, () async {
+      final result = await _inner.fixturesBetween(fromAt: fromAt, toAt: toAt);
+      if (result is Ok<List<FixtureRef>>) {
+        _cache.write(key, result.value);
+      }
+      return result;
+    });
+  }
+}
+
+/// Caches [WeekTotalsReader] answers per exact fixture set (a week and its
+/// tie-break span are different sets, so they never collide).
+///
+/// Same price as [CachedFixtureTotalsReader]: a freshly scored result can
+/// take up to the ttl to show. **For display only**: a crowning reads the
+/// Postgres reader directly.
+final class CachedWeekTotalsReader implements WeekTotalsReader {
+  /// Wraps [inner]; [now] is injectable for tests.
+  CachedWeekTotalsReader(
+    this._inner, {
+    Duration ttl = const Duration(seconds: 30),
+    int maxEntries = 16,
+    DateTime Function() now = DateTime.now,
+  }) : _cache = _TtlCache<String, List<WeekPlayerTotals>>(
+         ttl: ttl,
+         maxEntries: maxEntries,
+         now: now,
+       );
+
+  final WeekTotalsReader _inner;
+  final _TtlCache<String, List<WeekPlayerTotals>> _cache;
+  final ReadCoalescer<String, Result<List<WeekPlayerTotals>>> _loads =
+      ReadCoalescer<String, Result<List<WeekPlayerTotals>>>();
+
+  @override
+  Future<Result<List<WeekPlayerTotals>>> totalsByUser(
+    List<FixtureRef> fixtures,
+  ) async {
+    final key = (fixtures.map((fixture) => fixture.value).toList()..sort())
+        .join(',');
+    final cached = _cache.read(key);
+    if (cached != null) {
+      return Result.ok(cached);
+    }
+    return _loads.run(key, () async {
+      final result = await _inner.totalsByUser(fixtures);
+      if (result is Ok<List<WeekPlayerTotals>>) {
+        _cache.write(key, result.value);
+      }
+      return result;
+    });
+  }
+}
+
 /// Caches [SportingSeasonStandingsReader] answers per season.
 final class CachedSportingSeasonStandingsReader
     implements SportingSeasonStandingsReader {
