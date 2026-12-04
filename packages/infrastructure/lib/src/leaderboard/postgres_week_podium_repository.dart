@@ -45,7 +45,7 @@ WHERE p.superseded_at IS NULL
 
   /// One week's standing podium, by place.
   static const String ofSql =
-      '${_columns}  AND p.week_start = @week_start::date\nORDER BY p.place\n';
+      '$_columns  AND p.week_start = @week_start::date\nORDER BY p.place\n';
 
   /// One place, born standing.
   static const String setSql = '''
