@@ -9971,6 +9971,23 @@ the foundation; no ad is drawn yet.
 
 <!-- NK_ADS_04 -->
 
+### AdMob disclosure on the privacy page (script 06, 2026-12-04)
+
+- **Changed**: `deploy/web-mirror/landing/privacy/index.html`. Two statements
+  that stop being true with AdMob are gone ("we show no ads" and "we do not
+  share data for advertising purposes"); an "Ads" item under what is
+  collected, an item under why, and a Google AdMob item under who gets the
+  data are added; the page date is 4 December 2026.
+- **Not changed**: the app, the server, nginx, the workflows, the rules and
+  delete-account pages.
+- **Open before release**: the Play listing's full description still says
+  "no ads" (the owner edits it in Play Console, Main store listing, with the
+  release); this page ships with Deploy Web after the push and must be live
+  before the release goes to review; the Data safety form must say the same
+  as this page.
+
+<!-- NK_ADS_06 -->
+
 ### The week: a weekly board and a weekly champion (scripts 413-421, migration 0231, 2026-12-04 to 2026-12-05)
 
 The owner asked on 2026-12-04 for a "Week" tab on the leaderboards, a champion of the week crowned the way the month's is, and an owner tab to crown by hand. The code name is `week_contest`; the screens say «الأسبوع». The old weekly league (0061, `gamification.weekly_leagues`) is a different thing and was not touched. This entry closes the plan `docs/handoff/ten-groups-elite-cup-plan.md` (section 13, scripts 413 to 422).
