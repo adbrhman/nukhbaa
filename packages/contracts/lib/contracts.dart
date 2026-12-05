@@ -78,3 +78,4 @@ export 'src/streak_dto.dart';
 export 'src/support_dto.dart';
 export 'src/support_predictions_peek_dto.dart';
 export 'src/time_zone_dto.dart';
+export 'src/week_dto.dart';
