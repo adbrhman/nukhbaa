@@ -64,6 +64,7 @@ export 'src/owner_admins_dto.dart';
 export 'src/owner_audit_log_dto.dart';
 export 'src/owner_h2h_cup_dto.dart';
 export 'src/owner_switches_dto.dart';
+export 'src/owner_weeks_dto.dart';
 export 'src/participant_fixture_score_dto.dart';
 export 'src/prediction_dto.dart';
 export 'src/prediction_reaction_dto.dart';
