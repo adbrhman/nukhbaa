@@ -207,6 +207,7 @@ final class CompositionRoot {
     this.adminMessagePlayer,
     this.submitAnnouncement,
     this.ownerAnnouncementReview,
+    this.autoCrownWeeks,
     required this.registerDeviceToken,
     this.deleteMyAccount,
     this.ownerHiddenAccounts,
@@ -462,6 +463,7 @@ final class CompositionRoot {
     this.adminMessagePlayer,
     this.submitAnnouncement,
     this.ownerAnnouncementReview,
+    this.autoCrownWeeks,
     this.deleteMyAccount,
     this.ownerHiddenAccounts,
     this.supportPeekPredictions,
@@ -2895,6 +2897,10 @@ final class CompositionRoot {
   /// migration 0199); null in tests that do not provide one.
   final AutoCrownMonths? autoCrownMonths;
 
+  /// Crowns each week by itself once its last match is over (script 416,
+  /// migration 0231); null in tests that do not provide one.
+  final AutoCrownWeeks? autoCrownWeeks;
+
   /// Sets the prize a month will be crowned with
   /// (`PUT /admin/champions/{id}/prize`, script 204), admin-only. Null in
   /// tests that do not provide one.
@@ -4016,6 +4022,35 @@ final class CompositionRoot {
             participantReader: participantReader,
           ),
           clock: clock,
+        ),
+        rescore: rescoreFixture,
+        owner: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+      ),
+      // The week crowns itself once its last match is over, as the owner
+      // (script 416, migration 0231); the owner alone is told, in his
+      // inbox. The board is read uncached: a crowning never stands on the
+      // cached readers that only draw the board.
+      autoCrownWeeks: AutoCrownWeeks(
+        // The owners' stop on the week's crowning, read every run.
+        switches: PostgresOwnerSwitches(connection),
+        store: PostgresWeekCrownStore(connection),
+        champions: PostgresWeekChampionRepository(connection),
+        podium: PostgresWeekPodiumRepository(connection),
+        notices: PostgresWeekCrownNoticeStore(connection),
+        board: WeekFinalBoard(
+          weekFixtureReader: PostgresWeekFixtureReader(connection),
+          weekTotalsReader: PostgresWeekTotalsReader(connection),
+          participantReader: participantReader,
         ),
         rescore: rescoreFixture,
         owner: OwnerInbox(

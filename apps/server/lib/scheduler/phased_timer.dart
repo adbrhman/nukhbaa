@@ -63,6 +63,9 @@ const Duration monthlySeasonPhase = Duration(seconds: 56);
 /// See [providerLivePhase]. The month's own crowning (script 204).
 const Duration monthCrownPhase = Duration(seconds: 6);
 
+/// See [providerLivePhase]. The week's own crowning (script 416).
+const Duration weekCrownPhase = Duration(seconds: 10);
+
 /// Makes a one-shot timer; [Timer.new] in production.
 typedef OneShotTimerFactory =
     Timer Function(Duration duration, void Function() callback);

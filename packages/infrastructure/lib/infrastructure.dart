@@ -76,6 +76,7 @@ export 'src/leaderboard/postgres_rank_snapshot_reader.dart';
 export 'src/leaderboard/postgres_sporting_season_standings_reader.dart';
 export 'src/leaderboard/postgres_week_champion_repository.dart';
 export 'src/leaderboard/postgres_week_crown_notice_store.dart';
+export 'src/leaderboard/postgres_week_crown_store.dart';
 export 'src/leaderboard/postgres_week_podium_repository.dart';
 export 'src/leaderboard/postgres_week_readers.dart';
 export 'src/ledger/postgres_fixture_ledger_repository.dart';

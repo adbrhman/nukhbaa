@@ -30,6 +30,10 @@ AppError ownerSwitchPaused(OwnerSwitch which) => switch (which) {
     'h2h.cup_crowning_paused',
     'تتويج كأس المواجهات موقوف مؤقتاً.',
   ),
+  OwnerSwitch.weekCrowning => const AppError.invariant(
+    'week.crowning_paused',
+    'تتويج الأسبوع موقوف مؤقتاً.',
+  ),
 };
 
 // NK291_02

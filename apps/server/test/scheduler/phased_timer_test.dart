@@ -13,6 +13,7 @@ import 'package:server/scheduler/provider_sync_scheduler.dart';
 import 'package:server/scheduler/reminder_scheduler.dart';
 import 'package:server/scheduler/rescore_scheduler.dart';
 import 'package:server/scheduler/streak_saver_scheduler.dart';
+import 'package:server/scheduler/week_crown_scheduler.dart';
 import 'package:test/test.dart';
 
 /// A timer that only records whether it was cancelled.
@@ -133,6 +134,7 @@ void main() {
       'monthly season': (monthlySeasonPhase, monthlySeasonTick),
       'match details': (matchDetailsPhase, matchDetailsTick),
       'month crown': (monthCrownPhase, monthCrownTick),
+      'week crown': (weekCrownPhase, weekCrownTick),
     };
     int gcd(int a, int b) => b == 0 ? a : gcd(b, a % b);
     final names = jobs.keys.toList();

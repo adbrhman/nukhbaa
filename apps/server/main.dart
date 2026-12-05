@@ -18,6 +18,7 @@ import 'package:server/scheduler/scheduler_switch.dart';
 import 'package:server/scheduler/single_flight.dart';
 import 'package:server/scheduler/streak_saver_scheduler.dart';
 import 'package:server/scheduler/support_image_scheduler.dart';
+import 'package:server/scheduler/week_crown_scheduler.dart';
 
 /// Fail-fast startup (matches [CompositionRoot.bootstrap]'s documented
 /// intent): build the process-wide composition root — opening the Postgres
@@ -67,6 +68,9 @@ Future<HttpServer> run(Handler handler, InternetAddress ip, int port) async {
     // Crowns each month by itself once its last match is over, and tells
     // the owner (see month_crown_scheduler.dart, script 204).
     startMonthCrownScheduler(root);
+    // Crowns each week by itself once its last match is over, and tells
+    // the owner (see week_crown_scheduler.dart, script 416).
+    startWeekCrownScheduler(root);
     // Approves and locks the head-to-head rounds, judges each month and
     // draws the next (see h2h_league_scheduler.dart).
     startH2hLeagueScheduler(root);

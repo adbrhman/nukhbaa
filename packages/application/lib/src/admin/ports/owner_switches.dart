@@ -24,7 +24,12 @@ enum OwnerSwitch {
 
   /// The Elite Cup's titles only (script 304, migration 0225): the cup
   /// still runs, and no path is crowned.
-  h2hCupCrowning('h2h_cup_crowning');
+  h2hCupCrowning('h2h_cup_crowning'),
+
+  // NK416_05
+  /// The week's crowning, by itself or by an owner's hand (script 416,
+  /// migration 0231). A week not crowned yet is held while it is off.
+  weekCrowning('week_crowning');
 
   const OwnerSwitch(this.key);
 
