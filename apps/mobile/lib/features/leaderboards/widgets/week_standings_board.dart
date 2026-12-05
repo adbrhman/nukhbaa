@@ -14,7 +14,6 @@ library;
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' as intl;
 
 import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
@@ -151,14 +150,8 @@ class WeekNavigator extends StatelessWidget {
   }
 
   /// «30 November – 6 December»: the Monday and the Sunday that ends it.
-  String _rangeLabel(BuildContext context) {
-    final DateTime? start = WeekKeys.tryParse(week);
-    if (start == null) return week;
-    final String locale = Localizations.localeOf(context).toString();
-    final intl.DateFormat day = intl.DateFormat('d MMMM', locale);
-    final DateTime end = start.add(const Duration(days: 6));
-    return '${day.format(start)} \u2013 ${day.format(end)}';
-  }
+  String _rangeLabel(BuildContext context) =>
+      WeekKeys.rangeLabel(week, Localizations.localeOf(context).toString());
 
   @override
   Widget build(BuildContext context) {

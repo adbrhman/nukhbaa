@@ -9,6 +9,8 @@
 /// back and forth. It never ranks, counts or decides anything.
 library;
 
+import 'package:intl/intl.dart' as intl;
+
 import '../../core/time/riyadh_day_turnover.dart';
 
 /// Monday keys: reading them, and moving between them.
@@ -49,6 +51,18 @@ abstract final class WeekKeys {
     final DateTime? date = tryParse(key);
     if (date == null) return null;
     return _keyOf(date.add(Duration(days: DateTime.daysPerWeek * weeks)));
+  }
+
+  /// The range of the week [week] in [locale]: its Monday, an en dash, and
+  /// the Sunday that ends it ("30 November - 6 December"). [week] itself comes
+  /// back when it is not a Monday key. The one reading of that range, shared
+  /// by the week bar and the champion's celebration (script 420c1).
+  static String rangeLabel(String week, String locale) {
+    final DateTime? start = tryParse(week);
+    if (start == null) return week;
+    final intl.DateFormat day = intl.DateFormat('d MMMM', locale);
+    final DateTime end = start.add(const Duration(days: 6));
+    return '${day.format(start)} \u2013 ${day.format(end)}';
   }
 
   static String _keyOf(DateTime date) {

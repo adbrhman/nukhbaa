@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mobile/features/leaderboards/week_keys.dart';
 
 void main() {
@@ -85,4 +86,39 @@ void main() {
       expect(WeekKeys.tryParse('2026-13-01'), isNull);
     });
   });
+
+  group(
+    'WeekKeys.rangeLabel (the range the bar and the celebration print)',
+    () {
+      setUpAll(() async {
+        await initializeDateFormatting('en');
+        await initializeDateFormatting('ar');
+      });
+
+      test('names the Monday and the Sunday that ends the week', () {
+        expect(
+          WeekKeys.rangeLabel('2026-11-30', 'en'),
+          '30 November \u2013 6 December',
+        );
+      });
+
+      test('crosses a year boundary', () {
+        expect(
+          WeekKeys.rangeLabel('2026-12-28', 'en'),
+          '28 December \u2013 3 January',
+        );
+      });
+
+      test('names both months in Arabic', () {
+        final String label = WeekKeys.rangeLabel('2026-11-30', 'ar');
+        expect(label, contains('\u0646\u0648\u0641\u0645\u0628\u0631'));
+        expect(label, contains('\u062f\u064a\u0633\u0645\u0628\u0631'));
+      });
+
+      test('gives back a key that is not a Monday as it came', () {
+        expect(WeekKeys.rangeLabel('2026-12-01', 'en'), '2026-12-01');
+        expect(WeekKeys.rangeLabel('current', 'en'), 'current');
+      });
+    },
+  );
 }
