@@ -22,6 +22,7 @@ import 'champions_providers.dart';
 import 'hall_of_fame_screen.dart';
 import 'leaderboards_providers.dart';
 import 'week_champions_providers.dart';
+import 'week_champions_record_screen.dart';
 import 'week_keys.dart';
 import 'widgets/champion_crown.dart';
 import 'widgets/champion_spotlight.dart';
@@ -180,6 +181,13 @@ ActiveSeasonDto _currentOf(List<ActiveSeasonDto> seasons) {
     }
   }
   return seasons.first;
+}
+
+/// Opens the weeks' record (script 420e).
+void _openWeekRecord(BuildContext context) {
+  Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(builder: (_) => const WeekChampionsRecordScreen()),
+  );
 }
 
 /// Opens the champions' record.
@@ -476,6 +484,11 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
         .watch(monthChampionsProvider)
         .value;
     final bool hasRecord = champions?.champions.isNotEmpty ?? false;
+    // The Week tab's own crown (script 420e): there once any week is
+    // crowned. Read on that tab only, so no other tab asks for the weeks.
+    final bool weekHasRecord =
+        _scope == LeaderboardScope.week &&
+        (ref.watch(weekChampionsProvider).value?.champions.isNotEmpty ?? false);
 
     final Widget content = SafeArea(
       bottom: false,
@@ -497,9 +510,18 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
                     style: AppTabHeader.titleStyle(context),
                   ),
                 ),
+                // On the Week tab the crown opens the weeks' record, while
+                // the week's celebration runs and after it (script 420e).
+                if (weekHasRecord)
+                  IconButton(
+                    key: const Key('leaderboards.weeks.record'),
+                    tooltip: l10n.weekChampionsRecordTitle,
+                    onPressed: () => _openWeekRecord(context),
+                    icon: const ChampionCrown(size: 24),
+                  )
                 // While the celebration runs, its own header links the
                 // record; afterwards this crown does.
-                if (hasRecord && celebrating.isEmpty)
+                else if (hasRecord && celebrating.isEmpty)
                   IconButton(
                     key: const Key('leaderboards.champions.record'),
                     tooltip: l10n.championsRecordTitle,
