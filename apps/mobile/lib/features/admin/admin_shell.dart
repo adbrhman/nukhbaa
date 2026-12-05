@@ -38,6 +38,7 @@ import 'screens/sections/results_scoring_section.dart';
 import 'screens/sections/shared_devices_section.dart';
 import 'screens/sections/user_names_section.dart';
 import 'screens/sections/user_sanction_section.dart';
+import 'screens/sections/week_champion_admin_section.dart';
 
 String adminSectionLabel(AdminSection section, AppLocalizations l10n) {
   return switch (section) {
@@ -265,6 +266,31 @@ class AdminTabbedSection extends StatelessWidget {
   }
 }
 
+// NK421_03
+/// «الترتيب والأبطال» (script 241): the month's champion, the Elite Cup's and -- for an
+/// owner seat alone (script 421) -- the week's. The weeks' routes are the
+/// owner's (`/owner/weeks`), so any other admin sees two tabs and the app
+/// sends nothing for the third.
+class AdminChampionsSection extends ConsumerWidget {
+  /// Creates the section.
+  const AdminChampionsSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool owner = isOwnerAdminSession(
+      ref.watch(sessionControllerProvider).value,
+    );
+    return AdminTabbedSection(
+      name: 'champions',
+      tabs: <(String, Widget)>[
+        ('بطل الشهر', const ChampionAdminSection()),
+        ('كأس النخبة', const CupChampionsAdminSection()),
+        if (owner) ('بطل الأسبوع', const WeekChampionAdminSection()),
+      ],
+    );
+  }
+}
+
 /// The tabs of an [AdminTabbedSection] as a grid, [columns] to a row
 /// (script 299): a tap selects one, and the selected one is underlined.
 class _AdminTabGrid extends StatelessWidget {
@@ -381,14 +407,9 @@ class AdminShell extends StatelessWidget {
         ],
       ),
       AdminSection.predictions => const AdminPredictionsSection(),
-      // script 241: tabs -- the month's champion, then the Elite Cup's.
-      AdminSection.champions => const AdminTabbedSection(
-        name: 'champions',
-        tabs: <(String, Widget)>[
-          ('بطل الشهر', ChampionAdminSection()),
-          ('كأس النخبة', CupChampionsAdminSection()),
-        ],
-      ),
+      // script 241: tabs -- the month's champion, then the Elite Cup's;
+      // script 421 adds the week's for an owner seat.
+      AdminSection.champions => const AdminChampionsSection(),
       AdminSection.h2hLeague => const H2hAdminSection(),
     };
   }
