@@ -253,6 +253,7 @@ export 'src/leaderboard/ports/week_crown_store.dart';
 export 'src/leaderboard/ports/week_podium_repository.dart';
 export 'src/leaderboard/ports/week_readers.dart';
 export 'src/leaderboard/read_champion_photo.dart';
+export 'src/leaderboard/week_champions.dart';
 export 'src/leaderboard/week_final_board.dart';
 export 'src/ledger/ports/fixture_ledger_repository.dart';
 export 'src/ledger/ports/ledger_repository.dart';
