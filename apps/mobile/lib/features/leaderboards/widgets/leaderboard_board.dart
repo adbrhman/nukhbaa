@@ -338,9 +338,9 @@ class _SummaryCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                metric(l10n.boardColPoints, points),
+                Flexible(child: metric(l10n.boardColPoints, points)),
                 const SizedBox(width: AppSpacing.xl),
-                metric(l10n.boardColAccuracy, accuracy),
+                Flexible(child: metric(l10n.boardColAccuracy, accuracy)),
               ],
             ),
             if (line != null) ...<Widget>[

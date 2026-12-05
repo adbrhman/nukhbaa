@@ -408,7 +408,7 @@ void main() {
     expect(find.byKey(const Key('champion.backdrop.photo')), findsNothing);
 
     // The crown beside the champion's name on the season board.
-    await tester.tap(find.byKey(const Key('leaderboards.scope.2')));
+    await tester.tap(find.byKey(const Key('leaderboards.scope.3')));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const Key('leaderboards.season.crown.u-1')),

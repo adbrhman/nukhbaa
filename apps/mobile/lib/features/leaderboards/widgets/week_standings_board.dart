@@ -188,13 +188,19 @@ class WeekNavigator extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    _rangeLabel(context),
-                    key: Key('$keyPrefix.label'),
-                    textAlign: TextAlign.center,
-                    style: context.text.titleSmall?.copyWith(
-                      color: tokens.textPrimary,
-                      fontWeight: FontWeight.w700,
+                  // One line at any text size: the range shrinks to fit
+                  // instead of wrapping and pushing the board down (419d).
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _rangeLabel(context),
+                      key: Key('$keyPrefix.label'),
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: context.text.titleSmall?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   if (!isCurrent)
@@ -205,7 +211,10 @@ class WeekNavigator extends StatelessWidget {
                         foregroundColor: tokens.primaryText,
                         visualDensity: VisualDensity.compact,
                       ),
-                      child: Text(l10n.leaderboardWeekThis),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(l10n.leaderboardWeekThis, maxLines: 1),
+                      ),
                     ),
                 ],
               ),

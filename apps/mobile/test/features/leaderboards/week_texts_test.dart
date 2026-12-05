@@ -123,12 +123,12 @@ void main() {
 
       expect(
         find.descendant(
-          of: find.byKey(const Key('leaderboards.scope.3')),
+          of: find.byKey(const Key('leaderboards.scope.4')),
           matching: find.text('أصدقائي'),
         ),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const Key('leaderboards.scope.3')));
+      await tester.tap(find.byKey(const Key('leaderboards.scope.4')));
       await tester.pumpAndSettle();
       expect(
         _text(tester, 'leaderboards.subtitle'),
@@ -141,12 +141,12 @@ void main() {
 
       expect(
         find.descendant(
-          of: find.byKey(const Key('leaderboards.scope.3')),
+          of: find.byKey(const Key('leaderboards.scope.4')),
           matching: find.text('Friends'),
         ),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const Key('leaderboards.scope.3')));
+      await tester.tap(find.byKey(const Key('leaderboards.scope.4')));
       await tester.pumpAndSettle();
       expect(
         _text(tester, 'leaderboards.subtitle'),

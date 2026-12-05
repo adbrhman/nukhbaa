@@ -21,6 +21,7 @@ import '../fixture_prediction/current_month_fixtures_providers.dart';
 import 'champions_providers.dart';
 import 'hall_of_fame_screen.dart';
 import 'leaderboards_providers.dart';
+import 'week_keys.dart';
 import 'widgets/champion_crown.dart';
 import 'widgets/champion_spotlight.dart';
 import 'widgets/dismiss_keyboard_on_tap.dart';
@@ -28,18 +29,25 @@ import 'widgets/fixture_standings_board.dart';
 import 'widgets/friends_league_board.dart';
 import 'widgets/hall_entry_card.dart';
 import 'widgets/sporting_season_standings_board.dart';
+import 'widgets/week_standings_board.dart';
 
 /// What the leaderboard tab ranks.
 ///
 /// The weekly league left this tab on 2026-10-18 (script 112): the monthly
 /// head-to-head league has its own bottom tab, and the pill order is the
 /// enum order, so friends moved from index 4 to 3.
+///
+/// The week joined between the day and the season (script 419d): the
+/// season is index 3 and friends are index 4 again.
 enum LeaderboardScope {
   /// The current monthly contest.
   month,
 
   /// One local day of the current month.
   day,
+
+  /// One Monday-to-Sunday week of the weekly contest, in Riyadh time.
+  week,
 
   /// The sporting season, September to August, summed per user.
   season,
@@ -52,8 +60,8 @@ enum LeaderboardScope {
 /// The bottom-tab leaderboard surface.
 ///
 /// It narrows the display to the season that actually carries current-month
-/// fixtures, then offers three views of the standings -- the month, one day,
-/// and the whole sporting season -- each ranked by the server, most points
+/// fixtures, then offers four views of the standings -- the month, one day, one
+/// week, and the whole sporting season -- each ranked by the server, most points
 /// first.
 ///
 /// While a crowning is being celebrated (the first 48 hours of the new
@@ -291,12 +299,15 @@ class _ScopedLeaderboard extends ConsumerStatefulWidget {
 class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
   LeaderboardScope _scope = LeaderboardScope.month;
   late DateTime _day;
+  late String _week;
 
   @override
   void initState() {
     super.initState();
     final (DateTime first, DateTime last) = _dayBounds();
     _day = _clamp(_today(), first, last);
+    // The week bar opens on the week of now, Riyadh time (script 419d).
+    _week = WeekKeys.mondayKeyOf(DateTime.now());
   }
 
   static DateTime _today() => RiyadhDayTurnover.dayKeyOf(DateTime.now());
@@ -331,6 +342,16 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
     return (first, last);
   }
 
+  /// The earliest week the bar offers: the Monday of the week holding the
+  /// month's first day (script 419d), as the day board is bound to the month.
+  /// Never later than the week of now.
+  String _firstWeek(String currentWeek) {
+    final DateTime opens =
+        DateTime.tryParse(widget.season.startAt) ?? DateTime.now();
+    final String first = WeekKeys.mondayKeyOf(opens);
+    return first.compareTo(currentWeek) > 0 ? currentWeek : first;
+  }
+
   Future<void> _pickDay() async {
     final (DateTime first, DateTime last) = _dayBounds();
     final DateTime? picked = await showAccessibleDatePicker(
@@ -352,6 +373,7 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
     final String subtitle = switch (_scope) {
       LeaderboardScope.month => l10n.leaderboardSubtitleMonth,
       LeaderboardScope.day => l10n.leaderboardSubtitleDay,
+      LeaderboardScope.week => l10n.leaderboardSubtitleWeek,
       LeaderboardScope.season => l10n.leaderboardSubtitleSeason,
       LeaderboardScope.friends => l10n.leaderboardSubtitleFriends,
     };
@@ -366,11 +388,15 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
         'EEEE d MMMM yyyy',
         locale,
       ).format(_day),
+      // The week bar draws its own range, so no period line is read here.
+      LeaderboardScope.week => '',
       LeaderboardScope.season =>
         ref.watch(sportingSeasonLeaderboardProvider).value?.label ?? '—',
       LeaderboardScope.friends => monthName,
     };
     final List<MonthChampionDto> celebrating = widget.celebrating;
+    final String currentWeek = WeekKeys.mondayKeyOf(DateTime.now());
+    final String firstWeek = _firstWeek(currentWeek);
     final Widget board = switch (_scope) {
       LeaderboardScope.month => FixtureStandingsBoard(
         key: const ValueKey<String>('leaderboards.board.month'),
@@ -400,6 +426,14 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
         showHeader: true,
         day: _day,
         emptyMessage: l10n.leaderboardDayEmpty,
+      ),
+      LeaderboardScope.week => WeekStandingsBoard(
+        key: ValueKey<String>('leaderboards.board.week.$_week'),
+        week: _week,
+        keyPrefix: 'leaderboards.week',
+        myUserId: widget.userId,
+        myDisplayName: widget.userDisplayName,
+        showHeader: true,
       ),
       LeaderboardScope.friends => FriendsLeagueBoard(
         key: const ValueKey<String>('leaderboards.board.friends'),
@@ -478,6 +512,7 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
               labels: <String>[
                 l10n.leaderboardScopeMonth,
                 l10n.leaderboardScopeDay,
+                l10n.leaderboardScopeWeek,
                 l10n.leaderboardScopeSeason,
                 l10n.leaderboardScopeFriends,
               ],
@@ -489,10 +524,17 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
           const SizedBox(height: AppSpacing.sm),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: _PeriodBar(
-              label: period,
-              onTap: _scope == LeaderboardScope.day ? _pickDay : null,
-            ),
+            child: _scope == LeaderboardScope.week
+                ? WeekNavigator(
+                    week: _week,
+                    currentWeek: currentWeek,
+                    firstWeek: firstWeek,
+                    onSelected: (week) => setState(() => _week = week),
+                  )
+                : _PeriodBar(
+                    label: period,
+                    onTap: _scope == LeaderboardScope.day ? _pickDay : null,
+                  ),
           ),
           Expanded(child: board),
         ],
