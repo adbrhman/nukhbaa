@@ -22,6 +22,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../competition/widgets/async_list_view.dart';
 import '../champions_providers.dart';
 import '../leaderboards_providers.dart';
+import '../week_champions_providers.dart';
 import '../week_keys.dart';
 import 'leaderboard_board.dart';
 
@@ -38,6 +39,7 @@ class WeekStandingsBoard extends ConsumerWidget {
     this.myUserId,
     this.myDisplayName,
     this.showHeader = false,
+    this.header,
     super.key,
   });
 
@@ -56,6 +58,10 @@ class WeekStandingsBoard extends ConsumerWidget {
   /// Whether the viewer summary leads the list.
   final bool showHeader;
 
+  /// Shown above the standings (the week champion's celebration), and above
+  /// the empty message of a week nobody has scored in.
+  final Widget? header;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -66,9 +72,11 @@ class WeekStandingsBoard extends ConsumerWidget {
     return AsyncListView<WeekBoardEntryDto>(
       value: standings.whenData((board) => board.entries),
       emptyMessage: l10n.leaderboardWeekEmpty,
+      header: header,
       onRetry: () => ref.invalidate(weekBoardProvider(week)),
       onRefresh: () async {
         ref.invalidate(weekBoardProvider(week));
+        ref.invalidate(weekChampionsProvider);
         try {
           await ref.read(weekBoardProvider(week).future);
         } on Object {
@@ -80,6 +88,7 @@ class WeekStandingsBoard extends ConsumerWidget {
         myParticipantId: myUserId,
         myDisplayName: myDisplayName,
         showHeader: showHeader,
+        header: header,
         entries: <BoardEntry>[
           for (final WeekBoardEntryDto e in entries)
             BoardEntry(

@@ -21,6 +21,7 @@ import '../fixture_prediction/current_month_fixtures_providers.dart';
 import 'champions_providers.dart';
 import 'hall_of_fame_screen.dart';
 import 'leaderboards_providers.dart';
+import 'week_champions_providers.dart';
 import 'week_keys.dart';
 import 'widgets/champion_crown.dart';
 import 'widgets/champion_spotlight.dart';
@@ -29,6 +30,7 @@ import 'widgets/fixture_standings_board.dart';
 import 'widgets/friends_league_board.dart';
 import 'widgets/hall_entry_card.dart';
 import 'widgets/sporting_season_standings_board.dart';
+import 'widgets/week_champion_spotlight.dart';
 import 'widgets/week_standings_board.dart';
 
 /// What the leaderboard tab ranks.
@@ -352,6 +354,25 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
     return first.compareTo(currentWeek) > 0 ? currentWeek : first;
   }
 
+  /// The celebration of the week just crowned, led above the Week board for
+  /// the time the server set (`celebrate_until`, script 420d). Null outside
+  /// it, while `GET /weeks` has not answered and when it was refused: a
+  /// celebration left out is never an error on a board.
+  Widget? _weekCelebration() {
+    final WeekChampionsDto? list = ref.watch(weekChampionsProvider).value;
+    final WeekChampionDto? champion = celebratingWeekChampion(
+      list,
+      DateTime.now().toUtc(),
+    );
+    if (list == null || champion == null) return null;
+    return WeekChampionSpotlight(
+      champion: champion,
+      podium: list.podiumOf(champion.week),
+      keyPrefix: 'leaderboards.weekChampion',
+      margin: EdgeInsets.zero,
+    );
+  }
+
   Future<void> _pickDay() async {
     final (DateTime first, DateTime last) = _dayBounds();
     final DateTime? picked = await showAccessibleDatePicker(
@@ -434,6 +455,7 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
         myUserId: widget.userId,
         myDisplayName: widget.userDisplayName,
         showHeader: true,
+        header: _weekCelebration(),
       ),
       LeaderboardScope.friends => FriendsLeagueBoard(
         key: const ValueKey<String>('leaderboards.board.friends'),
