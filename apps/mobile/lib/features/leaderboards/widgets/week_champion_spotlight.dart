@@ -22,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
+import '../../../core/design/app_typography.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/avatar_bytes_provider.dart';
 import '../../../l10n/app_localizations.dart';
@@ -449,7 +450,7 @@ class _WeekPodiumRow extends ConsumerWidget {
                     style: const TextStyle(
                       color: _navy,
                       fontWeight: FontWeight.w900,
-                      fontSize: 12,
+                      fontSize: AppFontSize.s12,
                     ),
                   ),
                 ),
