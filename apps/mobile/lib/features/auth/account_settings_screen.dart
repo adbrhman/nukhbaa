@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/ads/privacy_options.dart';
 import '../../core/analytics/screen_views.dart';
 import '../../core/design/app_sizes.dart';
 import '../../core/design/app_spacing.dart';
@@ -30,8 +31,19 @@ class AccountSettingsScreen extends StatelessWidget implements NamedScreen {
   @override
   String get screenName => ScreenNames.settings;
 
-  /// Creates the page.
-  const AccountSettingsScreen({super.key});
+  /// Creates the page. [checkPrivacyOptions] and [openPrivacyOptions] replace
+  /// the SDK calls in tests.
+  const AccountSettingsScreen({
+    super.key,
+    this.checkPrivacyOptions,
+    this.openPrivacyOptions,
+  });
+
+  /// Says whether the consent choices must be reachable from this page.
+  final Future<bool> Function()? checkPrivacyOptions;
+
+  /// Opens the consent choices and says whether they opened.
+  final Future<bool> Function()? openPrivacyOptions;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +118,10 @@ class AccountSettingsScreen extends StatelessWidget implements NamedScreen {
                     ),
                   ],
                 ),
+                _PrivacyOptionsSection(
+                  check: checkPrivacyOptions,
+                  open: openPrivacyOptions,
+                ),
                 const SizedBox(height: AppSpacing.xl),
                 AccountSectionTitle(l10n.notificationSettingsTitle),
                 AccountMenuCard(
@@ -167,6 +183,66 @@ class AccountSettingsScreen extends StatelessWidget implements NamedScreen {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The privacy options row (script 07b): shown only where the SDK says the
+/// player must be able to open the consent choices again.
+class _PrivacyOptionsSection extends StatefulWidget {
+  const _PrivacyOptionsSection({this.check, this.open});
+
+  final Future<bool> Function()? check;
+  final Future<bool> Function()? open;
+
+  @override
+  State<_PrivacyOptionsSection> createState() => _PrivacyOptionsSectionState();
+}
+
+class _PrivacyOptionsSectionState extends State<_PrivacyOptionsSection> {
+  bool _needed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final Future<bool> Function() check =
+        widget.check ?? () => privacyOptionsRequired();
+    bool needed;
+    try {
+      needed = await check();
+    } on Object {
+      needed = false;
+    }
+    if (!mounted || !needed) return;
+    setState(() => _needed = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_needed) return const SizedBox.shrink();
+    final Future<bool> Function() open =
+        widget.open ?? () => showPrivacyOptions();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: AppSpacing.xl),
+        const AccountSectionTitle('الخصوصية والإعلانات'),
+        AccountMenuCard(
+          children: <Widget>[
+            AccountMenuRow(
+              key: const Key('account.privacyOptions'),
+              icon: Icons.tune,
+              title: 'خيارات الخصوصية',
+              subtitle: 'تغيير اختيارك بشأن رسائل الإعلانات',
+              onTap: () => unawaited(open()),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
