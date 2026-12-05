@@ -60,7 +60,7 @@ H2hCupState _finished(DateTime day) => H2hCupState(
     H2hCupStage(
       id: const H2hCupStageId('55555555-5555-4555-8555-555555555555'),
       monthStart: _november,
-      step: H2hCupStep(1, H2hCupRound.finale),
+      step: const H2hCupStep(1, H2hCupRound.finale),
       attempt: 1,
       day: day,
       fixtureCount: 8,

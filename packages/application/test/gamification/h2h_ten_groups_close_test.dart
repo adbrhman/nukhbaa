@@ -37,7 +37,7 @@ final class _CountingOutcomes implements H2hOutcomeReader {
   @override
   Future<Result<Map<UserId, int>>> outcomesOf(DateTime monthStart) async {
     calls++;
-    return Result.ok(<UserId, int>{});
+    return const Result.ok(<UserId, int>{});
   }
 }
 
