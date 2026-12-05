@@ -209,6 +209,9 @@ final class CompositionRoot {
     this.ownerAnnouncementReview,
     this.autoCrownWeeks,
     this.ownerWeeks,
+    this.listWeekChampions,
+    this.listWeekPodium,
+    this.getWeekBoard,
     required this.registerDeviceToken,
     this.deleteMyAccount,
     this.ownerHiddenAccounts,
@@ -466,6 +469,9 @@ final class CompositionRoot {
     this.ownerAnnouncementReview,
     this.autoCrownWeeks,
     this.ownerWeeks,
+    this.listWeekChampions,
+    this.listWeekPodium,
+    this.getWeekBoard,
     this.deleteMyAccount,
     this.ownerHiddenAccounts,
     this.supportPeekPredictions,
@@ -2909,6 +2915,19 @@ final class CompositionRoot {
   // NK417c_06
   final OwnerWeeks? ownerWeeks;
 
+  /// The champions of the weeks as the players read them (`GET /weeks`,
+  /// script 418c1). Null in tests that do not provide one.
+  // NK418c1_01
+  final ListWeekChampions? listWeekChampions;
+
+  /// The podium of those weeks, the decoration beside the champions. Null in
+  /// tests that do not provide one.
+  final ListWeekPodium? listWeekPodium;
+
+  /// A week's board as the players read it (`GET /weeks/{week}`). Null in
+  /// tests that do not provide one.
+  final GetWeekBoard? getWeekBoard;
+
   /// Sets the prize a month will be crowned with
   /// (`PUT /admin/champions/{id}/prize`, script 204), admin-only. Null in
   /// tests that do not provide one.
@@ -4097,6 +4116,28 @@ final class CompositionRoot {
           clock: clock,
         ),
         clock: clock,
+      ),
+      // The weekly contest as the players read it (script 418c1): the
+      // champions and the podium of the crowned weeks, and a week's board.
+      // The board is for display, so it reads the cached week readers; a
+      // crowning keeps to the direct ones above.
+      // NK418c1_06
+      listWeekChampions: ListWeekChampions(
+        champions: PostgresWeekChampionRepository(connection),
+      ),
+      listWeekPodium: ListWeekPodium(
+        podium: PostgresWeekPodiumRepository(connection),
+      ),
+      getWeekBoard: GetWeekBoard(
+        weekFinalBoard: WeekFinalBoard(
+          weekFixtureReader: CachedWeekFixtureReader(
+            PostgresWeekFixtureReader(connection),
+          ),
+          weekTotalsReader: CachedWeekTotalsReader(
+            PostgresWeekTotalsReader(connection),
+          ),
+          participantReader: participantReader,
+        ),
       ),
       adminSetMonthPrize: AdminSetMonthPrize(
         champions: PostgresMonthChampionRepository(connection),
