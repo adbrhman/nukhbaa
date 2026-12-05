@@ -60,7 +60,6 @@ final List<String> _log = [];
 
 final class _Champions implements WeekChampionRepository {
   final List<WeekChampion> rows = [];
-  AppError? replaceRefusal;
   bool photoStored = true;
   int photoBytes = 0;
   String? photoMime;
@@ -101,29 +100,7 @@ final class _Champions implements WeekChampionRepository {
     required UserId replacedBy,
     required DateTime replacedAt,
   }) async {
-    final refusal = replaceRefusal;
-    if (refusal != null) {
-      return Result.err(refusal);
-    }
     _log.add('replace:${champion.userId.value}');
-    final old = _active!;
-    rows[rows.indexOf(old)] = WeekChampion(
-      week: old.week,
-      userId: old.userId,
-      displayName: old.displayName,
-      points: old.points,
-      exactCount: old.exactCount,
-      decidedCount: old.decidedCount,
-      source: old.source,
-      reason: old.reason,
-      crownedAt: old.crownedAt,
-      crownedBy: old.crownedBy,
-      supersededAt: replacedAt,
-      supersededBy: replacedBy,
-    );
-    rows.add(
-      _row(champion, WeekCrownSource.owner, replacedBy, replacedAt, reason),
-    );
     return const Result.ok(null);
   }
 
@@ -204,21 +181,7 @@ final class _Podium implements WeekPodiumRepository {
     required UserId replacedBy,
     required DateTime replacedAt,
   }) async {
-    _log.add(
-      'podium:${places.map((p) => '${p.place}:${p.userId.value}').join(',')}',
-    );
-    this.places = [
-      for (final place in places)
-        WeekPodiumPlace(
-          week: week,
-          place: place.place,
-          userId: place.userId,
-          displayName: _nameOf(place.userId.value),
-          points: place.points,
-          exactCount: place.exactCount,
-          decidedCount: place.decidedCount,
-        ),
-    ];
+    _log.add('podium-replace');
     return const Result.ok(null);
   }
 }
@@ -348,6 +311,18 @@ final class _World {
     clock: clock,
   );
 
+  /// U1 and U2 level on every step for the crown, U3 and U4 behind.
+  void tie() {
+    readers.weekTotals
+      ..clear()
+      ..addAll([
+        _totals(_u1, _p1, points: 30, exact: 10, outcome: 5),
+        _totals(_u2, _p2, points: 30, exact: 10, outcome: 5),
+        _totals(_u3, _p3, points: 21, exact: 7, outcome: 9),
+        _totals(_u4, _p4, points: 18, exact: 6, outcome: 4),
+      ]);
+  }
+
   /// A standing crowning of the server's, for [user] on the week.
   void crowned(String user) => champions.rows.add(
     WeekChampion(
@@ -363,7 +338,7 @@ final class _World {
     ),
   );
 
-  Future<Result<OwnerWeekCrowned>> crown(
+  Future<Result<OwnerWeekDetail>> crown(
     String user, {
     String? reason = 'سبب',
     AuthenticatedUser principal = _ownerSeat,
@@ -493,115 +468,109 @@ void main() {
     );
   });
 
-  group('crowning', () {
-    test('crowns a player of the week with the reason, as the owner', () async {
+  group('crowning, as the month', () {
+    test('the leader is crowned with the reason, as the owner', () async {
       final world = _World();
 
-      final crowned = _value(
-        await world.crown(_u2, reason: '  الحكم ألغى هدفه  '),
+      final detail = _value(
+        await world.crown(_u1, reason: '  تأكدتُ من النقاط  '),
       );
 
-      expect(crowned.replaced, isFalse);
       final row = world.champions.rows.single;
-      expect(row.userId.value, _u2);
+      expect(row.userId.value, _u1);
       expect(row.source, WeekCrownSource.owner);
-      expect(row.reason, 'الحكم ألغى هدفه');
+      expect(row.reason, 'تأكدتُ من النقاط');
       expect(row.crownedBy.value, _owner);
-      expect(row.points, 24);
-      expect(row.exactCount, 8);
+      expect(row.points, 30);
+      expect(row.exactCount, 10);
       expect(row.decidedCount, 20);
       expect(row.crownedAt, _later);
-      expect(_log, ['crown:$_u2']);
-      expect(crowned.detail.champion!.userId.value, _u2);
+      expect(_log, ['crown:$_u1']);
+      expect(detail.champion!.userId.value, _u1);
+      expect(detail.history, hasLength(1));
     });
+
+    test('of two players level for the crown, the owner picks one', () async {
+      final world = _World()..tie();
+
+      expect(
+        _value(
+          await world.weeks.get(principal: _ownerSeat, week: '2026-11-30'),
+        ).leaderCount,
+        2,
+      );
+      _value(await world.crown(_u2));
+
+      expect(world.champions.rows.single.userId.value, _u2);
+    });
+
+    test('a player who is not level with the first is refused', () async {
+      final world = _World()..tie();
+
+      expect(_error(await world.crown(_u3)).code, 'week.not_first');
+      expect(_error(await world.crown(_u4)).code, 'week.not_first');
+      expect(_log, isEmpty);
+    });
+
+    test('only a player of the week', () async {
+      final world = _World();
+
+      expect(
+        _error(await world.crown(_stranger)).code,
+        'week.player_not_in_week',
+      );
+      expect(_log, isEmpty);
+    });
+
+    test(
+      'a crowned week is final: no second crowning, no replacement',
+      () async {
+        final world = _World()..crowned(_u1);
+
+        expect(_error(await world.crown(_u1)).code, 'week.already_crowned');
+        expect(_error(await world.crown(_u2)).code, 'week.already_crowned');
+        expect(_log, isEmpty);
+        expect(world.champions.rows.single.userId.value, _u1);
+      },
+    );
 
     test('a reason is mandatory and at most 500 characters', () async {
       final world = _World();
 
       expect(
-        _error(await world.crown(_u2, reason: null)).code,
+        _error(await world.crown(_u1, reason: null)).code,
         'week.reason_required',
       );
       expect(
-        _error(await world.crown(_u2, reason: '   ')).code,
+        _error(await world.crown(_u1, reason: '   ')).code,
         'week.reason_required',
       );
       expect(
-        _error(await world.crown(_u2, reason: 'ا' * 501)).code,
+        _error(await world.crown(_u1, reason: 'ا' * 501)).code,
         'week.reason_too_long',
       );
-      expect(
-        _value(await world.crown(_u2, reason: 'ا' * 500)).replaced,
-        isFalse,
-      );
+      expect(_log, isEmpty);
+      _value(await world.crown(_u1, reason: 'ا' * 500));
+      expect(_log, ['crown:$_u1']);
     });
 
     test('not before the week is over, nor before it opens', () async {
       final world = _World();
 
       world.clock.now = _week.startAt.add(const Duration(days: 3));
-      expect(_error(await world.crown(_u2)).code, 'week.not_over');
+      expect(_error(await world.crown(_u1)).code, 'week.not_over');
 
       world.clock.now = _week.startAt.subtract(const Duration(days: 1));
-      expect(_error(await world.crown(_u2)).code, 'week.not_started');
+      expect(_error(await world.crown(_u1)).code, 'week.not_started');
       expect(_log, isEmpty);
     });
 
-    test('only a player of the week, and not twice the same', () async {
-      final world = _World()..crowned(_u1);
+    test('never touches the podium', () async {
+      final world = _World();
 
-      expect(
-        _error(await world.crown(_stranger)).code,
-        'week.player_not_in_week',
-      );
-      expect(_error(await world.crown(_u1)).code, 'week.same_champion');
-      expect(_log, isEmpty);
-    });
+      _value(await world.crown(_u1));
 
-    test('replaces the standing champion and archives his crowning', () async {
-      final world = _World()..crowned(_u1);
-
-      final crowned = _value(await world.crown(_u4));
-
-      expect(crowned.replaced, isTrue);
-      expect(_log, ['replace:$_u4']);
-      expect(world.champions.rows, hasLength(2));
-      expect(world.champions.rows.first.isActive, isFalse);
-      expect(crowned.detail.champion!.userId.value, _u4);
-      expect(crowned.detail.history, hasLength(2));
-    });
-
-    test('a player on the podium leaves it before he is crowned', () async {
-      final world = _World()
-        ..crowned(_u1)
-        ..podium.stand(2, _u2, 24)
-        ..podium.stand(3, _u3, 21);
-
-      final crowned = _value(await world.crown(_u3));
-
-      expect(_log, ['podium:2:$_u2', 'replace:$_u3']);
-      expect(crowned.detail.podium.map((place) => place.userId.value), [_u2]);
-      expect(crowned.detail.champion!.userId.value, _u3);
-    });
-
-    test('a crowning that fails leaves the place vacated, and the same '
-        'request then goes through', () async {
-      final world = _World()
-        ..crowned(_u1)
-        ..podium.stand(2, _u2, 24)
-        ..podium.stand(3, _u3, 21);
-      world.champions.replaceRefusal = const AppError.invariant(
-        'week.player_on_podium',
-        'refused',
-      );
-
-      expect(_error(await world.crown(_u3)).code, 'week.player_on_podium');
-      expect(world.champions.rows.single.userId.value, _u1);
-      expect(world.podium.places.map((place) => place.userId.value), [_u2]);
-
-      world.champions.replaceRefusal = null;
-      expect(_value(await world.crown(_u3)).replaced, isTrue);
-      expect(_log, ['podium:2:$_u2', 'replace:$_u3']);
+      expect(_log, ['crown:$_u1']);
     });
   });
 

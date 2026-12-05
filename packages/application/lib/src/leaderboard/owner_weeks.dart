@@ -1,13 +1,11 @@
 /// The owners' page of the weekly contest (script 417): the latest weeks, one
-/// week as the owner reads it before he crowns, his crowning or his
-/// replacement of a champion, and the celebration picture.
+/// week as the owner reads it before he crowns, his crowning of a week the
+/// server left to him, and the celebration picture.
 library;
 
 import 'package:application/src/common/clock.dart';
 import 'package:application/src/identity/authorization.dart';
 import 'package:application/src/leaderboard/auto_crown_weeks.dart';
-import 'package:application/src/leaderboard/ports/month_podium_repository.dart'
-    show PodiumPlaceToSet;
 import 'package:application/src/leaderboard/ports/week_champion_repository.dart';
 import 'package:application/src/leaderboard/ports/week_crown_store.dart';
 import 'package:application/src/leaderboard/ports/week_podium_repository.dart';
@@ -40,7 +38,7 @@ final class OwnerWeekSummary {
   final List<WeekPodiumPlace> podium;
 }
 
-/// One week as the owner reads it before he crowns or replaces its champion.
+/// One week as the owner reads it before he crowns it.
 final class OwnerWeekDetail {
   /// Creates the page.
   const OwnerWeekDetail({
@@ -80,18 +78,6 @@ final class OwnerWeekDetail {
   final int leaderCount;
 }
 
-/// What a crowning by the owner did.
-final class OwnerWeekCrowned {
-  /// Creates the answer.
-  const OwnerWeekCrowned({required this.replaced, required this.detail});
-
-  /// Whether it replaced a standing crowning.
-  final bool replaced;
-
-  /// The week as it stands now.
-  final OwnerWeekDetail detail;
-}
-
 /// The owners' page of the weekly contest.
 ///
 /// Only an owner -- an active admin holding an owner seat, primary or backup
@@ -99,15 +85,16 @@ final class OwnerWeekCrowned {
 /// admin is refused (`admin.owner_only`) and a plain player is refused by the
 /// role gate first. It fails closed: a failed lookup refuses.
 ///
-/// **Crowning.** Any player on the week's board may be crowned once the week
-/// is over, with a mandatory reason of 1 to 500 characters. With no standing
-/// champion it crowns; with one it replaces it, and the old crowning stays
-/// archived, never deleted. A player standing on the podium leaves it first
-/// (the database refuses a champion who stands on it), in a step of its own:
-/// if the crowning then fails, the place stays vacated and the same request
-/// is tried again. The port replaces the whole podium, so the player who
-/// keeps his place is set again without his celebration picture: the owner
-/// sets it again.
+/// **Crowning is the month's.** A week crowned is final: there is no
+/// replacement (`week.already_crowned`), as a crowned month cannot be crowned
+/// again. The owner crowns a week that is over and has no champion yet, and
+/// only a player level for the crown with the first of its final board
+/// (`WeekBoard.levelForCrown`: the week's points, exact scorelines, right
+/// outcomes and the points held before the week), as the month's admin
+/// crowns only a player level with the first (`week.not_first`). The reason is
+/// mandatory, 1 to 500 characters, because the database asks it of an owner's
+/// crowning. The podium is set from the final board by the server's own run
+/// ([AutoCrownWeeks]), as it is after its crowning.
 ///
 /// The owners' `week_crowning` switch stops the server's crowning only: an
 /// owner seat crowns by hand with it off, as `CrowningGuard` lets the month's
@@ -226,17 +213,17 @@ final class OwnerWeeks {
     return _detail(window, now);
   }
 
-  /// Crowns [userId] as the champion of [week], or replaces the standing
-  /// champion by him, with [reason].
+  /// Crowns [userId] as the champion of [week], with [reason], and answers
+  /// the week as it stands.
   ///
   /// Refused: the week or the user is malformed, the reason is missing or
   /// longer than [reasonMaxLength] (`week.reason_required`,
   /// `week.reason_too_long`), the week has not opened (`week.not_started`) or
-  /// is not over (`week.not_over`), the player is not on the week's board
-  /// (`week.player_not_in_week`), or he already is the champion
-  /// (`week.same_champion`). The database's own refusals come back as they
-  /// are (`week.already_crowned`, `week.player_on_podium`).
-  Future<Result<OwnerWeekCrowned>> crown({
+  /// is not over (`week.not_over`), it is already crowned
+  /// (`week.already_crowned`), the player is not on the week's board
+  /// (`week.player_not_in_week`) or is not level with the first
+  /// (`week.not_first`). The database's own refusals come back as they are.
+  Future<Result<OwnerWeekDetail>> crown({
     required AuthenticatedUser principal,
     required String week,
     required String userId,
@@ -278,12 +265,11 @@ final class OwnerWeeks {
     if (activeResult is Err<WeekChampion?>) {
       return Result.err(activeResult.error);
     }
-    final WeekChampion? standing = (activeResult as Ok<WeekChampion?>).value;
-    if (standing != null && standing.userId == target) {
+    if ((activeResult as Ok<WeekChampion?>).value != null) {
       return const Result.err(
         AppError.invariant(
-          'week.same_champion',
-          'هذا اللاعب هو بطل الأسبوع الحالي.',
+          'week.already_crowned',
+          'هذا الأسبوع متوَّج مسبقًا.',
         ),
       );
     }
@@ -308,48 +294,32 @@ final class OwnerWeeks {
         ),
       );
     }
-    final toCrown = WeekChampionToCrown(
-      userId: target,
-      points: line.points,
-      exactCount: line.exactCount,
-      decidedCount: line.decidedCount,
-    );
-
-    final vacated = await _leavePodium(window, target, owner, now);
-    if (vacated is Err<void>) {
-      return Result.err(vacated.error);
+    if (!weekBoard.leaders.any((leader) => leader.userId == target)) {
+      return const Result.err(
+        AppError.invariant(
+          'week.not_first',
+          'لا يُتوَّج إلا من تعادل على الصدارة.',
+        ),
+      );
     }
 
-    final Result<void> written = standing == null
-        ? await _champions.crown(
-            week: window,
-            champion: toCrown,
-            source: WeekCrownSource.owner,
-            crownedBy: owner,
-            crownedAt: now,
-            reason: why,
-          )
-        : await _champions.replace(
-            week: window,
-            champion: toCrown,
-            reason: why,
-            replacedBy: owner,
-            replacedAt: now,
-          );
+    final Result<void> written = await _champions.crown(
+      week: window,
+      champion: WeekChampionToCrown(
+        userId: target,
+        points: line.points,
+        exactCount: line.exactCount,
+        decidedCount: line.decidedCount,
+      ),
+      source: WeekCrownSource.owner,
+      crownedBy: owner,
+      crownedAt: now,
+      reason: why,
+    );
     if (written is Err<void>) {
       return Result.err(written.error);
     }
-
-    final detail = await _detail(window, now);
-    if (detail is Err<OwnerWeekDetail>) {
-      return Result.err(detail.error);
-    }
-    return Result.ok(
-      OwnerWeekCrowned(
-        replaced: standing != null,
-        detail: (detail as Ok<OwnerWeekDetail>).value,
-      ),
-    );
+    return _detail(window, now);
   }
 
   /// Sets or replaces the celebration picture of [userId], standing as the
@@ -401,41 +371,6 @@ final class OwnerWeeks {
       );
     }
     return _detail(window, now);
-  }
-
-  /// Takes [target] off the standing podium of [week], leaving the other
-  /// places as they are. A player not on it changes nothing.
-  Future<Result<void>> _leavePodium(
-    WeekWindow week,
-    UserId target,
-    UserId owner,
-    DateTime now,
-  ) async {
-    final placesResult = await _podium.of(week);
-    if (placesResult is Err<List<WeekPodiumPlace>>) {
-      return Result.err(placesResult.error);
-    }
-    final List<WeekPodiumPlace> places =
-        (placesResult as Ok<List<WeekPodiumPlace>>).value;
-    if (!places.any((place) => place.userId == target)) {
-      return const Result.ok(null);
-    }
-    return _podium.replace(
-      week: week,
-      places: <PodiumPlaceToSet>[
-        for (final place in places)
-          if (place.userId != target)
-            PodiumPlaceToSet(
-              place: place.place,
-              userId: place.userId,
-              points: place.points,
-              exactCount: place.exactCount,
-              decidedCount: place.decidedCount,
-            ),
-      ],
-      replacedBy: owner,
-      replacedAt: now,
-    );
   }
 
   Future<Result<OwnerWeekDetail>> _detail(WeekWindow week, DateTime now) async {
