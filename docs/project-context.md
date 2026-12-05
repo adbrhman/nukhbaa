@@ -9988,6 +9988,18 @@ the foundation; no ad is drawn yet.
 
 <!-- NK_ADS_06 -->
 
+### Consent before ads (script 07a, 2026-12-05)
+
+- **Decision**: on 2026-12-05 the owner chose to add Google's consent message (UMP) before the release, so the app stays available in the EEA, the UK and Switzerland.
+- **Change**: `apps/mobile/lib/core/ads/ads_consent.dart`. `gatherAdsConsent` reads the consent state (`requestConsentInfoUpdate`), shows the message when one is required (`loadAndShowConsentFormIfRequired`) and answers `canRequestAds()`; `startAdsWithConsent` starts the SDK (`startAdsSdk`) only when that answer is yes, and shares one answer per run of the app (the app start and the banner both ask, so the message is never shown twice at once). A refusal or a failure is not remembered: the next call asks again. `main.dart` and `AdBannerSlot` call `startAdsWithConsent`; before, they called `startAdsSdk` and the SDK started with no consent step. A failure anywhere only means no ads; nothing reaches the player.
+- **The message** is made in AdMob under Privacy & messaging ("European regulations") and published for the app (owner step 7 in `docs/handoff/ten-groups-elite-cup-plan.md`). Until it is published nothing changes outside the EEA; inside it no ad is requested.
+- **Test**: `test/core/ads/ads_consent_test.dart`, with the plugin replaced by functions: the web and other platforms never ask; the order read, show, ask; a refusal; a state that did not update; a message that failed; a check that throws; an error the plugin raises on its own; one shared answer; a refusal not remembered.
+- **Not changed**: dependencies (the UMP API ships inside `google_mobile_ads`), the server, migrations, the workflows, the privacy page.
+- **Not verified here**: the UMP names and signatures of `google_mobile_ads` 9.2.0 (no package source in the assistant's setup; the script looks for the names in `~/.pub-cache` on the device, then `dart analyze` decides); Dart never ran in the assistant's setup; the message on a real EEA device (it needs a test device or a debug geography set in the UMP SDK, which this code does not contain).
+- **Open before release**: the privacy options entry in Settings (script 07b), required where the SDK says it is needed; the message published in AdMob; the Data safety form.
+
+<!-- NK_ADS_07A -->
+
 ### The week: a weekly board and a weekly champion (scripts 413-421, migration 0231, 2026-12-04 to 2026-12-05)
 
 The owner asked on 2026-12-04 for a "Week" tab on the leaderboards, a champion of the week crowned the way the month's is, and an owner tab to crown by hand. The code name is `week_contest`; the screens say «الأسبوع». The old weekly league (0061, `gamification.weekly_leagues`) is a different thing and was not touched. This entry closes the plan `docs/handoff/ten-groups-elite-cup-plan.md` (section 13, scripts 413 to 422).

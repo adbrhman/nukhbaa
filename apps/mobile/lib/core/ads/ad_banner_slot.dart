@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../design/app_tokens.dart';
-import 'ads_bootstrap.dart';
+import 'ads_consent.dart';
 
 /// The owner's own AdMob banner unit (script 03, 2026-12-04), a unit of the
 /// AdMob app whose id the CI step writes to the manifest. Before it this was
@@ -18,9 +18,10 @@ import 'ads_bootstrap.dart';
 const String bannerUnitId = 'ca-app-pub-7361358458126788/4086046558';
 
 class AdBannerSlot extends StatefulWidget {
-  const AdBannerSlot({this.start = startAdsSdk, super.key});
+  const AdBannerSlot({this.start = startAdsWithConsent, super.key});
 
-  /// Starts the SDK and says whether it started. Replaced in tests.
+  /// Gathers consent where the law asks for it, starts the SDK and says
+  /// whether ads may be requested. Replaced in tests.
   final Future<bool> Function() start;
 
   @override
