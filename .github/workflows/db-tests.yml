@@ -57,6 +57,6 @@ jobs:
           set -euo pipefail
           for t in $(ls supabase/tests/*_test.sql | sort); do
             echo "== $t"
-            psql -v ON_ERROR_STOP=1 -q -f "$t" 2>&1 | sed -n 's/.*NOTICE:  //p'
+            psql -v ON_ERROR_STOP=1 -q -f "$t" 2>&1 | sed -n 's/.*NOTICE:  //p;/ERROR:/p'
             test "${PIPESTATUS[0]}" -eq 0
           done

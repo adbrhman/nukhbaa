@@ -121,11 +121,15 @@ begin
     'a test match does not count as played');
 
   -- ----- the champion: what is refused -----
+  -- The insert guard runs before the CHECK constraints. 2026-11-01 is a Sunday
+  -- that player 1 played (fa kicks off Mon 00:30 Riyadh, inside its window),
+  -- so the guard lets it through and only the Monday check can refuse it.
+  -- A Tuesday no one played would be refused by the guard first.
   perform pg_temp.check(
     pg_temp.refused($q$
       insert into competition.week_champions
         (week_start, user_id, points, exact_count, decided_count, source, crowned_at, crowned_by)
-      values ('2026-11-03', pg_temp.u(1), 9, 1, 3, 'auto', '2026-11-09 01:00Z', pg_temp.u(7))
+      values ('2026-11-01', pg_temp.u(1), 9, 1, 3, 'auto', '2026-11-09 01:00Z', pg_temp.u(7))
     $q$, 'week_champions_monday'),
     'a week is named by its Monday');
   perform pg_temp.check(
