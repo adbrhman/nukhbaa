@@ -2208,6 +2208,30 @@ abstract class AppLocalizations {
   /// **'This week'**
   String get leaderboardWeekThis;
 
+  /// No description provided for @weekChampionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Week champion'**
+  String get weekChampionTitle;
+
+  /// No description provided for @weekChampionCongratsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Champion of the week of {range}'**
+  String weekChampionCongratsLine(String range);
+
+  /// No description provided for @weekChampionsRecordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly champions record'**
+  String get weekChampionsRecordTitle;
+
+  /// No description provided for @weekChampionsRecordEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No week has been crowned yet.'**
+  String get weekChampionsRecordEmpty;
+
   /// No description provided for @historyFilterAll.
   ///
   /// In en, this message translates to:

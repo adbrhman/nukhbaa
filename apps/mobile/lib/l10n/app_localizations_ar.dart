@@ -1230,6 +1230,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get leaderboardWeekThis => 'هذا الأسبوع';
 
   @override
+  String get weekChampionTitle => 'بطل الأسبوع';
+
+  @override
+  String weekChampionCongratsLine(String range) {
+    return 'بطل أسبوع $range';
+  }
+
+  @override
+  String get weekChampionsRecordTitle => 'سجل أبطال الأسابيع';
+
+  @override
+  String get weekChampionsRecordEmpty => 'لم يُتوَّج أي أسبوع بعد.';
+
+  @override
   String get historyFilterAll => 'الكل';
 
   @override

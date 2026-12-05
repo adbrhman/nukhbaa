@@ -1222,6 +1222,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaderboardWeekThis => 'This week';
 
   @override
+  String get weekChampionTitle => 'Week champion';
+
+  @override
+  String weekChampionCongratsLine(String range) {
+    return 'Champion of the week of $range';
+  }
+
+  @override
+  String get weekChampionsRecordTitle => 'Weekly champions record';
+
+  @override
+  String get weekChampionsRecordEmpty => 'No week has been crowned yet.';
+
+  @override
   String get historyFilterAll => 'All';
 
   @override
