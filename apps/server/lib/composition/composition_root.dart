@@ -212,6 +212,8 @@ final class CompositionRoot {
     this.listWeekChampions,
     this.listWeekPodium,
     this.getWeekBoard,
+    // NK418c2_02
+    this.readWeekChampionPhoto,
     required this.registerDeviceToken,
     this.deleteMyAccount,
     this.ownerHiddenAccounts,
@@ -472,6 +474,8 @@ final class CompositionRoot {
     this.listWeekChampions,
     this.listWeekPodium,
     this.getWeekBoard,
+    // NK418c2_03
+    this.readWeekChampionPhoto,
     this.deleteMyAccount,
     this.ownerHiddenAccounts,
     this.supportPeekPredictions,
@@ -2928,6 +2932,12 @@ final class CompositionRoot {
   /// tests that do not provide one.
   final GetWeekBoard? getWeekBoard;
 
+  /// The celebration picture of a player crowned or placed in a week, as
+  /// bytes (`GET /weeks/{week}/photos/{user}`, script 418c2). Null in tests
+  /// that do not provide one.
+  // NK418c2_04
+  final ReadWeekChampionPhoto? readWeekChampionPhoto;
+
   /// Sets the prize a month will be crowned with
   /// (`PUT /admin/champions/{id}/prize`, script 204), admin-only. Null in
   /// tests that do not provide one.
@@ -4138,6 +4148,12 @@ final class CompositionRoot {
           ),
           participantReader: participantReader,
         ),
+      ),
+      // The picture a week's champion or podium place was crowned with
+      // (script 418c2).
+      // NK418c2_05
+      readWeekChampionPhoto: ReadWeekChampionPhoto(
+        champions: PostgresWeekChampionRepository(connection),
       ),
       adminSetMonthPrize: AdminSetMonthPrize(
         champions: PostgresMonthChampionRepository(connection),

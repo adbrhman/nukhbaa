@@ -16,6 +16,9 @@ import 'package:test/test.dart';
 // relative import is the documented way to unit-test the handler in isolation.
 // ignore: always_use_package_imports
 import '../../routes/weeks/[week]/index.dart' as week_route;
+// NK418c2_06
+// ignore: always_use_package_imports
+import '../../routes/weeks/[week]/photos/[userId]/index.dart' as photo_route;
 // ignore: always_use_package_imports
 import '../../routes/weeks/index.dart' as list_route;
 import 'competition_route_harness.dart';
@@ -48,6 +51,10 @@ String _nameOf(String id) => 'P${id.substring(35)}';
 final class _Champions implements WeekChampionRepository {
   final List<WeekChampion> rows = [];
   bool failing = false;
+
+  /// Stored pictures, keyed `<week>/<user>`.
+  // NK418c2_07
+  final Map<String, StoredAvatar> photos = {};
 
   @override
   Future<Result<WeekChampion?>> activeOf(WeekWindow week) async =>
@@ -90,11 +97,14 @@ final class _Champions implements WeekChampionRepository {
     required DateTime now,
   }) async => const Result.ok(true);
 
+  // NK418c2_08
   @override
   Future<Result<StoredAvatar?>> photo({
     required WeekWindow week,
     required UserId user,
-  }) async => const Result.ok(null);
+  }) async => failing
+      ? const Result.err(AppError.transient('test.down', 'down'))
+      : Result.ok(photos['${week.key}/${user.value}']);
 }
 
 final class _Podium implements WeekPodiumRepository {
@@ -199,6 +209,8 @@ final class _World {
   late final CompositionRoot root = CompositionRoot.forTesting(
     listWeekChampions: ListWeekChampions(champions: champions),
     listWeekPodium: ListWeekPodium(podium: podium),
+    // NK418c2_09
+    readWeekChampionPhoto: ReadWeekChampionPhoto(champions: champions),
     getWeekBoard: GetWeekBoard(
       weekFinalBoard: WeekFinalBoard(
         weekFixtureReader: readers,
@@ -234,10 +246,26 @@ final class _World {
         wireContext(root: root, principal: _reader, method: method),
         week,
       );
+
+  // NK418c2_10
+  Future<Response> photo(
+    String week,
+    String user, {
+    HttpMethod method = HttpMethod.get,
+  }) => photo_route.onRequest(
+    wireContext(root: root, principal: _reader, method: method),
+    week,
+    user,
+  );
 }
 
 List<Map<Object?, Object?>> _list(Object? raw) =>
     (raw! as List).cast<Map<Object?, Object?>>();
+
+// NK418c2_11
+Future<List<int>> _bytesOf(Response response) => response
+    .bytes()
+    .fold<List<int>>(<int>[], (acc, chunk) => acc..addAll(chunk));
 
 void main() {
   group('GET /weeks', () {
@@ -397,6 +425,120 @@ void main() {
           method: HttpMethod.get,
         ),
         '2026-11-23',
+      );
+
+      expect(response.statusCode, HttpStatus.serviceUnavailable);
+      expect((await decodeBody(response))['code'], 'weeks.unavailable');
+    });
+  });
+
+  // NK418c2_12
+  group('GET /weeks/{week}/photos/{user}', () {
+    const List<int> png = <int>[137, 80, 78, 71];
+
+    StoredAvatar stored() => StoredAvatar(
+      bytes: png,
+      mime: 'image/png',
+      updatedAt: DateTime.utc(2026, 12, 1, 10),
+    );
+
+    test('the stored picture, as cached bytes of its own type', () async {
+      final world = _World()..crowned(_u1);
+      world.champions.photos['2026-11-23/$_u1'] = stored();
+
+      final response = await world.photo('2026-11-23', _u1);
+
+      expect(response.statusCode, HttpStatus.ok);
+      expect(response.headers[HttpHeaders.contentTypeHeader], 'image/png');
+      expect(
+        response.headers[HttpHeaders.cacheControlHeader],
+        'private, max-age=31536000, immutable',
+      );
+      expect(await _bytesOf(response), png);
+    });
+
+    test('the URL GET /weeks hands out is the URL that serves', () async {
+      final world = _World()..crowned(_u1);
+      world.champions.photos['2026-11-23/$_u1'] = stored();
+
+      final body = await decodeBody(await world.list());
+      final url = Uri.parse(
+        _list(body['champions']).single['photo_url']! as String,
+      );
+      expect(url.pathSegments, ['weeks', '2026-11-23', 'photos', _u1]);
+
+      final response = await world.photo(
+        url.pathSegments[1],
+        url.pathSegments[3],
+      );
+
+      expect(response.statusCode, HttpStatus.ok);
+      expect(await _bytesOf(response), png);
+    });
+
+    test('no picture is 404', () async {
+      final response = await _World().photo('2026-11-23', _u1);
+
+      expect(response.statusCode, HttpStatus.notFound);
+    });
+
+    test('a picture of another user or week is not served', () async {
+      final world = _World()..crowned(_u1);
+      world.champions.photos['2026-11-23/$_u1'] = stored();
+
+      final otherUser = await world.photo('2026-11-23', _u2);
+      final otherWeek = await world.photo('2026-11-16', _u1);
+
+      expect(otherUser.statusCode, HttpStatus.notFound);
+      expect(otherWeek.statusCode, HttpStatus.notFound);
+    });
+
+    test('a malformed week, a non-Monday and a bad user are 400', () async {
+      final world = _World();
+
+      final malformed = await world.photo('banana', _u1);
+      final current = await world.photo('current', _u1);
+      final tuesday = await world.photo('2026-12-01', _u1);
+      final badUser = await world.photo('2026-11-23', 'not-a-uuid');
+
+      expect(malformed.statusCode, HttpStatus.badRequest);
+      expect((await decodeBody(malformed))['code'], 'week.start_malformed');
+      expect(current.statusCode, HttpStatus.badRequest);
+      expect((await decodeBody(current))['code'], 'week.start_malformed');
+      expect(tuesday.statusCode, HttpStatus.badRequest);
+      expect((await decodeBody(tuesday))['code'], 'week.not_monday');
+      expect(badUser.statusCode, HttpStatus.badRequest);
+      expect((await decodeBody(badUser))['code'], 'identity.user_id_malformed');
+    });
+
+    test('a store that cannot be read is a retryable error', () async {
+      final world = _World();
+      world.champions.failing = true;
+
+      final response = await world.photo('2026-11-23', _u1);
+
+      expect(response.statusCode, HttpStatus.serviceUnavailable);
+    });
+
+    test('only GET is answered', () async {
+      final response = await _World().photo(
+        '2026-11-23',
+        _u1,
+        method: HttpMethod.post,
+      );
+
+      expect(response.statusCode, HttpStatus.methodNotAllowed);
+    });
+
+    test('a root without the use-case answers unavailable', () async {
+      final response = await photo_route.onRequest(
+        wireContext(
+          root: CompositionRoot.forTesting(),
+          principal: _reader,
+          method: HttpMethod.get,
+        ),
+        '2026-11-23',
+        _u1,
       );
 
       expect(response.statusCode, HttpStatus.serviceUnavailable);
