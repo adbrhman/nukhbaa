@@ -10011,6 +10011,16 @@ the foundation; no ad is drawn yet.
 
 <!-- NK_ADS_08 -->
 
+### AdMob: privacy page matched to Google's disclosure (script ads09, 2026-12-05)
+
+- **Source**: Google's "Google Play data disclosure process" page for the Mobile Ads SDK (Legacy) for Android, read by the owner as two screenshots on 2026-12-05 (the page is dated 2026-11-12 and says it reflects the newest SDK version, 25.5.0). The SDK collects and shares automatically, for advertising, analytics and fraud prevention: the IP address (usable to estimate a general location), user interactions with products (app launches, taps, video views), diagnostics (app and SDK performance, including launch time and crashes), and device or other IDs (Android advertising ID, app set ID). Transit is encrypted (TLS). Collecting the advertising ID is optional for the developer (manifest); this app keeps it, because the ad needs it.
+- **Change (privacy page only)**: the "Advertising" item and the Google AdMob item now name diagnostics; the IP address is said to give a general location; "we do not collect your location" became "we do not collect your precise location" plus a sentence that AdMob estimates a general location from the IP address; the reasons list says the ad is also measured and checked for fraud; the page date is 5 December 2026.
+- **Data safety form to match (owner, by hand)**: Device or other IDs, App interactions and Crash logs/Diagnostics change from not shared to Shared (with Google AdMob), with the purposes Advertising or marketing, Analytics and Fraud prevention added; Approximate location is new, Collected and Shared, required (the owner's decision; derived from the page's "general geographic location", which the page does not name as a Play data type). The advertising ID declaration answers Yes (an earlier line of this file says No: that was before ads).
+- **Not changed**: the app, the server, migrations, workflows, dependencies.
+- **Not verified here**: how the Play Console form words these choices on the day; which AdMob SDK version `google_mobile_ads` 9.2.0 bundles against the page's version (the Gradle merged manifest runs only in CI); the page is published only after the push and Deploy Web.
+
+<!-- NK_ADS_09 -->
+
 ### The week: a weekly board and a weekly champion (scripts 413-421, migration 0231, 2026-12-04 to 2026-12-05)
 
 The owner asked on 2026-12-04 for a "Week" tab on the leaderboards, a champion of the week crowned the way the month's is, and an owner tab to crown by hand. The code name is `week_contest`; the screens say «الأسبوع». The old weekly league (0061, `gamification.weekly_leagues`) is a different thing and was not touched. This entry closes the plan `docs/handoff/ten-groups-elite-cup-plan.md` (section 13, scripts 413 to 422).
