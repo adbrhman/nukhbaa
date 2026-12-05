@@ -467,7 +467,7 @@ class _WeekChampionAdminSectionState
             key: const Key('admin.weekChampion.reasonCount'),
             style: context.text.labelSmall?.copyWith(
               color: reasonLength > weekCrownReasonMaxLength
-                  ? t.error
+                  ? t.errorText
                   : t.textSecondary,
             ),
           ),
