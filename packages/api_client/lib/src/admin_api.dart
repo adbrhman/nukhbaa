@@ -385,6 +385,65 @@ final class AdminApi {
     );
   }
 
+  // NK417d_01
+  /// `GET /owner/weeks` -- the owners' list of the weekly contest: the
+  /// latest twelve weeks, the current one first, each with its standing
+  /// champion and podium (script 417d). An owner seat alone: anyone else,
+  /// and any failure, comes back as an [Err], never as an empty list.
+  Future<Result<OwnerWeeksDto>> ownerWeeks() {
+    return _transport.getObject<OwnerWeeksDto>(
+      '/owner/weeks',
+      parse: OwnerWeeksDto.fromJson,
+    );
+  }
+
+  /// `GET /owner/weeks/{week}` -- one week as the owner reads it before he
+  /// crowns it: its state, its champion and every crowning, its podium and
+  /// the top of its board. [week] is the week's Monday, `YYYY-MM-DD`.
+  Future<Result<OwnerWeekDetailDto>> ownerWeek(String week) {
+    return _transport.getObject<OwnerWeekDetailDto>(
+      '/owner/weeks/${Uri.encodeComponent(week)}',
+      parse: OwnerWeekDetailDto.fromJson,
+    );
+  }
+
+  /// `POST /owner/weeks/{week}/crown` -- crowns [userId] champion of the week
+  /// that is over and has none yet, for [reason] (1 to 500 characters).
+  /// Like the month's, a crowned week is final, and only a player level with
+  /// the first of the board may be crowned. Answers the week as it now
+  /// stands.
+  Future<Result<OwnerWeekDetailDto>> crownOwnerWeek({
+    required String week,
+    required String userId,
+    required String reason,
+  }) {
+    return _transport.postObject<OwnerWeekDetailDto>(
+      '/owner/weeks/${Uri.encodeComponent(week)}/crown',
+      body: OwnerWeekCrownDto(userId: userId, reason: reason).toJson(),
+      parse: OwnerWeekDetailDto.fromJson,
+    );
+  }
+
+  /// `POST /owner/weeks/{week}/photos/{userId}` -- sets or replaces the
+  /// celebration picture of the champion or of a podium place of [week]
+  /// (the image bytes, named by [contentType]). Answers the week as it now
+  /// stands.
+  Future<Result<OwnerWeekDetailDto>> setOwnerWeekPhoto({
+    required String week,
+    required String userId,
+    required List<int> bytes,
+    required String contentType,
+  }) {
+    final String w = Uri.encodeComponent(week);
+    final String u = Uri.encodeComponent(userId);
+    return _transport.postBytes<OwnerWeekDetailDto>(
+      '/owner/weeks/$w/photos/$u',
+      bytes: bytes,
+      contentType: contentType,
+      parse: OwnerWeekDetailDto.fromJson,
+    );
+  }
+
   // NK294_08
   /// `GET /owner/admins` -- every admin, whether each holds an owner seat,
   /// and the latest changes (script 294). An owner seat alone.
