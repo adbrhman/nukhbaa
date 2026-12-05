@@ -1196,6 +1196,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'No points have been recorded this season yet.';
 
   @override
+  String get leaderboardScopeWeek => 'Week';
+
+  @override
+  String get leaderboardScopeFriends => 'Friends';
+
+  @override
+  String get leaderboardSubtitleWeek => 'Who leads this week?';
+
+  @override
+  String get leaderboardSubtitleFriends =>
+      'Your rank among your friends, by monthly points';
+
+  @override
+  String get leaderboardWeekEmpty =>
+      'No results have been recorded for this week\'s matches yet.';
+
+  @override
+  String get leaderboardWeekPrevious => 'Previous week';
+
+  @override
+  String get leaderboardWeekNext => 'Next week';
+
+  @override
+  String get leaderboardWeekThis => 'This week';
+
+  @override
   String get historyFilterAll => 'All';
 
   @override

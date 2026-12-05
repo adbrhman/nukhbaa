@@ -1205,6 +1205,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get leaderboardSeasonEmpty => 'لم تُسجَّل نقاط في هذا الموسم بعد.';
 
   @override
+  String get leaderboardScopeWeek => 'الأسبوع';
+
+  @override
+  String get leaderboardScopeFriends => 'أصدقائي';
+
+  @override
+  String get leaderboardSubtitleWeek => 'من يتصدر ترتيب هذا الأسبوع؟';
+
+  @override
+  String get leaderboardSubtitleFriends => 'ترتيبك بين أصدقائك بنقاط الشهر';
+
+  @override
+  String get leaderboardWeekEmpty =>
+      'لم تُسجَّل نتائج لمباريات هذا الأسبوع بعد.';
+
+  @override
+  String get leaderboardWeekPrevious => 'الأسبوع السابق';
+
+  @override
+  String get leaderboardWeekNext => 'الأسبوع التالي';
+
+  @override
+  String get leaderboardWeekThis => 'هذا الأسبوع';
+
+  @override
   String get historyFilterAll => 'الكل';
 
   @override

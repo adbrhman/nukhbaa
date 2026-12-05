@@ -2160,6 +2160,54 @@ abstract class AppLocalizations {
   /// **'No points have been recorded this season yet.'**
   String get leaderboardSeasonEmpty;
 
+  /// No description provided for @leaderboardScopeWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get leaderboardScopeWeek;
+
+  /// No description provided for @leaderboardScopeFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get leaderboardScopeFriends;
+
+  /// No description provided for @leaderboardSubtitleWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Who leads this week?'**
+  String get leaderboardSubtitleWeek;
+
+  /// No description provided for @leaderboardSubtitleFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rank among your friends, by monthly points'**
+  String get leaderboardSubtitleFriends;
+
+  /// No description provided for @leaderboardWeekEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No results have been recorded for this week\'s matches yet.'**
+  String get leaderboardWeekEmpty;
+
+  /// No description provided for @leaderboardWeekPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous week'**
+  String get leaderboardWeekPrevious;
+
+  /// No description provided for @leaderboardWeekNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get leaderboardWeekNext;
+
+  /// No description provided for @leaderboardWeekThis.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get leaderboardWeekThis;
+
   /// No description provided for @historyFilterAll.
   ///
   /// In en, this message translates to:

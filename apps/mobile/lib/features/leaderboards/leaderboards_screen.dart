@@ -353,7 +353,7 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
       LeaderboardScope.month => l10n.leaderboardSubtitleMonth,
       LeaderboardScope.day => l10n.leaderboardSubtitleDay,
       LeaderboardScope.season => l10n.leaderboardSubtitleSeason,
-      LeaderboardScope.friends => 'ترتيبك بين أصدقائك بنقاط الشهر',
+      LeaderboardScope.friends => l10n.leaderboardSubtitleFriends,
     };
     // script 125: the month by its name, «أكتوبر 2026», not «10/2026».
     final String monthName = championMonthName(
@@ -479,7 +479,7 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
                 l10n.leaderboardScopeMonth,
                 l10n.leaderboardScopeDay,
                 l10n.leaderboardScopeSeason,
-                'أصدقائي',
+                l10n.leaderboardScopeFriends,
               ],
               selectedIndex: _scope.index,
               onSelected: (index) =>
