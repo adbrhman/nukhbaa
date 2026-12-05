@@ -478,6 +478,50 @@ jobs:
               raise SystemExit("ERROR: no android/app/build.gradle(.kts) after flutter create")
           PYEOF
 
+      # Script ads10: Play build 919 closed at start-up. WorkManager 2.7.0
+      # (pulled in with the ads SDK) bundles Room 2.2.5, which creates its
+      # database with Class.newInstance(); R8 full mode keeps the class
+      # WorkDatabase_Impl but drops its implicit constructor. The rule below
+      # keeps it; the dex checks after the APK and bundle builds prove it.
+      - name: Keep the WorkManager database constructor under R8 (idempotent)
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          python3 - <<'PYEOF'
+          import os, re
+
+          rules = "android/app/proguard-rules.pro"
+          with open(rules, "w", encoding="utf-8") as f:
+              f.write(
+                  "# Room 2.2.5 (inside WorkManager 2.7.0) builds its database with\n"
+                  "# Class.newInstance(); R8 full mode drops the implicit constructor.\n"
+                  "-keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }\n"
+              )
+          print(rules + " written")
+
+          gk = "android/app/build.gradle.kts"
+          gg = "android/app/build.gradle"
+          if os.path.exists(gk):
+              path = gk
+              pat = r'(?m)^([ \t]*)(signingConfig\s*=\s*signingConfigs\.getByName\("release"\))[ \t]*$'
+              line = 'proguardFiles("proguard-rules.pro")'
+          elif os.path.exists(gg):
+              path = gg
+              pat = r'(?m)^([ \t]*)(signingConfig\s+signingConfigs\.release)[ \t]*$'
+              line = "proguardFiles 'proguard-rules.pro'"
+          else:
+              raise SystemExit("ERROR: no android/app/build.gradle(.kts) after flutter create")
+          s = open(path, encoding="utf-8").read()
+          if "proguard-rules.pro" in s:
+              print(path + ": proguard-rules.pro already hooked")
+          else:
+              s, n = re.subn(pat, lambda m: m.group(1) + m.group(2) + "\n" + m.group(1) + line, s)
+              if n != 1:
+                  raise SystemExit("ERROR: expected one release signingConfig line in %s, found %d" % (path, n))
+              open(path, "w", encoding="utf-8").write(s)
+              print(path + ": proguard-rules.pro hooked to the release build type")
+          PYEOF
+
       - name: Ensure INTERNET permission
         working-directory: apps/mobile
         run: sed -i "/<manifest /a\\    <uses-permission android:name=\"android.permission.INTERNET\" />" android/app/src/main/AndroidManifest.xml
@@ -929,6 +973,12 @@ jobs:
               || { echo "::error::$apk lacks assets/adi-registration.properties or it differs"; exit 1; }
           done
 
+      - name: Verify R8 kept the WorkManager database constructor (APK)
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/tooling/ci/check_dex_constructor.py" 'Landroidx/work/impl/WorkDatabase_Impl;' build/app/outputs/flutter-apk/*.apk
+
       - uses: actions/upload-artifact@v7
         with:
           name: nukhba-android-apk
@@ -1146,6 +1196,9 @@ jobs:
               raise SystemExit("ERROR: ota_update code is in the bundle: " + ", ".join(hits))
           print("no ota_update code in %d dex files" % len(dex))
           PYEOF
+          # script ads10: R8 must keep the Room database constructor; the same
+          # proof as the APK step, on the bundle's dex files.
+          python3 "$GITHUB_WORKSPACE/tooling/ci/check_dex_constructor.py" 'Landroidx/work/impl/WorkDatabase_Impl;' "$AAB"
           test -n "${EXPECTED_SHA256:-}" || { echo "::error::ANDROID_CERT_SHA256 secret not set"; exit 1; }
           EXP=$(echo "$EXPECTED_SHA256" | tr -d ':' | tr 'A-F' 'a-f')
           ACT=$(keytool -printcert -jarfile "$AAB" | grep 'SHA256:' | head -1 | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')

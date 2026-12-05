@@ -10042,6 +10042,17 @@ The owner asked on 2026-12-04 for a "Week" tab on the leaderboards, a champion o
 
 <!-- NK_WEEK_422 -->
 
+### AdMob: R8 dropped WorkManager's database constructor (script ads10, 2026-12-06)
+
+- **Symptom**: Play build 919 (run #919, commit 2fc9687) closes at start-up on the owner's Samsung phone ("keeps stopping"). Nothing was submitted for review; production is still 910 (0.1.0).
+- **Cause (checked in the APK)**: `androidx.work.impl.WorkDatabase_Impl` is in the dex of all three ABIs (arm64-v8a, armeabi-v7a, x86_64) with no direct method, so no `<init>`. WorkManager 2.7.0 bundles Room 2.2.5 (versions from META-INF), which builds the database with `Class.newInstance()`; the stack trace is `Failed to create an instance of androidx.work.impl.WorkDatabase` from `WorkManagerInitializer`. R8 full mode keeps the class but drops its implicit constructor. WorkManager most likely came with `google_mobile_ads` (no direct dependency in pubspec; not confirmed).
+- **Change (CI only)**: the step "Keep the WorkManager database constructor under R8" writes `android/app/proguard-rules.pro` with `-keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }` and adds `proguardFiles("proguard-rules.pro")` right after the release `signingConfig` line (kts or groovy); it stops with an error when that line is missing. New `tooling/ci/check_dex_constructor.py` reads the dex files of the APKs (step "Verify R8 kept the WorkManager database constructor (APK)") and of the Play bundle (inside the bundle step) and fails the build when the class has no `<init>`.
+- **Not changed**: app code, dependencies, architecture, Play Console, the server.
+- **Release rule**: nothing is submitted in Play Console until a new run's `app-arm64-v8a-release.apk` opens on the owner's phone.
+- **Not verified here**: the real `build.gradle(.kts)` that Flutter 3.44 generates in CI (the hook was run on two template shapes only); whether the Play bundle loses the constructor the same way (the new check will say); that the rule fixes the crash on the phone.
+
+<!-- NK_ADS_10 -->
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source
