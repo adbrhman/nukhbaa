@@ -113,3 +113,18 @@ final sportingSeasonLeaderboardProvider =
       final api = ref.watch(leaderboardsApiProvider);
       return _unwrap(await api.sportingSeasonLeaderboard());
     });
+
+// NK419a_01
+/// `GET /weeks/{week}` -- one week's board, live and partial while the week
+/// runs (script 418c1). [week] is the week's Monday (`YYYY-MM-DD`, see
+/// `WeekKeys`) or `LeaderboardsApi.currentWeek`, which the server resolves to
+/// the Riyadh week of the moment, so the app never has to guess it. The
+/// server ranks and totals; nothing is derived here. An empty `entries` list
+/// is a legitimate week nobody has scored in yet, never an error; a week the
+/// server refuses (`week.not_started`, `week.not_monday`) is thrown as the
+/// typed [AppError] like every other board.
+final weekBoardProvider = FutureProvider.autoDispose
+    .family<WeekBoardDto, String>((ref, week) async {
+      final api = ref.watch(leaderboardsApiProvider);
+      return _unwrap(await api.weekBoard(week));
+    });
