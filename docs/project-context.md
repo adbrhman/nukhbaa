@@ -10000,6 +10000,17 @@ the foundation; no ad is drawn yet.
 
 <!-- NK_ADS_07A -->
 
+### AdMob rollout: closing summary (script ads08, 2026-12-05)
+
+- **What shipped (ads01 to ads07b)**: one AdMob banner above the bottom navigation and no interstitial (owner, 2026-12-04); `google_mobile_ads ^9.2.0` (owner-approved); the owner's own AdMob app id and banner unit `nukhbaa_bottom_banner`; `app-ads.txt` at the site root; the privacy page names ads and Google AdMob (ads06); the consent message (UMP) is gathered before any ad request (ads07a); a "Privacy options" row in Settings, shown only where the SDK says an entry point is required (ads07b). No server, points, ledger or migration change in any ads script.
+- **Owner steps done on 2026-12-05**: the local commits are pushed (`git log origin/main..HEAD` showed 0 after `git fetch`); migration `0231_week_contest` is applied (`ops.applied_migrations` returned its row); `https://nukhbaa.app/app-ads.txt` is served and its one line matches the one AdMob shows (publisher `pub-7361358458126788`).
+- **AdMob consent message (owner, 2026-12-05)**: "European regulations" message created for the Nukhba Android app and published (status Published; messages shown 0 at the time, it can take up to an hour to reach the app). Privacy policy URL `https://nukhbaa.app/privacy/`; geography: countries subject to GDPR (EEA, UK, Switzerland); languages: English only (Arabic is not in the list AdMob offers for this message); Consent and Manage options on, and Do not consent set to On (Publish became enabled after this change). The Settings tab of European regulations was left at its defaults.
+- **app-ads.txt in AdMob**: the page says "No ad requests with app-ads.txt yet": the check starts only after the released app makes ad requests, and the crawler can take up to 7 days.
+- **Open on release day (about 2026-12-07, owner, by hand)**: in Play Console confirm that Website in Store settings is exactly `nukhbaa.app`; change the Ads declaration to "Yes, my app contains ads"; update the Data safety form to match the privacy page (read Google's current AdMob disclosure page first); complete the advertising ID declaration if it is asked; in the Main store listing replace "ولا إعلانات" in the full description (proposed wording, not confirmed by the owner: "مجانية بالكامل: لا رسوم دخول، ولا مشتريات، ولا رهان. وفيها إعلان بانر صغير."); then send all of it for review together. Never tap the real ad while testing.
+- **Not verified here**: a real ad on a device; the consent message on a device in the EEA (it needs a test device or a debug geography, which the code does not contain); the Gradle build and the Play bundle checks with the SDK's merged manifest (`AD_ID` permission); the result of Build Verification for the push; whether the `week_crowning` switch was turned off before the push (owner step 1 of the plan).
+
+<!-- NK_ADS_08 -->
+
 ### The week: a weekly board and a weekly champion (scripts 413-421, migration 0231, 2026-12-04 to 2026-12-05)
 
 The owner asked on 2026-12-04 for a "Week" tab on the leaderboards, a champion of the week crowned the way the month's is, and an owner tab to crown by hand. The code name is `week_contest`; the screens say «الأسبوع». The old weekly league (0061, `gamification.weekly_leagues`) is a different thing and was not touched. This entry closes the plan `docs/handoff/ten-groups-elite-cup-plan.md` (section 13, scripts 413 to 422).
