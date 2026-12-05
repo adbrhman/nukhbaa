@@ -161,4 +161,30 @@ final class LeaderboardsApi {
   Future<Result<Uint8List?>> championPhotoBytes(String photoPath) {
     return _transport.getBytes(photoPath);
   }
+
+  /// The name that asks for the week of the moment, so the app need not work
+  /// out a Riyadh Monday itself (`GET /weeks/current`).
+  // NK418d_01
+  static const String currentWeek = 'current';
+
+  /// `GET /weeks` -- the crowned weeks, newest first, with the podium beside
+  /// them (script 418c1). Each row's `photo_url` is fetched with
+  /// [championPhotoBytes], passed back verbatim.
+  Future<Result<WeekChampionsDto>> weekChampions() {
+    return _transport.getObject<WeekChampionsDto>(
+      '/weeks',
+      parse: WeekChampionsDto.fromJson,
+    );
+  }
+
+  /// `GET /weeks/{week}` -- one week's board, live and partial while the
+  /// week runs. [week] is the week's Monday (`YYYY-MM-DD`) or [currentWeek];
+  /// the server refuses a malformed, a non-Monday and a not-yet-started week
+  /// (`week.start_malformed`, `week.not_monday`, `week.not_started`).
+  Future<Result<WeekBoardDto>> weekBoard(String week) {
+    return _transport.getObject<WeekBoardDto>(
+      '/weeks/${Uri.encodeComponent(week)}',
+      parse: WeekBoardDto.fromJson,
+    );
+  }
 }
