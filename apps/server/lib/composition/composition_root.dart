@@ -208,6 +208,7 @@ final class CompositionRoot {
     this.submitAnnouncement,
     this.ownerAnnouncementReview,
     this.autoCrownWeeks,
+    this.ownerWeeks,
     required this.registerDeviceToken,
     this.deleteMyAccount,
     this.ownerHiddenAccounts,
@@ -464,6 +465,7 @@ final class CompositionRoot {
     this.submitAnnouncement,
     this.ownerAnnouncementReview,
     this.autoCrownWeeks,
+    this.ownerWeeks,
     this.deleteMyAccount,
     this.ownerHiddenAccounts,
     this.supportPeekPredictions,
@@ -2901,6 +2903,12 @@ final class CompositionRoot {
   /// migration 0231); null in tests that do not provide one.
   final AutoCrownWeeks? autoCrownWeeks;
 
+  /// The owners' page of the weekly contest (`/owner/weeks`, script 417c):
+  /// the latest weeks, one week, the owner's crowning of a week and its
+  /// celebration picture. Null in tests that do not provide one.
+  // NK417c_06
+  final OwnerWeeks? ownerWeeks;
+
   /// Sets the prize a month will be crowned with
   /// (`PUT /admin/champions/{id}/prize`, script 204), admin-only. Null in
   /// tests that do not provide one.
@@ -4064,6 +4072,31 @@ final class CompositionRoot {
           idGenerator: idGenerator,
           clock: clock,
         ),
+      ),
+      // The owners' page of the weekly contest (script 417c): the owner seat
+      // alone reads the weeks and crowns one that is over; the week_crowning
+      // switch stops the server's crowning only, so it is not read here.
+      ownerWeeks: OwnerWeeks(
+        champions: PostgresWeekChampionRepository(connection),
+        podium: PostgresWeekPodiumRepository(connection),
+        store: PostgresWeekCrownStore(connection),
+        board: WeekFinalBoard(
+          weekFixtureReader: PostgresWeekFixtureReader(connection),
+          weekTotalsReader: PostgresWeekTotalsReader(connection),
+          participantReader: participantReader,
+        ),
+        owner: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+        clock: clock,
       ),
       adminSetMonthPrize: AdminSetMonthPrize(
         champions: PostgresMonthChampionRepository(connection),
