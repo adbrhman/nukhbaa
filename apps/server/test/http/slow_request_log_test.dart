@@ -1,0 +1,224 @@
+import 'dart:async';
+
+import 'package:dart_frog/dart_frog.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:server/http/error_capture.dart';
+import 'package:server/http/request_scope.dart';
+import 'package:server/http/slow_request_log.dart';
+import 'package:test/test.dart';
+
+class _MockRequestContext extends Mock implements RequestContext {}
+
+class _MockRequest extends Mock implements Request {}
+
+RequestContext _context(String url, {HttpMethod method = HttpMethod.get}) {
+  final request = _MockRequest();
+  when(() => request.method).thenReturn(method);
+  when(() => request.uri).thenReturn(Uri.parse(url));
+  when(() => request.headers).thenReturn(<String, String>{});
+  final context = _MockRequestContext();
+  when(() => context.request).thenReturn(request);
+  return context;
+}
+
+/// A clock the test moves by hand, and the lines the log wrote.
+final class _Rig {
+  Duration now = Duration.zero;
+  final List<String> lines = <String>[];
+
+  Middleware log({Duration threshold = const Duration(milliseconds: 2000)}) =>
+      slowRequestLog(threshold: threshold, log: lines.add, clock: () => now);
+}
+
+void main() {
+  group('slowRequestLog', () {
+    test('a request over the threshold leaves one line with its method, '
+        'hidden path, status, time, id and the others in flight', () async {
+      final rig = _Rig();
+      // The log sits outside the capture layer, as in the root middleware,
+      // so the id it prints is the one the response carries.
+      final Handler chain = rig.log()(
+        captureServerErrors(
+          (context) async {
+            rig.now += const Duration(milliseconds: 2310);
+            return Response(body: 'ok');
+          },
+          recorder: () async => null,
+          build: 'test',
+        ),
+      );
+
+      final Response response = await chain(
+        _context('http://localhost/seasons/12/live?token=secret'),
+      );
+
+      final String id = response.headers[requestIdHeader]!;
+      expect(id, matches(RegExp(r'^[0-9a-f]{32}$')));
+      expect(
+        rig.lines.single,
+        '[slow-request] method=GET path=/seasons/:n/live status=200 '
+        'ms=2310 id=$id inflight=0',
+      );
+      expect(rig.lines.single, isNot(contains('secret')));
+      expect(rig.lines.single, isNot(contains('token')));
+    });
+
+    test(
+      'under the threshold: no line; exactly the threshold: a line',
+      () async {
+        final rig = _Rig();
+        var spend = const Duration(milliseconds: 1999);
+        final Handler handler = rig.log()((context) async {
+          rig.now += spend;
+          return Response();
+        });
+
+        await handler(_context('http://localhost/feed'));
+        expect(rig.lines, isEmpty);
+
+        spend = const Duration(milliseconds: 2000);
+        await handler(_context('http://localhost/feed'));
+        expect(rig.lines, hasLength(1));
+        expect(rig.lines.single, contains('ms=2000'));
+      },
+    );
+
+    test('inflight counts the other requests running at the door', () async {
+      final rig = _Rig();
+      final Completer<Response> held = Completer<Response>();
+      var first = true;
+      final Handler handler = rig.log(threshold: Duration.zero)((context) {
+        if (first) {
+          first = false;
+          return held.future;
+        }
+        return Response();
+      });
+
+      final Future<Response> a = Future<Response>.value(
+        handler(_context('http://localhost/a')),
+      );
+      await handler(_context('http://localhost/b'));
+      held.complete(Response());
+      await a;
+      await handler(_context('http://localhost/c'));
+
+      expect(rig.lines, hasLength(3));
+      expect(rig.lines[0], contains('path=/b '));
+      expect(rig.lines[0], endsWith('inflight=1'));
+      expect(rig.lines[1], contains('path=/a '));
+      expect(rig.lines[1], endsWith('inflight=0'));
+      expect(rig.lines[2], contains('path=/c '));
+      expect(rig.lines[2], endsWith('inflight=0'));
+    });
+
+    test('a handler that throws is logged as error and still throws, and '
+        'frees its place', () async {
+      final rig = _Rig();
+      var calls = 0;
+      final Handler handler = rig.log(threshold: Duration.zero)((context) {
+        calls++;
+        if (calls == 1) {
+          throw StateError('boom');
+        }
+        return Response();
+      });
+
+      await expectLater(
+        handler(_context('http://localhost/x')),
+        throwsA(isA<StateError>()),
+      );
+      await handler(_context('http://localhost/y'));
+
+      expect(rig.lines[0], contains('status=error'));
+      expect(rig.lines[0], contains('id=- '));
+      expect(rig.lines[1], endsWith('inflight=0'));
+    });
+
+    test('a response with no request id is logged with id=-', () async {
+      final rig = _Rig();
+      final Handler handler = rig.log(threshold: Duration.zero)(
+        (context) => Response(statusCode: 426),
+      );
+
+      await handler(_context('http://localhost/me', method: HttpMethod.post));
+
+      expect(
+        rig.lines.single,
+        '[slow-request] method=POST path=/me status=426 ms=0 id=- inflight=0',
+      );
+    });
+
+    test('the response is returned unchanged', () async {
+      final rig = _Rig();
+      final Handler handler = rig.log(threshold: Duration.zero)(
+        (context) => Response(statusCode: 202, body: 'kept'),
+      );
+
+      final Response response = await handler(_context('http://localhost/x'));
+
+      expect(response.statusCode, 202);
+      expect(await response.body(), 'kept');
+    });
+  });
+
+  group('slowRequestPath', () {
+    test('hides uuids and numbers, drops the query', () {
+      expect(
+        slowRequestPath(
+          Uri.parse(
+            'http://localhost/groups/11111111-2222-3333-4444-555555555555'
+            '/members?access_token=abc',
+          ).path,
+        ),
+        '/groups/:id/members',
+      );
+    });
+
+    test('cannot carry a line break, a space or a non-ASCII character', () {
+      final String path = slowRequestPath('/a\n[loop-lag] lag_ms=9\u0627');
+
+      expect(path, matches(RegExp(r'^[A-Za-z0-9/_.:?-]+$')));
+      expect(path, startsWith('/a?'));
+    });
+
+    test('is cut at the longest length', () {
+      expect(
+        slowRequestPath('/${'z' * 500}'),
+        hasLength(slowRequestMaxPathLength),
+      );
+    });
+  });
+
+  group('slowRequestThreshold', () {
+    test('unset, empty, not a number or negative: 2000 ms', () {
+      for (final Map<String, String> env in <Map<String, String>>[
+        <String, String>{},
+        <String, String>{slowRequestEnvKey: ''},
+        <String, String>{slowRequestEnvKey: 'abc'},
+        <String, String>{slowRequestEnvKey: '-5'},
+        <String, String>{slowRequestEnvKey: '1.5'},
+      ]) {
+        expect(
+          slowRequestThreshold(env),
+          const Duration(milliseconds: 2000),
+          reason: env.toString(),
+        );
+      }
+    });
+
+    test('a whole number is the threshold in milliseconds', () {
+      expect(
+        slowRequestThreshold(<String, String>{slowRequestEnvKey: ' 750 '}),
+        const Duration(milliseconds: 750),
+      );
+    });
+
+    test('0 turns the log off', () {
+      expect(
+        slowRequestThreshold(<String, String>{slowRequestEnvKey: '0'}),
+        isNull,
+      );
+    });
+  });
+}

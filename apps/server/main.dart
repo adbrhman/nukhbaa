@@ -6,6 +6,7 @@ import 'package:server/scheduler/badge_evaluation_scheduler.dart';
 import 'package:server/scheduler/cache_epoch_scheduler.dart';
 import 'package:server/scheduler/h2h_league_scheduler.dart';
 import 'package:server/scheduler/incomplete_day_scheduler.dart';
+import 'package:server/scheduler/loop_lag_probe.dart';
 import 'package:server/scheduler/match_day_settlement_scheduler.dart';
 import 'package:server/scheduler/month_crown_scheduler.dart';
 import 'package:server/scheduler/monthly_season_scheduler.dart';
@@ -32,6 +33,13 @@ Future<HttpServer> run(Handler handler, InternetAddress ip, int port) async {
   // write made outside this server moved it (migration 0194). Read
   // only, so it runs with the schedulers off too.
   startCacheEpochScheduler(root);
+
+  // NK_PERF_02
+  // Prints a line when this process's event loop is late by
+  // NUKHBA_LOOP_LAG_MS or more (1000 by default, 0 turns it off). One loop
+  // serves the requests and every scheduler below, and nothing measured
+  // whether it stalls (perf02). It runs with the schedulers off too.
+  startLoopLagProbe(Platform.environment);
 
   // In-process schedulers are ON by default. NUKHBA_SCHEDULERS=off skips
   // all of them: a local server on a shared database must not race the

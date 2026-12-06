@@ -7,6 +7,7 @@ import 'package:server/http/error_capture.dart';
 import 'package:server/http/maintenance_gate.dart';
 import 'package:server/http/request_scope.dart';
 import 'package:server/http/security_headers.dart';
+import 'package:server/http/slow_request_log.dart';
 
 List<String> _allowedOrigins() {
   final raw = Platform.environment['NUKHBA_CORS_ALLOWED_ORIGINS'];
@@ -92,6 +93,16 @@ Handler middleware(Handler handler) {
     maintained,
   );
 
+  // NK_PERF_02
+  // Measurement before any change (perf02): a request that takes
+  // NUKHBA_SLOW_REQUEST_MS or longer (2000 by default, 0 turns it off)
+  // leaves one line in the container log. It wraps every layer above, so
+  // the time it prints is the whole request's.
+  final slowThreshold = slowRequestThreshold(Platform.environment);
+  final timed = slowThreshold == null
+      ? gated
+      : slowRequestLog(threshold: slowThreshold)(gated);
+
   return (context) async {
     final origin = context.request.headers['origin'];
     final corsHeaders = <String, Object>{
@@ -113,7 +124,7 @@ Handler middleware(Handler handler) {
 
     // captureServerErrors answers an escaped exception with the uniform
     // `server.unexpected` envelope, so the CORS headers below reach it too.
-    final response = await gated(context);
+    final response = await timed(context);
     return response.copyWith(
       headers: {...response.headers, ...corsHeaders, ...securityHeaders},
     );
