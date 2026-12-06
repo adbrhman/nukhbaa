@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:application/src/common/clock.dart';
 import 'package:application/src/football_data/ports/live_score_board.dart';
 import 'package:application/src/football_data/ports/live_score_corrections.dart';
@@ -25,13 +27,24 @@ final class AdminCorrectLiveScore {
     required LiveScoreBoard providerScores,
     required LiveScoreCorrections corrections,
     required Clock clock,
+    LiveScoreCorrectionJournal? journal,
+    void Function(AppError error)? onJournalError,
   }) : _providerScores = providerScores,
        _corrections = corrections,
-       _clock = clock;
+       _clock = clock,
+       _journal = journal,
+       _onJournalError = onJournalError;
 
   final LiveScoreBoard _providerScores;
   final LiveScoreCorrections _corrections;
   final Clock _clock;
+
+  /// Where each set and clear is also kept for good; null where nothing is
+  /// kept (tests that do not look at it).
+  final LiveScoreCorrectionJournal? _journal;
+
+  /// Told when a journal write fails; the correction itself still stands.
+  final void Function(AppError error)? _onJournalError;
 
   /// Sets [fixtureId]'s running score to [homeGoals]-[awayGoals], on behalf
   /// of the admin [principal]. Refused as [ErrorKind.invariant]
@@ -80,6 +93,13 @@ final class AdminCorrectLiveScore {
       setAt: _clock.nowUtc(),
     );
     _corrections.set(fixture.value, correction);
+    _keep(
+      _journal?.recordSet(
+        fixtureId: fixture.value,
+        actor: principal.userId,
+        correction: correction,
+      ),
+    );
     return Result.ok(correction);
   }
 
@@ -98,7 +118,46 @@ final class AdminCorrectLiveScore {
     if (fixtureResult is Err<FixtureRef>) {
       return Result.err(fixtureResult.error);
     }
-    _corrections.clear((fixtureResult as Ok<FixtureRef>).value.value);
+    final id = (fixtureResult as Ok<FixtureRef>).value.value;
+    final stood = _corrections.of(id) != null;
+    _corrections.clear(id);
+    // Only a correction that stood is taken back: clearing nothing leaves no
+    // row for the share of corrected matches to count.
+    if (stood) {
+      _keep(
+        _journal?.recordClear(
+          fixtureId: id,
+          actor: principal.userId,
+          at: _clock.nowUtc(),
+        ),
+      );
+    }
     return const Result.ok(null);
+  }
+
+  /// Lets a journal write end in the background: the correction is already
+  /// in memory and the admin is not kept waiting for the database. A write
+  /// that fails or throws is reported to [_onJournalError], never raised.
+  void _keep(Future<Result<void>>? write) {
+    if (write == null) {
+      return;
+    }
+    unawaited(
+      write.then<void>(
+        (kept) {
+          if (kept case Err<void>(:final error)) {
+            _onJournalError?.call(error);
+          }
+        },
+        onError: (Object failure, StackTrace _) {
+          _onJournalError?.call(
+            AppError.transient(
+              'football_data.correction_journal_failed',
+              '$failure',
+            ),
+          );
+        },
+      ),
+    );
   }
 }

@@ -1,3 +1,6 @@
+import 'package:domain/domain.dart';
+import 'package:shared/shared.dart';
+
 /// An admin's correction of a running score that the provider has wrong --
 /// a goal ruled out by VAR that the feed still counts, for one (Paris FC -
 /// Rennes, 2026-10-18: the feed kept 2-2 long after the 51st-minute goal was
@@ -75,4 +78,35 @@ abstract interface class LiveScoreCorrections {
 
   /// The correction of [fixtureId]; null when there is none.
   LiveScoreCorrection? of(String fixtureId);
+}
+
+/// Where each admin action on a running score is kept for good (hard03b,
+/// migration 0232), so a correction survives a restart and the share of
+/// matches an admin had to correct can be measured.
+///
+/// [LiveScoreCorrections] stays what the live board and the result sync
+/// read: in memory and synchronous, and it does not know who made a
+/// correction. This journal is written beside it by [AdminCorrectLiveScore]
+/// and read once, when the server starts ([RestoreLiveScoreCorrections]).
+/// Never throws: every outcome is a typed [Result].
+abstract interface class LiveScoreCorrectionJournal {
+  /// Appends the correction [actor] made for [fixtureId].
+  Future<Result<void>> recordSet({
+    required String fixtureId,
+    required UserId actor,
+    required LiveScoreCorrection correction,
+  });
+
+  /// Appends that [actor] took the correction of [fixtureId] back at [at].
+  Future<Result<void>> recordClear({
+    required String fixtureId,
+    required UserId actor,
+    required DateTime at,
+  });
+
+  /// The corrections still standing that were made at or after [since]: for
+  /// each fixture its latest action, when that action is a set.
+  Future<Result<Map<String, LiveScoreCorrection>>> standing({
+    required DateTime since,
+  });
 }

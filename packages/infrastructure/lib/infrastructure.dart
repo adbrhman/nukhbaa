@@ -41,6 +41,7 @@ export 'src/football_data/postgres_daily_selection_log.dart';
 export 'src/football_data/postgres_league_catalog_writer.dart';
 export 'src/football_data/postgres_league_repository.dart';
 export 'src/football_data/postgres_league_standings_store.dart';
+export 'src/football_data/postgres_live_score_correction_journal.dart';
 export 'src/football_data/postgres_match_details_store.dart';
 export 'src/football_data/postgres_provider_sync_store.dart';
 export 'src/football_data/postgres_team_repository.dart';

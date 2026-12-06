@@ -3463,6 +3463,33 @@ final class CompositionRoot {
     // provider's (2026-10-18, a goal ruled out the feed kept counting).
     final providerLiveScores = InMemoryLiveScoreBoard();
     final liveScoreCorrections = InMemoryLiveScoreCorrections();
+    // hard03b: each correction an admin makes or takes back is also appended
+    // to football_data.live_score_corrections (migration 0232), and the ones
+    // still standing are loaded back here, so a deploy during a match no
+    // longer forgets them. The board and the result sync keep reading the
+    // memory store above.
+    final liveScoreCorrectionJournal = PostgresLiveScoreCorrectionJournal(
+      connection,
+    );
+    final restoredCorrections = await RestoreLiveScoreCorrections(
+      journal: liveScoreCorrectionJournal,
+      corrections: liveScoreCorrections,
+      clock: clock,
+      keepFor: liveScoreCorrections.keepFor,
+    ).call();
+    switch (restoredCorrections) {
+      case Err<int>(:final error):
+        // ignore: avoid_print
+        print(
+          '[live-score-corrections] not restored: '
+          '${error.code} ${error.message}',
+        );
+      case Ok<int>(:final value):
+        if (value > 0) {
+          // ignore: avoid_print
+          print('[live-score-corrections] restored $value');
+        }
+    }
     final liveScoreBoard = CorrectedLiveScoreBoard(
       raw: providerLiveScores,
       corrections: liveScoreCorrections,
@@ -4552,6 +4579,14 @@ final class CompositionRoot {
         providerScores: providerLiveScores,
         corrections: liveScoreCorrections,
         clock: clock,
+        journal: liveScoreCorrectionJournal,
+        onJournalError: (error) {
+          // ignore: avoid_print
+          print(
+            '[live-score-corrections] not kept: '
+            '${error.code} ${error.message}',
+          );
+        },
       ),
       syncMatchDetails: syncMatchDetails,
       getMatchDetails: GetMatchDetails(store: matchDetailsStore),

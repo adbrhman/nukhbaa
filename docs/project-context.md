@@ -2512,9 +2512,10 @@ trace in their own tables, not in `admin.audit_log`:
 `crowned_by`/`crowned_at` on a month's champions (0077), and `set_by`/`set_at`
 on `competition.month_prizes` (0199; the latest setter only, a replaced prize
 leaves no row). An admin's correction of a running score
-(`AdminCorrectLiveScore`) is held in memory only: the result it leads to
-appears in the provider sync's run notes as "admin correction of the
-provider X-Y", without the admin's name.
+(`AdminCorrectLiveScore`) is held in memory and also appended, with the
+admin who made it, to `football_data.live_score_corrections` (0232, hard03b;
+append-only): the result it leads to appears in the provider sync's run notes
+as "admin correction of the provider X-Y", without the admin's name.
 
 **Milestone (Flutter App) — COMPLETE & RATIFIED (green, 2026-07-14).**
 Full Milestone-0 rigor. The final roadmap phase (ADR 0008, phase 12/12).
@@ -2887,10 +2888,17 @@ the final result too.
   admins once per provider figure (`provider_sync.correction_unsettled`) and
   recorded only when an admin corrects again, records the result by hand,
   or the match is late (6 hours), when the shown score is recorded.
-- **Kept in memory** like the running scores (30 hours): a server restart
-  during a match forgets the correction, which is then made again. No
-  audit entry: `admin.audit_log` actions are a fixed set, and the recorded
-  result an admin enters by hand stays audited as before.
+- **Kept in memory** like the running scores (30 hours), and journalled
+  (hard03b): each set and each clear is also appended to
+  `football_data.live_score_corrections` (0232) by the same use-case
+  (`LiveScoreCorrectionJournal`, written after the memory store without
+  waiting for it; a write that fails is logged as `[live-score-corrections]
+  not kept` and the correction still stands). When the server starts,
+  `RestoreLiveScoreCorrections` loads back the ones still standing (a
+  fixture's latest row is a `set` made within 30 hours), so a restart no
+  longer forgets a correction. The admin's name is kept in that table, not in
+  `admin.audit_log`, whose actions are a fixed set; the recorded result an
+  admin enters by hand stays audited as before.
 
 ### Club list that failed to load (2026-10-19)
 

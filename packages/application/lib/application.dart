@@ -99,6 +99,7 @@ export 'src/football_data/ports/team_catalog_writer.dart';
 export 'src/football_data/ports/team_repository.dart';
 export 'src/football_data/provider_sync_rules.dart';
 export 'src/football_data/refresh_live_scores.dart';
+export 'src/football_data/restore_live_score_corrections.dart';
 export 'src/football_data/sync_match_details.dart';
 export 'src/football_data/sync_provider_fixtures.dart';
 export 'src/football_data/sync_provider_results.dart';
