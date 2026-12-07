@@ -4,7 +4,7 @@
 
 البروتوكول: `docs/agent-script-protocol.md`. القالب: `docs/handoff/fix-section-template.md`.
 
-> **آخر تحديث لهذا الملف: 2026-12-07.** نُفِّذ sec01a وsec01b (حالة الخطة وسجل التحقق، ثم إزالة سطر السجل المكرر)؛ الخطة موجودة في المستودع أصلاً (التزام 3ba4c297). التالي: sec01c ثم sec02a. <!-- NKSEC01B:1 -->
+> **آخر تحديث لهذا الملف: 2026-12-07.** نُفِّذ sec01 كله: a وb وc (حالة الخطة وسجل التحقق، ثم إزالة سطر السجل المكرر، ثم حذف النسخة المكررة admin-permissions-plan.md)؛ الخطة موجودة في المستودع أصلاً (التزام 3ba4c297). التالي: sec02a. <!-- NKSEC01C:1 -->
 
 ## طريقة العمل
 
@@ -65,7 +65,7 @@
 
 | # | السكربت | الملفات | الحالة |
 |---|---|---|---|
-| sec01 | هذه الخطة، مقسَّمة: a حالة الخطة وسجل التحقق وسطر السجل، b إزالة سطر السجل المكرر، c إزالة النسخة المكررة admin-permissions-plan.md | هذا الملف، session-log، docs/handoff/admin-permissions-plan.md | a وb تم، c لم يبدأ |
+| sec01 | هذه الخطة، مقسَّمة: a حالة الخطة وسجل التحقق وسطر السجل، b إزالة سطر السجل المكرر، c إزالة النسخة المكررة admin-permissions-plan.md | هذا الملف، session-log، docs/handoff/admin-permissions-plan.md | تم (a وb وc) |
 | sec02 | R1 (d1): حدّ Play للمالك وحده بسبب إلزامي؛ هجرة 0234: جدول إدراج فقط بالقيمة السابقة والجديدة والفاعل والسبب؛ اختبار SQL؛ اختبار الاستخدام عبر المسار الحقيقي | `packages/application/lib/src/platform/set_min_supported_play_build.dart`، `apps/server/routes/admin/app/min-play-build/index.dart`، `packages/infrastructure/lib/src/platform/postgres_play_update_policy_store.dart`، `supabase/migrations`، `supabase/tests`، واختباراتها | لم يبدأ |
 | sec03 | R2 (d2): `force` للمالك وحده، ويُدوَّن `force` في سبب سجل التدقيق | `packages/application/lib/src/leaderboard/admin_crown_month_champions.dart`، المسار `apps/server/routes/admin/champions/[id]/index.dart`، واختباراتهما | لم يبدأ |
 | sec04 | R3 (d3): تجميد نتيجة مباراة شهر متوَّج على غير المالك (`scoring.result_frozen`)؛ يتحقق السكربت أولاً من وجود منفذ يقرأ تتويج الشهر ويسمّيه في رأسه | `packages/application/lib/src/scoring/record_fixture_result.dart`، `football_data/admin_correct_live_score.dart`، واختباراتهما | لم يبدأ |
@@ -104,7 +104,8 @@
 
 - sec01a | الخطة موجودة في الشجرة في docs/handoff/ten-groups-elite-cup-plan.md ونسخة admin-permissions-plan.md مطابقة لها (cmp)؛ سطر السجل 2026-12-07 مكرر في session-log (grep -c)؛ وحدها session-log تذكر admin-permissions-plan.md (grep -rn) | لم يُشغَّل Dart ولا SQL؛ لم تُفحص ملفات sec02 بعد | NKSEC01A
 - sec01b | سطرا session-log في 1210 و 1211 متطابقان حرفياً (الحذف مشروط بأن يتجاور السطران بنص واحد وإلا توقف السكربت)، فبقي واحد، وعدّ السطر بعد الحذف = 1 (grep -c داخل السكربت)؛ وفُحص في الجلسة (difflib) أن admin-permissions-plan.md صار يخالف الخطة بأسطر sec01a وحدها، فمقارنة cmp المذكورة في سطر sec01a لم تعد تصحّ وسيعيد sec01c فحصها قبل الحذف | لم يُشغّل Dart ولا SQL؛ لم يُحذف admin-permissions-plan.md بعد | NKSEC01B
+- sec01c | قورنت admin-permissions-plan.md بالخطة سطراً سطراً داخل السكربت: ما انفرد به الملف المحذوف ثلاثة أسطر قديمة فقط (آخر تحديث، وصف sec01 في الجدول، سطر الحالة) وكلها مستبدلة في الخطة، وبصمة sha256 للملف تطابق ما فُحص في الجلسة؛ وفُحص بـ git grep أن الملف لا يُذكر إلا في session-log وفي الخطة؛ وبعد التعديل يُتحقق بـ git diff --name-only أن ما تغيّر ثلاثة ملفات فقط | لم يُشغّل Dart ولا SQL؛ لم يُتحقق من الالتزام 3ba4c297 لأن الـzip بلا .git؛ بقي سطر session-log ليوم 2026-12-07 يذكر الملف المحذوف لأنه سجل تاريخي | NKSEC01C
 
 ## الحالة الحالية
 
-- **خطة صلاحيات المشرفين (sec01 إلى sec12)** وُضعت بطلب المالك 2026-12-07، وأُضيف إليها R10 وR11 وd9 وd10 وsec12 بموافقته في اليوم نفسه. نُفِّذ منها sec01a وsec01b (حالة الخطة وسجل التحقق، ثم إزالة سطر السجل المكرر). الخطوة التالية الدقيقة: `sec01c_*.sh` ثم `sec02a`. <!-- NKSEC01B:5 -->
+- **خطة صلاحيات المشرفين (sec01 إلى sec12)** وُضعت بطلب المالك 2026-12-07، وأُضيف إليها R10 وR11 وd9 وd10 وsec12 بموافقته في اليوم نفسه. نُفِّذ منها sec01 كله: a وb وc (حالة الخطة وسجل التحقق، ثم إزالة سطر السجل المكرر، ثم حذف النسخة المكررة admin-permissions-plan.md). الخطوة التالية الدقيقة: `sec02a`، وهو يفحص الشجرة ويثبّت تقسيم sec02 في هذا الملف قبل أي كود (قرار d11). <!-- NKSEC01C:5 -->
