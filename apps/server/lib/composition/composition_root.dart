@@ -1087,6 +1087,8 @@ final class CompositionRoot {
         resultRepository: _unwiredFixtureResultRepository,
         fixtureScheduleRepository: _unwiredFixtureScheduleRepository,
         clock: _unwiredClock,
+        monthFreeze: _UnwiredFixtureMonthFreeze(),
+        owners: _UnwiredOwnerNotices(),
       );
 
   static final FixtureScheduleRepository _unwiredFixtureScheduleRepository =
@@ -4743,6 +4745,19 @@ final class CompositionRoot {
         fixtureScheduleRepository: fixtureScheduleRepository,
         clock: clock,
         auditRecorder: auditRecorder,
+        // NKSEC04C_02: a crowned month's result is for an owner seat (sec04).
+        monthFreeze: PostgresFixtureMonthFreeze(connection),
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
       ),
       // A match already on the schedule (the sync's or an admin's) is
       // refused, so one match never shows twice (batch 138).
@@ -5540,8 +5555,16 @@ final class _UnwiredPlayMinBuildChangeStore implements PlayMinBuildChangeStore {
   );
 }
 
-/// Backs the "absent" [SetMinSupportedPlayBuild] and
-/// [AdminCrownMonthChampions]: throws if a test reaches the owner seats it
+/// Backs the "absent" [RecordFixtureResult]: throws if a test reaches the
+/// crowned months it never wired.
+final class _UnwiredFixtureMonthFreeze implements FixtureMonthFreeze {
+  @override
+  Future<Result<bool>> isFrozen(FixtureRef fixture) =>
+      throw StateError('The crowned months were not wired into this test root');
+}
+
+/// Backs the "absent" [SetMinSupportedPlayBuild], [AdminCrownMonthChampions]
+/// and [RecordFixtureResult]: throws if a test reaches the owner seats it
 /// never wired.
 final class _UnwiredOwnerNotices implements OwnerNotices {
   static Never _unwired() =>

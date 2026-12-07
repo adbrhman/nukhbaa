@@ -2,6 +2,8 @@ import 'package:application/src/admin/audit_recorder.dart';
 import 'package:application/src/common/clock.dart';
 import 'package:application/src/competition/ports/fixture_schedule_repository.dart';
 import 'package:application/src/identity/authorization.dart';
+import 'package:application/src/notification/owner_inbox.dart';
+import 'package:application/src/scoring/ports/fixture_month_freeze.dart';
 import 'package:application/src/scoring/ports/fixture_result_repository.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
@@ -35,15 +37,21 @@ final class RecordFixtureResult {
     required FixtureResultRepository resultRepository,
     required FixtureScheduleRepository fixtureScheduleRepository,
     required Clock clock,
+    required FixtureMonthFreeze monthFreeze,
+    required OwnerNotices owners,
     AuditRecorder? auditRecorder,
   }) : _results = resultRepository,
        _fixtureSchedules = fixtureScheduleRepository,
        _clock = clock,
+       _monthFreeze = monthFreeze,
+       _owners = owners,
        _audit = auditRecorder;
 
   final FixtureResultRepository _results;
   final FixtureScheduleRepository _fixtureSchedules;
   final Clock _clock;
+  final FixtureMonthFreeze _monthFreeze;
+  final OwnerNotices _owners;
   final AuditRecorder? _audit;
 
   /// Records that [fixtureId] finished [homeGoals]–[awayGoals], on behalf of the
@@ -96,6 +104,31 @@ final class RecordFixtureResult {
               'cannot be recorded before kickoff',
         ),
       );
+    }
+
+    // NKSEC04C_01: once its month is crowned, an admin records or changes a
+    // result only from an owner seat (sec04, d3). Either read failing
+    // refuses. The sync records under the service role and is not held, so a
+    // postponed match played after the crowning still lands.
+    if (principal.role == PlatformRole.admin) {
+      final frozen = await _monthFreeze.isFrozen(fixture);
+      if (frozen is Err<bool>) {
+        return Result.err(frozen.error);
+      }
+      if ((frozen as Ok<bool>).value) {
+        final bool seated = switch (await _owners.isOwner(principal.userId)) {
+          Ok<bool>(:final value) => value,
+          Err<bool>() => false,
+        };
+        if (!seated) {
+          return const Result.err(
+            AppError.invariant(
+              'scoring.result_frozen',
+              'شهر هذه المباراة متوَّج، ونتيجتها للمالك وحده.',
+            ),
+          );
+        }
+      }
     }
 
     // The score before, for the audit trail; a failed read only loses the

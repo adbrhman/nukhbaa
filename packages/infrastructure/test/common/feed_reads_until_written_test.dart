@@ -363,6 +363,8 @@ void main() {
       resultRepository: resultReads,
       fixtureScheduleRepository: heldSchedules,
       clock: clock,
+      monthFreeze: _UnaskedMonths(),
+      owners: _UnaskedOwners(),
     );
     submit = SubmitFixturePrediction(
       fixturePredictionRepository: history,
@@ -478,4 +480,24 @@ void main() {
     final CurrentMonthFixtureEntry f3 = (await readFeed())[_f3]!;
     expect(f3.fixture.kickoffAt, DateTime.utc(2026, 10, 28, 21));
   });
+}
+
+final class _UnaskedMonths implements FixtureMonthFreeze {
+  @override
+  Future<Result<bool>> isFrozen(FixtureRef fixture) =>
+      throw StateError('the service role is not held by a crowned month');
+}
+
+final class _UnaskedOwners implements OwnerNotices {
+  static Never _unasked() => throw StateError('no owner seat is asked here');
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) => _unasked();
+
+  @override
+  Future<Result<UserId?>> ownerId() => _unasked();
+
+  @override
+  Future<Result<void>> tell({required String title, required String body}) =>
+      _unasked();
 }

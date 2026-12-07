@@ -541,6 +541,8 @@ void main() {
       resultRepository: resultReads,
       fixtureScheduleRepository: heldSchedules,
       clock: clock,
+      monthFreeze: _UnaskedMonths(),
+      owners: _UnaskedOwners(),
     );
     scoreFixture = ScoreFixture(
       fixturePredictionRepository: predictions,
@@ -706,4 +708,24 @@ void main() {
     expect(await readFeed(), <String>[_f1, _f2, _f4]);
     expect(predictions.seasonFixturesAsked, 2);
   });
+}
+
+final class _UnaskedMonths implements FixtureMonthFreeze {
+  @override
+  Future<Result<bool>> isFrozen(FixtureRef fixture) =>
+      throw StateError('the service role is not held by a crowned month');
+}
+
+final class _UnaskedOwners implements OwnerNotices {
+  static Never _unasked() => throw StateError('no owner seat is asked here');
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) => _unasked();
+
+  @override
+  Future<Result<UserId?>> ownerId() => _unasked();
+
+  @override
+  Future<Result<void>> tell({required String title, required String body}) =>
+      _unasked();
 }

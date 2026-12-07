@@ -16,14 +16,20 @@ void main() {
   late FakeFixtureResultRepository results;
   late FakeFixtureScheduleRepository schedules;
   late RecordFixtureResult useCase;
+  late _Months months;
+  late _Owners owners;
 
   setUp(() {
     results = FakeFixtureResultRepository();
     schedules = FakeFixtureScheduleRepository();
+    months = _Months();
+    owners = _Owners();
     useCase = RecordFixtureResult(
       resultRepository: results,
       fixtureScheduleRepository: schedules,
       clock: FixedClock(DateTime.utc(2026, 7, 11, 18)),
+      monthFreeze: months,
+      owners: owners,
     );
   });
 
@@ -148,6 +154,86 @@ void main() {
     expect(results.count, 1);
   });
 
+  // sec04c (d3): a crowned month's result is for an owner seat alone.
+  group('the crowned month', () {
+    Future<Result<FixtureResult>> record(AuthenticatedUser who, int home) =>
+        useCase.call(
+          principal: who,
+          fixtureId: _fixture,
+          homeGoals: home,
+          awayGoals: 0,
+        );
+
+    test('an admin without a seat is refused and nothing changes', () async {
+      await record(adminPrincipal(_admin), 1);
+      months.answer = const Result.ok(true);
+
+      final r = await record(adminPrincipal(_admin), 2);
+
+      expect((r as Err<FixtureResult>).error.code, 'scoring.result_frozen');
+      expect(r.error.kind, ErrorKind.invariant);
+      final stored = await results.findByFixture(const FixtureRef(_fixture));
+      expect((stored as Ok<FixtureResult?>).value!.homeGoals, 1);
+    });
+
+    test('an owner records on a crowned month', () async {
+      months.answer = const Result.ok(true);
+      owners.answer = const Result.ok(true);
+
+      final r = await record(adminPrincipal(_admin), 2);
+
+      expect(r, isA<Ok<FixtureResult>>());
+      expect(results.count, 1);
+    });
+
+    test('an open month never asks for the seat', () async {
+      final r = await record(adminPrincipal(_admin), 2);
+
+      expect(r, isA<Ok<FixtureResult>>());
+      expect(months.asked, 1);
+      expect(owners.asked, 0);
+    });
+
+    test('a month that cannot be read refuses', () async {
+      months.answer = const Result.err(
+        AppError.transient('db.down', 'unavailable'),
+      );
+
+      final r = await record(adminPrincipal(_admin), 2);
+
+      expect((r as Err<FixtureResult>).error.code, 'db.down');
+      expect(results.count, 0);
+    });
+
+    test('a seat that cannot be read refuses', () async {
+      months.answer = const Result.ok(true);
+      owners.answer = const Result.err(
+        AppError.transient('db.down', 'unavailable'),
+      );
+
+      final r = await record(adminPrincipal(_admin), 2);
+
+      expect((r as Err<FixtureResult>).error.code, 'scoring.result_frozen');
+      expect(results.count, 0);
+    });
+
+    test('the provider sync is not held by a crowned month', () async {
+      months.answer = const Result.ok(true);
+
+      final r = await record(
+        const AuthenticatedUser(
+          userId: UserId(_admin),
+          role: PlatformRole.service,
+        ),
+        2,
+      );
+
+      expect(r, isA<Ok<FixtureResult>>());
+      expect(months.asked, 0);
+      expect(owners.asked, 0);
+    });
+  });
+
   // Audit M-25: a result an admin records or corrects leaves a trail.
   group('the audit trail', () {
     late InMemoryAuditLogRepository auditLog;
@@ -160,6 +246,9 @@ void main() {
         fixtureScheduleRepository: schedules,
         clock: FixedClock(DateTime.utc(2026, 7, 11, 18)),
         auditRecorder: auditRecorderOver(auditLog),
+        // NKSEC04C_T2
+        monthFreeze: months,
+        owners: owners,
       );
     });
 
@@ -218,4 +307,35 @@ void main() {
       expect((r as Err<FixtureResult>).error.code, 'admin.db_down');
     });
   });
+}
+
+final class _Months implements FixtureMonthFreeze {
+  Result<bool> answer = const Result.ok(false);
+  int asked = 0;
+
+  @override
+  Future<Result<bool>> isFrozen(FixtureRef fixture) async {
+    asked += 1;
+    return answer;
+  }
+}
+
+final class _Owners implements OwnerNotices {
+  Result<bool> answer = const Result.ok(false);
+  int asked = 0;
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async {
+    asked += 1;
+    return answer;
+  }
+
+  @override
+  Future<Result<UserId?>> ownerId() async => const Result.ok(null);
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
 }

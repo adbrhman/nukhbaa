@@ -44,6 +44,9 @@ void main() {
           resultRepository: results,
           fixtureScheduleRepository: InMemoryFixtureScheduleRepository(),
           clock: FixedClock(_at),
+          // NKSEC04C_S1
+          monthFreeze: _OpenMonths(),
+          owners: _UnaskedOwners(),
         ),
         // No fixture-level predictions are seeded either, so `ScoreFixture`
         // (Phase: احتساب فوري) resolves an empty list and scores nothing —
@@ -196,6 +199,9 @@ void main() {
           resultRepository: results,
           fixtureScheduleRepository: InMemoryFixtureScheduleRepository(),
           clock: FixedClock(_at),
+          // NKSEC04C_S2
+          monthFreeze: _OpenMonths(),
+          owners: _UnaskedOwners(),
         ),
         scoreFixture: ScoreFixture(
           fixturePredictionRepository: fixturePreds,
@@ -409,4 +415,24 @@ final class _InMemoryFixtureScoreRepository implements FixtureScoreRepository {
         if (wanted.contains(s.fixture.value)) s,
     ]);
   }
+}
+
+final class _OpenMonths implements FixtureMonthFreeze {
+  @override
+  Future<Result<bool>> isFrozen(FixtureRef fixture) async =>
+      const Result.ok(false);
+}
+
+final class _UnaskedOwners implements OwnerNotices {
+  static Never _unasked() => throw StateError('no owner seat is asked here');
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) => _unasked();
+
+  @override
+  Future<Result<UserId?>> ownerId() => _unasked();
+
+  @override
+  Future<Result<void>> tell({required String title, required String body}) =>
+      _unasked();
 }
