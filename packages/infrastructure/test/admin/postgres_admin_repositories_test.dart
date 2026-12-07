@@ -190,6 +190,76 @@ void main() {
     });
   });
 
+  group('PostgresUserAdminRepository.listUsers', () {
+    test('contains-search matches the e-mail by pattern', () async {
+      final conn = _rows([_userRow()]);
+      final repo = PostgresUserAdminRepository(conn);
+
+      final result = await repo.listUsers(
+        search: 'a_b%',
+        exactEmail: false,
+        limit: 20,
+      );
+
+      expect(conn.sqls.single, contains('email ILIKE @search'));
+      expect(conn.sqls.single, isNot(contains('lower(email)')));
+      expect(conn.parameters.single, {'search': r'%a\_b\%%', 'limit': 20});
+      expect((result as Ok<List<User>>).value.single.id.value, _userId);
+    });
+
+    test('exactEmail compares the whole address, ignoring case', () async {
+      final conn = _rows([_userRow()]);
+      final repo = PostgresUserAdminRepository(conn);
+
+      final result = await repo.listUsers(
+        search: 'Human@Example.com',
+        exactEmail: true,
+        limit: 20,
+      );
+
+      expect(conn.sqls.single, contains('lower(email) = lower(@exact::text)'));
+      expect(conn.sqls.single, isNot(contains('email ILIKE')));
+      expect(conn.parameters.single, {
+        'search': '%Human@Example.com%',
+        'exact': 'Human@Example.com',
+        'limit': 20,
+      });
+      expect(result, isA<Ok<List<User>>>());
+    });
+
+    test('exactEmail keeps the display name as contains', () async {
+      final conn = _rows([]);
+      final repo = PostgresUserAdminRepository(conn);
+
+      await repo.listUsers(search: 'علي', exactEmail: true, limit: 20);
+
+      expect(conn.sqls.single, contains('display_name ILIKE @search'));
+    });
+
+    test('no search binds nulls whichever way exactEmail is set', () async {
+      final conn = _rows([]);
+      final repo = PostgresUserAdminRepository(conn);
+
+      await repo.listUsers(exactEmail: true, limit: 20);
+      await repo.listUsers(exactEmail: false, limit: 20);
+
+      expect(conn.parameters.first, {
+        'search': null,
+        'exact': null,
+        'limit': 20,
+      });
+      expect(conn.parameters.last, {'search': null, 'limit': 20});
+    });
+
+    test('passes a transient failure through verbatim', () async {
+      final repo = PostgresUserAdminRepository(_fails());
+
+      final result = await repo.listUsers(exactEmail: true, limit: 20);
+
+      expect((result as Err<List<User>>).error.kind, ErrorKind.transient);
+    });
+  });
+
   group('PostgresUserAdminRepository.updateUser', () {
     User candidate({UserStatus status = UserStatus.suspended}) => User(
       id: _uId,

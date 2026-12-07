@@ -55,10 +55,22 @@ abstract interface class UserAdminRepository {
   /// only. A driver failure maps to [ErrorKind.transient].
   Future<Result<User>> updateUser(User user);
 
-  /// Browses users by an optional case-insensitive display-name or
-  /// email-contains [search], capped at [limit], ordered by display name then
-  /// email. The admin surface's find-a-user read.
-  Future<Result<List<User>>> listUsers({String? search, required int limit});
+  /// Browses users by an optional case-insensitive [search], capped at
+  /// [limit], ordered by display name then email. The admin surface's
+  /// find-a-user read.
+  ///
+  /// A display name matches when it contains [search]. An e-mail address
+  /// matches when it contains [search] too -- unless [exactEmail] is set (an
+  /// admin who may not read addresses in full, R4 decision d5): then it
+  /// matches only when it equals [search] as a whole, ignoring case, so a
+  /// partial guess cannot walk the address book. [exactEmail] changes
+  /// nothing when there is no [search].
+  // NKSEC06C_01
+  Future<Result<List<User>>> listUsers({
+    String? search,
+    required bool exactEmail,
+    required int limit,
+  });
 
   /// The platform-wide user counts: a single aggregate over EVERY row, never
   /// a page. This is what backs "how many users does the platform have" —

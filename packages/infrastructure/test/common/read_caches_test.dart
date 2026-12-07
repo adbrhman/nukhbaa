@@ -96,6 +96,7 @@ final class _AdminRepository implements UserAdminRepository {
   @override
   Future<Result<List<User>>> listUsers({
     String? search,
+    required bool exactEmail,
     required int limit,
   }) async => const Result.ok(<User>[]);
 

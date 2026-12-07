@@ -120,15 +120,36 @@ ORDER BY display_name ASC, email ASC
 LIMIT @limit
 ''';
 
+  // For an admin who may not read addresses in full (R4, decision d5): the
+  // display name still matches by contains, the e-mail only as a whole
+  // address, ignoring case. @exact is the raw search text, not the LIKE
+  // pattern. `lower()` on both sides keeps this right whether the column is
+  // text or citext.
+  // NKSEC06C_02
+  static const String _listExactEmailSql = '''
+SELECT id, email, role::text, status::text, display_name
+FROM identity.users
+WHERE (
+  @search::text IS NULL
+  OR display_name ILIKE @search
+  OR lower(email) = lower(@exact::text)
+)
+ORDER BY display_name ASC, email ASC
+LIMIT @limit
+''';
+
   @override
   Future<Result<List<User>>> listUsers({
     String? search,
+    required bool exactEmail,
     required int limit,
   }) async {
     final pattern = search == null ? null : '%${_escapeLike(search)}%';
     final result = await _connection.query(
-      _listSql,
-      parameters: {'search': pattern, 'limit': limit},
+      exactEmail ? _listExactEmailSql : _listSql,
+      parameters: exactEmail
+          ? {'search': pattern, 'exact': search, 'limit': limit}
+          : {'search': pattern, 'limit': limit},
     );
     return switch (result) {
       Err<List<Map<String, dynamic>>>(:final error) => Result.err(error),

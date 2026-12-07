@@ -2001,8 +2001,10 @@ final class CompositionRoot {
     auditRecorder: _absentAuditRecorder(),
   );
 
-  static ListUsers _absentListUsers() =>
-      ListUsers(users: _unwiredUserAdminRepository);
+  static ListUsers _absentListUsers() => ListUsers(
+    users: _unwiredUserAdminRepository,
+    emailAccess: const AdminEmailAccess.alwaysMasked(),
+  );
 
   static AdminGetUserStats _absentAdminGetUserStats() =>
       AdminGetUserStats(users: _unwiredUserAdminRepository);
@@ -5186,7 +5188,23 @@ final class CompositionRoot {
         users: userAdminRepository,
         auditRecorder: auditRecorder,
       ),
-      listUsers: ListUsers(users: userAdminRepository),
+      // NKSEC06C_04: an owner seat searches e-mail by a part, nobody else.
+      listUsers: ListUsers(
+        users: userAdminRepository,
+        emailAccess: AdminEmailAccess(
+          owners: OwnerInbox(
+            owners: PostgresOwnerRegistry(connection),
+            announcements: announcementRepository,
+            notify: CreateNotification(
+              notifications: notificationRepository,
+              idGenerator: idGenerator,
+              clock: clock,
+            ),
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+        ),
+      ),
       adminGetUserStats: AdminGetUserStats(users: userAdminRepository),
       // Through the cached directory, so the renamed player's next
       // request already sees the new name.
@@ -6236,8 +6254,11 @@ final class _UnwiredUserAdminRepository implements UserAdminRepository {
   Future<Result<User>> updateUser(User user) => _unwired();
 
   @override
-  Future<Result<List<User>>> listUsers({String? search, required int limit}) =>
-      _unwired();
+  Future<Result<List<User>>> listUsers({
+    String? search,
+    required bool exactEmail,
+    required int limit,
+  }) => _unwired();
 
   @override
   Future<Result<UserCounts>> countUsers() => _unwired();

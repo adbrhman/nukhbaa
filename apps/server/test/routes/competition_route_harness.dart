@@ -1459,6 +1459,7 @@ final class InMemoryUserAdminRepository implements UserAdminRepository {
   @override
   Future<Result<List<User>>> listUsers({
     String? search,
+    required bool exactEmail,
     required int limit,
   }) async {
     final f = _takeFailure();
@@ -1473,9 +1474,11 @@ final class InMemoryUserAdminRepository implements UserAdminRepository {
                     u.displayName.toLowerCase().contains(
                       search.toLowerCase(),
                     ) ||
-                    (u.email ?? '').toLowerCase().contains(
-                      search.toLowerCase(),
-                    ),
+                    (exactEmail
+                        ? (u.email ?? '').toLowerCase() == search.toLowerCase()
+                        : (u.email ?? '').toLowerCase().contains(
+                            search.toLowerCase(),
+                          )),
               )
               .toList();
     final capped = matched.length > limit ? matched.sublist(0, limit) : matched;
