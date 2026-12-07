@@ -699,6 +699,45 @@ void main() {
       expect(await storedKickoff(), _kickoff);
     });
 
+    test('a hidden fixture is left alone and asks nobody (KA95)', () async {
+      schedules.seed(
+        FixtureSchedule.fromStored(
+          fixture: const FixtureRef(known),
+          homeTeam: 'Arsenal',
+          awayTeam: 'Chelsea',
+          kickoffAt: _kickoff,
+          homeTeamId: const TeamRef(_arsenal),
+          awayTeamId: const TeamRef(_chelsea),
+          leagueId: const LeagueRef(_pl),
+          hiddenAt: _kickoff.subtract(const Duration(days: 1)),
+        ),
+      );
+      final now = _kickoff.add(const Duration(minutes: 5));
+      final later = _kickoff.add(const Duration(hours: 4));
+      provider.answer('PL', riyadhDayOf(later), [
+        providerMatch(
+          id: 'm1',
+          league: 'PL',
+          home: 'ars',
+          away: 'che',
+          kickoff: later,
+        ),
+      ]);
+
+      final report =
+          ((await sync.call(
+                    now: now,
+                    riyadhDays: [riyadhDayOf(later)],
+                    apply: true,
+                  ))
+                  as Ok<ProviderSyncReport>)
+              .value;
+
+      expect(report.notes, isEmpty);
+      expect(report.attention, isEmpty);
+      expect(await storedKickoff(), _kickoff);
+    });
+
     test('a kickoff moved into another month is left for an admin', () async {
       final october = DateTime.utc(2026, 10, 2, 14);
       provider.answer('PL', riyadhDayOf(october), [

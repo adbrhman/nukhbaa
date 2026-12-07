@@ -25,6 +25,9 @@ import 'package:shared/shared.dart';
 ///   the freeze rule of `CorrectFixtureSchedule`: a later kickoff for a
 ///   match that has started would re-open the lock.
 /// * The new kickoff must fall in the same monthly contest.
+/// * A fixture an admin hid is left alone: it was taken out of the contest
+///   (usually a match put back to another day), so nothing is moved and no
+///   [ProviderSyncAttention] is filed for it at every sync (KA95).
 ///
 /// Whatever it may not do is left for an admin: a note for the log and a
 /// [ProviderSyncAttention], which the scheduler keeps in the error log so
@@ -81,6 +84,12 @@ final class FollowProviderKickoff {
     }
     final stored = (found as Ok<FixtureSchedule?>).value;
     if (stored == null) {
+      return null;
+    }
+    if (stored.isHidden) {
+      // An admin took it out of the contest (a match put back to another
+      // day, KA95): nothing is moved and nobody is asked, or the same note
+      // would come back at every sync.
       return null;
     }
     final storedAt = stored.kickoffAt.toUtc();
