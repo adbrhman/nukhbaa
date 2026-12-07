@@ -1,8 +1,9 @@
 /// The Google Play minimum on the admin's "app version" card (script 253,
-/// migration 0206) through the real `AppApi` and `AdminApi` over a faked
-/// socket: the admin types the versionCode live in Play (Arabic digits
-/// too), an empty answer clears it, a number below 1 is refused before
-/// anything is sent, and the APK minimum is never touched.
+/// migration 0206; the reason, sec02) through the real `AppApi` and
+/// `AdminApi` over a faked socket: the admin types the versionCode live in
+/// Play (Arabic digits too) and why, an empty number clears it, a number
+/// below 1 or a missing reason is refused before anything is sent, and the
+/// APK minimum is never touched.
 library;
 
 import 'dart:convert';
@@ -76,7 +77,12 @@ Future<void> _open(WidgetTester tester, _Server server) async {
 String? _text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data;
 
-Future<void> _type(WidgetTester tester, String typed) async {
+// NKSEC02E_05
+Future<void> _type(
+  WidgetTester tester,
+  String typed, {
+  String reason = 'a bad release',
+}) async {
   await tester.ensureVisible(find.byKey(const Key('admin.appRelease.playSet')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('admin.appRelease.playSet')));
@@ -86,12 +92,16 @@ Future<void> _type(WidgetTester tester, String typed) async {
     find.byKey(const Key('admin.appRelease.playInput')),
     typed,
   );
+  await tester.enterText(
+    find.byKey(const Key('admin.appRelease.playReason')),
+    reason,
+  );
   await tester.tap(find.byKey(const Key('admin.appRelease.playSave')));
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('the admin types the Play minimum; the APK one is untouched', (
+  testWidgets('the admin types the Play minimum and why; APK untouched', (
     tester,
   ) async {
     final _Server server = _Server();
@@ -103,10 +113,10 @@ void main() {
     );
     expect(_text(tester, 'admin.appRelease.minimum'), 'الحد الأدنى: رقم 214');
 
-    await _type(tester, ' 845 ');
+    await _type(tester, ' 845 ', reason: '  a bad release  ');
 
     expect(server.playPuts, <Map<String, Object?>>[
-      <String, Object?>{'build_number': 845},
+      <String, Object?>{'build_number': 845, 'reason': 'a bad release'},
     ]);
     expect(server.apkPuts, 0);
     expect(
@@ -123,18 +133,18 @@ void main() {
     await _type(tester, '٨٤٥');
 
     expect(server.playPuts, <Map<String, Object?>>[
-      <String, Object?>{'build_number': 845},
+      <String, Object?>{'build_number': 845, 'reason': 'a bad release'},
     ]);
   });
 
-  testWidgets('an empty answer clears it', (tester) async {
+  testWidgets('an empty number clears it, with its reason', (tester) async {
     final _Server server = _Server()..playMinimum = 845;
     await _open(tester, server);
 
-    await _type(tester, '');
+    await _type(tester, '', reason: 'lifted');
 
     expect(server.playPuts, <Map<String, Object?>>[
-      <String, Object?>{'build_number': null},
+      <String, Object?>{'build_number': null, 'reason': 'lifted'},
     ]);
     expect(
       _text(tester, 'admin.appRelease.playMinimum'),
@@ -154,6 +164,24 @@ void main() {
 
     expect(server.playPuts, isEmpty);
     expect(find.byKey(const Key('admin.appRelease.error')), findsOneWidget);
+  });
+
+  testWidgets('a missing or blank reason is refused before anything is sent', (
+    tester,
+  ) async {
+    final _Server server = _Server();
+    await _open(tester, server);
+
+    await _type(tester, '845', reason: '');
+    expect(find.byKey(const Key('admin.appRelease.error')), findsOneWidget);
+    await _type(tester, '845', reason: '   ');
+
+    expect(server.playPuts, isEmpty);
+    expect(find.byKey(const Key('admin.appRelease.error')), findsOneWidget);
+    expect(
+      _text(tester, 'admin.appRelease.playMinimum'),
+      'نسخة Google Play: لا حد أدنى',
+    );
   });
 
   testWidgets('cancelling sends nothing', (tester) async {

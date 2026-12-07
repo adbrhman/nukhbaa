@@ -15,6 +15,7 @@ library;
 import 'package:api_client/api_client.dart';
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared/shared.dart';
 
@@ -96,19 +97,28 @@ class _AppReleaseCardState extends ConsumerState<AppReleaseCard> {
     ref.invalidate(appReleaseProvider);
   }
 
-  /// Asks for the Play minimum ([current] shown), then stores it; an empty
-  /// answer clears it. Arabic-Indic digits are read as digits.
+  /// Asks for the Play minimum ([current] shown) and the reason, then
+  /// stores it; an empty number clears it. Arabic-Indic digits are read as
+  /// digits. The reason is required: the server keeps it with the figure
+  /// it replaced and refuses a change without one (sec02).
+  // NKSEC02E_04
   Future<void> _setPlay(int? current) async {
-    final String? typed = await showDialog<String>(
+    final _PlayChange? typed = await showDialog<_PlayChange>(
       context: context,
       builder: (dialogContext) => _PlayMinimumDialog(current: current),
     );
     if (typed == null || !mounted) return;
-    final int? buildNumber = typed.isEmpty
+    final String number = typed.number;
+    final int? buildNumber = number.isEmpty
         ? null
-        : int.tryParse(_westernDigits(typed));
-    if (typed.isNotEmpty && (buildNumber == null || buildNumber < 1)) {
+        : int.tryParse(_westernDigits(number));
+    if (number.isNotEmpty && (buildNumber == null || buildNumber < 1)) {
       setState(() => _error = _playNumberInvalid);
+      return;
+    }
+    final String reason = typed.reason;
+    if (reason.isEmpty) {
+      setState(() => _error = _playReasonInvalid);
       return;
     }
     setState(() {
@@ -117,7 +127,7 @@ class _AppReleaseCardState extends ConsumerState<AppReleaseCard> {
     });
     final AdminApi api = ref.read(adminApiProvider);
     final Result<PlayUpdatePolicyDto> result = await api
-        .setMinSupportedPlayBuild(buildNumber);
+        .setMinSupportedPlayBuild(buildNumber, reason: reason);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -238,6 +248,12 @@ const AppError _playNumberInvalid = AppError.validation(
       'الحد.',
 );
 
+/// What a Play change without a reason reads (the server refuses it too).
+const AppError _playReasonInvalid = AppError.validation(
+  'app.play_reason_invalid',
+  'اكتب سبب تغيير الحد (من حرف إلى 200 حرف).',
+);
+
 /// [text] with Arabic-Indic and Persian digits as ASCII digits: the
 /// owner's keyboard is Arabic.
 String _westernDigits(String text) {
@@ -254,8 +270,12 @@ String _westernDigits(String text) {
   return out.toString();
 }
 
-/// The Play minimum's dialog: the versionCode typed (trimmed), empty to
-/// clear; null when cancelled.
+/// What the Play dialog answers: the versionCode typed and the reason, both
+/// trimmed.
+typedef _PlayChange = ({String number, String reason});
+
+/// The Play minimum's dialog: the versionCode typed (empty to clear) and the
+/// reason for the change; null when cancelled.
 class _PlayMinimumDialog extends StatefulWidget {
   const _PlayMinimumDialog({required this.current});
 
@@ -269,10 +289,12 @@ class _PlayMinimumDialogState extends State<_PlayMinimumDialog> {
   late final TextEditingController _input = TextEditingController(
     text: widget.current?.toString() ?? '',
   );
+  final TextEditingController _reason = TextEditingController();
 
   @override
   void dispose() {
     _input.dispose();
+    _reason.dispose();
     super.dispose();
   }
 
@@ -300,6 +322,18 @@ class _PlayMinimumDialogState extends State<_PlayMinimumDialog> {
             textDirection: TextDirection.ltr,
             decoration: const InputDecoration(hintText: 'مثل 845'),
           ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            key: const Key('admin.appRelease.playReason'),
+            controller: _reason,
+            inputFormatters: <TextInputFormatter>[
+              LengthLimitingTextInputFormatter(200),
+            ],
+            decoration: const InputDecoration(
+              labelText: 'سبب التغيير (إلزامي)',
+              helperText: 'يُحفظ مع القيمة السابقة واسمك.',
+            ),
+          ),
         ],
       ),
       actions: <Widget>[
@@ -310,7 +344,9 @@ class _PlayMinimumDialogState extends State<_PlayMinimumDialog> {
         ),
         FilledButton(
           key: const Key('admin.appRelease.playSave'),
-          onPressed: () => Navigator.of(context).pop(_input.text.trim()),
+          onPressed: () => Navigator.of(
+            context,
+          ).pop((number: _input.text.trim(), reason: _reason.text.trim())),
           child: const Text('احفظ'),
         ),
       ],

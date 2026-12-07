@@ -796,14 +796,20 @@ final class AdminApi {
 
   /// `PUT /admin/app/min-play-build` -- stores [buildNumber] as the oldest
   /// supported Google Play build, or clears it with null (script 253,
-  /// migration 0206); answers the stored minimum. The APK minimum is not
-  /// touched.
+  /// migration 0206), for [reason], which the server keeps with the figure
+  /// it replaced; answers the stored minimum. Owner seats only (sec02).
+  /// The APK minimum is not touched.
+  // NKSEC02E_03
   Future<Result<PlayUpdatePolicyDto>> setMinSupportedPlayBuild(
-    int? buildNumber,
-  ) {
+    int? buildNumber, {
+    required String reason,
+  }) {
     return _transport.putObject<PlayUpdatePolicyDto>(
       '/admin/app/min-play-build',
-      body: PlayUpdatePolicyDto.request(buildNumber: buildNumber),
+      body: PlayUpdatePolicyDto.request(
+        buildNumber: buildNumber,
+        reason: reason,
+      ),
       parse: PlayUpdatePolicyDto.fromJson,
     );
   }

@@ -189,10 +189,13 @@ final class PlayUpdatePolicyDto {
       );
 
   /// The request body: [buildNumber] as the Play minimum, or null to
-  /// clear it.
-  static Map<String, Object?> request({required int? buildNumber}) => {
-    'build_number': buildNumber,
-  };
+  /// clear it, and the [reason] for the change, which the server keeps
+  /// (1 to 200 characters; it answers 400 without one, sec02).
+  // NKSEC02E_01
+  static Map<String, Object?> request({
+    required int? buildNumber,
+    required String reason,
+  }) => {'build_number': buildNumber, 'reason': reason};
 
   /// Reads `build_number` from a request body. Valid when the key is there
   /// with a whole number or null; a missing key or any other value is not.

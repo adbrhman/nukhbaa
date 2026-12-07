@@ -53,20 +53,27 @@ void main() {
   });
 
   group('PlayUpdatePolicyDto', () {
-    test('the request carries a number or null, and is read back', () {
+    test('the request carries a number or null with its reason', () {
+      // NKSEC02E_02
+      final Map<String, Object?> storedBody = PlayUpdatePolicyDto.request(
+        buildNumber: 845,
+        reason: 'a bad release',
+      );
+      final Map<String, Object?> clearedBody = PlayUpdatePolicyDto.request(
+        buildNumber: null,
+        reason: 'lifted',
+      );
       final ({bool valid, int? value}) stored =
-          PlayUpdatePolicyDto.buildNumberOf(
-            PlayUpdatePolicyDto.request(buildNumber: 845),
-          );
+          PlayUpdatePolicyDto.buildNumberOf(storedBody);
       final ({bool valid, int? value}) cleared =
-          PlayUpdatePolicyDto.buildNumberOf(
-            PlayUpdatePolicyDto.request(buildNumber: null),
-          );
+          PlayUpdatePolicyDto.buildNumberOf(clearedBody);
 
       expect(stored.valid, isTrue);
       expect(stored.value, 845);
       expect(cleared.valid, isTrue);
       expect(cleared.value, isNull);
+      expect(storedBody['reason'], 'a bad release');
+      expect(clearedBody['reason'], 'lifted');
     });
 
     test('a missing or non-integer number is not valid', () {
