@@ -845,7 +845,10 @@ final class CompositionRoot {
   /// [CompositionRoot.forTesting]: throws if a test reaches the Play
   /// update-policy slice it never wired.
   static SetMinSupportedPlayBuild _absentSetMinSupportedPlayBuild() =>
-      SetMinSupportedPlayBuild(_UnwiredAppUpdatePolicyStore());
+      SetMinSupportedPlayBuild(
+        changes: _UnwiredPlayMinBuildChangeStore(),
+        owners: _UnwiredOwnerNotices(),
+      );
 
   /// Builds an [AuthenticateRequest] over a verifier that throws if invoked.
   static AuthenticateRequest _absentAuthenticateRequest() =>
@@ -3108,9 +3111,8 @@ final class CompositionRoot {
     // The Google Play build's own minimum (script 253, migration 0206),
     // held the same way: the APK's is the newest APK, a number the Play
     // bundle never carries.
-    final playUpdatePolicy = CachedAppUpdatePolicyStore(
-      PostgresPlayUpdatePolicyStore(connection),
-    );
+    final playPolicyStore = PostgresPlayUpdatePolicyStore(connection);
+    final playUpdatePolicy = CachedAppUpdatePolicyStore(playPolicyStore);
     final getLatestBuild = GetLatestBuild(
       buildInfo,
       policy: appUpdatePolicy,
@@ -3120,7 +3122,13 @@ final class CompositionRoot {
       policy: appUpdatePolicy,
       builds: buildInfo,
     );
-    final setMinSupportedPlayBuild = SetMinSupportedPlayBuild(playUpdatePolicy);
+    // The owner's change of that minimum (migration 0234, sec02): written
+    // and recorded in one transaction, then held in the cache the update
+    // gate reads, so the gate follows the change at once.
+    final playMinBuildChanges = CacheRefreshingPlayMinBuildChanges(
+      playPolicyStore,
+      playUpdatePolicy,
+    );
 
     // Identity slice: JWKS-backed ES256 verifier (+ HS256 legacy fallback) and
     // the Postgres-backed canonical user directory.
@@ -3734,7 +3742,21 @@ final class CompositionRoot {
       checkHealth: checkHealth,
       getLatestBuild: getLatestBuild,
       setMinSupportedBuild: setMinSupportedBuild,
-      setMinSupportedPlayBuild: setMinSupportedPlayBuild,
+      // Owner seats only, for a recorded reason (decision d1, sec02).
+      setMinSupportedPlayBuild: SetMinSupportedPlayBuild(
+        changes: playMinBuildChanges,
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+      ),
       refuseRetiredBuild: RefuseRetiredBuild(
         enabled: RefuseRetiredBuild.switchedOn(
           env['NUKHBA_REFUSE_RETIRED_BUILDS'],
@@ -5475,6 +5497,37 @@ final class _UnwiredAppUpdatePolicyStore implements AppUpdatePolicyStore {
     required int? buildNumber,
     required UserId by,
   }) => _unwired();
+}
+
+/// Backs an "absent" [SetMinSupportedPlayBuild]: throws if a test reaches
+/// the Play minimum change store it never wired.
+final class _UnwiredPlayMinBuildChangeStore implements PlayMinBuildChangeStore {
+  @override
+  Future<Result<int?>> change({
+    required int? buildNumber,
+    required UserId by,
+    required String reason,
+  }) => throw StateError(
+    'SetMinSupportedPlayBuild was not wired into this test root',
+  );
+}
+
+/// Backs an "absent" [SetMinSupportedPlayBuild]: throws if a test reaches
+/// the owner seats it never wired.
+final class _UnwiredOwnerNotices implements OwnerNotices {
+  static Never _unwired() => throw StateError(
+    'SetMinSupportedPlayBuild was not wired into this test root',
+  );
+
+  @override
+  Future<Result<UserId?>> ownerId() => _unwired();
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) => _unwired();
+
+  @override
+  Future<Result<void>> tell({required String title, required String body}) =>
+      _unwired();
 }
 
 /// Backs an "absent" [GetMyInsights]: throws if a test reaches the insights
