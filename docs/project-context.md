@@ -7810,6 +7810,41 @@ epoch. Chosen: the epoch.
   `0194_cache_epoch_test.sql`.
 - **Apply 0194 in the SQL Editor before pushing the server.**
 
+### The cache epoch counted the server's own writes (0233, 2026-12-07)
+
+Found in the Northflank log after perf02 shipped: `cache epoch N: <table> by
+Supavisor -- read caches dropped` printed nearly every minute, and the
+owner's `select application_name, count(*) from pg_stat_activity group by 1`
+listed twelve `Supavisor` sessions and none named `nukhbaa-server`. The pooler
+replaces the `application_name` the server sends (`serverApplicationName`),
+so the trigger of 0194 counted every write of the server (players'
+predictions, `identity.users`) as made outside it, and the read caches the
+server holds for 6 hours were dropped about once a minute. The note under
+script 196 above ("If the pooler did not pass the name on...") named this
+case; it was not checked after the deploy.
+
+Chosen by the owner (d4, option A, 2026-12-07); not chosen: a database role of
+its own for the server (a new role, grants on every schema the server uses and
+a new connection string), and no change.
+
+- **Migration 0233** replaces `ops.cache_epoch_on_write()` with the same body
+  and one different condition: a session named `nukhbaa-server` or `Supavisor`
+  leaves the epoch alone. The triggers, the table and `bump_cache_epoch` are
+  untouched; no row is written or removed. The SQL Editor
+  (`supabase/dashboard-query-editor`), the REST API and any other name still
+  move it.
+- **Cost:** a statement made by hand through the same pooler (`psql` from
+  Termux) no longer moves the epoch. Make such an edit in the SQL Editor, or
+  restart the server after it.
+- **Not shown:** that this is what makes `api_client.timeout` (NFRL) appear;
+  it only explains why the caches did not hold. Whether the load falls is
+  measured after it is applied, not assumed.
+- **To check after applying** (the server log): the lines `cache epoch N:
+  <table> by Supavisor` stop; an edit made in the SQL Editor prints one.
+- Tests: SQL `0233_cache_epoch_pooler_test.sql`.
+- **Apply 0233 in the SQL Editor before pushing** (migration-drift fails when
+  the live database lacks it). No server change.
+
 ### A match moved to another day loses its doubles (script 197, 2026-11-02)
 
 Review L-7. "One double a day" was checked only when a prediction was
