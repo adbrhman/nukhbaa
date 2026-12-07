@@ -76,4 +76,17 @@ final class CachedAppUpdatePolicyStore implements AppUpdatePolicyStore {
     }
     return result;
   }
+
+  /// Holds [value] as the minimum, written by a path that does not go
+  /// through this store's own [setMinSupportedBuild] (the Play change, which
+  /// carries a reason and a record), so the gate follows it at once.
+  void hold(int? value) {
+    _value = value;
+    _heldAt = _now();
+  }
+
+  /// Drops what is held, so the next read asks the database.
+  void forget() {
+    _heldAt = null;
+  }
 }

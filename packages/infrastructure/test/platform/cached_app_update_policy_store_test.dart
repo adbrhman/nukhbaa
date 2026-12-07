@@ -88,4 +88,22 @@ void main() {
     expect(((await store.minSupportedBuild()) as Ok<int?>).value, 800);
     expect(row.reads, 2);
   });
+
+  test('a minimum written elsewhere is held at once, then forgotten on '
+      'request', () async {
+    final row = _Row()..value = 800;
+    final store = CachedAppUpdatePolicyStore(row);
+    await store.minSupportedBuild();
+
+    store.hold(900);
+    expect(((await store.minSupportedBuild()) as Ok<int?>).value, 900);
+    store.hold(null);
+    expect(((await store.minSupportedBuild()) as Ok<int?>).value, isNull);
+    expect(row.reads, 1);
+
+    store.forget();
+    row.value = 910;
+    expect(((await store.minSupportedBuild()) as Ok<int?>).value, 910);
+    expect(row.reads, 2);
+  });
 }

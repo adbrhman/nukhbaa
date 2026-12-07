@@ -129,6 +129,7 @@ export 'src/notification/postgres_push_open_repository.dart';
 export 'src/notification/postgres_prediction_reminder_repository.dart';
 export 'src/notification/postgres_score_announcement_repository.dart';
 export 'src/notification/postgres_streak_saver_repository.dart';
+export 'src/platform/cache_refreshing_play_min_build_changes.dart';
 export 'src/platform/cached_app_update_policy_store.dart';
 export 'src/platform/cached_retired_build_reader.dart';
 export 'src/platform/github_build_info_repository.dart';
