@@ -325,6 +325,7 @@ export 'src/platform/ports/error_log_repository.dart';
 export 'src/platform/ports/error_release_reader.dart';
 export 'src/platform/ports/frame_report_repository.dart';
 export 'src/platform/ports/health_repository.dart';
+export 'src/platform/ports/play_min_build_change_store.dart';
 export 'src/platform/ports/retired_build_reader.dart';
 export 'src/platform/record_error.dart';
 export 'src/platform/record_frame_report.dart';

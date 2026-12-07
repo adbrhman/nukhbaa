@@ -35,6 +35,44 @@ final class _FakeConnection implements PostgresConnection {
   Future<void> close() async {}
 }
 
+/// Answers each query with the next scripted result (asking for one more than
+/// was scripted fails the test) and says whether the transaction would have
+/// committed: its action returned [Ok].
+final class _Script implements PostgresConnection {
+  _Script(this._responses);
+
+  final List<Result<List<Map<String, dynamic>>>> _responses;
+
+  final List<String> sqls = [];
+  final List<Map<String, Object?>> params = [];
+  bool? committed;
+
+  @override
+  Future<Result<List<Map<String, dynamic>>>> query(
+    String sql, {
+    Map<String, Object?> parameters = const {},
+  }) async {
+    sqls.add(sql);
+    params.add(parameters);
+    return _responses[sqls.length - 1];
+  }
+
+  @override
+  Future<Result<bool>> ping() async => const Result.ok(true);
+
+  @override
+  Future<Result<T>> runInTransaction<T>(
+    Future<Result<T>> Function(DbExecutor tx) action,
+  ) async {
+    final Result<T> result = await action(this);
+    committed = result is Ok<T>;
+    return result;
+  }
+
+  @override
+  Future<void> close() async {}
+}
+
 /// The row mapping of the Play update-policy adapter (script 253). The SQL
 /// is checked against the schema by `0206_play_min_build_test.sql`.
 void main() {
@@ -89,5 +127,153 @@ void main() {
     );
 
     expect(await store.minSupportedBuild(), isA<Err<int?>>());
+  });
+
+  group('change (migration 0234, sec02c)', () {
+    const UserId owner = UserId('u-1');
+
+    test('reads the figure it replaces, writes, then records, in one '
+        'transaction', () async {
+      final _Script connection = _Script([
+        const Result.ok([
+          {'previous_build': 845},
+        ]),
+        const Result.ok([
+          {'min_build_number': 900},
+        ]),
+        const Result.ok([]),
+      ]);
+
+      final Result<int?> stored =
+          await PostgresPlayUpdatePolicyStore(connection).change(
+            buildNumber: 900,
+            by: owner,
+            reason: '  raised after the fix shipped in 900  ',
+          );
+
+      expect((stored as Ok<int?>).value, 900);
+      expect(connection.sqls, [
+        PostgresPlayUpdatePolicyStore.previousForUpdateSql,
+        PostgresPlayUpdatePolicyStore.writeSql,
+        PostgresPlayUpdatePolicyStore.recordChangeSql,
+      ]);
+      expect(
+        PostgresPlayUpdatePolicyStore.previousForUpdateSql,
+        contains('FOR UPDATE'),
+      );
+      expect(connection.params[1], {
+        'min_build_number': 900,
+        'updated_by': 'u-1',
+      });
+      expect(connection.params[2], {
+        'previous_build': 845,
+        'new_build': 900,
+        'changed_by': 'u-1',
+        'reason': 'raised after the fix shipped in 900',
+      });
+      expect(connection.committed, isTrue);
+      for (final String sql in connection.sqls) {
+        expect(sql, isNot(contains('SET min_build_number')));
+      }
+    });
+
+    test('the first change has no previous figure', () async {
+      for (final Result<List<Map<String, dynamic>>> read in [
+        const Result.ok([
+          {'previous_build': null},
+        ]),
+        const Result.ok([]),
+      ]) {
+        final _Script connection = _Script([
+          read,
+          const Result.ok([
+            {'min_build_number': 845},
+          ]),
+          const Result.ok([]),
+        ]);
+
+        await PostgresPlayUpdatePolicyStore(
+          connection,
+        ).change(buildNumber: 845, by: owner, reason: 'first version live');
+
+        expect(connection.params[2]['previous_build'], isNull);
+        expect(connection.params[2]['new_build'], 845);
+        expect(connection.committed, isTrue);
+      }
+    });
+
+    test('a clear is recorded with a null new figure', () async {
+      final _Script connection = _Script([
+        const Result.ok([
+          {'previous_build': 900},
+        ]),
+        const Result.ok([
+          {'min_build_number': null},
+        ]),
+        const Result.ok([]),
+      ]);
+
+      final Result<int?> stored =
+          await PostgresPlayUpdatePolicyStore(connection).change(
+            buildNumber: null,
+            by: owner,
+            reason: 'taken back: 900 is not live yet',
+          );
+
+      expect((stored as Ok<int?>).value, isNull);
+      expect(connection.params[2]['previous_build'], 900);
+      expect(connection.params[2]['new_build'], isNull);
+      expect(connection.committed, isTrue);
+    });
+
+    test('a record that cannot be written undoes the change', () async {
+      final _Script connection = _Script([
+        const Result.ok([
+          {'previous_build': 845},
+        ]),
+        const Result.ok([
+          {'min_build_number': 900},
+        ]),
+        const Result.err(AppError.transient('db.down', 'down')),
+      ]);
+
+      final Result<int?> result = await PostgresPlayUpdatePolicyStore(
+        connection,
+      ).change(buildNumber: 900, by: owner, reason: 'raised');
+
+      expect(result, isA<Err<int?>>());
+      expect(connection.committed, isFalse);
+    });
+
+    test('a failed write records nothing', () async {
+      final _Script connection = _Script([
+        const Result.ok([
+          {'previous_build': 845},
+        ]),
+        const Result.err(AppError.transient('db.down', 'down')),
+      ]);
+
+      final Result<int?> result = await PostgresPlayUpdatePolicyStore(
+        connection,
+      ).change(buildNumber: 900, by: owner, reason: 'raised');
+
+      expect(result, isA<Err<int?>>());
+      expect(connection.sqls, hasLength(2));
+      expect(connection.committed, isFalse);
+    });
+
+    test('a failed read of the previous figure writes nothing', () async {
+      final _Script connection = _Script([
+        const Result.err(AppError.transient('db.down', 'down')),
+      ]);
+
+      final Result<int?> result = await PostgresPlayUpdatePolicyStore(
+        connection,
+      ).change(buildNumber: 900, by: owner, reason: 'raised');
+
+      expect(result, isA<Err<int?>>());
+      expect(connection.sqls, hasLength(1));
+      expect(connection.committed, isFalse);
+    });
   });
 }
