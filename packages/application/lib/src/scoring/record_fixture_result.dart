@@ -30,6 +30,12 @@ import 'package:shared/shared.dart';
 /// under the service principal, which is not a user, and is not audited:
 /// its source is the feed itself.
 ///
+/// **Frozen by the crowning** (sec04, decision d3): once a fixture belongs
+/// to a crowned month, an admin records or changes its result only from an
+/// owner seat; any other admin gets `scoring.result_frozen`, and a month or
+/// seat that cannot be read refuses. The service principal (the provider
+/// sync) is not held, so a postponed match played after the crowning lands.
+///
 /// Never throws; returns a typed [Result].
 final class RecordFixtureResult {
   /// Creates the use-case over its collaborators.

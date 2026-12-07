@@ -607,6 +607,9 @@ unchanged (no new internal package). Six-way review GREEN.
   - `apps/server/routes/fixtures/[id]/result/index.dart` (75 lines) — `PUT`
     `RecordFixtureResult`; fixture from path `id` only; body =
     `{home_goals, away_goals}`; → `200` `FixtureResultDto`; `405` otherwise.
+    Once the fixture's month is crowned, only an owner seat records or changes
+    its result: any other admin gets `409` `scoring.result_frozen`; the
+    provider sync is not held (sec04, 2026-12-08).
   - `apps/server/routes/rounds/[id]/score/index.dart` (49 lines) — `POST`
     `ScoreRound`; NO request body (integrity boundary); → `200` `RoundScoresDto`;
     `405` otherwise.

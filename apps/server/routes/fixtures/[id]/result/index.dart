@@ -32,6 +32,10 @@ import 'package:shared/shared.dart';
 /// fan-out was removed here (2026-08-30 — binding condition satisfied: no
 /// open/locked round depends on it any more; see docs/project-context.md).
 ///
+/// Once the fixture's month is crowned, only an owner seat records or changes
+/// its result: any other admin gets `409` `scoring.result_frozen`, and nothing
+/// is written or scored (sec04).
+///
 /// The `/fixtures` subtree is already behind `bearerAuth`
 /// (`routes/fixtures/_middleware.dart`), which provides the verified
 /// [AuthenticatedUser]; an unauthenticated request never reaches this handler.

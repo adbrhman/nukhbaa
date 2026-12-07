@@ -229,6 +229,116 @@ void main() {
     });
   });
 
+  // sec04d (d3): the crowned month, through the real route.
+  group('PUT /fixtures/{id}/result on a crowned month', () {
+    ({
+      CompositionRoot root,
+      InMemoryFixtureResultRepository results,
+      _InMemoryFixtureScoreRepository scores,
+    })
+    rootFor({bool seated = false}) {
+      final results = InMemoryFixtureResultRepository();
+      final scores = _InMemoryFixtureScoreRepository();
+      final predictions = _InMemoryFixturePredictionRepository()
+        ..seed(
+          fixtureId: kFixtureId,
+          participantId: kOtherParticipantId,
+          homeGoals: 2,
+          awayGoals: 1,
+        );
+      final root = CompositionRoot.forTesting(
+        recordFixtureResult: RecordFixtureResult(
+          resultRepository: results,
+          fixtureScheduleRepository: InMemoryFixtureScheduleRepository(),
+          clock: FixedClock(_at),
+          monthFreeze: _CrownedMonths({kFixtureId}),
+          owners: _Seats({if (seated) kAdminId}),
+        ),
+        scoreFixture: ScoreFixture(
+          fixturePredictionRepository: predictions,
+          resultRepository: results,
+          scoreRepository: scores,
+          rulesetProvider: const ConfiguredRulesetProvider(),
+        ),
+      );
+      return (root: root, results: results, scores: scores);
+    }
+
+    Future<Response> put(CompositionRoot root, String fixtureId) =>
+        result_route.onRequest(
+          wireContext(
+            root: root,
+            principal: adminPrincipal(),
+            method: HttpMethod.put,
+            body: const {'home_goals': 2, 'away_goals': 1},
+          ),
+          fixtureId,
+        );
+
+    Future<void> seedDraw(InMemoryFixtureResultRepository results) async {
+      final draw = FixtureResult.create(
+        fixture: const FixtureRef(kFixtureId),
+        homeGoals: 1,
+        awayGoals: 1,
+      );
+      await results.upsert((draw as Ok<FixtureResult>).value, _at);
+    }
+
+    Future<int> storedHomeGoals(InMemoryFixtureResultRepository results) async {
+      final stored = await results.findByFixture(const FixtureRef(kFixtureId));
+      return (stored as Ok<FixtureResult?>).value!.homeGoals;
+    }
+
+    test('an admin without a seat gets 409 and changes nothing, and still '
+        'records a fixture of an open month', () async {
+      final setup = rootFor();
+      await seedDraw(setup.results);
+
+      final refused = await put(setup.root, kFixtureId);
+
+      expect(refused.statusCode, HttpStatus.conflict);
+      expect((await decodeBody(refused))['code'], 'scoring.result_frozen');
+      expect(await storedHomeGoals(setup.results), 1);
+      expect(setup.scores.count, 0);
+
+      final open = await put(setup.root, kFixtureId2);
+
+      expect(open.statusCode, HttpStatus.ok);
+      expect(setup.results.count, 2);
+    });
+
+    test('an owner corrects the result and it is scored', () async {
+      final setup = rootFor(seated: true);
+      await seedDraw(setup.results);
+
+      final response = await put(setup.root, kFixtureId);
+
+      expect(response.statusCode, HttpStatus.ok);
+      expect(await storedHomeGoals(setup.results), 2);
+      expect(setup.scores.count, 1);
+    });
+
+    test(
+      'the provider sync still records it, under the service role',
+      () async {
+        final setup = rootFor();
+
+        final recorded = await setup.root.recordFixtureResult(
+          principal: const AuthenticatedUser(
+            userId: UserId(kAdminId),
+            role: PlatformRole.service,
+          ),
+          fixtureId: kFixtureId,
+          homeGoals: 2,
+          awayGoals: 1,
+        );
+
+        expect(recorded, isA<Ok<FixtureResult>>());
+        expect(await storedHomeGoals(setup.results), 2);
+      },
+    );
+  });
+
   // ---------------------------------------------------------------------------
   // ---------------------------------------------------------------------------
 }
@@ -435,4 +545,33 @@ final class _UnaskedOwners implements OwnerNotices {
   @override
   Future<Result<void>> tell({required String title, required String body}) =>
       _unasked();
+}
+
+final class _CrownedMonths implements FixtureMonthFreeze {
+  _CrownedMonths(this.crowned);
+
+  final Set<String> crowned;
+
+  @override
+  Future<Result<bool>> isFrozen(FixtureRef fixture) async =>
+      Result.ok(crowned.contains(fixture.value));
+}
+
+final class _Seats implements OwnerNotices {
+  _Seats(this.seated);
+
+  final Set<String> seated;
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async =>
+      Result.ok(seated.contains(user.value));
+
+  @override
+  Future<Result<UserId?>> ownerId() async => const Result.ok(null);
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
 }
