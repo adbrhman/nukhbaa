@@ -252,6 +252,7 @@ final class CompositionRoot {
     required this.listTeams,
     required this.listLeagues,
     required this.listMonthlySeasons,
+    required this.adminEmailAccess,
   }) : _connection = connection,
        _jwksClient = jwksClient;
 
@@ -514,7 +515,10 @@ final class CompositionRoot {
     ListTeams? listTeams,
     ListLeagues? listLeagues,
     ListMonthlySeasons? listMonthlySeasons,
+    AdminEmailAccess? adminEmailAccess,
   }) : checkHealth = checkHealth ?? _absentCheckHealth(),
+       adminEmailAccess =
+           adminEmailAccess ?? const AdminEmailAccess.alwaysMasked(),
        getLatestBuild = getLatestBuild ?? _absentGetLatestBuild(),
        setMinSupportedBuild =
            setMinSupportedBuild ?? _absentSetMinSupportedBuild(),
@@ -2876,6 +2880,12 @@ final class CompositionRoot {
   // NK287_05
   final OwnerNotices? ownerNotices;
 
+  /// Whether an admin may read another account's e-mail in full: the
+  /// owner seats only, everyone else gets it masked (R4, decision d5).
+  /// [forTesting] masks for everyone unless a test wires the seats.
+  // NKSEC06B_03
+  final AdminEmailAccess adminEmailAccess;
+
   /// The owners' own audit log (script 287, migration 0219): every change
   /// made under `/owner`, apart from the admins' log. Null in tests that do
   /// not provide one.
@@ -3921,6 +3931,20 @@ final class CompositionRoot {
         ),
       ),
       appModeCache: AppModeCache(PostgresAppModeStore(connection)),
+      // NKSEC06B_04: the owner seats read e-mail in full, nobody else.
+      adminEmailAccess: AdminEmailAccess(
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+      ),
       // The /owner gate's seats and the owners' own audit log (script 287).
       ownerNotices: OwnerInbox(
         owners: PostgresOwnerRegistry(connection),

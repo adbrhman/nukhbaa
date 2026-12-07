@@ -4,6 +4,7 @@
 /// implements them (that is Infrastructure's job) — Application ADR, Section 5.
 library;
 
+export 'src/admin/admin_email_access.dart';
 export 'src/admin/admin_get_user_fixture_predictions.dart';
 export 'src/admin/admin_get_user_stats.dart';
 export 'src/admin/admin_list_duplicate_names.dart';
@@ -17,6 +18,7 @@ export 'src/admin/audit_recorder.dart';
 export 'src/admin/list_audit_log.dart';
 export 'src/admin/list_owner_audit.dart';
 export 'src/admin/list_users.dart';
+export 'src/admin/mask_email.dart';
 export 'src/admin/owner_admin_activity.dart';
 export 'src/admin/owner_admins.dart';
 export 'src/admin/owner_hidden_accounts.dart';
