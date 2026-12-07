@@ -404,6 +404,59 @@ void main() {
       expect(forced.statusCode, HttpStatus.ok);
     });
 
+    // NKSEC03C_1
+    test(
+      'an admin without a seat is refused force, then crowns without it',
+      () async {
+        final champions = _Champions();
+        final refused = await crown_route.onRequest(
+          wireContext(
+            root: _root(champions),
+            principal: adminPrincipal(),
+            body: const {
+              'user_ids': [_u1],
+              'force': true,
+            },
+          ),
+          _season,
+        );
+        expect(refused.statusCode, HttpStatus.conflict);
+        expect((await decodeBody(refused))['code'], 'admin.owner_only');
+        expect(champions.rows, isEmpty);
+
+        final crowned = await crown_route.onRequest(
+          wireContext(
+            root: _root(champions),
+            principal: adminPrincipal(),
+            body: const {
+              'user_ids': [_u1],
+            },
+          ),
+          _season,
+        );
+        expect(crowned.statusCode, HttpStatus.ok);
+        expect(champions.rows, hasLength(1));
+      },
+    );
+
+    test('force past unscored fixtures is for an owner seat alone', () async {
+      final champions = _Champions()..unscored = 2;
+      final response = await crown_route.onRequest(
+        wireContext(
+          root: _root(champions),
+          principal: adminPrincipal(),
+          body: const {
+            'user_ids': [_u1],
+            'force': true,
+          },
+        ),
+        _season,
+      );
+      expect(response.statusCode, HttpStatus.conflict);
+      expect((await decodeBody(response))['code'], 'admin.owner_only');
+      expect(champions.rows, isEmpty);
+    });
+
     test('a body without user_ids is 400', () async {
       final response = await crown_route.onRequest(
         wireContext(

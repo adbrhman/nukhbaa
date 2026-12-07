@@ -3748,7 +3748,7 @@ second crowning, any change but the picture, and every delete.
 | Route | Use-case | Who |
 |---|---|---|
 | `GET /admin/champions/{seasonId}` | `AdminGetChampionCandidates` | admin: over or not, fixtures without a result, already crowned, the top of the final board (everyone first included) |
-| `POST /admin/champions/{seasonId}` | `AdminCrownMonthChampions` | admin: `{user_ids, force}`; 409 `champion.month_not_over` / `already_crowned` / `fixtures_unscored` (unless `force`) / `not_first` |
+| `POST /admin/champions/{seasonId}` | `AdminCrownMonthChampions` | admin: `{user_ids, force}` (`force` is for an owner seat alone: any other admin gets 409 `admin.owner_only`, sec03, 2026-12-08); 409 `champion.month_not_over` / `already_crowned` / `fixtures_unscored` (unless `force`) / `not_first` |
 | `POST /admin/champions/{seasonId}/photos/{userId}` | `AdminSetChampionPhoto` | admin: the image bytes, `Content-Type` named |
 | `GET /champions` | `ListMonthChampions` | player: every champion, newest first, with `celebrate_until` (crowned + 48 h), `photo_url`, `avatar_url` |
 | `GET /champions/{seasonId}/photos/{userId}` | `ReadChampionPhoto` | player: the picture bytes (404 without one) |

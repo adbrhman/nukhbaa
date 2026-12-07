@@ -19,11 +19,13 @@ import 'package:shared/shared.dart';
 /// * `POST /admin/champions/{seasonId}` -- crowns the month. Body:
 ///   `{"user_ids": ["..."], "force": false}` -- one player, or two level
 ///   on every tie-break; `force` confirms crowning while some fixture has
-///   no result. Answers the month's champions.
+///   no result, and is for an owner seat alone (decision d2, sec03): any
+///   other admin who sends it is refused. Answers the month's champions.
 ///
 /// Refusals are `409` with their codes (`champion.month_not_over`,
 /// `champion.already_crowned`, `champion.fixtures_unscored`,
-/// `champion.not_first`); a malformed body is `400`; a non-admin `401`.
+/// `champion.not_first`, and `admin.owner_only` for `force` without an owner
+/// seat); a malformed body is `400`; a non-admin `401`.
 Future<Response> onRequest(RequestContext context, String id) async {
   return switch (context.request.method) {
     HttpMethod.get => _preview(context, id),
