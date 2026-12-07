@@ -3,6 +3,7 @@ import 'package:application/src/common/clock.dart';
 import 'package:application/src/competition/ports/fixture_schedule_repository.dart';
 import 'package:application/src/competition/register_fixture_schedule.dart';
 import 'package:application/src/identity/authorization.dart';
+import 'package:application/src/scoring/ports/fixture_result_repository.dart';
 import 'package:application/src/scoring/rescore_earlier_kickoff.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
@@ -31,6 +32,15 @@ import 'package:shared/shared.dart';
 /// already scored is scored again ([RescoreEarlierKickoff]); if that fails,
 /// the kickoff stays moved and the admin is told to score it again.
 ///
+/// **A hidden fixture put back (script 427, KA95).** A match the provider
+/// postponed is hidden by an admin, is never scored and has no result. Its
+/// kickoff may then be put back to a time still ahead even though the stored
+/// one passed: it stays the same fixture, so the players' predictions stay on
+/// it and the prediction lock follows the new kickoff. Only when all three
+/// hold: the stored row is hidden, the new kickoff is in the future, and no
+/// result is recorded (a match already played is never re-opened). Without
+/// `resultRepository` the exception is off and the freeze rule stands.
+///
 /// **The audit trace.** Every correction records an immutable
 /// [AuditAction.fixtureScheduleCorrected] entry naming the actor, the fixture,
 /// and — when the kickoff moved — its old and new values. The entry is written
@@ -48,10 +58,12 @@ final class CorrectFixtureSchedule {
     required AuditRecorder auditRecorder,
     required Clock clock,
     RescoreEarlierKickoff? rescoreEarlierKickoff,
+    FixtureResultRepository? resultRepository,
     this.requireTeamIds = false,
   }) : _audit = auditRecorder,
        _clock = clock,
-       _rescore = rescoreEarlierKickoff;
+       _rescore = rescoreEarlierKickoff,
+       _results = resultRepository;
 
   final FixtureScheduleRepository _repository;
   final AuditRecorder _audit;
@@ -60,6 +72,10 @@ final class CorrectFixtureSchedule {
   /// Scores the fixture again when its kickoff is brought forward; null in
   /// the test roots, where nothing is scored again.
   final RescoreEarlierKickoff? _rescore;
+
+  /// Tells whether a hidden fixture has a result (script 427); null in the
+  /// test roots that predate it, where a hidden fixture stays frozen.
+  final FixtureResultRepository? _results;
 
   /// Whether a fixture that is not a test needs both its teams from the
   /// catalog (script 93); off in the test roots that predate it.
@@ -124,18 +140,26 @@ final class CorrectFixtureSchedule {
     final bool broughtForward =
         previousKickoff != null && nextKickoff.isBefore(previousKickoff);
 
+    var hiddenPutBack = false;
     if (previousKickoff != null &&
         kickoffMoved &&
         !broughtForward &&
         !previousKickoff.isAfter(_clock.nowUtc())) {
-      return Result.err(
-        AppError.invariant(
-          'competition.kickoff_frozen',
-          'Fixture ${fixture.value} has already kicked off at '
-              '${previousKickoff.toIso8601String()}; its kickoff time can no '
-              'longer be changed',
-        ),
-      );
+      final allowed = await _mayPutHiddenBack(existing, fixture, nextKickoff);
+      if (allowed is Err<bool>) {
+        return Result.err(allowed.error);
+      }
+      hiddenPutBack = (allowed as Ok<bool>).value;
+      if (!hiddenPutBack) {
+        return Result.err(
+          AppError.invariant(
+            'competition.kickoff_frozen',
+            'Fixture ${fixture.value} has already kicked off at '
+                '${previousKickoff.toIso8601String()}; its kickoff time can no '
+                'longer be changed',
+          ),
+        );
+      }
     }
 
     final scheduleResult = FixtureSchedule.create(
@@ -161,7 +185,12 @@ final class CorrectFixtureSchedule {
       actorId: principal.userId,
       action: AuditAction.fixtureScheduleCorrected,
       targetRef: fixture.value,
-      reason: _reason(previousKickoff, nextKickoff, kickoffMoved),
+      reason: _reason(
+        previousKickoff,
+        nextKickoff,
+        kickoffMoved,
+        hiddenPutBack,
+      ),
     );
     if (audit is Err<AuditEntry>) {
       return Result.err(audit.error);
@@ -187,12 +216,36 @@ final class CorrectFixtureSchedule {
     return Result.ok(schedule);
   }
 
+  /// Whether the kickoff of [existing] may be put back although the stored one
+  /// passed: the fixture is hidden, [nextKickoff] is still ahead, and no
+  /// result is recorded (script 427). A failed lookup is an error, never a
+  /// silent yes.
+  Future<Result<bool>> _mayPutHiddenBack(
+    FixtureSchedule? existing,
+    FixtureRef fixture,
+    DateTime nextKickoff,
+  ) async {
+    final results = _results;
+    if (results == null ||
+        existing == null ||
+        !existing.isHidden ||
+        !nextKickoff.isAfter(_clock.nowUtc())) {
+      return const Result.ok(false);
+    }
+    final found = await results.findByFixture(fixture);
+    if (found is Err<FixtureResult?>) {
+      return Result.err(found.error);
+    }
+    return Result.ok((found as Ok<FixtureResult?>).value == null);
+  }
+
   /// A short, bounded description of what the correction changed, so the trail
   /// answers "what was the kickoff before?" without a second lookup.
   static String _reason(
     DateTime? previousKickoff,
     DateTime nextKickoff,
     bool kickoffMoved,
+    bool hiddenPutBack,
   ) {
     if (previousKickoff == null) {
       return 'kickoff set to ${nextKickoff.toIso8601String()} '
@@ -202,8 +255,10 @@ final class CorrectFixtureSchedule {
       return 'identity corrected; kickoff unchanged at '
           '${nextKickoff.toIso8601String()}';
     }
-    return 'kickoff moved from ${previousKickoff.toIso8601String()} '
+    final moved =
+        'kickoff moved from ${previousKickoff.toIso8601String()} '
         'to ${nextKickoff.toIso8601String()}';
+    return hiddenPutBack ? '$moved (hidden fixture put back)' : moved;
   }
 
   /// Parses an optional client-supplied league id: absent stays absent (the

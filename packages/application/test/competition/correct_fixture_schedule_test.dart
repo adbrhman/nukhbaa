@@ -29,7 +29,11 @@ FixtureSchedule _seeded({DateTime? kickoffAt}) {
   FakeFixtureScheduleRepository schedules,
   InMemoryAuditLogRepository audit,
 })
-_build(DateTime now, {RescoreEarlierKickoff? rescore}) {
+_build(
+  DateTime now, {
+  RescoreEarlierKickoff? rescore,
+  FakeFixtureResultRepository? results,
+}) {
   final schedules = FakeFixtureScheduleRepository();
   final audit = InMemoryAuditLogRepository();
   final useCase = CorrectFixtureSchedule(
@@ -41,6 +45,7 @@ _build(DateTime now, {RescoreEarlierKickoff? rescore}) {
     ),
     clock: FixedClock(now),
     rescoreEarlierKickoff: rescore,
+    resultRepository: results,
   );
   return (useCase: useCase, schedules: schedules, audit: audit);
 }
@@ -201,6 +206,105 @@ void main() {
                   as Ok<FixtureSchedule?>)
               .value!;
       expect(stored.kickoffAt, _kickoff.subtract(const Duration(hours: 1)));
+    });
+  });
+
+  // Script 427 (KA95): a postponed match is hidden and has no result; it may
+  // be put back to a time still ahead, and nothing else may.
+  group('CorrectFixtureSchedule — a hidden fixture put back', () {
+    final now = _kickoff.add(const Duration(hours: 2));
+    final putBack = now.add(const Duration(days: 60));
+
+    FixtureSchedule hiddenSeed() => FixtureSchedule.fromStored(
+      fixture: const FixtureRef(_fixtureId),
+      homeTeam: 'Manchester United',
+      awayTeam: 'Manchester City',
+      kickoffAt: _kickoff,
+      hiddenAt: _kickoff.subtract(const Duration(days: 1)),
+    );
+
+    Future<Result<FixtureSchedule>> correct(
+      CorrectFixtureSchedule useCase,
+      DateTime kickoffAt,
+    ) => useCase(
+      principal: adminPrincipal(_adminId),
+      fixtureId: _fixtureId,
+      homeTeam: 'Manchester United',
+      awayTeam: 'Manchester City',
+      kickoffAt: kickoffAt,
+    );
+
+    test('moves a hidden fixture without a result to a later time', () async {
+      final setup = _build(now, results: FakeFixtureResultRepository());
+      setup.schedules.seed(hiddenSeed());
+
+      final result = await correct(setup.useCase, putBack);
+
+      expect((result as Ok<FixtureSchedule>).value.kickoffAt, putBack);
+      expect(setup.audit.rows, hasLength(1));
+      expect(setup.audit.rows.single.reason, contains('hidden fixture put'));
+    });
+
+    test('still refuses a fixture that is shown', () async {
+      final setup = _build(now, results: FakeFixtureResultRepository());
+      setup.schedules.seed(_seeded());
+
+      final result = await correct(setup.useCase, putBack);
+
+      expect(
+        (result as Err<FixtureSchedule>).error.code,
+        'competition.kickoff_frozen',
+      );
+      expect(setup.audit.rows, isEmpty);
+    });
+
+    test('still refuses a hidden fixture whose result is recorded', () async {
+      final results = FakeFixtureResultRepository()
+        ..seed(
+          const FixtureResult.fromStored(
+            fixture: FixtureRef(_fixtureId),
+            homeGoals: 1,
+            awayGoals: 0,
+          ),
+        );
+      final setup = _build(now, results: results);
+      setup.schedules.seed(hiddenSeed());
+
+      final result = await correct(setup.useCase, putBack);
+
+      expect(
+        (result as Err<FixtureSchedule>).error.code,
+        'competition.kickoff_frozen',
+      );
+      expect(setup.audit.rows, isEmpty);
+    });
+
+    test('still refuses a new kickoff that is not ahead', () async {
+      final setup = _build(now, results: FakeFixtureResultRepository());
+      setup.schedules.seed(hiddenSeed());
+
+      final result = await correct(
+        setup.useCase,
+        now.subtract(const Duration(hours: 1)),
+      );
+
+      expect(
+        (result as Err<FixtureSchedule>).error.code,
+        'competition.kickoff_frozen',
+      );
+      expect(setup.audit.rows, isEmpty);
+    });
+
+    test('stays frozen where no result repository is wired', () async {
+      final setup = _build(now);
+      setup.schedules.seed(hiddenSeed());
+
+      final result = await correct(setup.useCase, putBack);
+
+      expect(
+        (result as Err<FixtureSchedule>).error.code,
+        'competition.kickoff_frozen',
+      );
     });
   });
 

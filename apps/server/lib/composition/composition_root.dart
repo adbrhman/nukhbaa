@@ -4710,6 +4710,8 @@ final class CompositionRoot {
         clock: clock,
         // A kickoff brought forward after the result scores it again (C-03).
         rescoreEarlierKickoff: rescoreEarlierKickoff,
+        // A hidden fixture without a result may be put back (script 427).
+        resultRepository: fixtureResultRepository,
         requireTeamIds: true,
       ),
       scoreFixture: ScoreFixture(
