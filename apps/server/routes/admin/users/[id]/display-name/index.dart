@@ -15,7 +15,10 @@ import 'package:shared/shared.dart';
 ///
 /// A name another player holds is `400` `identity.display_name_taken`; a
 /// missing reason `400` `admin.rename_reason_required`; an unknown account
-/// `409` `admin.user_not_found`; a non-admin `401` `auth.insufficient_role`.
+/// `409` `admin.user_not_found`; an account that holds an owner seat `409`
+/// `admin.cannot_rename_owner` (decision d4, 2026-12-07: the owner changes
+/// such an account directly in the database); a non-admin `401`
+/// `auth.insufficient_role`.
 /// `405` on any non-POST method. Behind `bearerAuth` like all of `/admin`.
 Future<Response> onRequest(RequestContext context, String id) async {
   if (context.request.method != HttpMethod.post) {

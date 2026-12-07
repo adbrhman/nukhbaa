@@ -173,6 +173,61 @@ void main() {
       expect(audit.entries, isEmpty);
     });
 
+    test('an admin without a seat cannot rename an owner seat', () async {
+      seats.owners.add(const UserId(kTargetUserId));
+
+      final response = await rename(adminPrincipal(), {
+        'display_name': 'خالد',
+        'reason': 'اسم مكرر',
+      });
+
+      expect(response.statusCode, HttpStatus.conflict);
+      expect((await decodeBody(response))['code'], 'admin.cannot_rename_owner');
+      expect(directory.current.displayName, 'Human');
+      expect(audit.entries, isEmpty);
+    });
+
+    test('a seat holder cannot rename another seat holder', () async {
+      seats.owners.addAll(const [UserId(kAdminId), UserId(kTargetUserId)]);
+
+      final response = await rename(adminPrincipal(), {
+        'display_name': 'خالد',
+        'reason': 'اسم مكرر',
+      });
+
+      expect(response.statusCode, HttpStatus.conflict);
+      expect((await decodeBody(response))['code'], 'admin.cannot_rename_owner');
+      expect(directory.current.displayName, 'Human');
+      expect(audit.entries, isEmpty);
+    });
+
+    test('a seat holder renames an ordinary player', () async {
+      seats.owners.add(const UserId(kAdminId));
+
+      final response = await rename(adminPrincipal(), {
+        'display_name': 'خالد',
+        'reason': 'اسم مكرر',
+      });
+
+      expect(response.statusCode, HttpStatus.ok);
+      expect(directory.current.displayName, 'خالد');
+      expect(audit.entries.single.action, AuditAction.userRenamed);
+    });
+
+    test('a failed seat lookup is 503 and nothing changes', () async {
+      seats.fail = true;
+
+      final response = await rename(adminPrincipal(), {
+        'display_name': 'خالد',
+        'reason': 'اسم مكرر',
+      });
+
+      expect(response.statusCode, HttpStatus.serviceUnavailable);
+      expect((await decodeBody(response))['code'], 'db.down');
+      expect(directory.current.displayName, 'Human');
+      expect(audit.entries, isEmpty);
+    });
+
     test('a missing reason is 400 and nothing changes', () async {
       final response = await rename(adminPrincipal(), {'display_name': 'خالد'});
 

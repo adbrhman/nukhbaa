@@ -2660,6 +2660,20 @@ or audit entry, so a backup admin cannot lock the owner out. Reinstate is
 unchanged (still role-agnostic). Changing an admin account remains possible
 only directly in the database.
 
+### Owner seats are not renamed from the app (2026-12-08)
+
+`AdminRenameUser` (`POST /admin/users/{id}/display-name`) refuses a target
+that holds an owner seat (`OwnerNotices.isOwner`: the seats whose account is
+an active admin): `409` `admin.cannot_rename_owner`, an invariant with an
+Arabic message, after the target is found and before the unchanged-name
+shortcut, so before any write or audit entry. It refuses whoever asks, an
+owner seat holder included, and a failed seat lookup refuses with its own
+error (`503`) and writes nothing. Any other account is renamed as before.
+The owner changes a seat holder's name directly in the database. Decision d4
+of the admin-permissions plan (`docs/handoff/ten-groups-elite-cup-plan.md`,
+sec05). Both rename boxes of the admin screen (`user_names_section.dart`,
+`user_sanction_section.dart`) show the server's Arabic message.
+
 ### Highlightly team identities (2026-09-16)
 
 Football data provider for automatic fixtures/results: **Highlightly**

@@ -206,7 +206,7 @@ void main() {
   });
 
   test('an owner seat holder cannot be renamed', () async {
-    seats.owners.add(UserId(targetUuid));
+    seats.owners.add(const UserId(targetUuid));
 
     final result = await rename(
       principal: admin,
@@ -226,7 +226,7 @@ void main() {
       id: _backupUuid,
       role: PlatformRole.admin,
     );
-    seats.owners.addAll([UserId(targetUuid), UserId(_backupUuid)]);
+    seats.owners.addAll([const UserId(targetUuid), const UserId(_backupUuid)]);
 
     final result = await rename(
       principal: admin,
@@ -245,7 +245,7 @@ void main() {
       id: targetUuid,
       role: PlatformRole.admin,
     );
-    seats.owners.add(UserId(_backupUuid));
+    seats.owners.add(const UserId(_backupUuid));
 
     final result = await rename(
       principal: admin,
@@ -260,7 +260,7 @@ void main() {
   });
 
   test('an owner cannot rename his own seat account either', () async {
-    seats.owners.add(UserId(targetUuid));
+    seats.owners.add(const UserId(targetUuid));
 
     final result = await rename(
       principal: principal(userId: targetUuid),
@@ -274,7 +274,7 @@ void main() {
   });
 
   test('the same name on an owner seat holder is refused too', () async {
-    seats.owners.add(UserId(targetUuid));
+    seats.owners.add(const UserId(targetUuid));
 
     final result = await rename(
       principal: admin,
