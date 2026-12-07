@@ -354,6 +354,7 @@ export 'src/scoring/get_fixture_result.dart';
 export 'src/scoring/get_fixture_scores.dart';
 export 'src/scoring/list_my_fixture_scores.dart';
 export 'src/scoring/my_fixture_score.dart';
+export 'src/scoring/ports/fixture_month_freeze.dart';
 export 'src/scoring/ports/fixture_result_repository.dart';
 export 'src/scoring/ports/fixture_score_counter.dart';
 export 'src/scoring/ports/fixture_score_repository.dart';
