@@ -223,6 +223,31 @@ final class _Podium implements MonthPodiumRepository {
   }
 }
 
+// NKSEC03B_r1
+const _owner = '00000000-0000-4000-8077-0000000000cc';
+
+/// The owner seat the crowning consults: [_owner] alone.
+final class _Seats implements OwnerNotices {
+  const _Seats();
+
+  @override
+  Future<Result<UserId?>> ownerId() async => const Result.ok(UserId(_owner));
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async =>
+      Result.ok(user == const UserId(_owner));
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
+}
+
+/// An admin who holds an owner seat.
+AuthenticatedUser _ownerAdmin() =>
+    const AuthenticatedUser(userId: UserId(_owner), role: PlatformRole.admin);
+
 CompositionRoot _root(_Champions champions, [_Podium? podium]) {
   final board = MonthFinalBoard(
     fixtureTotalsReader: _Totals(),
@@ -239,6 +264,8 @@ CompositionRoot _root(_Champions champions, [_Podium? podium]) {
       champions: champions,
       board: board,
       clock: const _Clock(),
+      // NKSEC03B_r2: the one owner seat is [_owner].
+      owners: const _Seats(),
     ),
     adminSetChampionPhoto: AdminSetChampionPhoto(
       champions: champions,
@@ -362,10 +389,11 @@ void main() {
       expect(refused.statusCode, HttpStatus.conflict);
       expect((await decodeBody(refused))['code'], 'champion.fixtures_unscored');
 
+      // NKSEC03B_r3: only an owner seat confirms past unscored fixtures.
       final forced = await crown_route.onRequest(
         wireContext(
           root: _root(champions),
-          principal: adminPrincipal(),
+          principal: _ownerAdmin(),
           body: const {
             'user_ids': [_u1],
             'force': true,

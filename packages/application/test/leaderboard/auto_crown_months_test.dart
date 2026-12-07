@@ -392,6 +392,9 @@ final class _World {
     champions: champions,
     board: board,
     clock: clock,
+    // NKSEC03B_a1: the server crowns as the owner seat, which a crowning
+    // past unscored fixtures asks for.
+    owners: owner,
     guard: guard,
   );
 
@@ -924,11 +927,22 @@ void main() {
       expect(_codeOf(crowned), isNull);
     });
 
-    test('on: any admin crowns by hand as before', () async {
+    // NKSEC03B_a2: this world always has a fixture without a result, so a
+    // crowning by hand needs force, which only an owner seat may set (sec03).
+    test('on: an admin cannot force by hand, an owner crowns', () async {
       final world = _World();
 
-      final crowned = await world.crown(
+      final refused = await world.crown(
         principal: _adminPrincipal,
+        seasonId: _season,
+        userIds: const [_u1],
+        force: true,
+      );
+      expect(_codeOf(refused), 'admin.owner_only');
+      expect(world.champions.rows, isEmpty);
+
+      final crowned = await world.crown(
+        principal: _ownerPrincipal,
         seasonId: _season,
         userIds: const [_u1],
         force: true,

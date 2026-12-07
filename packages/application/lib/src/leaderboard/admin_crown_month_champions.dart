@@ -7,6 +7,7 @@ import 'package:application/src/identity/authorization.dart';
 import 'package:application/src/leaderboard/crowning_guard.dart';
 import 'package:application/src/leaderboard/month_final_board.dart';
 import 'package:application/src/leaderboard/ports/month_champion_repository.dart';
+import 'package:application/src/notification/owner_inbox.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
 
@@ -24,6 +25,12 @@ import 'package:shared/shared.dart';
 /// L-29, decided 2026-11-02); a player not level with the first can never
 /// be chosen.
 ///
+/// Crowning a month while some fixture still has no result (`force`) is for
+/// an owner seat alone ([OwnerNotices.isOwner], decision d2, sec03): any other
+/// admin is refused with `admin.owner_only`, and a seat lookup that fails
+/// refuses too. A month whose fixtures all have results stays open to any
+/// admin. The monthly auto-crowning acts as the owner seat, so it passes.
+///
 /// While the owners' crowning switch is off ([CrowningGuard], script 286),
 /// only an owner seat crowns; any other admin is refused
 /// (`champion.crowning_paused`), told only that the crowning is paused.
@@ -36,15 +43,20 @@ final class AdminCrownMonthChampions {
     required MonthChampionRepository champions,
     required MonthFinalBoard board,
     required Clock clock,
+    required OwnerNotices owners,
     CrowningGuard? guard,
   }) : _champions = champions,
        _board = board,
        _clock = clock,
+       _owners = owners,
        _guard = guard;
 
   final MonthChampionRepository _champions;
   final MonthFinalBoard _board;
   final Clock _clock;
+
+  /// The owner seats: the only ones that may crown past unscored fixtures.
+  final OwnerNotices _owners;
 
   /// The owners' stop on the crowning; null crowns as before it existed.
   final CrowningGuard? _guard;
@@ -56,7 +68,8 @@ final class AdminCrownMonthChampions {
   static const int maxPrizeLength = 80;
 
   /// Runs the use-case for [principal]. [force] confirms crowning while some
-  /// fixtures still have no result (a postponed match, say). [prize] is what
+  /// fixtures still have no result (a postponed match, say), an owner seat
+  /// only. [prize] is what
   /// the champion wins ("150 ريال سعودي"); blank means none.
   Future<Result<List<MonthChampion>>> call({
     required AuthenticatedUser principal,
@@ -78,6 +91,22 @@ final class AdminCrownMonthChampions {
           'تتويج الشهر موقوف مؤقتًا. حاول لاحقًا.',
         ),
       );
+    }
+    // NKSEC03B_01: crowning past unscored fixtures is for an owner seat
+    // alone, and a failed seat lookup refuses (fails closed).
+    if (force) {
+      final bool seated = switch (await _owners.isOwner(principal.userId)) {
+        Ok<bool>(:final value) => value,
+        Err<bool>() => false,
+      };
+      if (!seated) {
+        return const Result.err(
+          AppError.invariant(
+            'admin.owner_only',
+            'تتويج الشهر مع مباريات بلا نتيجة للمالك وحده.',
+          ),
+        );
+      }
     }
     final idResult = SeasonId.tryParse(seasonId);
     if (idResult is Err<SeasonId>) {

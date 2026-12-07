@@ -230,6 +230,24 @@ final class _Podium implements MonthPodiumRepository {
   }
 }
 
+// NKSEC03B_p1
+/// The owner seats the crowning consults; these tests never force one.
+final class _Seats implements OwnerNotices {
+  const _Seats();
+
+  @override
+  Future<Result<UserId?>> ownerId() async => const Result.ok(null);
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async => const Result.ok(false);
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
+}
+
 final class _World {
   _World({int unscored = 0})
     : champions = _Champions(unscored: unscored),
@@ -258,6 +276,8 @@ final class _World {
     champions: champions,
     board: board,
     clock: clock,
+    // NKSEC03B_p2: these tests never force a crowning.
+    owners: const _Seats(),
   );
 
   AdminGetChampionCandidates get candidates => AdminGetChampionCandidates(

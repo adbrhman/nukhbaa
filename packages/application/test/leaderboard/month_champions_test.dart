@@ -6,6 +6,7 @@ import 'package:test/test.dart';
 const _season = 'c7700000-0000-4000-8000-000000000009';
 const _admin = '00000000-0000-4000-8077-0000000000aa';
 const _player = '00000000-0000-4000-8077-0000000000bb';
+const _owner = '00000000-0000-4000-8077-0000000000cc';
 const _u1 = '00000000-0000-4000-8077-000000000001';
 const _u2 = '00000000-0000-4000-8077-000000000002';
 const _u3 = '00000000-0000-4000-8077-000000000003';
@@ -21,6 +22,10 @@ const _adminPrincipal = AuthenticatedUser(
 const _playerPrincipal = AuthenticatedUser(
   userId: UserId(_player),
   role: PlatformRole.user,
+);
+const _ownerPrincipal = AuthenticatedUser(
+  userId: UserId(_owner),
+  role: PlatformRole.admin,
 );
 
 final DateTime _monthEnd = DateTime.utc(2026, 9, 30, 21);
@@ -182,6 +187,29 @@ final class _Participants implements ParticipantReader {
   ) async => const Result.ok({});
 }
 
+// NKSEC03B_t1
+/// The owner seats: [owners], or a failed lookup when [fail].
+final class _Seats implements OwnerNotices {
+  _Seats(this.owners);
+
+  final Set<UserId> owners;
+  bool fail = false;
+
+  @override
+  Future<Result<UserId?>> ownerId() async => Result.ok(owners.first);
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async => fail
+      ? const Result.err(AppError.transient('db.down', 'down'))
+      : Result.ok(owners.contains(user));
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
+}
+
 final class _World {
   _World({int unscored = 0})
     : champions = _Champions(unscored: unscored),
@@ -191,6 +219,7 @@ final class _World {
   final _Totals totals = _Totals();
   final _Participants participants = _Participants();
   final _Clock clock;
+  final _Seats seats = _Seats({const UserId(_owner)});
 
   MonthFinalBoard get board => MonthFinalBoard(
     fixtureTotalsReader: totals,
@@ -201,6 +230,7 @@ final class _World {
     champions: champions,
     board: board,
     clock: clock,
+    owners: seats,
   );
 
   AdminGetChampionCandidates get candidates => AdminGetChampionCandidates(
@@ -429,8 +459,10 @@ void main() {
         );
         expect(_codeOf(refused), 'champion.fixtures_unscored');
 
+        // NKSEC03B_t2: only an owner seat confirms a crowning past unscored
+        // fixtures.
         final forced = await world.crown(
-          principal: _adminPrincipal,
+          principal: _ownerPrincipal,
           seasonId: _season,
           userIds: const [_u1],
           force: true,
@@ -438,6 +470,53 @@ void main() {
         expect(forced, isA<Ok<List<MonthChampion>>>());
       },
     );
+
+    // NKSEC03B_t3
+    test('an admin without an owner seat cannot force a crowning', () async {
+      final world = _World(unscored: 1);
+      world.totals.add(_p1, points: 42, exact: 6, decided: 30);
+
+      final refused = await world.crown(
+        principal: _adminPrincipal,
+        seasonId: _season,
+        userIds: const [_u1],
+        force: true,
+      );
+
+      expect(_codeOf(refused), 'admin.owner_only');
+      expect(world.champions.crownedBy, isNull);
+    });
+
+    test('a seat lookup that fails refuses the forced crowning', () async {
+      final world = _World(unscored: 1);
+      world.totals.add(_p1, points: 42, exact: 6, decided: 30);
+      world.seats.fail = true;
+
+      final refused = await world.crown(
+        principal: _ownerPrincipal,
+        seasonId: _season,
+        userIds: const [_u1],
+        force: true,
+      );
+
+      expect(_codeOf(refused), 'admin.owner_only');
+      expect(world.champions.crownedBy, isNull);
+    });
+
+    test('a crowning with every result in does not ask for a seat', () async {
+      final world = _World();
+      world.totals.add(_p1, points: 42, exact: 6, decided: 30);
+      world.seats.fail = true;
+
+      final result = await world.crown(
+        principal: _adminPrincipal,
+        seasonId: _season,
+        userIds: const [_u1],
+        force: false,
+      );
+
+      expect(result, isA<Ok<List<MonthChampion>>>());
+    });
 
     test('one or two distinct players, nothing else', () async {
       final world = _World();

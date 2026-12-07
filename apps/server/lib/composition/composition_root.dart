@@ -1866,6 +1866,8 @@ final class CompositionRoot {
         champions: _UnwiredMonthChampionRepository(),
         board: _unwiredChampionBoard(),
         clock: _unwiredClock,
+        // NKSEC03B_02: the owner seats a forced crowning asks for.
+        owners: _UnwiredOwnerNotices(),
       );
 
   /// Builds an "absent" [AdminSetChampionPhoto]: loud if a test reaches it
@@ -4099,6 +4101,19 @@ final class CompositionRoot {
             participantReader: participantReader,
           ),
           clock: clock,
+          // NKSEC03B_03: the server crowns as the owner seat, which a crowning
+          // past unscored fixtures asks for (sec03).
+          owners: OwnerInbox(
+            owners: PostgresOwnerRegistry(connection),
+            announcements: announcementRepository,
+            notify: CreateNotification(
+              notifications: notificationRepository,
+              idGenerator: idGenerator,
+              clock: clock,
+            ),
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
         ),
         setPodium: AdminSetMonthPodium(
           champions: PostgresMonthChampionRepository(connection),
@@ -4270,6 +4285,19 @@ final class CompositionRoot {
           participantReader: participantReader,
         ),
         clock: clock,
+        // NKSEC03B_04: a crowning past unscored fixtures is for an owner seat
+        // alone (sec03).
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
         // While the crowning is off, only an owner crowns (script 286).
         guard: CrowningGuard(
           switches: PostgresOwnerSwitches(connection),
@@ -5512,12 +5540,12 @@ final class _UnwiredPlayMinBuildChangeStore implements PlayMinBuildChangeStore {
   );
 }
 
-/// Backs an "absent" [SetMinSupportedPlayBuild]: throws if a test reaches
-/// the owner seats it never wired.
+/// Backs the "absent" [SetMinSupportedPlayBuild] and
+/// [AdminCrownMonthChampions]: throws if a test reaches the owner seats it
+/// never wired.
 final class _UnwiredOwnerNotices implements OwnerNotices {
-  static Never _unwired() => throw StateError(
-    'SetMinSupportedPlayBuild was not wired into this test root',
-  );
+  static Never _unwired() =>
+      throw StateError('The owner seats were not wired into this test root');
 
   @override
   Future<Result<UserId?>> ownerId() => _unwired();
