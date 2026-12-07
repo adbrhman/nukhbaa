@@ -2006,6 +2006,7 @@ final class CompositionRoot {
   static AdminRenameUser _absentAdminRenameUser() => AdminRenameUser(
     userDirectory: _UnwiredUserDirectory(),
     auditRecorder: _absentAuditRecorder(),
+    owners: _UnwiredOwnerNotices(),
   );
 
   static AdminSetFixturesHidden _absentAdminSetFixturesHidden() =>
@@ -5168,6 +5169,18 @@ final class CompositionRoot {
       adminRenameUser: AdminRenameUser(
         userDirectory: directory,
         auditRecorder: auditRecorder,
+        // NKSEC05B_03
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
       ),
       // Every change drops the schedule cache, so the feed stops (or
       // starts) showing the fixture on its very next read.

@@ -76,6 +76,29 @@ final class _Directory implements UserDirectory {
       throw UnimplementedError();
 }
 
+/// The owner seats: [owners], or a failed lookup when [fail].
+final class _Seats implements OwnerNotices {
+  _Seats(this.owners);
+
+  final Set<UserId> owners;
+  bool fail = false;
+
+  @override
+  Future<Result<UserId?>> ownerId() async =>
+      Result.ok(owners.isEmpty ? null : owners.first);
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async => fail
+      ? const Result.err(AppError.transient('db.down', 'down'))
+      : Result.ok(owners.contains(user));
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
+}
+
 final class _Reader implements DuplicateNameReader {
   _Reader(this.groups);
 
@@ -91,14 +114,17 @@ void main() {
   group('POST /admin/users/{id}/display-name', () {
     late _Directory directory;
     late InMemoryAuditLogRepository audit;
+    late _Seats seats;
     late CompositionRoot root;
 
     setUp(() {
       directory = _Directory(storedUser());
       audit = InMemoryAuditLogRepository();
+      seats = _Seats(<UserId>{});
       root = CompositionRoot.forTesting(
         adminRenameUser: AdminRenameUser(
           userDirectory: directory,
+          owners: seats,
           auditRecorder: AuditRecorder(
             auditLog: audit,
             idGenerator: ScriptedIdGenerator([kAuditEntryId]),

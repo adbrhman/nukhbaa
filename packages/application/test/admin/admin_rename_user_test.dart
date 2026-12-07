@@ -68,18 +68,47 @@ final class _Directory implements UserDirectory {
       throw UnimplementedError();
 }
 
+/// The owner seats: [owners], or a failed lookup when [fail].
+final class _Seats implements OwnerNotices {
+  _Seats(this.owners);
+
+  final Set<UserId> owners;
+  bool fail = false;
+
+  @override
+  Future<Result<UserId?>> ownerId() async =>
+      Result.ok(owners.isEmpty ? null : owners.first);
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async => fail
+      ? const Result.err(AppError.transient('db.down', 'down'))
+      : Result.ok(owners.contains(user));
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
+}
+
+/// A second owner seat (the backup), distinct from the target.
+const String _backupUuid = '66666666-6666-4666-8666-666666666666';
+
 void main() {
   late _Directory directory;
   late InMemoryAuditLogRepository auditLog;
+  late _Seats seats;
   late AdminRenameUser rename;
 
   setUp(() {
     directory = _Directory();
     directory.byId[targetUuid] = storedUser(id: targetUuid);
     auditLog = InMemoryAuditLogRepository();
+    seats = _Seats(<UserId>{});
     rename = AdminRenameUser(
       userDirectory: directory,
       auditRecorder: auditRecorderOver(auditLog),
+      owners: seats,
     );
   });
 
@@ -174,5 +203,117 @@ void main() {
     expect((result as Ok<User>).value.displayName, 'Human');
     expect(directory.writes, 0);
     expect(auditLog.rows, isEmpty);
+  });
+
+  test('an owner seat holder cannot be renamed', () async {
+    seats.owners.add(UserId(targetUuid));
+
+    final result = await rename(
+      principal: admin,
+      targetUserId: targetUuid,
+      displayName: 'خالد',
+      reason: 'اسم مكرر',
+    );
+
+    expect((result as Err<User>).error.code, 'admin.cannot_rename_owner');
+    expect(directory.byId[targetUuid]!.displayName, 'Human');
+    expect(directory.writes, 0);
+    expect(auditLog.rows, isEmpty);
+  });
+
+  test('a backup owner seat is protected the same way', () async {
+    directory.byId[_backupUuid] = storedUser(
+      id: _backupUuid,
+      role: PlatformRole.admin,
+    );
+    seats.owners.addAll([UserId(targetUuid), UserId(_backupUuid)]);
+
+    final result = await rename(
+      principal: admin,
+      targetUserId: _backupUuid,
+      displayName: 'خالد',
+      reason: 'اسم مكرر',
+    );
+
+    expect((result as Err<User>).error.code, 'admin.cannot_rename_owner');
+    expect(directory.writes, 0);
+    expect(auditLog.rows, isEmpty);
+  });
+
+  test('an admin without an owner seat is renamed as before', () async {
+    directory.byId[targetUuid] = storedUser(
+      id: targetUuid,
+      role: PlatformRole.admin,
+    );
+    seats.owners.add(UserId(_backupUuid));
+
+    final result = await rename(
+      principal: admin,
+      targetUserId: targetUuid,
+      displayName: 'خالد',
+      reason: 'اسم مكرر',
+    );
+
+    expect((result as Ok<User>).value.displayName, 'خالد');
+    expect(directory.writes, 1);
+    expect(auditLog.rows.single.action, AuditAction.userRenamed);
+  });
+
+  test('an owner cannot rename his own seat account either', () async {
+    seats.owners.add(UserId(targetUuid));
+
+    final result = await rename(
+      principal: principal(userId: targetUuid),
+      targetUserId: targetUuid,
+      displayName: 'خالد',
+      reason: 'اسم مكرر',
+    );
+
+    expect((result as Err<User>).error.code, 'admin.cannot_rename_owner');
+    expect(directory.writes, 0);
+  });
+
+  test('the same name on an owner seat holder is refused too', () async {
+    seats.owners.add(UserId(targetUuid));
+
+    final result = await rename(
+      principal: admin,
+      targetUserId: targetUuid,
+      displayName: 'Human',
+      reason: 'اسم مكرر',
+    );
+
+    expect((result as Err<User>).error.code, 'admin.cannot_rename_owner');
+    expect(directory.writes, 0);
+    expect(auditLog.rows, isEmpty);
+  });
+
+  test('a failed seat lookup refuses with its own error', () async {
+    seats.fail = true;
+
+    final result = await rename(
+      principal: admin,
+      targetUserId: targetUuid,
+      displayName: 'خالد',
+      reason: 'اسم مكرر',
+    );
+
+    expect((result as Err<User>).error.code, 'db.down');
+    expect(directory.byId[targetUuid]!.displayName, 'Human');
+    expect(directory.writes, 0);
+    expect(auditLog.rows, isEmpty);
+  });
+
+  test('an unknown account is not found before the seat is read', () async {
+    seats.fail = true;
+
+    final result = await rename(
+      principal: admin,
+      targetUserId: participantUuid,
+      displayName: 'خالد',
+      reason: 'اسم مكرر',
+    );
+
+    expect((result as Err<User>).error.code, 'admin.user_not_found');
   });
 }

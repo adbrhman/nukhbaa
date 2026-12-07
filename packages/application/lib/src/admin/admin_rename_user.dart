@@ -1,6 +1,7 @@
 import 'package:application/src/admin/audit_recorder.dart';
 import 'package:application/src/identity/authorization.dart';
 import 'package:application/src/identity/ports/user_directory.dart';
+import 'package:application/src/notification/owner_inbox.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
 
@@ -28,17 +29,29 @@ import 'package:shared/shared.dart';
 /// is allowed on purpose: the app then asks the player to choose a name
 /// again. An unchanged name succeeds without writing or auditing anything.
 ///
+/// An owner seat holder is never renamed from the app (decision d4,
+/// 2026-12-07): the target is looked up in [OwnerNotices.isOwner] after it
+/// is found and before the unchanged-name shortcut, so even an unchanged
+/// name is refused for them (`admin.cannot_rename_owner`), and whoever
+/// asks, an owner included. A failed seat lookup refuses with its own
+/// error and nothing is written. The owner can still change an account
+/// directly in the database.
+///
 /// Never throws; returns the stored [User].
+// NKSEC05B_01
 final class AdminRenameUser {
   /// Creates the use-case over its collaborators.
   const AdminRenameUser({
     required UserDirectory userDirectory,
     required AuditRecorder auditRecorder,
+    required OwnerNotices owners,
   }) : _directory = userDirectory,
-       _audit = auditRecorder;
+       _audit = auditRecorder,
+       _owners = owners;
 
   final UserDirectory _directory;
   final AuditRecorder _audit;
+  final OwnerNotices _owners;
 
   /// The longest reason accepted. The audit trail keeps up to 500
   /// characters, and the old and new names are appended to the reason.
@@ -95,6 +108,20 @@ final class AdminRenameUser {
     if (user == null) {
       return const Result.err(
         AppError.invariant('admin.user_not_found', 'الحساب غير موجود'),
+      );
+    }
+    // Owner seats are not renamed from the app (decision d4); a failed
+    // lookup refuses too, with its own error. NKSEC05B_02
+    final seated = await _owners.isOwner(targetId);
+    if (seated is Err<bool>) {
+      return Result.err(seated.error);
+    }
+    if ((seated as Ok<bool>).value) {
+      return const Result.err(
+        AppError.invariant(
+          'admin.cannot_rename_owner',
+          'لا يمكن تغيير اسم صاحب مقعد المالك من التطبيق.',
+        ),
       );
     }
     if (user.displayName == chosen) {
