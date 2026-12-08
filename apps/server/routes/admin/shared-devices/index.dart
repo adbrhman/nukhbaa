@@ -33,13 +33,22 @@ Future<Response> onRequest(RequestContext context) async {
   }
   final result = await list(principal: principal);
 
+  // R4 (d5): only an owner seat reads other accounts' e-mail in full.
+  // NKSEC06D_04
+  final fullEmail =
+      result is Ok<List<SharedDeviceGroup>> &&
+      await root.adminEmailAccess.mayReadFull(principal);
+
   return switch (result) {
     Ok<List<SharedDeviceGroup>>(:final value) => Response.json(
       body: SharedDevicesDto(
         devices: [
           for (final group in value)
             SharedDeviceDto(
-              users: [for (final user in group.users) userSummaryToDto(user)],
+              users: [
+                for (final user in group.users)
+                  userSummaryToDto(user, fullEmail: fullEmail),
+              ],
               lastSeen: group.lastSeen,
             ),
         ],

@@ -42,9 +42,18 @@ Future<Response> onRequest(RequestContext context, String id) async {
     toUtc: to,
   );
 
+  // R4 (d5): only an owner seat reads other accounts' e-mail in full.
+  // NKSEC06D_08
+  final fullEmail =
+      result is Ok<AdminUserPredictionHistory> &&
+      await root.adminEmailAccess.mayReadFull(principal);
+
   return switch (result) {
     Ok<AdminUserPredictionHistory>(:final value) => Response.json(
-      body: adminUserPredictionHistoryToDto(value).toJson(),
+      body: adminUserPredictionHistoryToDto(
+        value,
+        fullEmail: fullEmail,
+      ).toJson(),
     ),
     Err<AdminUserPredictionHistory>(:final error) => errorResponse(error),
   };

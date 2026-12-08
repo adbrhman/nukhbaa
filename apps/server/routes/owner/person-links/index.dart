@@ -41,7 +41,8 @@ Future<Response> onRequest(RequestContext context) async {
               accounts: [
                 for (final LinkedAccount account in person.accounts)
                   LinkedAccountDto(
-                    user: userSummaryToDto(account.user),
+                    // NKSEC06D_09: behind ownerGate, whole address.
+                    user: userSummaryToDto(account.user, fullEmail: true),
                     counted: account.counted,
                     hidden: account.hidden,
                   ),

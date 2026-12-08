@@ -1,3 +1,4 @@
+import 'package:application/application.dart' show maskEmail;
 import 'package:contracts/contracts.dart';
 import 'package:domain/domain.dart';
 
@@ -28,17 +29,28 @@ Map<String, Object?> userSanctionResultJson(User user) {
 
 /// Projects one [User] onto the wire [UserSummaryDto] — a row of
 /// `GET /admin/users`.
-UserSummaryDto userSummaryToDto(User user) => UserSummaryDto(
-  id: user.id.value,
-  email: user.email,
-  displayName: user.displayName,
-  status: user.status.name,
-);
+///
+/// [fullEmail] says whether the caller may read the address in full (an
+/// owner seat; R4, decision d5). When it is `false` the address crosses
+/// masked (`maskEmail`), so an admin who holds no seat never receives it
+/// whole.
+// NKSEC06D_01
+UserSummaryDto userSummaryToDto(User user, {required bool fullEmail}) =>
+    UserSummaryDto(
+      id: user.id.value,
+      email: fullEmail ? user.email : maskEmail(user.email),
+      displayName: user.displayName,
+      status: user.status.name,
+    );
 
 /// Shapes the response of `GET /admin/users`. An empty list is a legitimate
-/// empty match, never an error.
-Map<String, Object?> userListJson(List<User> users) =>
-    UserListDto(users: [for (final u in users) userSummaryToDto(u)]).toJson();
+/// empty match, never an error. [fullEmail] as in [userSummaryToDto].
+Map<String, Object?> userListJson(
+  List<User> users, {
+  required bool fullEmail,
+}) => UserListDto(
+  users: [for (final u in users) userSummaryToDto(u, fullEmail: fullEmail)],
+).toJson();
 
 /// Projects one immutable [AuditEntry] onto the wire [AuditEntryDto].
 ///

@@ -43,9 +43,14 @@ Future<Response> onRequest(RequestContext context, String id) async {
     reason: dto.reason,
   );
 
+  // R4 (d5): only an owner seat reads other accounts' e-mail in full.
+  // NKSEC06D_07
+  final fullEmail =
+      result is Ok<User> && await root.adminEmailAccess.mayReadFull(principal);
+
   return switch (result) {
     Ok<User>(:final value) => Response.json(
-      body: userSummaryToDto(value).toJson(),
+      body: userSummaryToDto(value, fullEmail: fullEmail).toJson(),
     ),
     Err<User>(:final error) => errorResponse(error),
   };

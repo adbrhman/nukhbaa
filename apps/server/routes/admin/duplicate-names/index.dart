@@ -23,12 +23,21 @@ Future<Response> onRequest(RequestContext context) async {
 
   final result = await root.adminListDuplicateNames(principal: principal);
 
+  // R4 (d5): only an owner seat reads other accounts' e-mail in full.
+  // NKSEC06D_05
+  final fullEmail =
+      result is Ok<List<DuplicateNameGroup>> &&
+      await root.adminEmailAccess.mayReadFull(principal);
+
   return switch (result) {
     Ok<List<DuplicateNameGroup>>(:final value) => Response.json(
       body: DuplicateNamesDto(
         groups: [
           for (final group in value)
-            [for (final user in group.users) userSummaryToDto(user)],
+            [
+              for (final user in group.users)
+                userSummaryToDto(user, fullEmail: fullEmail),
+            ],
         ],
       ).toJson(),
     ),

@@ -35,6 +35,12 @@ Future<Response> onRequest(RequestContext context) async {
       int.tryParse(context.request.uri.queryParameters['days'] ?? '') ?? 7;
   final result = await list(principal: principal, days: days);
 
+  // R4 (d5): only an owner seat reads other accounts' e-mail in full.
+  // NKSEC06D_06
+  final fullEmail =
+      result is Ok<List<NewPlayer>> &&
+      await root.adminEmailAccess.mayReadFull(principal);
+
   return switch (result) {
     Ok<List<NewPlayer>>(:final value) => Response.json(
       body: NewPlayersDto(
@@ -46,7 +52,7 @@ Future<Response> onRequest(RequestContext context) async {
         players: [
           for (final NewPlayer player in value)
             NewPlayerDto(
-              user: userSummaryToDto(player.user),
+              user: userSummaryToDto(player.user, fullEmail: fullEmail),
               joinedAt: player.joinedAt,
               phoneAccounts: player.phoneAccounts,
               predictions: player.predictions,

@@ -8,7 +8,10 @@ import 'package:server/http/error_envelope.dart';
 import 'package:shared/shared.dart';
 
 /// `GET /admin/users` — browse platform users by an optional email-contains
-/// `search`. Admin-only (gate inside `ListUsers`). `?limit=` clamps
+/// `search`. An owner seat reads the e-mail in full and searches it by a
+/// part; any other admin gets it masked and finds an account by the whole
+/// address only (R4, decision d5). Admin-only (gate inside `ListUsers`).
+/// `?limit=` clamps
 /// server-side. Returns [UserListDto] (`200`); empty `users` is legitimate.
 /// `405` on any non-GET method.
 Future<Response> onRequest(RequestContext context) async {
@@ -28,8 +31,16 @@ Future<Response> onRequest(RequestContext context) async {
     limit: limit,
   );
 
+  // R4 (d5): only an owner seat reads other accounts' e-mail in full.
+  // NKSEC06D_03
+  final fullEmail =
+      result is Ok<List<User>> &&
+      await root.adminEmailAccess.mayReadFull(principal);
+
   return switch (result) {
-    Ok<List<User>>(:final value) => Response.json(body: userListJson(value)),
+    Ok<List<User>>(:final value) => Response.json(
+      body: userListJson(value, fullEmail: fullEmail),
+    ),
     Err<List<User>>(:final error) => errorResponse(error),
   };
 }

@@ -39,7 +39,8 @@ Future<Response> onRequest(RequestContext context) async {
         accounts: [
           for (final HiddenAccount account in value)
             HiddenAccountDto(
-              user: userSummaryToDto(account.user),
+              // NKSEC06D_10: behind ownerGate, whole address.
+              user: userSummaryToDto(account.user, fullEmail: true),
               hiddenAt: account.hiddenAt,
             ),
         ],

@@ -2,12 +2,17 @@ import 'package:application/application.dart';
 import 'package:contracts/contracts.dart';
 
 /// Projects the server-composed single-user prediction history to the wire DTO.
+///
+/// [fullEmail] as in `userSummaryToDto`: the player's address crosses masked
+/// unless the caller holds an owner seat (R4, decision d5).
+// NKSEC06D_02
 AdminUserPredictionHistoryDto adminUserPredictionHistoryToDto(
-  AdminUserPredictionHistory history,
-) {
+  AdminUserPredictionHistory history, {
+  required bool fullEmail,
+}) {
   final user = UserSummaryDto(
     id: history.user.id.value,
-    email: history.user.email,
+    email: fullEmail ? history.user.email : maskEmail(history.user.email),
     displayName: history.user.displayName,
     status: history.user.status.name,
   );
