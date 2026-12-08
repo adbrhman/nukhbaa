@@ -2724,6 +2724,56 @@ jobs) and the scheduler are unchanged. The app is unchanged: both buttons stay
 and show the server's Arabic message. Decision d9 of the admin-permissions plan
 (sec12).
 
+### What an admin can no longer do, and what the owner holds (sec11, 2026-12-08)
+
+The close of the admin-permissions plan
+(`docs/handoff/ten-groups-elite-cup-plan.md`, sec01 to sec12). Each change
+has its own section above; this is their index, and the owner's way to stop
+an admin who misbehaves.
+
+- **Play minimum** (d1; sec02, sec10): an owner seat only, with a reason of
+  1 to 200 characters required in the body of `PUT /admin/app/min-play-build`.
+  Every change is a row of `ops.play_min_build_changes` (migration 0234,
+  append only: the figure before and after, who, when, why). The release
+  card draws the row for an owner seat only. The APK minimum is unchanged.
+- **Crowning by force** (d2; sec03): `force` needs an owner seat
+  (`admin.owner_only`); the ordinary crowning stays with every admin.
+- **A crowned month's results** (d3; sec04): an admin without a seat gets
+  `409 scoring.result_frozen` for a match of a crowned month; the results
+  sync is not affected.
+- **Renaming an owner seat** (d4; sec05): `409 admin.cannot_rename_owner`.
+- **E-mail addresses** (d5; sec06): masked for an admin without a seat, who
+  finds an address by typing it in full.
+- **Write limit** (d6 and d10; sec07, sec08): 27 changes a minute per admin
+  (three times the busiest minute measured on 2026-12-08, which was 9) and
+  5 suspensions a minute (the busiest measured was 1); the refusal is
+  `429 request.rate_limited`.
+- **The error log** (d7; sec09) and **league settings and hand relegation**
+  (d9; sec12): owner seats only.
+- **Support's look at a player's open predictions**: owner seats only and
+  silent (scripts 325, 327 and 328, decided 2026-11-25).
+- **Accepted, not changed**: the admins' activity log keeps the method, the
+  path and the status, not the value, and a failed write does not refuse
+  the request (R7, intended); the champions' photos, a player's display
+  name and the support messages reach players without the owner's review
+  (R8, accepted until the owner asks for one).
+
+What the owner holds to stop an admin quickly:
+
+- `/owner/admins`: `revoke` takes the admin role away and ends the
+  account's sessions, `end_sessions` ends the sessions alone; an owner seat
+  is not revoked from the app (`owner.cannot_revoke_owner`).
+- `/owner/mode`: the app's mode, `read_only` or `closed`; `/owner/switches`:
+  the `crowning` switch off.
+- `GET /owner/admin-activity`: every change an admin made, newest first.
+- The SQL Editor, when the app itself is held behind the update screen:
+  `update ops.app_update_policy set min_play_build_number = null where id;`
+  clears the Play minimum (the server holds the old figure for up to 60
+  seconds), and `select previous_build, new_build, changed_by, changed_at,
+  reason from ops.play_min_build_changes order by id desc limit 5;` shows
+  what it was and who set it. A Play minimum above the build Google is
+  reviewing holds the store's reviewer behind the same screen.
+
 ### Highlightly team identities (2026-09-16)
 
 Football data provider for automatic fixtures/results: **Highlightly**
@@ -8330,16 +8380,18 @@ players do.
   collaborators.
 - **The one exception, support**: `SupportPeekPredictions`
   (`POST /admin/support/conversations/{id}/predictions` `{"reason"}`,
-  `AdminApi.peekSupportPredictions`): an admin reads the conversation's
-  player's predictions of the matches not yet started, by kickoff. Never
-  silent: the player must have written in the conversation (one of its last
-  50 messages, else `409 support.peek_needs_player_message`), a reason of 1
-  to 200 characters is required (`400 support.peek_reason_invalid`), the
-  reading is audited (`support_predictions_viewed`, migration 0208, the
-  player as target), and the player is told in the conversation by a
-  support answer (`SupportPeekPredictions.noticeText`, pushed as any answer).
-  The predictions are read first and returned last: a failed audit or notice
-  shows nothing.
+  `AdminApi.peekSupportPredictions`): an owner seat (either one) reads the
+  conversation's player's predictions of the matches not yet started, by
+  kickoff. Script 261 built it audited and announced to the player; since
+  2026-11-25 (scripts 325 and 327) it is **owner only and silent**: any
+  other admin is refused `auth.insufficient_role` before anything is read,
+  and a failed seat lookup refuses with its own error; no message goes
+  into the conversation, no push rings the player's phone, no audit row is
+  written, and the player need not have written first
+  (`support.peek_needs_player_message` and
+  `SupportPeekPredictions.noticeText` are gone). A reason of 1 to 200
+  characters is still required (`400 support.peek_reason_invalid`); it is
+  checked and not stored. The call writes nothing.
 - **Head-to-head**: the root passes no `owner` to `AdminGetH2hGroupRound`
   and `AdminGetH2hPlayer` any more (reversing script 221), so they fail
   closed: the owner reads what the players read. The `secretToPlayers`
@@ -8373,19 +8425,21 @@ players do.
 The app side of script 261, no server change, no migration.
 
 - **Support** (`admin_support_conversation_screen.dart`): an eye in the
-  conversation's bar («توقعاته القادمة», `admin.support.thread.peek`) asks
-  for the reason (`askSupportPeekReason`, `widgets/support_predictions_peek.dart`),
-  saying first that the player will be told and the reading kept; then
-  `AdminApi.peekSupportPredictions`, the notice joins the thread at once,
-  and a sheet lists the player's predictions of the matches not yet
-  started (`showSupportPeekedPredictions`). A refusal (no message from the
-  player yet) shows the server's own Arabic words.
+  conversation's bar («توقعاته القادمة», `admin.support.thread.peek`), drawn for an
+  owner seat only since script 328 (`isOwnerAdminSession`), asks for the
+  reason (`askSupportPeekReason`, `widgets/support_predictions_peek.dart`),
+  saying first that nobody is told and nothing is recorded; then
+  `AdminApi.peekSupportPredictions`, and a sheet lists the player's
+  predictions of the matches not yet started
+  (`showSupportPeekedPredictions`). Script 262 first built it to tell the
+  player and keep the reading; scripts 325, 327 and 328 replaced that.
 - **A player's history** (`user_sanction_section.dart`): with
   `sealed_count` above 0, a line says how many of his predictions are for
   matches not yet started and stay sealed
   (`admin.users.predictionSearch.sealed`).
 - **Audit**: `support_predictions_viewed` reads «اطّلاع الدعم على توقعات لاعب
-  قادمة» (`audit_action_labels.dart`).
+  قادمة» (`audit_action_labels.dart`); no new row is written since script 327, and
+  the label stays for the rows written before it.
 - **Rules** («كيف تلعب؟»): `rulesSealedUntilKickoff` under the lock row
   (`rules.sealed`), Arabic and English.
 - Tests: `admin_support_test.dart` (the reading, cancelling, the refusal),
