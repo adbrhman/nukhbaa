@@ -8,6 +8,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,7 @@ import 'package:mobile/features/admin/widgets/app_release_card.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/admin_harness.dart';
+import '../../support/auth_harness.dart' show okMe;
 
 /// The server: release 214, the APK minimum 214, and the Play minimum the
 /// admin stores.
@@ -24,7 +26,21 @@ final class _Server {
   final List<Map<String, Object?>> playPuts = <Map<String, Object?>>[];
   int apkPuts = 0;
 
+  // NKSEC10B_02
+  /// Whether `GET /me` answers an owner seat (the Play row is theirs alone).
+  bool owner = true;
+
   Future<http.Response> handle(http.Request request) async {
+    if (request.url.path == '/me') {
+      return okMe(
+        AuthenticatedUserDto(
+          userId: 'u-owner-id',
+          role: 'admin',
+          status: 'active',
+          isOwner: owner,
+        ),
+      );
+    }
     if (request.url.path == '/app/latest-build') {
       return okJsonObject(<String, Object?>{
         'schema_version': 2,
@@ -197,6 +213,20 @@ void main() {
     await tester.tap(find.byKey(const Key('admin.appRelease.playCancel')));
     await tester.pumpAndSettle();
 
+    expect(server.playPuts, isEmpty);
+  });
+
+  // NKSEC10B_03
+  testWidgets('an admin with no owner seat sees no Play row; APK stays', (
+    tester,
+  ) async {
+    final _Server server = _Server()..owner = false;
+    await _open(tester, server);
+
+    expect(find.byKey(const Key('admin.appRelease.playMinimum')), findsNothing);
+    expect(find.byKey(const Key('admin.appRelease.playSet')), findsNothing);
+    expect(find.byKey(const Key('admin.appRelease.latest')), findsOneWidget);
+    expect(find.byKey(const Key('admin.appRelease.raise')), findsOneWidget);
     expect(server.playPuts, isEmpty);
   });
 }

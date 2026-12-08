@@ -23,6 +23,9 @@ import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../core/error/error_presenter.dart';
 import '../../../core/providers.dart';
+import '../../auth/session_controller.dart';
+import '../screens/sections/hidden_accounts_section.dart'
+    show isOwnerAdminSession;
 import 'admin_ui_kit.dart';
 
 /// أحدث إصدار والحد الأدنى كما يراهما اللاعبون (`GET /app/latest-build`).
@@ -141,6 +144,12 @@ class _AppReleaseCardState extends ConsumerState<AppReleaseCard> {
     final AppTokens t = context.tokens;
     final AsyncValue<LatestBuildDto> release = ref.watch(appReleaseProvider);
     final TextStyle line = TextStyle(color: t.textPrimary);
+    // NKSEC10B_01
+    // The Play minimum is the owner's alone (d1, d8): its row is drawn for an
+    // owner seat only; a session not loaded yet or failed counts as no seat.
+    final bool owner = isOwnerAdminSession(
+      ref.watch(sessionControllerProvider).value,
+    );
 
     return AdminCard(
       key: const Key('admin.appRelease'),
@@ -193,24 +202,26 @@ class _AppReleaseCardState extends ConsumerState<AppReleaseCard> {
                   onPressed: _busy ? null : () => _set(toLatest: false),
                 ),
               ],
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                value.minSupportedPlayBuild == null
-                    ? 'نسخة Google Play: لا حد أدنى'
-                    : 'نسخة Google Play: الحد الأدنى رقم '
-                          '${value.minSupportedPlayBuild}',
-                key: const Key('admin.appRelease.playMinimum'),
-                style: line,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              AdminSecondaryButton(
-                key: const Key('admin.appRelease.playSet'),
-                label: 'حد نسخة Play',
-                icon: Icons.storefront_rounded,
-                onPressed: _busy
-                    ? null
-                    : () => _setPlay(value.minSupportedPlayBuild),
-              ),
+              if (owner) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  value.minSupportedPlayBuild == null
+                      ? 'نسخة Google Play: لا حد أدنى'
+                      : 'نسخة Google Play: الحد الأدنى رقم '
+                            '${value.minSupportedPlayBuild}',
+                  key: const Key('admin.appRelease.playMinimum'),
+                  style: line,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                AdminSecondaryButton(
+                  key: const Key('admin.appRelease.playSet'),
+                  label: 'حد نسخة Play',
+                  icon: Icons.storefront_rounded,
+                  onPressed: _busy
+                      ? null
+                      : () => _setPlay(value.minSupportedPlayBuild),
+                ),
+              ],
             ],
             AsyncError<LatestBuildDto>() => <Widget>[
               Text(
