@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:contracts/contracts.dart';
 import 'package:dart_frog/dart_frog.dart';
 import 'package:domain/domain.dart';
+import 'package:server/http/admin_activity.dart';
 
 /// Counts requests per key in fixed windows, inside this process.
 ///
@@ -104,6 +105,64 @@ Response? limitPlayerWrite(
   }
   final wait = limiter.hit(principal.userId.value);
   return wait == null ? null : tooManyRequests(wait);
+}
+
+/// Changes per admin on the paths the activity log records, per minute
+/// (sec08, R6): three times the busiest minute measured by
+/// `supabase/queries/admin_write_rate.sql` on 2026-12-08, which was 9.
+final RateLimiter adminWriteLimiter = RateLimiter(
+  limit: 27,
+  window: const Duration(minutes: 1),
+);
+
+/// Suspensions per admin per minute (sec08, R11): the busiest minute
+/// measured had 1.
+final RateLimiter adminSuspendLimiter = RateLimiter(
+  limit: 5,
+  window: const Duration(minutes: 1),
+);
+
+const Set<HttpMethod> _adminWrites = <HttpMethod>{
+  HttpMethod.post,
+  HttpMethod.put,
+  HttpMethod.patch,
+  HttpMethod.delete,
+};
+
+final RegExp _suspendPath = RegExp(r'^/admin/users/[^/]+/suspend/?$');
+
+/// The `429` for an admin's change over [writes], or for a suspension over
+/// [suspensions], or `null` when the request may go on.
+///
+/// Counted: an account with the admin role, owners included, writing on a
+/// path [isAdminActivityPath] names, so an admin's own play is not. A
+/// suspension counts against both limits. A refused request counts against
+/// neither.
+Response? limitAdminWrite({
+  required RateLimiter writes,
+  required RateLimiter suspensions,
+  required AuthenticatedUser principal,
+  required HttpMethod method,
+  required String path,
+}) {
+  if (principal.role != PlatformRole.admin ||
+      !_adminWrites.contains(method) ||
+      !isAdminActivityPath(path)) {
+    return null;
+  }
+  final String key = principal.userId.value;
+  final Duration? full = writes.blockedFor(key);
+  if (full != null) {
+    return tooManyRequests(full);
+  }
+  if (method == HttpMethod.post && _suspendPath.hasMatch(path)) {
+    final Duration? wait = suspensions.hit(key);
+    if (wait != null) {
+      return tooManyRequests(wait);
+    }
+  }
+  writes.hit(key);
+  return null;
 }
 
 /// The writes that add a row every time, counted per player per hour.
