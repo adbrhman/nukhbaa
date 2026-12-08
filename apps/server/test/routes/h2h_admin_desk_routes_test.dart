@@ -409,7 +409,30 @@ final class _NoPushes implements PushSender {
       throw StateError('unexpected ${invocation.memberName}');
 }
 
-CompositionRoot _root(_Controls controls) {
+/// NKSEC12C: the owner seats.
+final class _Seats implements OwnerNotices {
+  _Seats(this.owners);
+
+  final Set<UserId> owners;
+  bool fail = false;
+
+  @override
+  Future<Result<UserId?>> ownerId() async =>
+      Result.ok(owners.isEmpty ? null : owners.first);
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async => fail
+      ? const Result.err(AppError.transient('db.down', 'down'))
+      : Result.ok(owners.contains(user));
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
+}
+
+CompositionRoot _root(_Controls controls, {_Seats? seats}) {
   final leagues = _Leagues();
   final rounds = _Rounds();
   final sheets = _Sheets();
@@ -493,6 +516,7 @@ CompositionRoot _root(_Controls controls) {
         ),
         idGenerator: ids,
         clock: clock,
+        owners: seats ?? _Seats(<UserId>{const UserId(kAdminId)}),
       ),
     ),
   );
@@ -754,6 +778,28 @@ void main() {
       expect(body['min_active_days'], 3);
       expect(controls.knobs.leadHours, 6);
       expect(controls.log.first.action, H2hAdminActionKind.settingsSaved);
+    });
+
+    // NKSEC12C (d9)
+    test('an admin with no owner seat is 409 admin.owner_only', () async {
+      final controls = _Controls();
+      final response = await settings_route.onRequest(
+        wireContext(
+          root: _root(controls, seats: _Seats(<UserId>{})),
+          principal: adminPrincipal(),
+          method: HttpMethod.put,
+          body: const {
+            'auto_approve': false,
+            'lead_hours': 6,
+            'min_active_days': 3,
+          },
+        ),
+      );
+
+      expect(response.statusCode, HttpStatus.conflict);
+      expect((await decodeBody(response))['code'], 'admin.owner_only');
+      expect(controls.knobs.leadHours, 24);
+      expect(controls.log, hasLength(1));
     });
 
     test('a mistyped field is 400', () async {

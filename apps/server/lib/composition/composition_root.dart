@@ -1715,6 +1715,8 @@ final class CompositionRoot {
       drawMonth: _absentDrawH2hMonth(),
       idGenerator: _unwiredIdGenerator,
       clock: _unwiredClock,
+      // NKSEC12C_01
+      owners: _UnwiredOwnerNotices(),
     ),
   );
 
@@ -4619,6 +4621,18 @@ final class CompositionRoot {
           ),
           idGenerator: idGenerator,
           clock: clock,
+          // NKSEC12C_02: the league's settings are the owner's alone.
+          owners: OwnerInbox(
+            owners: PostgresOwnerRegistry(connection),
+            announcements: announcementRepository,
+            notify: CreateNotification(
+              notifications: notificationRepository,
+              idGenerator: idGenerator,
+              clock: clock,
+            ),
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
         ),
       ),
       runH2hAbsence: RunH2hAbsence(

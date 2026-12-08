@@ -25,6 +25,7 @@ import 'package:application/src/gamification/run_h2h_absence.dart';
 import 'package:application/src/gamification/run_h2h_cup.dart';
 import 'package:application/src/gamification/run_h2h_rounds.dart';
 import 'package:application/src/identity/authorization.dart';
+import 'package:application/src/notification/owner_inbox.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
 
@@ -115,6 +116,7 @@ final class AdminH2hControls {
     required DrawH2hMonth drawMonth,
     required IdGenerator idGenerator,
     required Clock clock,
+    required OwnerNotices owners,
   }) : _controls = controls,
        _leagues = leagues,
        _rounds = rounds,
@@ -126,7 +128,8 @@ final class AdminH2hControls {
        _closeMonth = closeMonth,
        _drawMonth = drawMonth,
        _ids = idGenerator,
-       _clock = clock;
+       _clock = clock,
+       _owners = owners;
 
   final H2hControlStore _controls;
   final H2hLeagueStore _leagues;
@@ -140,6 +143,7 @@ final class AdminH2hControls {
   final DrawH2hMonth _drawMonth;
   final IdGenerator _ids;
   final Clock _clock;
+  final OwnerNotices _owners;
 
   /// How many lines of the admin log [view] reads.
   static const int actionsShown = 30;
@@ -302,6 +306,13 @@ final class AdminH2hControls {
         ),
       );
     }
+    // NKSEC12C (d9): the league's settings are the owner's alone, refused
+    // before anything is written.
+    if (!await _isOwner(principal.userId)) {
+      return const Result.err(
+        AppError.invariant('admin.owner_only', 'إعدادات الدوري للمالك وحده.'),
+      );
+    }
     final saved = await _controls.saveSettings(
       autoApprove: autoApprove,
       leadHours: leadHours,
@@ -324,6 +335,13 @@ final class AdminH2hControls {
     );
     return _controls.settings();
   }
+
+  /// Fails closed: a seat that cannot be read is not an owner's.
+  Future<bool> _isOwner(UserId user) async =>
+      switch (await _owners.isOwner(user)) {
+        Ok<bool>(:final value) => value,
+        Err<bool>() => false,
+      };
 
   /// Keeps the Riyadh [day] from automatic approval ([excluded] true) or
   /// lifts that. A day before today is `h2h.day_past`. Answers whether

@@ -178,6 +178,29 @@ final class _NoPushes implements PushSender {
       throw StateError('unexpected ${invocation.memberName}');
 }
 
+/// NKSEC12C: the owner seats.
+final class _Seats implements OwnerNotices {
+  _Seats(this.owners);
+
+  final Set<UserId> owners;
+  bool fail = false;
+
+  @override
+  Future<Result<UserId?>> ownerId() async =>
+      Result.ok(owners.isEmpty ? null : owners.first);
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async => fail
+      ? const Result.err(AppError.transient('db.down', 'down'))
+      : Result.ok(owners.contains(user));
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
+}
+
 /// November drawn with one first-division group of four.
 FakeH2hLeagueStore _drawnNovember() {
   final leagues = FakeH2hLeagueStore();
@@ -228,6 +251,7 @@ _world({
   FakeH2hRoundStore? rounds,
   RunH2hAbsence? absence,
   RunH2hCup? cup,
+  _Seats? seats,
 }) {
   final controls = _Controls();
   final roundStore = rounds ?? FakeH2hRoundStore();
@@ -283,6 +307,7 @@ _world({
       ),
       idGenerator: ids,
       clock: AtClock(_now),
+      owners: seats ?? _Seats(<UserId>{admin.userId}),
     ),
     controls: controls,
     rounds: roundStore,
@@ -448,6 +473,65 @@ void main() {
         'lead_hours': 6,
         'min_active_days': 3,
       });
+    });
+
+    // NKSEC12C (d9)
+    test('an admin with no owner seat cannot save the settings: nothing '
+        'written; an owner can', () async {
+      final seats = _Seats(<UserId>{});
+      final world = _world(seats: seats);
+
+      final refused = await world.desk.saveSettings(
+        principal: admin,
+        autoApprove: false,
+        leadHours: 6,
+        minActiveDays: 3,
+      );
+
+      expect((refused as Err<H2hSettings>).error.code, 'admin.owner_only');
+      expect(world.controls.knobs.leadHours, 24);
+      expect(world.controls.log, isEmpty);
+
+      seats.owners.add(admin.userId);
+      final saved = await world.desk.saveSettings(
+        principal: admin,
+        autoApprove: false,
+        leadHours: 6,
+        minActiveDays: 3,
+      );
+
+      expect(saved, isA<Ok<H2hSettings>>());
+      expect(world.controls.knobs.leadHours, 6);
+    });
+
+    test('an owner seat that cannot be read refuses the save', () async {
+      final seats = _Seats(<UserId>{admin.userId})..fail = true;
+      final world = _world(seats: seats);
+
+      final result = await world.desk.saveSettings(
+        principal: admin,
+        autoApprove: false,
+        leadHours: 6,
+        minActiveDays: 3,
+      );
+
+      expect((result as Err<H2hSettings>).error.code, 'admin.owner_only');
+      expect(world.controls.knobs.leadHours, 24);
+      expect(world.controls.log, isEmpty);
+    });
+
+    test('the view and a day exclusion stay open to every admin', () async {
+      final world = _world(seats: _Seats(<UserId>{}));
+
+      final view = await world.desk.view(principal: admin);
+      final excluded = await world.desk.setDayExcluded(
+        principal: admin,
+        day: _day(10),
+        excluded: true,
+      );
+
+      expect(view, isA<Ok<H2hControlsView>>());
+      expect((excluded as Ok<bool>).value, isTrue);
     });
   });
 
