@@ -18,6 +18,8 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ads_bootstrap.dart';
+import 'ads_diagnostics.dart';
+import 'ads_reporting.dart';
 
 Future<void> _updateConsentInfo() {
   final Completer<void> done = Completer<void>();
@@ -48,21 +50,57 @@ Future<void> _showConsentFormIfRequired() {
 
 Future<bool> _canRequestAds() => ConsentInformation.instance.canRequestAds();
 
+// The consent state in a word (`obtained`, `required`, `notRequired`,
+// `unknown`), for the report of a failed step.
+Future<String?> _consentState() async {
+  final Object status = await ConsentInformation.instance.getConsentStatus();
+  return status.toString().split('.').last;
+}
+
+// Reports a failed step with the consent state of that moment. Nobody waits
+// for it and it never throws: the state is read only to be written down, and
+// a state that cannot be read is left out.
+void _reportStep(
+  AdsDiagnostics diagnostics,
+  AdsStep step,
+  Future<String?> Function() consentState, {
+  Object? cause,
+  String? message,
+}) {
+  Future<void> send() async {
+    String? state;
+    try {
+      state = await consentState();
+    } on Object {
+      // No state is better than no report.
+    }
+    diagnostics.report(step, cause: cause, message: message, consent: state);
+  }
+
+  unawaited(send());
+}
+
 /// Reads the consent state, shows the consent message when the law asks for
 /// one, and says whether ads may be requested.
 ///
 /// Never throws. [updateInfo], [showFormIfRequired] and [canRequestAds]
-/// replace the plugin calls in tests.
+/// replace the plugin calls in tests. A failed step goes to [diagnostics]
+/// (the shared one of this run when absent) with the state [consentState]
+/// reads.
 Future<bool> gatherAdsConsent({
   bool isWeb = kIsWeb,
   TargetPlatform? platform,
   Future<void> Function()? updateInfo,
   Future<void> Function()? showFormIfRequired,
   Future<bool> Function()? canRequestAds,
+  AdsDiagnostics? diagnostics,
+  Future<String?> Function()? consentState,
 }) {
   if (!adsSupported(isWeb: isWeb, platform: platform)) {
     return Future<bool>.value(false);
   }
+  final AdsDiagnostics reporter = diagnostics ?? adsDiagnostics;
+  final Future<String?> Function() state = consentState ?? _consentState;
   final Completer<bool> result = Completer<bool>();
   void finish(bool mayRequest) {
     if (!result.isCompleted) result.complete(mayRequest);
@@ -76,6 +114,7 @@ Future<bool> gatherAdsConsent({
       } on Object catch (error) {
         updated = false;
         debugPrint('ads: the consent state did not update: $error');
+        _reportStep(reporter, AdsStep.consentUpdate, state, cause: error);
       }
       // Without a fresh state there is no message to show: what the player
       // answered on an earlier launch still decides.
@@ -84,11 +123,22 @@ Future<bool> gatherAdsConsent({
           await (showFormIfRequired ?? _showConsentFormIfRequired)();
         } on Object catch (error) {
           debugPrint('ads: the consent message did not complete: $error');
+          _reportStep(reporter, AdsStep.consentForm, state, cause: error);
         }
       }
-      finish(await (canRequestAds ?? _canRequestAds)());
+      final bool mayRequest = await (canRequestAds ?? _canRequestAds)();
+      if (!mayRequest) {
+        _reportStep(
+          reporter,
+          AdsStep.consentRefused,
+          state,
+          message: updated ? 'after a fresh state' : 'after a failed update',
+        );
+      }
+      finish(mayRequest);
     } on Object catch (error) {
       debugPrint('ads: the consent check failed: $error');
+      _reportStep(reporter, AdsStep.consentCheck, state, cause: error);
       finish(false);
     }
   }
@@ -98,6 +148,7 @@ Future<bool> gatherAdsConsent({
   // test that builds the shell).
   runZonedGuarded<void>(() => unawaited(run()), (Object error, StackTrace _) {
     debugPrint('ads: the consent plugin reported: $error');
+    reporter.report(AdsStep.consentCheck, message: 'uncaught: $error');
     finish(false);
   });
   return result.future;
