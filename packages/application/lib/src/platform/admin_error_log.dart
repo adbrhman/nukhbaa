@@ -4,6 +4,7 @@ library;
 import 'package:application/src/admin/audit_recorder.dart';
 import 'package:application/src/common/clock.dart';
 import 'package:application/src/identity/authorization.dart';
+import 'package:application/src/notification/owner_inbox.dart';
 import 'package:application/src/platform/ports/error_log_admin_repository.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
@@ -28,7 +29,10 @@ final class AdminErrorList {
   final List<AdminRef> admins;
 }
 
-/// Reads and changes the error log, for admins only.
+/// Reads and changes the error log, for owner seat holders only (decision
+/// d7, sec09). Another admin is answered an empty log, `errors.not_found`
+/// for one error and `admin.owner_only` for a change; a failed seat lookup
+/// counts as no seat. A player is refused by role.
 ///
 /// A change -- status, severity, assignee, notes -- is written first and
 /// then recorded in the audit trail ([AuditAction.errorUpdated]) with the
@@ -41,13 +45,16 @@ final class AdminErrorLog {
   /// Creates the use-case over its collaborators.
   const AdminErrorLog({
     required ErrorLogAdminRepository errors,
+    required OwnerNotices owners,
     required AuditRecorder auditRecorder,
     required Clock clock,
   }) : _errors = errors,
+       _owners = owners,
        _audit = auditRecorder,
        _clock = clock;
 
   final ErrorLogAdminRepository _errors;
+  final OwnerNotices _owners;
   final AuditRecorder _audit;
   final Clock _clock;
 
@@ -116,6 +123,16 @@ final class AdminErrorLog {
       );
     }
 
+    if (!await _isOwner(principal.userId)) {
+      return const Result.ok(
+        AdminErrorList(
+          counts: ErrorListCounts(all: 0, fresh: 0, recurring: 0, critical: 0),
+          errors: <ErrorGroupView>[],
+          admins: <AdminRef>[],
+        ),
+      );
+    }
+
     final counts = await _errors.counts();
     if (counts is Err<ErrorListCounts>) {
       return Result.err(counts.error);
@@ -152,6 +169,9 @@ final class AdminErrorLog {
     if (auth is Err<AuthenticatedUser>) {
       return Result.err(auth.error);
     }
+    if (!await _isOwner(principal.userId)) {
+      return _notFound;
+    }
     return _detail(id);
   }
 
@@ -186,6 +206,12 @@ final class AdminErrorLog {
           'errors.notes_too_long',
           'الملاحظات طويلة جدًا (الحد الأقصى $maxNotes حرف)',
         ),
+      );
+    }
+
+    if (!await _isOwner(principal.userId)) {
+      return const Result.err(
+        AppError.invariant('admin.owner_only', 'سجل الأخطاء للمالك وحده.'),
       );
     }
 
@@ -265,6 +291,12 @@ final class AdminErrorLog {
     }
     return _detail(id);
   }
+
+  Future<bool> _isOwner(UserId user) async =>
+      switch (await _owners.isOwner(user)) {
+        Ok<bool>(:final value) => value,
+        Err<bool>() => false,
+      };
 
   Future<Result<ErrorGroupDetail>> _detail(int id) async {
     final found = await _errors.detail(id);

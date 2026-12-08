@@ -91,8 +91,32 @@ final class _Errors implements ErrorLogAdminRepository {
   }
 }
 
+/// The owner seats: [owners], or a failed lookup when [fail].
+final class _Seats implements OwnerNotices {
+  _Seats(this.owners);
+
+  final Set<UserId> owners;
+  bool fail = false;
+
+  @override
+  Future<Result<UserId?>> ownerId() async =>
+      Result.ok(owners.isEmpty ? null : owners.first);
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async => fail
+      ? const Result.err(AppError.transient('db.down', 'down'))
+      : Result.ok(owners.contains(user));
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
+}
+
 void main() {
   late _Errors errors;
+  late _Seats seats;
   late InMemoryAuditLogRepository audit;
   late AdminErrorLog log;
   final admin = principal(userId: adminUuid);
@@ -101,8 +125,10 @@ void main() {
   setUp(() {
     errors = _Errors();
     audit = InMemoryAuditLogRepository();
+    seats = _Seats(<UserId>{const UserId(adminUuid)});
     log = AdminErrorLog(
       errors: errors,
+      owners: seats,
       auditRecorder: auditRecorderOver(audit),
       clock: FakeClock(DateTime.utc(2026, 10, 3, 12)),
     );
@@ -196,6 +222,36 @@ void main() {
     final missing = await log.update(principal: admin, id: 99, status: 'fixed');
     expect((missing as Err<ErrorGroupDetail>).error.code, 'errors.not_found');
     expect(audit.rows, isEmpty);
+  });
+
+  test('an admin without an owner seat sees and changes nothing', () async {
+    seats.owners.clear();
+
+    final listed = await log.list(principal: admin, kind: ErrorListKind.all);
+    final page = (listed as Ok<AdminErrorList>).value;
+    expect(page.counts.all, 0);
+    expect(page.counts.fresh, 0);
+    expect(page.errors, isEmpty);
+    expect(page.admins, isEmpty);
+    expect(errors.listed, isEmpty);
+
+    final one = await log.detail(principal: admin, id: 7);
+    expect((one as Err<ErrorGroupDetail>).error.code, 'errors.not_found');
+
+    final changed = await log.update(principal: admin, id: 7, status: 'fixed');
+    expect((changed as Err<ErrorGroupDetail>).error.code, 'admin.owner_only');
+    expect(errors.updates, 0);
+    expect(audit.rows, isEmpty);
+  });
+
+  test('a failed seat lookup counts as no seat', () async {
+    seats.fail = true;
+
+    final listed = await log.list(principal: admin, kind: ErrorListKind.all);
+    expect((listed as Ok<AdminErrorList>).value.errors, isEmpty);
+    final changed = await log.update(principal: admin, id: 7, status: 'fixed');
+    expect((changed as Err<ErrorGroupDetail>).error.code, 'admin.owner_only');
+    expect(errors.updates, 0);
   });
 
   test('an empty assignee removes it', () async {

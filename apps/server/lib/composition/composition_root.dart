@@ -4285,6 +4285,18 @@ final class CompositionRoot {
       ),
       adminErrorLog: AdminErrorLog(
         errors: PostgresErrorLogAdminRepository(connection),
+        // NKSEC09B
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
         auditRecorder: auditRecorder,
         clock: clock,
       ),
