@@ -140,8 +140,9 @@ final class H2hAbsenceView {
 ///
 /// * [view]: the month's count, the watch list, the next substitutes in the
 ///   order the rules take them, and every swap with its facts.
-/// * [relegate]: an admin relegates an elite player by hand (cheating, a
-///   breach), with a reason, from the next round not started (round 2 to
+/// * [relegate]: an owner seat relegates an elite player by hand (cheating,
+///   a breach; any other admin gets `admin.owner_only`, sec12), with a
+///   reason, from the next round not started (round 2 to
 ///   19); the substitute is the one the rules would take. He never comes
 ///   back in the month. Refused: `h2h.reason_required`,
 ///   `h2h.not_elite_player`, `h2h.already_relegated`, `h2h.no_next_round`,

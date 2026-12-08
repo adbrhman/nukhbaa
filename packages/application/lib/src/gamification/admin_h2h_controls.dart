@@ -99,8 +99,9 @@ final class H2hJobsRun {
   final int drawnSeats;
 }
 
-/// The admin's controls over the head-to-head league. Admin only; every
-/// method never throws and returns a typed [Result].
+/// The admin's controls over the head-to-head league. Admin only, and
+/// [AdminH2hControls.saveSettings] is for an owner seat alone; every method
+/// never throws and returns a typed [Result].
 final class AdminH2hControls {
   /// Creates the controls over their collaborators.
   const AdminH2hControls({
@@ -285,6 +286,8 @@ final class AdminH2hControls {
   /// Replaces the settings. The lead is 1 to 24 hours and the active days
   /// 1 to 28 (`h2h.settings_out_of_range` otherwise). Answers the settings
   /// as stored.
+  ///
+  /// Owner seats only: any other admin gets `admin.owner_only` (sec12).
   Future<Result<H2hSettings>> saveSettings({
     required AuthenticatedUser principal,
     required bool autoApprove,

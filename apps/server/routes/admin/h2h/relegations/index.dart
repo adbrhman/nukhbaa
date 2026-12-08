@@ -21,7 +21,8 @@ import 'package:shared/shared.dart';
 /// groups, relegated already, no round to swap before, or no substitute
 /// is `409`.
 ///
-/// Admin only: the gate lives in the use-case; a non-admin is `401`.
+/// Owner seat alone (sec12): the gate lives in the use-case; a non-admin is
+/// `401`, an admin with no owner seat `409` (`admin.owner_only`).
 Future<Response> onRequest(RequestContext context) async {
   if (context.request.method != HttpMethod.post) {
     return Response(statusCode: HttpStatus.methodNotAllowed);

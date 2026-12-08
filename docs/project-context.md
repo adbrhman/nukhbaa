@@ -2713,6 +2713,17 @@ without a seat sees the APK minimum alone. The server already refused the
 change to anyone else (sec02, `admin.owner_only`), so this hides only what
 that admin could not use. Decision d8 of the admin-permissions plan (sec10).
 
+### League settings and hand relegation are for owners (2026-12-08)
+
+`PUT /admin/h2h/settings` (`AdminH2hControls.saveSettings`) and
+`POST /admin/h2h/relegations` (`AdminH2hAbsence.relegate`) answer `409`
+`admin.owner_only` to an admin without an owner seat, after the input checks
+and before any write; a failed seat lookup counts as no seat. The other league
+tools (views, excusals, excluded days, seats, extra groups, round withdrawal,
+jobs) and the scheduler are unchanged. The app is unchanged: both buttons stay
+and show the server's Arabic message. Decision d9 of the admin-permissions plan
+(sec12).
+
 ### Highlightly team identities (2026-09-16)
 
 Football data provider for automatic fixtures/results: **Highlightly**

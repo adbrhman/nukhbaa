@@ -17,7 +17,8 @@ import 'package:shared/shared.dart';
 /// A missing or mistyped field is `400` (`h2h.settings_invalid`); a value
 /// out of its range is `400` (`h2h.settings_out_of_range`).
 ///
-/// Admin only: the gate lives in the use-case; a non-admin is `401`.
+/// Owner seat alone (sec12): the gate lives in the use-case; a non-admin is
+/// `401`, an admin with no owner seat `409` (`admin.owner_only`).
 Future<Response> onRequest(RequestContext context) async {
   if (context.request.method != HttpMethod.put) {
     return Response(statusCode: HttpStatus.methodNotAllowed);

@@ -5670,9 +5670,8 @@ final class _UnwiredFixtureMonthFreeze implements FixtureMonthFreeze {
       throw StateError('The crowned months were not wired into this test root');
 }
 
-/// Backs the "absent" [SetMinSupportedPlayBuild], [AdminCrownMonthChampions]
-/// and [RecordFixtureResult]: throws if a test reaches the owner seats it
-/// never wired.
+/// Backs the owner seats of the "absent" use-cases: throws if a test reaches
+/// the owner seats it never wired.
 final class _UnwiredOwnerNotices implements OwnerNotices {
   static Never _unwired() =>
       throw StateError('The owner seats were not wired into this test root');
