@@ -2703,6 +2703,16 @@ counts as no seat. Error alerts push to the owner seats alone
 pushes still reach every active admin. The app is unchanged: the log's button
 stays and shows nothing. Decision d7 of the admin-permissions plan (sec09).
 
+### The Play minimum row is for owners (2026-12-08)
+
+The release card (`app_release_card.dart`, in the announcements screen for every
+admin and in the owner's panel) draws the Play minimum row -- the figure and
+its button -- for an owner seat only (`isOwnerAdminSession`, the `is_owner`
+flag of `GET /me`); a session not loaded or failed counts as no seat. An admin
+without a seat sees the APK minimum alone. The server already refused the
+change to anyone else (sec02, `admin.owner_only`), so this hides only what
+that admin could not use. Decision d8 of the admin-permissions plan (sec10).
+
 ### Highlightly team identities (2026-09-16)
 
 Football data provider for automatic fixtures/results: **Highlightly**
