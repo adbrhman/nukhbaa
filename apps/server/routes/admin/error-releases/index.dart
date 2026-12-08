@@ -10,8 +10,8 @@ import 'package:shared/shared.dart';
 
 /// `GET /admin/error-releases` -- the error log by release and by file
 /// (migration 0087): how many errors each recent build hit, and the files
-/// most occurrences come from. Admins only; behind `bearerAuth` like all
-/// of `/admin`.
+/// most occurrences come from. For owner seat holders: another admin is
+/// answered two empty lists. Behind `bearerAuth` like all of `/admin`.
 Future<Response> onRequest(RequestContext context) async {
   if (context.request.method != HttpMethod.get) {
     return Response(statusCode: HttpStatus.methodNotAllowed);

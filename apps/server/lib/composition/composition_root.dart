@@ -2983,7 +2983,7 @@ final class CompositionRoot {
   /// test roots: the pictures then stay where they are.
   final Future<Result<int>> Function()? moveSupportImages;
 
-  /// The admin dashboard's error log (backs `/admin/errors`, migrations
+  /// The error log, for owner seat holders (backs `/admin/errors`, migrations
   /// 0087 and 0088); null in tests that do not provide one.
   final AdminErrorLog? adminErrorLog;
 
@@ -3862,7 +3862,7 @@ final class CompositionRoot {
         reports: PostgresFrameReportRepository(connection),
         clock: clock,
       ),
-      // Every kept error may alert the admins (migration 0089): a new
+      // Every kept error may alert the owners (migration 0089): a new
       // critical error, a new error in a fresh release, more than 20 an
       // hour, a fixed error that came back -- at most once an hour each.
       // Every read cache below is held for hours (script 192); a write

@@ -13,13 +13,15 @@ import 'package:shared/shared.dart';
 /// `GET /admin/errors/{id}` -- one error of the error log with its last
 /// samples and its builds (migration 0087).
 ///
-/// `POST /admin/errors/{id}` -- an admin changes its status, severity,
+/// `POST /admin/errors/{id}` -- an owner changes its status, severity,
 /// assignee or notes ([AdminErrorUpdateDto]; only the keys sent change).
 /// The change is recorded in `admin.audit_log` (migration 0088). Answers
 /// the error as it now stands.
 ///
 /// An unknown error is `409` `errors.not_found`; an id that is not a number
-/// `400`. Admins only; behind `bearerAuth` like all of `/admin`.
+/// `400`. For owner seat holders: another admin reads `errors.not_found` and
+/// changes nothing (`409` `admin.owner_only`). Behind `bearerAuth` like all
+/// of `/admin`.
 Future<Response> onRequest(RequestContext context, String id) async {
   final method = context.request.method;
   if (method != HttpMethod.get && method != HttpMethod.post) {

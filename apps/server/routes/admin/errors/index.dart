@@ -13,8 +13,9 @@ import 'package:shared/shared.dart';
 ///
 /// Query: `list` (`all`, `new`, `recurring`, `critical`; default `all`),
 /// `source`, `build`, and `code` -- a problem code a player sent, which
-/// finds its error in every list. Admins only (`AdminErrorLog`); behind
-/// `bearerAuth` like all of `/admin`.
+/// finds its error in every list. For owner seat holders (`AdminErrorLog`):
+/// another admin is answered zero counts and empty lists, a player is
+/// refused. Behind `bearerAuth` like all of `/admin`.
 Future<Response> onRequest(RequestContext context) async {
   if (context.request.method != HttpMethod.get) {
     return Response(statusCode: HttpStatus.methodNotAllowed);

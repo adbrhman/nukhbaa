@@ -79,9 +79,9 @@ final class ErrorReport {
 /// hands it to `ops.record_error()`.
 ///
 /// Only a server error or a report from a signed-in player can alert the
-/// admins (audit M-19): `POST /errors/report` is open before sign-in, so a
+/// owners (audit M-19): `POST /errors/report` is open before sign-in, so a
 /// script with no account could invent a new error, or a new build, for
-/// every request and ring every admin's phone through the night. Such a
+/// every request and ring every owner's phone through the night. Such a
 /// report is still kept in the log.
 ///
 /// Never throws; returns a typed [Result].
@@ -98,7 +98,7 @@ final class RecordError {
   final ErrorLogRepository _errors;
   final Clock _clock;
 
-  /// Tells the admins about an occurrence worth it (migration 0089); null
+  /// Tells the owners about an occurrence worth it (migration 0089); null
   /// in tests that do not provide one. Its failure never fails the record.
   /// Never consulted for an app report from nobody signed in.
   final AlertAdminsOfError? _alerts;

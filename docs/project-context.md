@@ -2693,6 +2693,16 @@ service principal, an admin's own play and `/owner` are not counted. The
 windows are fixed and live in the server process. Decisions d6 and d10 of the
 admin-permissions plan (sec08).
 
+### The error log is for owners (2026-12-08)
+
+An admin without an owner seat gets zero counts and empty lists from
+`GET /admin/errors` and `GET /admin/error-releases`, `errors.not_found` for
+one error and `409` `admin.owner_only` for a change; a failed seat lookup
+counts as no seat. Error alerts push to the owner seats alone
+(`OwnerPushTargetReader` over `admin.active_owners`); new-player and support
+pushes still reach every active admin. The app is unchanged: the log's button
+stays and shows nothing. Decision d7 of the admin-permissions plan (sec09).
+
 ### Highlightly team identities (2026-09-16)
 
 Football data provider for automatic fixtures/results: **Highlightly**
