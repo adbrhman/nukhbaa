@@ -359,6 +359,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('admin.h2h.group.g-1.seat')));
     await tester.pumpAndSettle();
+    expect(find.text('الاسم أو البريد كاملاً'), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('admin.h2h.seat.search')),
       'late',
@@ -414,6 +415,7 @@ void main() {
     await _tab(tester, 'player');
 
     expect(find.byKey(const Key('admin.h2h.month.next')), findsNothing);
+    expect(find.text('الاسم أو البريد كاملاً'), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('admin.h2h.player.search')),
       'late',

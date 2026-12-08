@@ -190,7 +190,7 @@ class _UserNamesSectionState extends ConsumerState<UserNamesSection> {
               AdminTextField(
                 key: const Key('admin.names.searchField'),
                 controller: _search,
-                hint: 'ابحث بالاسم أو البريد',
+                hint: 'ابحث بالاسم أو البريد كاملاً',
                 prefixIcon: Icons.search_rounded,
                 enabled: !_busy,
               ),

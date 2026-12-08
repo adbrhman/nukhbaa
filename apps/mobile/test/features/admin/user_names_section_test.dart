@@ -17,6 +17,7 @@ import '../../support/auth_harness.dart';
 
 const String _a = '11111111-1111-4111-8111-111111111111';
 const String _b = '22222222-2222-4222-8222-222222222222';
+const String _c = '33333333-3333-4333-8333-333333333333';
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
   jsonEncode(body),
@@ -52,6 +53,20 @@ final class _Server {
                 'status': 'active',
               },
             ],
+          },
+        ],
+      });
+    }
+    if (path == '/admin/users') {
+      return _json(const {
+        'schema_version': 1,
+        'users': [
+          {
+            'schema_version': 1,
+            'id': _c,
+            'email': 'ca***@t.io',
+            'display_name': 'كريم',
+            'status': 'active',
           },
         ],
       });
@@ -128,6 +143,32 @@ void main() {
     expect(find.text('أسماء مكررة: 1'), findsOneWidget);
     expect(find.byKey(const Key('admin.names.duplicate.$_a')), findsOneWidget);
     expect(find.byKey(const Key('admin.names.duplicate.$_b')), findsOneWidget);
+  });
+
+  testWidgets('searches by a full address and shows the masked one', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _open(tester, server);
+    expect(find.text('ابحث بالاسم أو البريد كاملاً'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('admin.names.searchField')),
+      'carol@t.io',
+    );
+    await _tapVisible(tester, const Key('admin.names.searchButton'));
+
+    expect(
+      server.to('/admin/users').single.url.queryParameters['search'],
+      'carol@t.io',
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('admin.names.found.$_c')),
+        matching: find.text('ca***@t.io'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('renames the tapped account with the reason typed', (

@@ -681,7 +681,7 @@ class _LateSeatDialogState extends ConsumerState<_LateSeatDialog> {
               AdminTextField(
                 key: const Key('admin.h2h.seat.search'),
                 controller: _search,
-                hint: 'الاسم أو البريد',
+                hint: 'الاسم أو البريد كاملاً',
                 prefixIcon: Icons.search_rounded,
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -830,7 +830,7 @@ class _H2hAdminPlayerTabState extends ConsumerState<H2hAdminPlayerTab> {
               AdminTextField(
                 key: const Key('admin.h2h.player.search'),
                 controller: _search,
-                hint: 'الاسم أو البريد',
+                hint: 'الاسم أو البريد كاملاً',
                 prefixIcon: Icons.search_rounded,
               ),
               const SizedBox(height: AppSpacing.sm),

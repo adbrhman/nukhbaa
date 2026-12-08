@@ -2674,6 +2674,15 @@ of the admin-permissions plan (`docs/handoff/ten-groups-elite-cup-plan.md`,
 sec05). Both rename boxes of the admin screen (`user_names_section.dart`,
 `user_sanction_section.dart`) show the server's Arabic message.
 
+### Admin e-mail masking (2026-12-08)
+
+An admin without an owner seat receives other accounts' addresses masked
+(`maskEmail`) from the `/admin` routes, and `GET /admin/users` matches an
+address only when it is typed in full (case ignored); names still match in
+part. Owner seat holders and the `/owner` routes keep the full address. The
+search hints of the names page and of the two league pickers say so. Decision
+d5 of the admin-permissions plan (sec06).
+
 ### Highlightly team identities (2026-09-16)
 
 Football data provider for automatic fixtures/results: **Highlightly**
