@@ -4282,6 +4282,18 @@ final class CompositionRoot {
       ),
       adminErrorReleases: AdminErrorReleases(
         reader: PostgresErrorReleaseReader(connection),
+        // NKSEC09C
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
       ),
       adminErrorLog: AdminErrorLog(
         errors: PostgresErrorLogAdminRepository(connection),
