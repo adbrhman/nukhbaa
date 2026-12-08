@@ -1761,6 +1761,8 @@ final class CompositionRoot {
     sender: const NoopPushSender(),
     idGenerator: _unwiredIdGenerator,
     clock: _unwiredClock,
+    // NKSEC12B_01
+    owners: _UnwiredOwnerNotices(),
   );
 
   /// Backs the "absent" [AddH2hGroups]: every port throws, so a test
@@ -4656,6 +4658,18 @@ final class CompositionRoot {
         sender: pushSender,
         idGenerator: idGenerator,
         clock: clock,
+        // NKSEC12B_02: a relegation by hand is the owner's alone.
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
       ),
       listH2hInactive: ListH2hInactive(
         reader: PostgresH2hInactiveReader(connection),

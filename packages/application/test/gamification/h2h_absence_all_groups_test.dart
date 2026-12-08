@@ -326,6 +326,29 @@ final class _Vacancies implements H2hVacancyStore {
   }
 }
 
+/// NKSEC12B: the owner seats.
+final class _Seats implements OwnerNotices {
+  _Seats(this.owners);
+
+  final Set<UserId> owners;
+  bool fail = false;
+
+  @override
+  Future<Result<UserId?>> ownerId() async =>
+      Result.ok(owners.isEmpty ? null : owners.first);
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async => fail
+      ? const Result.err(AppError.transient('db.down', 'down'))
+      : Result.ok(owners.contains(user));
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
+}
+
 final class _Sender implements PushSender {
   final List<(List<String>, String, String)> sent = [];
 
@@ -497,6 +520,7 @@ void main() {
         sender: world.sender,
         idGenerator: world.ids,
         clock: AtClock(world.relegationTime),
+        owners: _Seats(<UserId>{admin.userId}),
       );
 
       final view =

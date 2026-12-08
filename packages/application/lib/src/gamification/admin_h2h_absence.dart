@@ -14,6 +14,7 @@ import 'package:application/src/gamification/ports/h2h_sheet_reader.dart';
 import 'package:application/src/gamification/ports/weekly_league_profile_reader.dart';
 import 'package:application/src/gamification/run_h2h_absence.dart';
 import 'package:application/src/identity/authorization.dart';
+import 'package:application/src/notification/owner_inbox.dart';
 import 'package:application/src/notification/ports/push_sender.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
@@ -160,6 +161,7 @@ final class AdminH2hAbsence {
     required PushSender sender,
     required IdGenerator idGenerator,
     required Clock clock,
+    required OwnerNotices owners,
   }) : _leagues = leagues,
        _rounds = rounds,
        _sheets = sheets,
@@ -167,7 +169,8 @@ final class AdminH2hAbsence {
        _profiles = profiles,
        _sender = sender,
        _ids = idGenerator,
-       _clock = clock;
+       _clock = clock,
+       _owners = owners;
 
   final H2hLeagueStore _leagues;
   final H2hRoundStore _rounds;
@@ -177,6 +180,7 @@ final class AdminH2hAbsence {
   final PushSender _sender;
   final IdGenerator _ids;
   final Clock _clock;
+  final OwnerNotices _owners;
 
   /// The longest reason an admin may give.
   static const int maxReasonLength = 300;
@@ -401,6 +405,16 @@ final class AdminH2hAbsence {
         ),
       );
     }
+    // NKSEC12B (d9): a relegation by hand is the owner's alone, refused
+    // before any store is read.
+    if (!await _isOwner(principal.userId)) {
+      return const Result.err(
+        AppError.invariant(
+          'admin.owner_only',
+          'تنزيل لاعب من النخبة للمالك وحده.',
+        ),
+      );
+    }
     final now = _clock.nowUtc().toUtc();
     final stateResult = await _state(now);
     if (stateResult is Err<H2hAbsenceState?>) {
@@ -521,6 +535,13 @@ final class AdminH2hAbsence {
     );
     return Result.ok(move);
   }
+
+  /// Fails closed: a seat that cannot be read is not an owner's.
+  Future<bool> _isOwner(UserId user) async =>
+      switch (await _owners.isOwner(user)) {
+        Ok<bool>(:final value) => value,
+        Err<bool>() => false,
+      };
 
   /// NK388_03: the eligible holders of the first extra group (المجموعة 9
   /// from December 2026), in the order of its table: who would come up in

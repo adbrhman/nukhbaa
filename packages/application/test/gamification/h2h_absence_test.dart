@@ -117,6 +117,7 @@ final class _World {
   late final _FakeMoveStore store = _FakeMoveStore(this);
   final _Sender sender = _Sender();
   final SequenceIds ids = SequenceIds();
+  final _Seats seats = _Seats(<UserId>{admin.userId});
 
   /// Round points: everybody present scores 3 in round 1 and 2 after it,
   /// except x1, who scores 9 a round in the extra group.
@@ -212,6 +213,7 @@ final class _World {
     sender: sender,
     idGenerator: ids,
     clock: AtClock(now),
+    owners: seats,
   );
 
   GetMyH2hLeague league(DateTime now) => GetMyH2hLeague(
@@ -335,6 +337,29 @@ final class _FakeMoveStore implements H2hSeatMoveStore {
   @override
   Future<Result<List<String>>> pushTokensOf(UserId userId) async =>
       Result.ok(['token-${userId.value}']);
+}
+
+/// NKSEC12B: the owner seats.
+final class _Seats implements OwnerNotices {
+  _Seats(this.owners);
+
+  final Set<UserId> owners;
+  bool fail = false;
+
+  @override
+  Future<Result<UserId?>> ownerId() async =>
+      Result.ok(owners.isEmpty ? null : owners.first);
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async => fail
+      ? const Result.err(AppError.transient('db.down', 'down'))
+      : Result.ok(owners.contains(user));
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
 }
 
 final class _Sender implements PushSender {
@@ -570,6 +595,62 @@ void main() {
       expect(move.decidedBy, admin.userId);
       expect(move.fromRound, 4);
       expect((twice as Err<H2hSeatMove>).error.code, 'h2h.already_relegated');
+    });
+
+    // NKSEC12B (d9)
+    test('an admin with no owner seat cannot relegate by hand: no swap, no '
+        'push; an owner can', () async {
+      final world = _World();
+      final desk = world.desk(beforeRound4);
+      world.seats.owners.clear();
+
+      final refused = await desk.relegate(
+        principal: admin,
+        userId: _e[3],
+        reason: 'تلاعب',
+      );
+
+      expect((refused as Err<H2hSeatMove>).error.code, 'admin.owner_only');
+      expect(world.store.moves, isEmpty);
+      expect(world.sender.sent, isEmpty);
+
+      world.seats.owners.add(admin.userId);
+      final done = await desk.relegate(
+        principal: admin,
+        userId: _e[3],
+        reason: 'تلاعب',
+      );
+
+      expect(done, isA<Ok<H2hSeatMove>>());
+      expect(world.store.moves, hasLength(1));
+    });
+
+    test('an owner seat that cannot be read refuses the relegation', () async {
+      final world = _World();
+      world.seats.fail = true;
+
+      final result = await world
+          .desk(beforeRound4)
+          .relegate(principal: admin, userId: _e[3], reason: 'تلاعب');
+
+      expect((result as Err<H2hSeatMove>).error.code, 'admin.owner_only');
+      expect(world.store.moves, isEmpty);
+    });
+
+    test('the view and the excusal stay open to every admin', () async {
+      final world = _World();
+      final desk = world.desk(beforeRound4);
+      world.seats.owners.clear();
+
+      final view = await desk.view(principal: admin);
+      final excused = await desk.excuse(
+        principal: admin,
+        roundId: _rid(2),
+        reason: 'تعطل',
+      );
+
+      expect(view, isA<Ok<H2hAbsenceView>>());
+      expect((excused as Ok<bool>).value, isTrue);
     });
 
     test('with no substitute left, a relegation by hand is refused', () async {

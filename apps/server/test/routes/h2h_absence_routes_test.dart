@@ -73,7 +73,30 @@ final class _At implements Clock {
   DateTime nowUtc() => _now;
 }
 
-CompositionRoot _root() {
+/// NKSEC12B: the owner seats.
+final class _Seats implements OwnerNotices {
+  _Seats(this.owners);
+
+  final Set<UserId> owners;
+  bool fail = false;
+
+  @override
+  Future<Result<UserId?>> ownerId() async =>
+      Result.ok(owners.isEmpty ? null : owners.first);
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async => fail
+      ? const Result.err(AppError.transient('db.down', 'down'))
+      : Result.ok(owners.contains(user));
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
+}
+
+CompositionRoot _root({_Seats? seats}) {
   final unreached = _Unreached();
   return CompositionRoot.forTesting(
     h2hAbsenceDesk: AdminH2hAbsence(
@@ -85,6 +108,7 @@ CompositionRoot _root() {
       sender: _Silent(),
       idGenerator: _Ids(),
       clock: _At(),
+      owners: seats ?? _Seats(<UserId>{const UserId(kAdminId)}),
     ),
   );
 }
@@ -165,6 +189,41 @@ void main() {
 
       expect(response.statusCode, HttpStatus.conflict);
       expect((await decodeBody(response))['code'], 'h2h.absence_inactive');
+    });
+
+    // NKSEC12B (d9): the same request that an owner takes as far as the
+    // month's rules stops at the seat for any other admin.
+    test('an admin with no owner seat is 409 admin.owner_only', () async {
+      final response = await relegations_route.onRequest(
+        wireContext(
+          root: _root(seats: _Seats(<UserId>{})),
+          principal: adminPrincipal(),
+          body: const {
+            'user_id': '00000000-0000-4000-9000-000000000001',
+            'reason': 'تلاعب',
+          },
+        ),
+      );
+
+      expect(response.statusCode, HttpStatus.conflict);
+      expect((await decodeBody(response))['code'], 'admin.owner_only');
+    });
+
+    test('an owner seat that cannot be read refuses', () async {
+      final seats = _Seats(<UserId>{const UserId(kAdminId)})..fail = true;
+      final response = await relegations_route.onRequest(
+        wireContext(
+          root: _root(seats: seats),
+          principal: adminPrincipal(),
+          body: const {
+            'user_id': '00000000-0000-4000-9000-000000000001',
+            'reason': 'تلاعب',
+          },
+        ),
+      );
+
+      expect(response.statusCode, HttpStatus.conflict);
+      expect((await decodeBody(response))['code'], 'admin.owner_only');
     });
 
     test('a player is refused', () async {
