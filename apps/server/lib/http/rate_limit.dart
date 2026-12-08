@@ -84,7 +84,7 @@ final class _Window {
 /// server and the database busy without end. The match card saves a score
 /// 250 ms after each tap, so a fast player sends a few writes a second;
 /// 600 a minute stays far above that. Admins and the service principal are
-/// not counted.
+/// not counted here; an admin's changes have [adminWriteLimiter].
 final RateLimiter playerWriteLimiter = RateLimiter(
   limit: 600,
   window: const Duration(minutes: 1),

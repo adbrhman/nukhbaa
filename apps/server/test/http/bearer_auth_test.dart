@@ -89,6 +89,7 @@ void main() {
     Result<User>? directoryResult,
     String? authorizationHeader,
     HttpMethod method = HttpMethod.get,
+    String path = '/',
   }) {
     final root = Future<CompositionRoot>.value(
       CompositionRoot.forTesting(
@@ -106,6 +107,7 @@ void main() {
       () => request.headers,
     ).thenReturn({HttpHeaders.authorizationHeader: ?authorizationHeader});
     when(() => request.method).thenReturn(method);
+    when(() => request.uri).thenReturn(Uri.parse('http://localhost$path'));
 
     final provided = <AuthenticatedUser>[];
     final finalContext = _MockRequestContext();
@@ -247,7 +249,7 @@ void main() {
       expect(responses.every((r) => r.statusCode == HttpStatus.ok), isTrue);
     });
 
-    test('an admin\'s writes are not counted', () async {
+    test('the player limit does not count an admin', () async {
       final responses = await send(
         3,
         limiter: RateLimiter(limit: 1, window: const Duration(minutes: 1)),
@@ -256,6 +258,82 @@ void main() {
       );
 
       expect(responses.every((r) => r.statusCode == HttpStatus.ok), isTrue);
+    });
+  });
+
+  group('the admin write limit', () {
+    const adminId = '5e5e5e5e-0000-4000-8000-0000000008c1';
+    const result = '/fixtures/f-1/result';
+    const suspend = '/admin/users/u-1/suspend';
+
+    RateLimiter perMinute(int limit) =>
+        RateLimiter(limit: limit, window: const Duration(minutes: 1));
+
+    Future<List<int>> send(
+      int times,
+      String path, {
+      required Middleware middleware,
+      PlatformRole role = PlatformRole.admin,
+      List<bool>? ran,
+    }) async {
+      final wired = wire(
+        verifierResult: Result.ok(
+          AuthenticatedUser(userId: const UserId(adminId), role: role),
+        ),
+        authorizationHeader: 'Bearer good-token',
+        method: HttpMethod.post,
+        path: path,
+      );
+      final downstream = okHandler();
+      final guarded = middleware(downstream.handler);
+      final statuses = <int>[
+        for (var i = 0; i < times; i++)
+          (await guarded(wired.context)).statusCode,
+      ];
+      ran?.addAll(downstream.ran);
+      return statuses;
+    }
+
+    test('the server refuses the 28th change before the route', () async {
+      final ran = <bool>[];
+
+      final statuses = await send(
+        28,
+        result,
+        middleware: bearerAuth(),
+        ran: ran,
+      );
+
+      expect(statuses.take(27), everyElement(HttpStatus.ok));
+      expect(statuses.last, HttpStatus.tooManyRequests);
+      expect(ran, hasLength(27));
+    });
+
+    test('a suspension over its limit leaves other changes served', () async {
+      final middleware = bearerAuth(
+        adminWrites: perMinute(10),
+        adminSuspensions: perMinute(1),
+      );
+
+      expect(await send(2, suspend, middleware: middleware), [
+        HttpStatus.ok,
+        HttpStatus.tooManyRequests,
+      ]);
+      expect(await send(1, result, middleware: middleware), [HttpStatus.ok]);
+    });
+
+    test('a player is not counted against the admin limits', () async {
+      final statuses = await send(
+        3,
+        suspend,
+        middleware: bearerAuth(
+          adminWrites: perMinute(1),
+          adminSuspensions: perMinute(1),
+        ),
+        role: PlatformRole.user,
+      );
+
+      expect(statuses, everyElement(HttpStatus.ok));
     });
   });
 

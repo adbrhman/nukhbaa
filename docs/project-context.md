@@ -2683,6 +2683,16 @@ part. Owner seat holders and the `/owner` routes keep the full address. The
 search hints of the names page and of the two league pickers say so. Decision
 d5 of the admin-permissions plan (sec06).
 
+### Admin write limit (2026-12-08)
+
+`bearerAuth` answers `429` `request.rate_limited` to an admin account (owners
+included) past 27 changes a minute on the paths the activity log records
+(`isAdminActivityPath`), or past 5 suspensions a minute, which count against
+both. A refused request reaches no route and is not recorded; players, the
+service principal, an admin's own play and `/owner` are not counted. The
+windows are fixed and live in the server process. Decisions d6 and d10 of the
+admin-permissions plan (sec08).
+
 ### Highlightly team identities (2026-09-16)
 
 Football data provider for automatic fixtures/results: **Highlightly**

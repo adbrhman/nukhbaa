@@ -43,8 +43,19 @@ import 'package:shared/shared.dart';
 /// Once the principal is known, a player's writes are counted against
 /// [writeLimiter] ([playerWriteLimiter] unless a test passes its own); one
 /// over the limit is answered `429` before it reaches the route.
-Middleware bearerAuth({RateLimiter? writeLimiter}) {
+///
+/// An admin's changes are counted against [adminWrites] and his suspensions
+/// also against [adminSuspensions] ([adminWriteLimiter] and
+/// [adminSuspendLimiter] unless a test passes its own); one over a limit is
+/// answered `429`, reaches no route and is not kept in the activity log.
+Middleware bearerAuth({
+  RateLimiter? writeLimiter,
+  RateLimiter? adminWrites,
+  RateLimiter? adminSuspensions,
+}) {
   final limiter = writeLimiter ?? playerWriteLimiter;
+  final changes = adminWrites ?? adminWriteLimiter;
+  final suspensions = adminSuspensions ?? adminSuspendLimiter;
   return (handler) {
     return (context) async {
       final root = await context.read<Future<CompositionRoot>>();
@@ -71,6 +82,20 @@ Middleware bearerAuth({RateLimiter? writeLimiter}) {
       );
       if (limited != null) {
         return limited;
+      }
+
+      // sec08: the path is read for an admin alone.
+      if (principal.role == PlatformRole.admin) {
+        final adminLimited = limitAdminWrite(
+          writes: changes,
+          suspensions: suspensions,
+          principal: principal,
+          method: context.request.method,
+          path: context.request.uri.path,
+        );
+        if (adminLimited != null) {
+          return adminLimited;
+        }
       }
 
       // NK300_06 script 300: an admin's change is kept for the owners;
