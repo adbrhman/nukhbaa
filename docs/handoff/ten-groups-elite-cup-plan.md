@@ -4,7 +4,7 @@
 
 البروتوكول: `docs/agent-script-protocol.md`. القالب: `docs/handoff/fix-section-template.md`.
 
-> **آخر تحديث لهذا الملف: 2026-12-08.** نُفِّذ adf01a (تثبيت هذه الخطة) وadf02a (حقائق مسار التقارير). التالي: adf02b. <!-- NKADF02A:4 -->
+> **آخر تحديث لهذا الملف: 2026-12-08.** نُفِّذ adf01a (تثبيت هذه الخطة) وadf02a (حقائق مسار التقارير). ونُفِّذ adf02b (ملف تشخيص الإعلان واختباره). التالي: adf02c. <!-- NKADF02B:4 -->
 
 ## طريقة العمل
 
@@ -53,7 +53,7 @@
 | # | السكربت | الملفات | الحالة |
 |---|---|---|---|
 | adf01 | هذه الخطة: a وحده: استبدال ملف الخطة، وسطر session-log لـsec11b الذي فات | هذا الملف، `docs/checkpoints/session-log.md` | تم (a) <!-- NKADF01A:2 --> |
-| adf02 | القياس (d1): a قراءة وتثبيت التقسيم، توثيق فقط: ما يجعل التقرير حرجاً ويدفع للمالك، و`installErrorReporting`، وكيف تُعرض `route` في لوحة الأخطاء، وحجم السجل؛ b ملف جديد `ads_diagnostics.dart`: دالة صرفة تبني نص الخطوة وتمنع تكرارها في التشغيل، واختبارها؛ c توصيلها في `ads_consent.dart` و`ads_bootstrap.dart` و`ad_banner_slot.dart` بمعامل اختياري (لا يكسر الترجمة)، واختبارات كل منها بمُبلِّغ وهمي | `apps/mobile/lib/core/ads/`، `apps/mobile/test/core/ads/`، هذا الملف، session-log | تم (a)؛ التالي b <!-- NKADF02A:2 --> |
+| adf02 | القياس (d1): a قراءة وتثبيت التقسيم، توثيق فقط: ما يجعل التقرير حرجاً ويدفع للمالك، و`installErrorReporting`، وكيف تُعرض `route` في لوحة الأخطاء، وحجم السجل؛ b ملف جديد `ads_diagnostics.dart`: دالة صرفة تبني نص الخطوة وتمنع تكرارها في التشغيل، واختبارها؛ c توصيلها في `ads_consent.dart` و`ads_bootstrap.dart` و`ad_banner_slot.dart` بمعامل اختياري (لا يكسر الترجمة)، واختبارات كل منها بمُبلِّغ وهمي | `apps/mobile/lib/core/ads/`، `apps/mobile/test/core/ads/`، هذا الملف، session-log | تم (a وb)؛ التالي c <!-- NKADF02B:2 --> |
 | adf03 | إعادة المحاولة (d2): مشروط بنتيجة adf02: a تثبيت التقسيم بعد قراءة النتيجة وإرشادات AdMob؛ b دالة التأخير المتصاعد وحدها واختبارها؛ c توصيلها في `AdBannerSlot` وبوابة الموافقة واختبارات | `apps/mobile/lib/core/ads/`، واختباراتها | مشروط |
 | adf04 | الختام: قسم في `docs/project-context.md` وإغلاق هذا الجدول | `docs/project-context.md`، هذا الملف | يتبع |
 
@@ -73,6 +73,14 @@
 - **التوقيت:** `installErrorReporting` في `apps/mobile/lib/main.dart` السطر 76 قبل `runApp`، و`startAdsWithConsent` في السطر 105 بعده، فالمُبلِّغ `ClientErrorReporter.instance` موجود حين يعمل كود الإعلان في التطبيق، وهو null في الاختبارات؛ فالتوصيل بمعامل اختياري يُمرَّر منه مُبلِّغ وهمي في الاختبار، والافتراضي `ClientErrorReporter.instance`.
 - **تقسيم adf02 المثبَّت:** adf02b = ملف جديد `apps/mobile/lib/core/ads/ads_diagnostics.dart` (خطوات الإعلان وفئة استثناء لكل خطوة، ودالة صرفة تبني نص الخطوة وتمنع تكرارها في التشغيل) واختباره `apps/mobile/test/core/ads/ads_diagnostics_test.dart`. adf02c = توصيلها في `ads_consent.dart` و`ads_bootstrap.dart` و`ad_banner_slot.dart` بمعامل اختياري يعيد السلوك الحالي إن غاب، واختبار كل منها بمُبلِّغ وهمي (`ClientErrorReporter` يقبل `send` وهمياً، `error_reporter.dart` السطر 107).
 - **ما أبلغ به المالك في 2026-12-08 (لقطات AdMob):** حالة التطبيق Getting ready (كانت Requires review في 2026-12-06)، الطلبات والظهور صفر في آخر 7 أيام ولا بيانات للوحدة؛ حساب الدفع AdSense (Yemen) برقم الناشر نفسه، بلا تنبيه مرئي على صفحة Payments. لم يُجب بعد: خطوة المالك 1 (رقم بناء الإنتاج) وخطوة 3 (OTA أم Play)، وتطابق App ID ووحدة البانر في App settings، وما تحمله نقطة Settings الزرقاء وPolicy center. لا يغيّر هذا شيئاً من A1 إلى A3.
+
+### ما ثبّته adf02b
+
+كُتب في 2026-12-08. <!-- NKADF02B:1 -->
+
+- **الخطوات ست لا خمس:** أُضيفت `consent-refused` (حين يجيب `canRequestAds` بلا، من غير استثناء) لأنها الحالة التي تخفي البانر دون أثر وهي فرضية A3. فأول بناء فيه adf02 قد يُبلِّغ ست مجموعات جديدة بدل نحو خمس، وهذا في حدّ الأثر المقبول في adf02a.
+- **النص:** `where` = `ads <الخطوة>; consent: <الحالة>` (الحالة إن عُرفت)، والرسالة = `<الخطوة>: code <الرمز>: <نص الإضافة>` ونص الإضافة حتى 200 حرف، بلا معرّف إعلان (يصير `ca-app-pub-*`) ولا UUID ولا رقم من 12 خانة فأكثر (يصيران `<id>`).
+- **الواجهة لـadf02c:** تُنشأ `AdsDiagnostics(sink: ...)` واحدة لكل تشغيل، ويُستدعى `report(AdsStep.x, code:, message:, cause:, consent:)`؛ و`sink` دالة `(failure, where)` يوصلها adf02c بـ`ClientErrorReporter.instance?.reportException(failure, null, where: where)`. الملف لا يستورد شيئاً من التطبيق فلا يمسّ `import_lint`.
 
 ### ملاحظات التسليم
 
@@ -104,7 +112,8 @@
 
 - adf01a | قُرئت من الشجرة: `ad_banner_slot.dart` و`ads_bootstrap.dart` و`ads_consent.dart` و`privacy_options.dart` و`main.dart` (السطر 105: `unawaited(startAdsWithConsent())`) و`nukhbaa_shell.dart` (البانر في `bottomNavigationBar`) و`error_reporter.dart` (`ClientErrorReporter.instance` و`reportException`) و`build-verification.yml` (حقن معرّف التطبيق، وإذن INTERNET، وminSdk، وقاعدة R8، وفحص الـdex) و`deploy/web-mirror/landing/app-ads.txt` و`docs/project-context.md` (أقسام AdMob من ads01 إلى ads10) و`docs/handoff/server-open-plans.md` (حالة «Requires review»)؛ وقُرئت صفحات Google عن مراجعة تطبيق AdMob الجديد وعن إرشادات UMP | لم يُشغَّل Dart ولا التطبيق؛ لم تُرَ لوحة AdMob ولا Play Console؛ لم أجد منصوصاً ما يعيده `canRequestAds` على أندرويد بعد فشل تحديث الحالة في أول تشغيل (A3 فرضية)؛ لم أقرأ حزمة `google_mobile_ads` نفسها (لا `~/.pub-cache` في بيئة الكتابة)؛ حالة «Requires review» وصفر الطلبات من كلام المالك في 2026-12-06 لا من الشجرة؛ لم يُتحقق ما ينشر إنتاج Play الآن | NKADF01A
 - adf02a | قُرئت من الشجرة: `apps/server/routes/errors/report/index.dart` (الخطورة من `fatal`، السطر 78) و`packages/application/lib/src/platform/record_error.dart` (`identify` وشرط الإنذار، السطر 175) و`alert_admins_of_error.dart` و`supabase/migrations/0087_error_log.sql` و`0089_error_log_alerts.sql` (سبب الإنذار) و`apps/server/lib/http/rate_limit.dart` (حدود الإرسال) و`apps/mobile/lib/core/error/error_reporter.dart` (`reportException` والحدود و`installErrorReporting`) و`apps/mobile/lib/main.dart` (ترتيب السطرين 76 و105) و`error_log_section.dart` (عرض `route`) | لم يُشغَّل Dart ولا التطبيق؛ لم أقرأ نص `ops.claim_error_alert` كاملاً (حاصل منطقه من السطور 225 إلى 250 فقط) ولا `ErrorRedaction.text` نفسها؛ كون لوحة الأخطاء للمالك وحده من نص خطة sec09 لا من إعادة قراءة المسار؛ لم تُرَ لوحة AdMob مباشرة (لقطات المالك فقط) ولا Play Console | NKADF02A <!-- NKADF02A:5 -->
+- adf02b | كُتب `apps/mobile/lib/core/ads/ads_diagnostics.dart` (ست خطوات: consent-update وconsent-form وconsent-check وconsent-refused وsdk-start وbanner-load؛ فئة استثناء لكل خطوة؛ `adsStepDetail` تنظّف النص وتحجب معرّفات الإعلان وUUID والأرقام الطويلة وتقصّه عند 200 حرف؛ `AdsDiagnostics` تُبلّغ كل خطوة مرة في التشغيل) واختباره `apps/mobile/test/core/ads/ads_diagnostics_test.dart`؛ قُرئت من الشجرة قبل الكتابة: `ad_banner_slot.dart` و`ads_bootstrap.dart` و`ads_consent.dart` (مواضع الفشل) و`error_reporter.dart` (توقيع `reportException` و`ClientErrorReporter`) | لم يُشغَّل Dart في بيئة الإعداد: لم يُحلَّل الملف ولم يُنسَّق ولم يُشغَّل اختباره (يفعل ذلك السكربت على جهاز المالك)؛ لم يُوصَّل شيء بالتطبيق بعد (adf02c)؛ لم يُتحقَّق أن نص `FormError` و`LoadAdError` في الإضافة يخلو من معرّفات (الحجب يغطي الأنماط المعروفة فقط)؛ لم يُرَ تقرير فعلي في لوحة الأخطاء | NKADF02B <!-- NKADF02B:5 -->
 
 ## الحالة الحالية
 
-- **خطة إصلاح الإعلان (adf01 إلى adf04)** وُضعت بطلب المالك 2026-12-08، بعد اكتمال خطة صلاحيات المشرفين. نُفِّذ adf01a (تثبيت هذه الخطة وسطر session-log لـsec11b). نُفّذ adf02a أيضاً (حقائق مسار التقارير وتقسيم adf02 المثبَّت). الخطوة التالية الدقيقة: `adf02b` (ملف `ads_diagnostics.dart` واختباره)؛ وخطوتا المالك 1 و3 ما زالتا بلا جواب ولا تمنعان b. <!-- NKADF02A:3 -->
+- **خطة إصلاح الإعلان (adf01 إلى adf04)** وُضعت بطلب المالك 2026-12-08، بعد اكتمال خطة صلاحيات المشرفين. نُفِّذ adf01a (تثبيت هذه الخطة وسطر session-log لـsec11b). نُفّذ adf02a أيضاً (حقائق مسار التقارير وتقسيم adf02 المثبَّت). نُفّذ adf02b أيضاً (ملف `ads_diagnostics.dart` واختباره، ولم يُوصَّل شيء بالتطبيق بعد). الخطوة التالية الدقيقة: `adf02c` (توصيل التشخيص في `ads_consent.dart` و`ads_bootstrap.dart` و`ad_banner_slot.dart` بمعامل اختياري)؛ وخطوتا المالك 1 و3 ما زالتا بلا جواب ولا تمنعان c. <!-- NKADF02B:3 -->
