@@ -57,6 +57,25 @@ void main() {
       },
     );
 
+    test('reads the owner seats alone for the owners', () async {
+      final connection = _FakeConnection(
+        const Result.ok([
+          {'token': 'owner-a'},
+          {'token': ''},
+        ]),
+      );
+
+      final result = await PostgresAdminPushTargetReader(
+        connection,
+      ).tokensForActiveOwners();
+
+      expect((result as Ok<List<String>>).value, ['owner-a']);
+      final sql = connection.sqls.single;
+      expect(sql, contains('FROM admin.active_owners o'));
+      expect(sql, contains('dt.user_id = o.user_id'));
+      expect(sql, isNot(contains('identity.users')));
+    });
+
     test('propagates a database failure', () async {
       const failure = AppError.transient('db.query_failed', 'boom');
       final connection = _FakeConnection(const Result.err(failure));

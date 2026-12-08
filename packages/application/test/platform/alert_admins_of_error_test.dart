@@ -27,10 +27,10 @@ final class _Alerts implements ErrorAlertRepository {
   }
 }
 
-final class _Admins implements AdminPushTargetReader {
+final class _Owners implements OwnerPushTargetReader {
   @override
-  Future<Result<List<String>>> tokensForActiveAdmins() async =>
-      const Result.ok(['admin-token']);
+  Future<Result<List<String>>> tokensForActiveOwners() async =>
+      const Result.ok(['owner-token']);
 }
 
 final class _Sender implements PushSender {
@@ -78,7 +78,7 @@ ErrorReport _critical() => const ErrorReport(
 );
 
 void main() {
-  test('a new critical error alerts the admins once within the hour, '
+  test('a new critical error alerts the owners once within the hour, '
       'through the real entry point', () async {
     final alerts = _Alerts('new_critical');
     final sender = _Sender();
@@ -87,7 +87,7 @@ void main() {
       clock: _Clock(),
       alerts: AlertAdminsOfError(
         alerts: alerts,
-        targets: _Admins(),
+        targets: _Owners(),
         sender: sender,
         clock: _Clock(),
       ),
@@ -100,7 +100,7 @@ void main() {
     expect(alerts.claims.first.isNew, isTrue);
     expect(sender.sent, hasLength(1), reason: 'one alert in the hour');
     final push = sender.sent.single;
-    expect(push.tokens, ['admin-token']);
+    expect(push.tokens, ['owner-token']);
     expect(push.title, AlertAdminsOfError.titleFor('new_critical'));
     expect(push.body, contains('server'));
     expect(push.body, isNot(contains('hunter2')));
@@ -113,7 +113,7 @@ void main() {
       clock: _Clock(),
       alerts: AlertAdminsOfError(
         alerts: _Alerts(null),
-        targets: _Admins(),
+        targets: _Owners(),
         sender: sender,
         clock: _Clock(),
       ),
@@ -131,7 +131,7 @@ void main() {
       clock: _Clock(),
       alerts: AlertAdminsOfError(
         alerts: _FailingAlerts(),
-        targets: _Admins(),
+        targets: _Owners(),
         sender: _Sender(),
         clock: _Clock(),
       ),
@@ -152,7 +152,7 @@ void main() {
       userId: userId,
     );
 
-    test('nobody signed in: kept, and no admin is told', () async {
+    test('nobody signed in: kept, and no owner is told', () async {
       final alerts = _Alerts('new_in_release');
       final sender = _Sender();
       final log = _Log();
@@ -161,7 +161,7 @@ void main() {
         clock: _Clock(),
         alerts: AlertAdminsOfError(
           alerts: alerts,
-          targets: _Admins(),
+          targets: _Owners(),
           sender: sender,
           clock: _Clock(),
         ),
@@ -175,7 +175,7 @@ void main() {
       expect(sender.sent, isEmpty);
     });
 
-    test('a signed-in player: the admins are told', () async {
+    test('a signed-in player: the owners are told', () async {
       final alerts = _Alerts('new_in_release');
       final sender = _Sender();
       final record = RecordError(
@@ -183,7 +183,7 @@ void main() {
         clock: _Clock(),
         alerts: AlertAdminsOfError(
           alerts: alerts,
-          targets: _Admins(),
+          targets: _Owners(),
           sender: sender,
           clock: _Clock(),
         ),

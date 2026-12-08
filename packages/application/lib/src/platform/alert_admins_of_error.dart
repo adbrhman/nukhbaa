@@ -1,4 +1,4 @@
-/// Use-case: tell the admins about an error worth their attention
+/// Use-case: tell the owners about an error worth their attention
 /// (migration 0089).
 library;
 
@@ -9,8 +9,8 @@ import 'package:application/src/platform/ports/error_alert_repository.dart';
 import 'package:application/src/platform/ports/error_log_repository.dart';
 import 'package:shared/shared.dart';
 
-/// Pushes one alert to every active admin when an occurrence makes an error
-/// worth their attention: a new critical error, a new error in a fresh
+/// Pushes one alert to every owner seat, and to no other admin (decision d7,
+/// sec09), when an occurrence makes an error worth their attention: a new critical error, a new error in a fresh
 /// release, more than 20 an hour, or a fixed error that came back
 /// (`ops.claim_error_alert`). The database claims the alert first, so one
 /// error alerts at most once an hour however many reports arrive together.
@@ -23,7 +23,7 @@ final class AlertAdminsOfError {
   /// Creates the use-case over its collaborators.
   const AlertAdminsOfError({
     required ErrorAlertRepository alerts,
-    required AdminPushTargetReader targets,
+    required OwnerPushTargetReader targets,
     required PushSender sender,
     required Clock clock,
   }) : _alerts = alerts,
@@ -32,7 +32,7 @@ final class AlertAdminsOfError {
        _clock = clock;
 
   final ErrorAlertRepository _alerts;
-  final AdminPushTargetReader _targets;
+  final OwnerPushTargetReader _targets;
   final PushSender _sender;
   final Clock _clock;
 
@@ -63,7 +63,7 @@ final class AlertAdminsOfError {
     if (reason == null) {
       return const Result.ok(null);
     }
-    final targets = await _targets.tokensForActiveAdmins();
+    final targets = await _targets.tokensForActiveOwners();
     if (targets is Err<List<String>>) {
       return Result.err(targets.error);
     }
