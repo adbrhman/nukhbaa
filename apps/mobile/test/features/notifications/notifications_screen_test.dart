@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mobile/features/moderation/blocked_players.dart';
 import 'package:mobile/features/notifications/notifications_screen.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
@@ -76,26 +77,43 @@ Future<List<Uri>> _pumpInbox(WidgetTester tester, String body) =>
 
 /// Shows the inbox with one `prediction_reaction` row; a null [actorName]
 /// leaves `actor_name` out of the row, as the server does.
-Future<List<Uri>> _pumpReaction(WidgetTester tester, {String? actorName}) =>
-    _pumpResponse(tester, () => _reactionInbox(actorName));
+Future<List<Uri>> _pumpReaction(
+  WidgetTester tester, {
+  String? actorName,
+  Map<String, String> blocked = const <String, String>{},
+  double textScale = 1,
+  double width = 1080,
+}) => _pumpResponse(
+  tester,
+  () => _reactionInbox(actorName),
+  blocked: blocked,
+  textScale: textScale,
+  width: width,
+);
 
 Future<List<Uri>> _pumpResponse(
   WidgetTester tester,
-  http.Response Function() inbox,
-) async {
+  http.Response Function() inbox, {
+  Map<String, String> blocked = const <String, String>{},
+  double textScale = 1,
+  double width = 1080,
+}) async {
   final List<Uri> opened = <Uri>[];
   final harness = buildAuthHarness((request) async {
     if (request.url.path == _inboxPath) return inbox();
     return http.Response('not found', 404);
   }, seedToken: 'jwt');
   addTearDown(harness.dispose);
-  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.physicalSize = Size(width, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         ...harness.overrides,
+        blockedPlayersStoreProvider.overrideWithValue(
+          InMemoryBlockedPlayersStore(blocked),
+        ),
         notificationLinkOpenerProvider.overrideWithValue((Uri uri) async {
           opened.add(uri);
           return true;
@@ -106,6 +124,12 @@ Future<List<Uri>> _pumpResponse(
         locale: const Locale('ar'),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
+        builder: (BuildContext context, Widget? child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: const NotificationsScreen(),
       ),
     ),
@@ -257,5 +281,47 @@ void main() {
       tester.widget<Text>(find.byKey(_labelKey)).data,
       'لاعب تفاعل مع توقعك. اضغط لترى جدول التوقعات.',
     );
+  });
+
+  testWidgets('a player this phone blocked shows as blocked', (tester) async {
+    await _pumpReaction(
+      tester,
+      actorName: 'Sara',
+      blocked: const <String, String>{'sara': 'Sara'},
+    );
+
+    expect(
+      tester.widget<Text>(find.byKey(_labelKey)).data,
+      '$blockedPlayerLabel تفاعل مع توقعك. اضغط لترى جدول التوقعات.',
+    );
+    expect(find.textContaining('Sara'), findsNothing);
+  });
+
+  testWidgets('the block matches the name whatever its case and spaces', (
+    tester,
+  ) async {
+    await _pumpReaction(
+      tester,
+      actorName: '  SARA  ',
+      blocked: const <String, String>{'sara': 'Sara'},
+    );
+
+    expect(
+      tester.widget<Text>(find.byKey(_labelKey)).data,
+      '$blockedPlayerLabel تفاعل مع توقعك. اضغط لترى جدول التوقعات.',
+    );
+  });
+
+  testWidgets('a long name wraps at 360px and text x2 without overflow', (
+    tester,
+  ) async {
+    const String name = 'Player with a rather long display name for a phone';
+    await _pumpReaction(tester, actorName: name, textScale: 2, width: 360);
+
+    expect(
+      tester.widget<Text>(find.byKey(_labelKey)).data,
+      '$name تفاعل مع توقعك. اضغط لترى جدول التوقعات.',
+    );
+    expect(tester.takeException(), isNull);
   });
 }

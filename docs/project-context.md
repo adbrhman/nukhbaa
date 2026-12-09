@@ -10228,6 +10228,19 @@ The owner asked on 2026-12-04 for a "Week" tab on the leaderboards, a champion o
 
 <!-- NK_RXR_01 -->
 
+### The name of who reacted in the inbox (scripts rxr02b1 to rxr02c2, 2026-12-09)
+
+- **Ask**: the inbox row of a `prediction_reaction` should say who reacted. Plan: `docs/handoff/prediction-reactors-plan.md`.
+- **Contract (b1)**: `NotificationDto` gets an optional `actorName` (`actor_name`, left out of the JSON when null) and `currentSchemaVersion` goes 2 to 3; older JSON still reads.
+- **Application (b2, b3)**: `NotificationFeedItem.actorName`; `ListMyNotificationFeed` takes a `WeeklyLeagueProfileReader`, collects the `actorUserId` of `prediction_reaction` rows only and reads them in one `profilesOf` call. A failed read, a missing profile or a blank name returns the row without a name, never an error. The composition root passes `PostgresWeeklyLeagueProfileReader`; the absent root passes a reader that throws.
+- **Server edge (b4)**: `notificationFeedItemToDto` carries `actorName` with and without an announcement; route tests over the real wiring for `GET /notifications`.
+- **App (c1, c2)**: `_titleFor` of `notifications_screen.dart` reads `{name} reacted to your prediction` (Arabic text kept in the file, no ARB) when a name arrives, else the generic text. A player this phone blocked shows as `blockedPlayerLabel` (key `blockKeyOf` of the written name); the screen watches `blockedPlayersProvider` for reaction rows only. Tested at 360px and text x2.
+- **Decision**: d5 = A (owner): the name shows even when the reactor is suspended or hidden, because the notification reports an event that happened; the list in the sheet (rxr01) is the one that drops them. The name is resolved at read, so a renamed player shows the new name.
+- **Not changed**: how a reaction is given or taken back, the stored notification and its subject, the admin screens, the database (no migration).
+- **Not verified here**: Dart was not run in the writing environment; the inbox was not tried on a phone. Push the server before the app: an older server sends no `actor_name` and the app then shows the generic text.
+
+<!-- NK_RXR_02 -->
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source

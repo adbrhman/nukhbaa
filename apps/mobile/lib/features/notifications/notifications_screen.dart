@@ -20,6 +20,7 @@ import '../fixture_prediction/widgets/fixture_predictions_board_page.dart';
 import '../groups/group_invitations.dart';
 import '../groups/my_groups_screen.dart';
 import '../history/prediction_history_screen.dart';
+import '../moderation/blocked_players.dart';
 import 'notifications_providers.dart';
 
 /// Opens an address taken from an announcement.
@@ -340,7 +341,11 @@ class _NotificationRow extends ConsumerWidget {
   /// النصّ الحر يصل جاهزًا من الخادم (`title`/`body`) لأنّه يخصّ إعلانًا
   /// بعينه؛ أمّا بقيّة الأنواع فلا نصّ لها أصلًا، فتُترجَم من الرمز. الرمز
   /// الخام (`fixture_scored`) لم يعد يظهر للمستخدم في أي حال.
-  static String _titleFor(BuildContext context, NotificationDto notification) {
+  static String _titleFor(
+    BuildContext context,
+    NotificationDto notification,
+    Map<String, String> blocked,
+  ) {
     final String? title = notification.title;
     if (title != null && title.isNotEmpty) {
       return title;
@@ -352,7 +357,7 @@ class _NotificationRow extends ConsumerWidget {
       'group_member_joined' => l10n.notificationGroupMemberJoined,
       'reaction_received' => l10n.notificationReactionReceived,
       'admin_announcement' => l10n.notificationAdminAnnouncement,
-      'prediction_reaction' => _reactionTitle(notification.actorName),
+      'prediction_reaction' => _reactionTitle(notification.actorName, blocked),
       'group_invited' => 'دعوة إلى دوري أصدقاء.',
       // Migration 0172: a hidden match's double is free again.
       'double_released' =>
@@ -363,10 +368,15 @@ class _NotificationRow extends ConsumerWidget {
   }
 
   /// نصّ إشعار التفاعل: باسم اللاعب حين يصل من الخادم، وإلا النصّ العام
-  /// (الاسم الفارغ أو الغائب سواء).
-  static String _reactionTitle(String? actorName) {
+  /// (الاسم الفارغ أو الغائب سواء). واللاعب المحظور على هذا الهاتف يظهر
+  /// بـ[blockedPlayerLabel] كما في لوحة التوقعات.
+  static String _reactionTitle(String? actorName, Map<String, String> blocked) {
     final String name = actorName?.trim() ?? '';
-    final String who = name.isEmpty ? 'لاعب' : name;
+    final String who = name.isEmpty
+        ? 'لاعب'
+        : blocked.containsKey(blockKeyOf(name))
+        ? blockedPlayerLabel
+        : name;
     return '$who تفاعل مع توقعك. اضغط لترى جدول التوقعات.';
   }
 
@@ -424,6 +434,12 @@ class _NotificationRow extends ConsumerWidget {
     final String? body = notification.body;
     final bool hasBody = body != null && body.isNotEmpty;
     final List<Uri> links = _linksIn(body ?? '');
+    // The name of a player this phone blocked never shows here either; only
+    // a reaction row has a name to hide.
+    final Map<String, String> blocked =
+        notification.kind == 'prediction_reaction'
+        ? ref.watch(blockedPlayersProvider)
+        : const <String, String>{};
     // A reaction row opens the predictions board of its match's day, when
     // the match is in the current month's feed.
     final SeasonFixtureCardDto? reacted =
@@ -461,7 +477,7 @@ class _NotificationRow extends ConsumerWidget {
         color: notification.read ? tokens.textSecondary : tokens.primary,
       ),
       title: Text(
-        _titleFor(context, notification),
+        _titleFor(context, notification, blocked),
         key: Key('notifications.label.${notification.id}'),
         style: TextStyle(
           color: tokens.textPrimary,
