@@ -62,7 +62,7 @@ http.Response _reactionInbox(String? actorName) => http.Response(
         'created_at': '2026-10-03T19:51:00Z',
         'actor_user_id': 'u2',
         'fixture_id': 'f1',
-        if (actorName != null) 'actor_name': actorName,
+        'actor_name': ?actorName,
       },
     ],
   }),
