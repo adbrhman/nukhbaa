@@ -4,7 +4,7 @@
 
 البروتوكول: `docs/agent-script-protocol.md`. القالب: `docs/handoff/fix-section-template.md`.
 
-> **آخر تحديث لهذا الملف: 2026-12-09.** نُفّذ rxr01a (وضع هذه الخطة). نُفّذ rxr01b (الخادم) بالموصى به في d1 وd2. نُفّذ rxr01c (التطبيق). نُفّذ rxr02a (تثبيت تقسيم الإشعار). التالي: rxr02b (الخادم) ثم rxr02c (التطبيق). <!-- NKrxr02a:1 -->
+> **آخر تحديث لهذا الملف: 2026-12-09.** نُفّذ rxr01a (وضع هذه الخطة). نُفّذ rxr01b (الخادم) بالموصى به في d1 وd2. نُفّذ rxr01c (التطبيق). نُفّذ rxr02a (تثبيت تقسيم الإشعار). نُفّذ rxr02b1 (DTO). التالي: rxr02b2 ثم rxr02b3 ثم rxr02b4 (الخادم) ثم rxr02c1 وrxr02c2 (التطبيق). <!-- NKrxr02b1:1 -->
 
 ## ما سُئل عنه
 
@@ -38,12 +38,27 @@
 | rxr01b | الخادم: الاستعلام `reactorsSql` والمنفذ `reactors` في المستودع؛ حالة الاستعمال `ListMyPredictionReactors` (بوابة `ListFixturePredictions` ثم مشارك المتصل، وتصفية الموقوف والمخفي، والأسماء بنداء واحد)؛ `PredictionReactorsDto` في `contracts`؛ المسار `my-reactors`؛ التوصيل في `composition_root.dart`؛ اختبارات المستودع والمسار وSQL | `packages/application/lib/src/social/`, `packages/infrastructure/lib/src/social/postgres_prediction_reaction_repository.dart`, `packages/contracts/lib/src/prediction_reaction_dto.dart`, `apps/server/routes/seasons/[id]/fixtures/[fixtureId]/my-reactors/index.dart`, `apps/server/lib/composition/composition_root.dart`، واختباراتها، `supabase/tests/` | نُفّذ (NKrxr01b) |
 | rxr01c | التطبيق: `api_client` ومزوّد وقائمة المتفاعلين في ورقة `isMine` مع الحظر؛ اختبار على الشاشة الحقيقية بعرض 360 ونص x2؛ يُشغَّل `test/audit/`؛ ثم التوثيق الختامي (`docs/project-context.md` وإغلاق الجدول) | `packages/api_client/lib/src/prediction_api.dart`, `apps/mobile/lib/features/fixture_prediction/`، واختباراتها، `docs/project-context.md` | نُفّذ (NKrxr01c) |
 | rxr02a | تثبيت تقسيم الإشعار (d3 معتمد) | هذا الملف | نُفّذ (NKrxr02a) |
-| rxr02b | الخادم: `actor_name` في قراءة الإشعارات (الأسماء بدفعة واحدة لا بنداء لكل صف) و`NotificationDto` (التفصيل في «ما ثبّته rxr02a») | `packages/contracts/lib/src/notification_dto.dart`, `apps/server/lib/http/notification_dto_mapper.dart`, `packages/application/lib/src/notification/list_my_notification_feed.dart`, `apps/server/lib/composition/composition_root.dart`، واختباراتها | لم يبدأ (يسبقه حسم d5) |
+| rxr02b | الخادم: `actor_name` في قراءة الإشعارات (الأسماء بدفعة واحدة لا بنداء لكل صف) و`NotificationDto` (التفصيل في «ما ثبّته rxr02a») | `packages/contracts/lib/src/notification_dto.dart`, `apps/server/lib/http/notification_dto_mapper.dart`, `packages/application/lib/src/notification/list_my_notification_feed.dart`, `apps/server/lib/composition/composition_root.dart`، واختباراتها | جارٍ: نُفّذ b1؛ التفصيل في «تقسيم rxr02b وrxr02c» |
 | rxr02c | التطبيق: نصّ صف `prediction_reaction` بالاسم مع الحظر؛ ثم التوثيق الختامي | `apps/mobile/lib/features/notifications/notifications_screen.dart`، واختباره، `docs/project-context.md` | لم يبدأ |
 
 الترتيب: الخادم قبل التطبيق (الحقل الجديد اختياري فيُرسَل أولاً)، والتوثيق آخراً.
 
 اختبارات مطلوبة عبر نقاط الدخول الحقيقية: (1) المسار بالتوصيل الحقيقي: عضو بعد صافرة البداية يرى متفاعلي توقعه فقط، وقبلها `409 prediction.fixture_not_started`، وغير العضو `401` (رفض الصلاحية يُرمَّز 401 في `error_envelope.dart`)، والموقوف والمخفي غائبان؛ (2) استعلام المستودع على الجدول الحقيقي في `supabase/tests/`؛ (3) ورقة `isMine` الحقيقية بـ`ProviderScope` override بعرض 360 ونص x2، مع إثبات أن آخر صف بُني قبل أي `findsNothing`؛ ويُشغَّل معها `test/audit/`.
+
+### تقسيم rxr02b وrxr02c إلى سكربتات صغيرة (2026-12-09)
+
+> d5 حسمه المالك بـ(أ). كل سكربت ملفا كود كحد أقصى، ويكتب سطره في session-log ويحدّث هذا الجدول. <!-- NKrxr02b1:2 -->
+
+| # | الملفات | العمل | الحالة |
+|---|---|---|---|
+| rxr02b1 | `packages/contracts/lib/src/notification_dto.dart` و`packages/contracts/test/notification_dto_test.dart` | `actorName` الاختياري (`actor_name`) ورفع `currentSchemaVersion` إلى 3 | نُفّذ (NKrxr02b1) |
+| rxr02b2 | `packages/application/lib/src/notification/list_my_notification_feed.dart` و`packages/application/test/notification/list_my_notification_feed_test.dart` | `NotificationFeedItem.actorName`؛ `WeeklyLeagueProfileReader` مُنشئاً مطلوباً؛ `profilesOf` بنداء واحد لصفوف `prediction_reaction` فقط؛ فشل القراءة يعيد الصف بلا اسم. بعده لا يُجمّع الخادم حتى b3: لا تتوقف بينهما ولا يُدفع شيء | لم يبدأ |
+| rxr02b3 | `apps/server/lib/composition/composition_root.dart` (الموضعان) و`apps/server/test/routes/notifications_routes_test.dart` | تمرير القارئ في التوصيل الحقيقي والنسخة الغائبة وفي الاختبار | لم يبدأ |
+| rxr02b4 | `apps/server/lib/http/notification_dto_mapper.dart` و`notifications_routes_test.dart` | نقل `actorName` في فرعي الإعلان وغيره؛ اختبار `GET /notifications` بالتوصيل الحقيقي؛ إغلاق صف rxr02b وكتابة «ما ثبّته rxr02b» | لم يبدأ |
+| rxr02c1 | `apps/mobile/lib/features/notifications/notifications_screen.dart` و`apps/mobile/test/features/notifications/notifications_screen_test.dart` | `_titleFor`: «{الاسم} تفاعل مع توقعك...» حين يصل الاسم وإلا النص الحالي | لم يبدأ |
+| rxr02c2 | `notifications_screen_test.dart` و`docs/project-context.md` | الحظر (`blockedPlayerLabel`) واختبار 360 ونص x2 مع `test/audit/`، وإغلاق الخطة | لم يبدأ |
+
+الجلسات: الأولى b1 وb2 وb3، والثانية b4 وc1 وc2.
 
 ### ما ثبّته rxr01b
 
@@ -81,7 +96,7 @@
   5. `notificationFeedItemToDto` يعيد اليوم `base` كما هو لغير الإعلان، فيجب أن ينقل `actorName` في ذلك الفرع وفي فرع الإعلان معاً.
   6. اختبارات: حالة الاستعمال (نداء واحد، صفوف `prediction_reaction` فقط، من بلا اسم، فشل القارئ)، وDTO (الحذف عند null وقراءة JSON قديم)، والمسار `GET /notifications` بالتوصيل الحقيقي.
 - **التصميم المثبّت لـrxr02c (التطبيق):** في `_titleFor` من `notifications_screen.dart` يصير نصّ `prediction_reaction` «{الاسم} تفاعل مع توقعك. اضغط لترى جدول التوقعات.» حين يصل `actorName` غير فارغ، وإلا يبقى النص الحالي. المحظور على الهاتف يُستبدل بـ`blockedPlayerLabel` بالاسم المكتوب (`blockKeyOf` في `apps/mobile/lib/features/moderation/blocked_players.dart`) كما في لوحة التوقعات. النص مكتوب في الملف نفسه كنصّ الحالة الحالي، فلا ARB ولا `flutter gen-l10n`. لا تغيير في `api_client` لأن `NotificationDto` يأتي من `contracts`. اختبار على الشاشة الحقيقية بعرض 360 ونص x2 ويُشغَّل `test/audit/`.
-- **d5 مفتوح (يُسأل المالك في بداية rxr02b):** الإشعار يُنشأ عند التفاعل ولا يحمل موسماً أو معرّف مشارك، بينما الموقوف والمخفي (`OffBoardParticipants`) مفتاحهما معرّف المشارك. (أ) يظهر الاسم كما هو لأنه إشعار عن حدث وقع فعلاً، وقائمة الورقة (rxr01) هي التي تُسقط الموقوف والمخفي. (ب) يُستبدل بالنص العام لمن صار خارج اللوحات، وهذا يتطلب ربط المستخدم بمشاركه في موسم المباراة (طبقة قراءة إضافية). لم أختر بينهما.
+- **d5 حسمه المالك (2026-12-09) بالموصي به (أ) دون طبقة قراءة إضافية؛ السؤال كان:** الإشعار يُنشأ عند التفاعل ولا يحمل موسماً أو معرّف مشارك، بينما الموقوف والمخفي (`OffBoardParticipants`) مفتاحهما معرّف المشارك. (أ) يظهر الاسم كما هو لأنه إشعار عن حدث وقع فعلاً، وقائمة الورقة (rxr01) هي التي تُسقط الموقوف والمخفي. (ب) يُستبدل بالنص العام لمن صار خارج اللوحات، وهذا يتطلب ربط المستخدم بمشاركه في موسم المباراة (طبقة قراءة إضافية). لم أختر بينهما.
 - **لا يُمس:** `ReactToPrediction` وموضوع الإشعار المخزَّن، ولا هجرة (الاسم يُحلّ عند القراءة فيتبع تغيّر الاسم)، ولا لوحة المشرف.
 - **لم يُتحقَّق:** توثيق فقط؛ الحقائق أعلاه من قراءة الشجرة المرفوعة بتاريخ 2026-12-09 (بلا `.git`)، ولم يُشغَّل Dart.
 

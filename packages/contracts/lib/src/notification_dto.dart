@@ -38,6 +38,7 @@ final class NotificationDto {
     this.announcementId,
     this.title,
     this.body,
+    this.actorName,
     this.schemaVersion = currentSchemaVersion,
   });
 
@@ -59,14 +60,17 @@ final class NotificationDto {
       announcementId: json['announcement_id'] as String?,
       title: json['title'] as String?,
       body: json['body'] as String?,
+      actorName: json['actor_name'] as String?,
     );
   }
 
   /// The current schema version for this DTO.
   ///
   /// Bumped to 2 when `admin_announcement` added the resolved [title]/[body]
-  /// text fields; a v1 client simply ignores them.
-  static const int currentSchemaVersion = 2;
+  /// text fields; a v1 client simply ignores them. Bumped to 3 when
+  /// `prediction_reaction` added the optional [actorName]; a v2 client
+  /// simply ignores it.
+  static const int currentSchemaVersion = 3;
 
   /// The notification id (UUID string).
   final String id;
@@ -115,6 +119,12 @@ final class NotificationDto {
   /// The already-resolved body text (`admin_announcement`); else null.
   final String? body;
 
+  /// The acting user's display name, resolved by the server when the inbox
+  /// is read (`prediction_reaction`); null for every other kind and when the
+  /// name is unknown, so the client keeps its generic text. Omitted from
+  /// JSON while null.
+  final String? actorName;
+
   /// The schema version of this payload.
   final int schemaVersion;
 
@@ -135,6 +145,7 @@ final class NotificationDto {
     if (announcementId != null) 'announcement_id': announcementId,
     if (title != null) 'title': title,
     if (body != null) 'body': body,
+    if (actorName != null) 'actor_name': actorName,
   };
 
   @override
@@ -153,6 +164,7 @@ final class NotificationDto {
       other.announcementId == announcementId &&
       other.title == title &&
       other.body == body &&
+      other.actorName == actorName &&
       other.schemaVersion == schemaVersion;
 
   @override
@@ -170,6 +182,7 @@ final class NotificationDto {
     announcementId,
     title,
     body,
+    actorName,
     schemaVersion,
   );
 }
