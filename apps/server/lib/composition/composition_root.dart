@@ -1958,6 +1958,7 @@ final class CompositionRoot {
       ListMyNotificationFeed(
         list: _absentListMyNotifications(),
         announcements: _unwiredAnnouncementRepository,
+        profiles: _UnwiredWeeklyLeagueProfileReader(),
       );
 
   static PublishAnnouncement _absentPublishAnnouncement() =>
@@ -5177,6 +5178,7 @@ final class CompositionRoot {
       listMyNotificationFeed: ListMyNotificationFeed(
         list: ListMyNotifications(notifications: notificationRepository),
         announcements: announcementRepository,
+        profiles: PostgresWeeklyLeagueProfileReader(connection),
       ),
       publishAnnouncement: PublishAnnouncement(
         announcements: announcementRepository,

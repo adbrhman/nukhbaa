@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:application/application.dart';
+import 'package:domain/domain.dart';
 import 'package:server/composition/composition_root.dart';
 import 'package:shared/shared.dart';
 import 'package:test/test.dart';
@@ -12,6 +13,23 @@ import '../../routes/notifications/index.dart' as list_route;
 // ignore: always_use_package_imports
 import '../../routes/notifications/unread_count/index.dart' as count_route;
 import 'competition_route_harness.dart';
+
+/// Answers league profiles from [names] (user id to display name); a user
+/// that is not in it has no profile, as in the real reader.
+final class _Profiles implements WeeklyLeagueProfileReader {
+  const _Profiles(this.names);
+
+  final Map<String, String> names;
+
+  @override
+  Future<Result<Map<UserId, WeeklyLeagueMemberProfile>>> profilesOf(
+    List<UserId> userIds,
+  ) async => Result.ok(<UserId, WeeklyLeagueMemberProfile>{
+    for (final id in userIds)
+      if (names.containsKey(id.value))
+        id: WeeklyLeagueMemberProfile(displayName: names[id.value]!),
+  });
+}
 
 /// Route tests for the Notifications (Tier-3) surface — the list route
 /// (`GET /notifications`), the unread-count route
@@ -43,6 +61,7 @@ void main() {
       listMyNotificationFeed: ListMyNotificationFeed(
         list: ListMyNotifications(notifications: notifications),
         announcements: InMemoryAnnouncementRepository(),
+        profiles: const _Profiles(<String, String>{}),
       ),
       getUnreadCount: GetUnreadCount(notifications: notifications),
       markNotificationRead: MarkNotificationRead(
