@@ -31,6 +31,20 @@ final class _Profiles implements WeeklyLeagueProfileReader {
   });
 }
 
+/// A stored `predictionReaction` notification for [kUserId] from [actor].
+Notification _reaction({required String id, required String actor}) =>
+    Notification.fromStored(
+      id: NotificationId(id),
+      recipientId: const UserId(kUserId),
+      kind: NotificationKind.predictionReaction,
+      subject: NotificationSubject.predictionReaction(
+        fixture: FixtureRef('55555555-5555-5555-5555-555555555501'),
+        actorUserId: UserId(actor),
+      ),
+      createdAt: DateTime.utc(2026, 7, 13, 12),
+      readAt: null,
+    );
+
 /// Route tests for the Notifications (Tier-3) surface — the list route
 /// (`GET /notifications`), the unread-count route
 /// (`GET /notifications/unread_count`), and the mark-read route
@@ -53,7 +67,7 @@ void main() {
   // notifications and observe the route behaviour end-to-end. The clock pins the
   // mark-read timestamp.
   ({CompositionRoot root, InMemoryNotificationRepository notifications})
-  rootFor() {
+  rootFor({Map<String, String> names = const <String, String>{}}) {
     final notifications = InMemoryNotificationRepository();
     final clock = FixedClock(DateTime.utc(2026, 7, 13, 12));
     final root = CompositionRoot.forTesting(
@@ -61,7 +75,7 @@ void main() {
       listMyNotificationFeed: ListMyNotificationFeed(
         list: ListMyNotifications(notifications: notifications),
         announcements: InMemoryAnnouncementRepository(),
-        profiles: const _Profiles(<String, String>{}),
+        profiles: _Profiles(names),
       ),
       getUnreadCount: GetUnreadCount(notifications: notifications),
       markNotificationRead: MarkNotificationRead(
@@ -127,6 +141,65 @@ void main() {
         expect((list.first! as Map).containsKey('points'), isFalse);
       },
     );
+
+    test(
+      'a prediction_reaction row carries the reactor name, other rows do not',
+      () async {
+        final setup = rootFor(names: {kMemberUserId: 'Ana'});
+        setup.notifications
+          ..seed(_reaction(id: kNotificationId, actor: kMemberUserId))
+          ..seed(
+            storedNotification(
+              id: kNotificationId2,
+              recipientId: kUserId,
+              createdAt: DateTime.utc(2026, 7, 13, 10),
+            ),
+          );
+
+        final response = await list_route.onRequest(
+          wireContext(
+            root: setup.root,
+            principal: userPrincipal(),
+            method: HttpMethod.get,
+          ),
+        );
+
+        expect(response.statusCode, HttpStatus.ok);
+        final body = await decodeBody(response);
+        final list = body['notifications']! as List<Object?>;
+        final byId = <Object?, Map<Object?, Object?>>{
+          for (final row in list)
+            (row! as Map)['id']: row as Map<Object?, Object?>,
+        };
+        expect(
+          byId[kNotificationId]!['kind'],
+          NotificationKind.predictionReaction.wireValue,
+        );
+        expect(byId[kNotificationId]!['actor_name'], 'Ana');
+        expect(byId[kNotificationId2]!.containsKey('actor_name'), isFalse);
+      },
+    );
+
+    test('a reactor with no profile leaves actor_name out (200)', () async {
+      final setup = rootFor();
+      setup.notifications.seed(
+        _reaction(id: kNotificationId, actor: kMemberUserId),
+      );
+
+      final response = await list_route.onRequest(
+        wireContext(
+          root: setup.root,
+          principal: userPrincipal(),
+          method: HttpMethod.get,
+        ),
+      );
+
+      expect(response.statusCode, HttpStatus.ok);
+      final body = await decodeBody(response);
+      final row = (body['notifications']! as List<Object?>).single! as Map;
+      expect(row['actor_user_id'], kMemberUserId);
+      expect(row.containsKey('actor_name'), isFalse);
+    });
 
     test(
       'a recipient with no notifications is a legitimate empty list (200)',

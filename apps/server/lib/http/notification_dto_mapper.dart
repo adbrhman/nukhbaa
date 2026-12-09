@@ -50,11 +50,13 @@ NotificationDto notificationToDto(Notification notification) {
 /// title/body are resolved server-side and travel as plain `title`/`body`, so
 /// the client never needs a second call to make an announcement readable. For
 /// every other kind the text fields are absent and the client labels the row
-/// from `kind` exactly as before.
+/// from `kind` exactly as before. A `prediction_reaction` row also carries
+/// the reactor's `actor_name` when it could be read.
 NotificationDto notificationFeedItemToDto(NotificationFeedItem item) {
   final base = notificationToDto(item.notification);
   final announcement = item.announcement;
-  if (announcement == null) {
+  final actorName = item.actorName;
+  if (announcement == null && actorName == null) {
     return base;
   }
   return NotificationDto(
@@ -68,9 +70,10 @@ NotificationDto notificationFeedItemToDto(NotificationFeedItem item) {
     groupId: base.groupId,
     actorUserId: base.actorUserId,
     fixtureId: base.fixtureId,
-    announcementId: announcement.id.value,
-    title: announcement.title,
-    body: announcement.body,
+    announcementId: announcement?.id.value,
+    title: announcement?.title,
+    body: announcement?.body,
+    actorName: actorName,
   );
 }
 

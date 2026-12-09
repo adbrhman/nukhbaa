@@ -4,7 +4,7 @@
 
 البروتوكول: `docs/agent-script-protocol.md`. القالب: `docs/handoff/fix-section-template.md`.
 
-> **آخر تحديث لهذا الملف: 2026-12-09.** نُفّذ rxr01a (وضع هذه الخطة). نُفّذ rxr01b (الخادم) بالموصى به في d1 وd2. نُفّذ rxr01c (التطبيق). نُفّذ rxr02a (تثبيت تقسيم الإشعار). نُفّذ rxr02b1 (DTO). نُفّذ rxr02b2 (حالة الاستعمال). نُفّذ rxr02b3 (التوصيل). التالي: rxr02b4 ثم rxr02b4 (الخادم) ثم rxr02c1 وrxr02c2 (التطبيق). <!-- NKrxr02b1:1 -->
+> **آخر تحديث لهذا الملف: 2026-12-09.** نُفّذ rxr01a (وضع هذه الخطة). نُفّذ rxr01b (الخادم) بالموصى به في d1 وd2. نُفّذ rxr01c (التطبيق). نُفّذ rxr02a (تثبيت تقسيم الإشعار). نُفّذ rxr02b1 (DTO). نُفّذ rxr02b2 (حالة الاستعمال). نُفّذ rxr02b3 (التوصيل). نُفّذ rxr02b4 (المخطِّط والمسار). التالي: rxr02c1 ثم rxr02b4 (الخادم) ثم rxr02c1 وrxr02c2 (التطبيق). <!-- NKrxr02b1:1 -->
 
 ## ما سُئل عنه
 
@@ -54,7 +54,7 @@
 | rxr02b1 | `packages/contracts/lib/src/notification_dto.dart` و`packages/contracts/test/notification_dto_test.dart` | `actorName` الاختياري (`actor_name`) ورفع `currentSchemaVersion` إلى 3 | نُفّذ (NKrxr02b1) |
 | rxr02b2 | `packages/application/lib/src/notification/list_my_notification_feed.dart` و`packages/application/test/notification/list_my_notification_feed_test.dart` | `NotificationFeedItem.actorName`؛ `WeeklyLeagueProfileReader` مُنشئاً مطلوباً؛ `profilesOf` بنداء واحد لصفوف `prediction_reaction` فقط؛ فشل القراءة يعيد الصف بلا اسم. بعده لا يُجمّع الخادم حتى b3: لا تتوقف بينهما ولا يُدفع شيء | نُفّذ (NKrxr02b2) |
 | rxr02b3 | `apps/server/lib/composition/composition_root.dart` (الموضعان) و`apps/server/test/routes/notifications_routes_test.dart` | تمرير القارئ في التوصيل الحقيقي والنسخة الغائبة وفي الاختبار | نُفّذ (NKrxr02b3) |
-| rxr02b4 | `apps/server/lib/http/notification_dto_mapper.dart` و`notifications_routes_test.dart` | نقل `actorName` في فرعي الإعلان وغيره؛ اختبار `GET /notifications` بالتوصيل الحقيقي؛ إغلاق صف rxr02b وكتابة «ما ثبّته rxr02b» | لم يبدأ |
+| rxr02b4 | `apps/server/lib/http/notification_dto_mapper.dart` و`notifications_routes_test.dart` | نقل `actorName` في فرعي الإعلان وغيره؛ اختبار `GET /notifications` بالتوصيل الحقيقي؛ إغلاق صف rxr02b وكتابة «ما ثبّته rxr02b» | نُفّذ (NKrxr02b4) |
 | rxr02c1 | `apps/mobile/lib/features/notifications/notifications_screen.dart` و`apps/mobile/test/features/notifications/notifications_screen_test.dart` | `_titleFor`: «{الاسم} تفاعل مع توقعك...» حين يصل الاسم وإلا النص الحالي | لم يبدأ |
 | rxr02c2 | `notifications_screen_test.dart` و`docs/project-context.md` | الحظر (`blockedPlayerLabel`) واختبار 360 ونص x2 مع `test/audit/`، وإغلاق الخطة | لم يبدأ |
 
@@ -105,3 +105,12 @@
 - لا هجرة في هذه الخطة، فلا شيء يُطبَّق في SQL Editor.
 - سكربتات الكود تشغّل `dart analyze --fatal-warnings` وimport_lint والاختبارات المتأثرة على الجهاز؛ لا Dart في بيئة المساعد.
 - بعد آخر سكربت ينتهي هذا الإصلاح، ثم يدفع المالك ما التُزم محلياً بإذن صريح (`git push origin main`)، والخادم قبل التطبيق.
+
+## ما ثبّته rxr02b
+
+- `NotificationDto.actorName` (مفتاح `actor_name`، يُحذف من JSON إن كان null) وschema 3 (b1).
+- `ListMyNotificationFeed` يطلب `WeeklyLeagueProfileReader` ويقرأ أسماء المتفاعلين بنداء `profilesOf` واحد لصفوف `prediction_reaction` فقط؛ فشل القراءة أو غياب الاسم يعيد الصف بلا اسم (b2).
+- التوصيل: الجذر الحقيقي `PostgresWeeklyLeagueProfileReader` والجذر الغائب قارئ يرمي (b3).
+- `notificationFeedItemToDto` ينقل `actorName` مع الإعلان ودونه (b4)؛ واختبار `GET /notifications` بالتوصيل الحقيقي: الاسم لصف التفاعل فقط، ويُحذف لغيره وللمتفاعل بلا ملف شخصي.
+- d5 = A: الاسم يظهر حتى لو صار المتفاعل موقوفاً أو مخفياً.
+- الخطوة التالية: rxr02c1 (نص الإشعار في التطبيق).
