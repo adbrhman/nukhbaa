@@ -22,6 +22,9 @@ import '../../../core/design/app_sizes.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../core/design/app_typography.dart';
+import '../../../core/format/timestamps.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../moderation/blocked_players.dart';
 import '../../moderation/player_menu_button.dart';
 import '../fixture_prediction_providers.dart';
 import '../prediction_reactions_providers.dart';
@@ -328,9 +331,113 @@ class _PredictionReactionSheetState
                   ),
               ],
             ),
+            if (widget.isMine) Flexible(child: _MyReactors(reactionsKey: _key)),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Who reacted to the viewer's own prediction, newest first: the name each
+/// plays under, what they gave and when, on Riyadh's clock (decisions d1 and
+/// d2 of `docs/handoff/prediction-reactors-plan.md`). Nothing is drawn while
+/// the server answers, when it refuses, or when nobody reacted: the counts
+/// above already say what there is to say. A player this phone blocked shows
+/// as [blockedPlayerLabel].
+class _MyReactors extends ConsumerWidget {
+  const _MyReactors({required this.reactionsKey});
+
+  final FixturePredictionDistributionKey reactionsKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final List<PredictionReactorDto> reactors = <PredictionReactorDto>[
+      for (final PredictionReactorDto r
+          in ref
+                  .watch(myPredictionReactorsProvider(reactionsKey))
+                  .value
+                  ?.reactors ??
+              const <PredictionReactorDto>[])
+        if (predictionReactionLooks.containsKey(r.kind)) r,
+    ];
+    if (reactors.isEmpty) return const SizedBox.shrink();
+    final Map<String, String> blocked = ref.watch(blockedPlayersProvider);
+    final AppTokens tokens = context.tokens;
+    final TextTheme text = context.text;
+    final String unnamed = AppLocalizations.of(
+      context,
+    ).fixturePredictionsUnnamed;
+    return Column(
+      key: const Key('reactionSheet.reactors'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: AppSpacing.lg),
+        Text(
+          '\u0645\u0646 \u062a\u0641\u0627\u0639\u0644 \u0645\u0639 \u062a\u0648\u0642\u0639\u0643',
+          textAlign: TextAlign.center,
+          style: text.titleSmall?.copyWith(
+            color: tokens.textPrimary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Flexible(
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: reactors.length,
+            itemBuilder: (BuildContext context, int index) {
+              final PredictionReactorDto r = reactors[index];
+              final String real = r.displayName.isEmpty
+                  ? unnamed
+                  : r.displayName;
+              final String shown = blocked.containsKey(blockKeyOf(real))
+                  ? blockedPlayerLabel
+                  : real;
+              final DateTime? at = r.reactedAt;
+              return Padding(
+                key: Key('reactionSheet.reactor.${r.participantId}'),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Row(
+                  children: <Widget>[
+                    PredictionReactionGlyph(
+                      kind: r.kind,
+                      size: AppSizes.iconMd,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            shown,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyMedium?.copyWith(
+                              color: tokens.textPrimary,
+                            ),
+                          ),
+                          if (at != null)
+                            Text(
+                              formatDayAndTime(context, at.toIso8601String()),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall?.copyWith(
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

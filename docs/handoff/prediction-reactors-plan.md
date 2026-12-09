@@ -4,7 +4,7 @@
 
 البروتوكول: `docs/agent-script-protocol.md`. القالب: `docs/handoff/fix-section-template.md`.
 
-> **آخر تحديث لهذا الملف: 2026-12-08.** نُفّذ rxr01a (وضع هذه الخطة). نُفّذ rxr01b (الخادم) بالموصى به في d1 وd2. التالي: rxr01c (التطبيق) ثم rxr02 (الإشعار). <!-- NKrxr01b:1 -->
+> **آخر تحديث لهذا الملف: 2026-12-08.** نُفّذ rxr01a (وضع هذه الخطة). نُفّذ rxr01b (الخادم) بالموصى به في d1 وd2. نُفّذ rxr01c (التطبيق). التالي: rxr02a (تثبيت تقسيم الإشعار) ثم rxr02b (الخادم) ثم rxr02c (التطبيق). <!-- NKrxr01c:1 -->
 
 ## ما سُئل عنه
 
@@ -36,7 +36,7 @@
 |---|---|---|---|
 | rxr01a | هذه الخطة | هذا الملف، session-log | نُفّذ (NKrxr01a) |
 | rxr01b | الخادم: الاستعلام `reactorsSql` والمنفذ `reactors` في المستودع؛ حالة الاستعمال `ListMyPredictionReactors` (بوابة `ListFixturePredictions` ثم مشارك المتصل، وتصفية الموقوف والمخفي، والأسماء بنداء واحد)؛ `PredictionReactorsDto` في `contracts`؛ المسار `my-reactors`؛ التوصيل في `composition_root.dart`؛ اختبارات المستودع والمسار وSQL | `packages/application/lib/src/social/`, `packages/infrastructure/lib/src/social/postgres_prediction_reaction_repository.dart`, `packages/contracts/lib/src/prediction_reaction_dto.dart`, `apps/server/routes/seasons/[id]/fixtures/[fixtureId]/my-reactors/index.dart`, `apps/server/lib/composition/composition_root.dart`، واختباراتها، `supabase/tests/` | نُفّذ (NKrxr01b) |
-| rxr01c | التطبيق: `api_client` ومزوّد وقائمة المتفاعلين في ورقة `isMine` مع الحظر؛ اختبار على الشاشة الحقيقية بعرض 360 ونص x2؛ يُشغَّل `test/audit/`؛ ثم التوثيق الختامي (`docs/project-context.md` وإغلاق الجدول) | `packages/api_client/lib/src/prediction_api.dart`, `apps/mobile/lib/features/fixture_prediction/`، واختباراتها، `docs/project-context.md` | لم يبدأ |
+| rxr01c | التطبيق: `api_client` ومزوّد وقائمة المتفاعلين في ورقة `isMine` مع الحظر؛ اختبار على الشاشة الحقيقية بعرض 360 ونص x2؛ يُشغَّل `test/audit/`؛ ثم التوثيق الختامي (`docs/project-context.md` وإغلاق الجدول) | `packages/api_client/lib/src/prediction_api.dart`, `apps/mobile/lib/features/fixture_prediction/`، واختباراتها، `docs/project-context.md` | نُفّذ (NKrxr01c) |
 | rxr02a | تثبيت تقسيم الإشعار (d3 معتمد) | هذا الملف | لم يبدأ |
 | rxr02b | الخادم: `actor_name` في قراءة الإشعارات (الأسماء بدفعة واحدة لا بنداء لكل صف) و`NotificationDto` | `packages/contracts/lib/src/notification_dto.dart`, `apps/server/lib/http/notification_dto_mapper.dart`، وحالة استعمال القراءة، واختباراتها | لم يبدأ |
 | rxr02c | التطبيق: نصّ صف `prediction_reaction` بالاسم مع الحظر؛ ثم التوثيق الختامي | `apps/mobile/lib/features/notifications/notifications_screen.dart`، واختباره، `docs/project-context.md` | لم يبدأ |
@@ -55,6 +55,16 @@
 - **ما يحتاجه rxr01c:** `display_name` فارغ لمن بلا اسم، و`reacted_at` قد يغيب فيُعرض الصف بلا وقت.
 - **الاختبارات:** المستودع (ربط المعاملات وقراءة الصفوف والصف التالف) في `postgres_prediction_reaction_repository_test.dart`؛ وحالة الاستعمال (الترتيب والتصفية والسقف والبوابة) في `list_my_prediction_reactors_test.dart`؛ والمسار بالتوصيل الحقيقي في `prediction_reactions_route_test.dart`؛ وSQL في `supabase/tests/0094_prediction_reactions_test.sql` ويُشغَّل في CI (`db-tests.yml`) لا على الجهاز.
 - **لم يُتحقَّق:** لم يُشغَّل Dart في بيئة الكتابة (التحليل والاختبارات على الجهاز بالسكربت)؛ لم يُشغَّل SQL على Postgres؛ سقف 400 قراءة قبل التصفية اختيار مني لا قياس؛ لم يُقَس الاستعلام بـ`EXPLAIN` (الفهرس `(season_id, fixture_id)` يكفي ظاهراً لأن المتفاعلين على توقع واحد لا يزيدون على لاعبي الموسم).
+
+### ما ثبّته rxr01c
+
+كُتب في 2026-12-09. <!-- NKrxr01c:2 -->
+
+- **api_client:** `PredictionApi.listMyPredictionReactors` تقرأ `my-reactors`، وفي `prediction_reactions_providers.dart` المزوّد `myPredictionReactorsProvider` (لا إعادة محاولة: فشل القراءة يعني ورقة بلا قائمة والعدّ باقٍ).
+- **الورقة:** في ورقة توقعي (`isMine`) فقط، تحت أزرار الأنواع، قسم «من تفاعل مع توقعك»: صف لكل متفاعل (رمز نوعه واسمه وتحته وقته بتوقيت الرياض بـ`formatDayAndTime`؛ الوقت تحت الاسم لا بجانبه كي لا يطفح الصف عند نص كبير)، الأحدث أولاً كما يرسلها الخادم، داخل `ListView` يتمرّر. لا قسم أثناء التحميل ولا عند الفشل ولا حين لا أحد تفاعل. المحظور على الهاتف يظهر بـ`لاعب محظور`، ومن بلا اسم بـ`لاعب` (`fixturePredictionsUnnamed` القائم، فلا تغيير في ARB ولا `gen-l10n`). نوع غير معروف يُسقط صفه. ورقة توقع لاعب آخر لا تطلب القائمة أبداً.
+- **الاختبار:** `prediction_reactors_sheet_test.dart` عبر اللوحة الحقيقية و`PredictionApi` وخادم وهمي: الترتيب والنوع والوقت، والحظر، ومن بلا اسم، وقائمة فارغة، وردّ مرفوض (409)، وورقة لاعب آخر، وقائمة من 30 صفاً بعرض 360 ونص x2 يُتمرَّر فيها إلى آخر صف قبل أي تحقق. ويُشغَّل معها `test/audit/` واختبارات التفاعلات القائمة.
+- **تصحيح لـrxr01b:** `const` ناقصة في اختبار حالة الاستعمال (ملاحظة `prefer_const_constructors` من المحلل).
+- **لم يُتحقَّق:** لم يُشغَّل Dart (التحليل والاختبارات على الجهاز بالسكربت)؛ لم تُجرَّب الورقة على الهاتف؛ بعد الدفع يجب دفع الخادم قبل التطبيق، وإلا طلب التطبيق مساراً غير موجود فلا تظهر القائمة (لا خطأ ظاهر).
 
 ### ملاحظات التسليم
 

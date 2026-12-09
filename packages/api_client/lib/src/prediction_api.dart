@@ -116,6 +116,21 @@ final class PredictionApi {
     );
   }
 
+  /// `GET /seasons/{id}/fixtures/{fixtureId}/my-reactors` -- the players who
+  /// reacted to the CALLER's own prediction for [fixtureId], newest first,
+  /// with the name each plays under (migration 0094). There is no owner
+  /// segment: the list is always the caller's. The same kickoff gate as the
+  /// predictions.
+  Future<Result<PredictionReactorsDto>> listMyPredictionReactors({
+    required String seasonId,
+    required String fixtureId,
+  }) {
+    return _transport.getObject<PredictionReactorsDto>(
+      '/seasons/$seasonId/fixtures/$fixtureId/my-reactors',
+      parse: PredictionReactorsDto.fromJson,
+    );
+  }
+
   /// `PUT /seasons/{id}/fixtures/{fixtureId}/predictions/{participantId}/
   /// reaction` -- reacts with [kind] (one of [predictionReactionKinds]) to
   /// that player's prediction, or changes the caller's reaction to it.

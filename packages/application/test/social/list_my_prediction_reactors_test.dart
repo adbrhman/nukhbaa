@@ -139,7 +139,7 @@ _Harness _harness({
       FixturePrediction.fromStored(
         id: (PredictionId.tryParse(_meParticipant) as Ok<PredictionId>).value,
         fixture: _ref(),
-        participantId: ParticipantId(_meParticipant),
+        participantId: const ParticipantId(_meParticipant),
         homeGoals: 2,
         awayGoals: 1,
       ),

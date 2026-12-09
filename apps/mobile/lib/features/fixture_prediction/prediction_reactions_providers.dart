@@ -81,6 +81,27 @@ class PredictionReactions extends AsyncNotifier<PredictionReactionsDto> {
   }
 }
 
+/// `GET /seasons/{id}/fixtures/{fixtureId}/my-reactors`: the players who
+/// reacted to the viewer's OWN prediction, newest first (rxr01c). Read only
+/// while the sheet of the viewer's own prediction is open. A refused or
+/// failed read is not retried: the sheet then shows no list and the counts
+/// above it still stand.
+final myPredictionReactorsProvider = FutureProvider.autoDispose
+    .family<PredictionReactorsDto, FixturePredictionDistributionKey>((
+      ref,
+      key,
+    ) async {
+      final api = ref.watch(predictionApiProvider);
+      final result = await api.listMyPredictionReactors(
+        seasonId: key.seasonId,
+        fixtureId: key.fixtureId,
+      );
+      return switch (result) {
+        Ok<PredictionReactorsDto>(:final value) => value,
+        Err<PredictionReactorsDto>(:final error) => throw error,
+      };
+    }, retry: (_, _) => null);
+
 /// [reactions] with the viewer's reaction on [participantId]'s prediction
 /// set to [kind] (null: none): the old one counted out, the new one in.
 PredictionReactionsDto withViewerReaction(

@@ -10217,6 +10217,17 @@ The owner asked on 2026-12-04 for a "Week" tab on the leaderboards, a champion o
 
 <!-- NK_ADS_10 -->
 
+### Who reacted to my prediction (scripts rxr01b and rxr01c, 2026-12-09)
+
+- **Ask**: the owner (2026-12-08) wanted to know who reacted to his prediction. Until now a player saw only counts per kind in the sheet of his own prediction, and the `prediction_reaction` inbox row had no name. Plan: `docs/handoff/prediction-reactors-plan.md`.
+- **Server (rxr01b)**: `GET /seasons/{id}/fixtures/{fixtureId}/my-reactors` (`ListMyPredictionReactors`). It has no owner segment, so the list is always the caller's. Gate: `ListFixturePredictions` (a member of the season, once the fixture has kicked off; `409 prediction.fixture_not_started` before, `401 prediction.not_a_participant` for a non-member). `PredictionReactionRepository.reactors` joins `social.prediction_reactions` to `competition.participants` on `(season_id, user_id)` (newest first, 400 rows read); suspended and hidden players (`OffBoardParticipants`) are dropped, the rest cut to 100, names in one `findDisplayNames` call. A player without a name comes back with an empty one. Answer: `PredictionReactorsDto` (`participant_id`, `display_name`, `kind`, `reacted_at` in UTC).
+- **App (rxr01c)**: `PredictionApi.listMyPredictionReactors`, `myPredictionReactorsProvider` (no retry), and in the sheet of the viewer's own prediction only a list "who reacted to your prediction" under the six buttons: the kind's mark, the name and under it the time on Riyadh's clock. A blocked player shows as `blockedPlayerLabel`, a nameless one as `fixturePredictionsUnnamed`. Nothing is drawn while loading, on failure or when nobody reacted. No ARB change.
+- **Decisions**: d1 the owner sees the names of his own prediction's reactors only; d2 the list sits in the sheet of his prediction (recommended values, taken when the owner asked to go on, 2026-12-08).
+- **Not changed**: how a reaction is given or taken back, group reactions, the admin screens, the database (no migration). The notification text is rxr02.
+- **Not verified here**: Dart was not run in the writing environment; the list was not tried on a phone; the read of 400 rows before filtering is a choice, not a measurement. Push the server before the app: an app without the route shows no list.
+
+<!-- NK_RXR_01 -->
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source
