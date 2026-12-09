@@ -21,6 +21,7 @@ import '../../support/auth_harness.dart';
 const String _inboxPath = '/notifications';
 const String _link = 'https://links.nukhbaa.app/';
 const Key _bodyKey = Key('notifications.body.n1');
+const Key _labelKey = Key('notifications.label.n1');
 
 http.Response _inbox(String body) => http.Response(
   jsonEncode(<String, Object?>{
@@ -45,12 +46,46 @@ http.Response _inbox(String body) => http.Response(
   headers: const {'content-type': 'application/json'},
 );
 
+http.Response _reactionInbox(String? actorName) => http.Response(
+  jsonEncode(<String, Object?>{
+    'schema_version': 3,
+    'recipient_id': 'u1',
+    'unread_count': 1,
+    'notifications': <Object?>[
+      <String, Object?>{
+        'schema_version': 3,
+        'id': 'n1',
+        'recipient_id': 'u1',
+        'kind': 'prediction_reaction',
+        'read': false,
+        'created_at': '2026-10-03T19:51:00Z',
+        'actor_user_id': 'u2',
+        'fixture_id': 'f1',
+        if (actorName != null) 'actor_name': actorName,
+      },
+    ],
+  }),
+  200,
+  headers: const {'content-type': 'application/json'},
+);
+
 /// Shows the inbox with one announcement carrying [body]; the returned list
 /// collects every address the screen hands to the system.
-Future<List<Uri>> _pumpInbox(WidgetTester tester, String body) async {
+Future<List<Uri>> _pumpInbox(WidgetTester tester, String body) =>
+    _pumpResponse(tester, () => _inbox(body));
+
+/// Shows the inbox with one `prediction_reaction` row; a null [actorName]
+/// leaves `actor_name` out of the row, as the server does.
+Future<List<Uri>> _pumpReaction(WidgetTester tester, {String? actorName}) =>
+    _pumpResponse(tester, () => _reactionInbox(actorName));
+
+Future<List<Uri>> _pumpResponse(
+  WidgetTester tester,
+  http.Response Function() inbox,
+) async {
   final List<Uri> opened = <Uri>[];
   final harness = buildAuthHarness((request) async {
-    if (request.url.path == _inboxPath) return _inbox(body);
+    if (request.url.path == _inboxPath) return inbox();
     return http.Response('not found', 404);
   }, seedToken: 'jwt');
   addTearDown(harness.dispose);
@@ -193,5 +228,34 @@ void main() {
     await _pumpInbox(tester, 'افتح http://example.com/x الآن');
 
     expect(find.byKey(const Key('notifications.source.n1.0')), findsNothing);
+  });
+
+  testWidgets('a reaction row names the player who reacted', (tester) async {
+    await _pumpReaction(tester, actorName: 'أحمد');
+
+    expect(
+      tester.widget<Text>(find.byKey(_labelKey)).data,
+      'أحمد تفاعل مع توقعك. اضغط لترى جدول التوقعات.',
+    );
+  });
+
+  testWidgets('a reaction row without a name keeps the generic text', (
+    tester,
+  ) async {
+    await _pumpReaction(tester);
+
+    expect(
+      tester.widget<Text>(find.byKey(_labelKey)).data,
+      'لاعب تفاعل مع توقعك. اضغط لترى جدول التوقعات.',
+    );
+  });
+
+  testWidgets('a blank name counts as no name', (tester) async {
+    await _pumpReaction(tester, actorName: '   ');
+
+    expect(
+      tester.widget<Text>(find.byKey(_labelKey)).data,
+      'لاعب تفاعل مع توقعك. اضغط لترى جدول التوقعات.',
+    );
   });
 }

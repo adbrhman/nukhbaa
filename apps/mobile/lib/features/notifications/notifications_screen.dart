@@ -352,7 +352,7 @@ class _NotificationRow extends ConsumerWidget {
       'group_member_joined' => l10n.notificationGroupMemberJoined,
       'reaction_received' => l10n.notificationReactionReceived,
       'admin_announcement' => l10n.notificationAdminAnnouncement,
-      'prediction_reaction' => 'لاعب تفاعل مع توقعك. اضغط لترى جدول التوقعات.',
+      'prediction_reaction' => _reactionTitle(notification.actorName),
       'group_invited' => 'دعوة إلى دوري أصدقاء.',
       // Migration 0172: a hidden match's double is free again.
       'double_released' =>
@@ -360,6 +360,14 @@ class _NotificationRow extends ConsumerWidget {
             'أخرى من مباريات ذلك اليوم لم تنطلق بعد.',
       _ => l10n.notificationsTitle,
     };
+  }
+
+  /// نصّ إشعار التفاعل: باسم اللاعب حين يصل من الخادم، وإلا النصّ العام
+  /// (الاسم الفارغ أو الغائب سواء).
+  static String _reactionTitle(String? actorName) {
+    final String name = actorName?.trim() ?? '';
+    final String who = name.isEmpty ? 'لاعب' : name;
+    return '$who تفاعل مع توقعك. اضغط لترى جدول التوقعات.';
   }
 
   /// The current month's fixture [fixtureId], or null.
