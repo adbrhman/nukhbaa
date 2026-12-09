@@ -83,6 +83,16 @@ final class _MemoryReactions implements PredictionReactionRepository {
         ),
     ]);
   }
+
+  @override
+  Future<Result<List<PredictionReactor>>> reactors({
+    required SeasonId seasonId,
+    required FixtureRef fixture,
+    required ParticipantId target,
+    required int limit,
+  }) => throw StateError(
+    'reactors are read in list_my_prediction_reactors_test.dart',
+  );
 }
 
 typedef _Harness = ({

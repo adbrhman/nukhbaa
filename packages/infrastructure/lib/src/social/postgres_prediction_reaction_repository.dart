@@ -5,7 +5,7 @@ import 'package:shared/shared.dart';
 
 /// Postgres-backed [PredictionReactionRepository] (migration 0094).
 ///
-/// The three statements below are the ones
+/// The four statements below are the ones
 /// `supabase/tests/0094_prediction_reactions_test.sql` runs against the
 /// real table and its trigger, with their parameters inlined.
 ///
@@ -59,6 +59,25 @@ FROM social.prediction_reactions r
 WHERE r.season_id = @season_id::uuid
   AND r.fixture_id = @fixture_id::uuid
 GROUP BY r.target_participant_id, r.emoji
+''';
+
+  /// The players who reacted to one prediction, newest first. The reacting
+  /// player's user id is turned into their participant of the season (one per
+  /// season: `participants_season_user_uniq`), the id the names and the
+  /// off-board set are keyed by.
+  static const String reactorsSql = '''
+SELECT p.id::text AS participant_id,
+       r.emoji::text AS emoji,
+       r.reacted_at AS reacted_at
+FROM social.prediction_reactions r
+JOIN competition.participants p
+  ON p.season_id = r.season_id
+ AND p.user_id = r.user_id
+WHERE r.season_id = @season_id::uuid
+  AND r.fixture_id = @fixture_id::uuid
+  AND r.target_participant_id = @target_participant_id::uuid
+ORDER BY r.reacted_at DESC, r.id
+LIMIT @row_limit::int
 ''';
 
   @override
@@ -131,6 +150,28 @@ GROUP BY r.target_participant_id, r.emoji
     };
   }
 
+  @override
+  Future<Result<List<PredictionReactor>>> reactors({
+    required SeasonId seasonId,
+    required FixtureRef fixture,
+    required ParticipantId target,
+    required int limit,
+  }) async {
+    final result = await _connection.query(
+      reactorsSql,
+      parameters: {
+        'season_id': seasonId.value,
+        'fixture_id': fixture.value,
+        'target_participant_id': target.value,
+        'row_limit': limit,
+      },
+    );
+    return switch (result) {
+      Err<List<Map<String, dynamic>>>(:final error) => Result.err(error),
+      Ok<List<Map<String, dynamic>>>(:final value) => _mapReactors(value),
+    };
+  }
+
   Result<PredictionReactionWrite> _mapWrite(List<Map<String, dynamic>> rows) {
     if (rows.isEmpty) {
       return Result.err(_corrupt('inserted', 'the upsert returned no row'));
@@ -190,6 +231,48 @@ GROUP BY r.target_participant_id, r.emoji
           mine: mine[e.key],
         ),
     ]);
+  }
+
+  Result<List<PredictionReactor>> _mapReactors(
+    List<Map<String, dynamic>> rows,
+  ) {
+    final reactors = <PredictionReactor>[];
+    for (final row in rows) {
+      final participant = ParticipantId.tryParse(
+        row['participant_id']?.toString(),
+      );
+      if (participant is Err<ParticipantId>) {
+        return Result.err(
+          _corrupt('participant_id', participant.error.message),
+        );
+      }
+      final emoji = ReactionEmoji.tryParse(row['emoji']?.toString());
+      if (emoji is Err<ReactionEmoji>) {
+        return Result.err(_corrupt('emoji', emoji.error.message));
+      }
+      final reactedAt = _readUtc(row['reacted_at']);
+      if (reactedAt == null) {
+        return Result.err(_corrupt('reacted_at', 'not a timestamp'));
+      }
+      reactors.add(
+        PredictionReactor(
+          participantId: (participant as Ok<ParticipantId>).value,
+          kind: (emoji as Ok<ReactionEmoji>).value.kind,
+          reactedAt: reactedAt,
+        ),
+      );
+    }
+    return Result.ok(List<PredictionReactor>.unmodifiable(reactors));
+  }
+
+  static DateTime? _readUtc(Object? raw) {
+    if (raw is DateTime) {
+      return raw.toUtc();
+    }
+    if (raw is String) {
+      return DateTime.tryParse(raw)?.toUtc();
+    }
+    return null;
   }
 
   static AppError _corrupt(String field, String detail) => AppError.transient(

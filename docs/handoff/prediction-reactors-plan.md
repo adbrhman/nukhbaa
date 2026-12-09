@@ -4,7 +4,7 @@
 
 البروتوكول: `docs/agent-script-protocol.md`. القالب: `docs/handoff/fix-section-template.md`.
 
-> **آخر تحديث لهذا الملف: 2026-12-08.** نُفّذ rxr01a (وضع هذه الخطة). التالي: rxr01b بعد موافقة المالك على d1 وd2.
+> **آخر تحديث لهذا الملف: 2026-12-08.** نُفّذ rxr01a (وضع هذه الخطة). نُفّذ rxr01b (الخادم) بالموصى به في d1 وd2. التالي: rxr01c (التطبيق) ثم rxr02 (الإشعار). <!-- NKrxr01b:1 -->
 
 ## ما سُئل عنه
 
@@ -23,7 +23,7 @@
 
 ## قرارات المالك
 
-> d1 وd2 مقترحان ويبدآن rxr01b بعد موافقة المالك. d3 اعتمده المالك (2026-12-08)، فيبدأ rxr02a متى شاء.
+> d1 وd2 مقترحان؛ نُفِّذ rxr01b بالموصى به فيهما بعد أن طلب المالك المتابعة بالجزء التالي (2026-12-08)، فإن عدّلهما المالك قبل rxr01c عُدِّل الخادم بسكربت تابع. d3 اعتمده المالك (2026-12-08)، فيبدأ rxr02a متى شاء.
 
 - **d1، من يرى الأسماء.** الموصى به: **صاحب التوقع وحده، لتوقعه وحده**؛ بقية اللاعبين يرون العدّ كما اليوم. المسار الجديد بلا معامل «صاحب التوقع»: `GET /seasons/{id}/fixtures/{fixtureId}/my-reactors`، فلا يمكن طلب قائمة توقع غيره. السبب: وعدت الورقة المتفاعل بأن الإشعار يصل باسمه، ولم تعده بأن يراه كل اللاعبين. البديلان: (ب) كل لاعب يرى من تفاعل على أي توقع (مسار بمعامل صاحب التوقع)؛ (ج) لا أسماء، ويبقى العدّ فقط.
 - **d2، شكل القائمة.** الموصى به: في ورقة توقعي تحت الأزرار، صف لكل متفاعل (اسمه ورمز تفاعله ووقته بتوقيت الرياض)، الأحدث أولاً، وبحدّ 100 صف، ولا قسم عند عدم وجود تفاعل. الموقوف والمخفي لا يظهران، والمحظور على هاتفك يظهر بـ«لاعب محظور».
@@ -35,7 +35,7 @@
 | # | السكربت | الملفات | الحالة |
 |---|---|---|---|
 | rxr01a | هذه الخطة | هذا الملف، session-log | نُفّذ (NKrxr01a) |
-| rxr01b | الخادم: الاستعلام `reactorsSql` والمنفذ `reactors` في المستودع؛ حالة الاستعمال `ListMyPredictionReactors` (بوابة `ListFixturePredictions` ثم مشارك المتصل، وتصفية الموقوف والمخفي، والأسماء بنداء واحد)؛ `PredictionReactorsDto` في `contracts`؛ المسار `my-reactors`؛ التوصيل في `composition_root.dart`؛ اختبارات المستودع والمسار وSQL | `packages/application/lib/src/social/`, `packages/infrastructure/lib/src/social/postgres_prediction_reaction_repository.dart`, `packages/contracts/lib/src/prediction_reaction_dto.dart`, `apps/server/routes/seasons/[id]/fixtures/[fixtureId]/my-reactors/index.dart`, `apps/server/lib/composition/composition_root.dart`، واختباراتها، `supabase/tests/` | لم يبدأ |
+| rxr01b | الخادم: الاستعلام `reactorsSql` والمنفذ `reactors` في المستودع؛ حالة الاستعمال `ListMyPredictionReactors` (بوابة `ListFixturePredictions` ثم مشارك المتصل، وتصفية الموقوف والمخفي، والأسماء بنداء واحد)؛ `PredictionReactorsDto` في `contracts`؛ المسار `my-reactors`؛ التوصيل في `composition_root.dart`؛ اختبارات المستودع والمسار وSQL | `packages/application/lib/src/social/`, `packages/infrastructure/lib/src/social/postgres_prediction_reaction_repository.dart`, `packages/contracts/lib/src/prediction_reaction_dto.dart`, `apps/server/routes/seasons/[id]/fixtures/[fixtureId]/my-reactors/index.dart`, `apps/server/lib/composition/composition_root.dart`، واختباراتها، `supabase/tests/` | نُفّذ (NKrxr01b) |
 | rxr01c | التطبيق: `api_client` ومزوّد وقائمة المتفاعلين في ورقة `isMine` مع الحظر؛ اختبار على الشاشة الحقيقية بعرض 360 ونص x2؛ يُشغَّل `test/audit/`؛ ثم التوثيق الختامي (`docs/project-context.md` وإغلاق الجدول) | `packages/api_client/lib/src/prediction_api.dart`, `apps/mobile/lib/features/fixture_prediction/`، واختباراتها، `docs/project-context.md` | لم يبدأ |
 | rxr02a | تثبيت تقسيم الإشعار (d3 معتمد) | هذا الملف | لم يبدأ |
 | rxr02b | الخادم: `actor_name` في قراءة الإشعارات (الأسماء بدفعة واحدة لا بنداء لكل صف) و`NotificationDto` | `packages/contracts/lib/src/notification_dto.dart`, `apps/server/lib/http/notification_dto_mapper.dart`، وحالة استعمال القراءة، واختباراتها | لم يبدأ |
@@ -43,7 +43,18 @@
 
 الترتيب: الخادم قبل التطبيق (الحقل الجديد اختياري فيُرسَل أولاً)، والتوثيق آخراً.
 
-اختبارات مطلوبة عبر نقاط الدخول الحقيقية: (1) المسار بالتوصيل الحقيقي: عضو بعد صافرة البداية يرى متفاعلي توقعه فقط، وقبلها `409 prediction.fixture_not_started`، وغير العضو `403`، والموقوف والمخفي غائبان؛ (2) استعلام المستودع على الجدول الحقيقي في `supabase/tests/`؛ (3) ورقة `isMine` الحقيقية بـ`ProviderScope` override بعرض 360 ونص x2، مع إثبات أن آخر صف بُني قبل أي `findsNothing`؛ ويُشغَّل معها `test/audit/`.
+اختبارات مطلوبة عبر نقاط الدخول الحقيقية: (1) المسار بالتوصيل الحقيقي: عضو بعد صافرة البداية يرى متفاعلي توقعه فقط، وقبلها `409 prediction.fixture_not_started`، وغير العضو `401` (رفض الصلاحية يُرمَّز 401 في `error_envelope.dart`)، والموقوف والمخفي غائبان؛ (2) استعلام المستودع على الجدول الحقيقي في `supabase/tests/`؛ (3) ورقة `isMine` الحقيقية بـ`ProviderScope` override بعرض 360 ونص x2، مع إثبات أن آخر صف بُني قبل أي `findsNothing`؛ ويُشغَّل معها `test/audit/`.
+
+### ما ثبّته rxr01b
+
+كُتب في 2026-12-08. <!-- NKrxr01b:2 -->
+
+- **المنفذ:** `PredictionReactionRepository.reactors(seasonId, fixture, target, limit)` يعيد `PredictionReactor` (معرّف المتفاعل مشاركاً في الموسم، والنوع، والوقت)، الأحدث أولاً. و`reactorsSql` تربط `social.prediction_reactions` بـ`competition.participants` على `(season_id, user_id)`؛ فمن ليس مشاركاً في الموسم لا يُعاد.
+- **حالة الاستعمال `ListMyPredictionReactors`:** البوابة `ListFixturePredictions` أولاً (عضو، مباراة مرتبطة ومرئية، بعد الصافرة)، ثم مشارك المتصل وحده (لا مدخل «صاحب التوقع»)، ثم تُقرأ حتى 400 صف، ويُسقط الموقوف والمخفي (`OffBoardParticipants`)، ويُقصّ العدد إلى 100، والأسماء بنداء واحد (`findDisplayNames`). لاعب بلا اسم يُعاد باسم فارغ ويقرّر التطبيق ما يعرضه.
+- **المسار:** `GET /seasons/{id}/fixtures/{fixtureId}/my-reactors` يعيد `PredictionReactorsDto` (`reactors`: `participant_id` و`display_name` و`kind` و`reacted_at` بتوقيت UTC بصيغة ISO). قبل الصافرة `409 prediction.fixture_not_started`، وغير العضو `401 prediction.not_a_participant` (لا 403: هكذا يُرمَّز `ErrorKind.authorization` في `error_envelope.dart`، وهذا يصحّح ما كتبته الخطة)، وغير GET `405`.
+- **ما يحتاجه rxr01c:** `display_name` فارغ لمن بلا اسم، و`reacted_at` قد يغيب فيُعرض الصف بلا وقت.
+- **الاختبارات:** المستودع (ربط المعاملات وقراءة الصفوف والصف التالف) في `postgres_prediction_reaction_repository_test.dart`؛ وحالة الاستعمال (الترتيب والتصفية والسقف والبوابة) في `list_my_prediction_reactors_test.dart`؛ والمسار بالتوصيل الحقيقي في `prediction_reactions_route_test.dart`؛ وSQL في `supabase/tests/0094_prediction_reactions_test.sql` ويُشغَّل في CI (`db-tests.yml`) لا على الجهاز.
+- **لم يُتحقَّق:** لم يُشغَّل Dart في بيئة الكتابة (التحليل والاختبارات على الجهاز بالسكربت)؛ لم يُشغَّل SQL على Postgres؛ سقف 400 قراءة قبل التصفية اختيار مني لا قياس؛ لم يُقَس الاستعلام بـ`EXPLAIN` (الفهرس `(season_id, fixture_id)` يكفي ظاهراً لأن المتفاعلين على توقع واحد لا يزيدون على لاعبي الموسم).
 
 ### ملاحظات التسليم
 

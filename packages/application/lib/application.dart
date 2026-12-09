@@ -371,6 +371,7 @@ export 'src/scoring/score_fixture.dart';
 export 'src/social/activity_event.dart';
 export 'src/social/get_group_activity_feed.dart';
 export 'src/social/list_fixture_reactions.dart';
+export 'src/social/list_my_prediction_reactors.dart';
 export 'src/social/list_prediction_reactions.dart';
 export 'src/social/list_round_reactions.dart';
 export 'src/social/ports/activity_feed_reader.dart';

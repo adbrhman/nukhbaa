@@ -39,6 +39,25 @@ final class PredictionReactionWrite {
   final UserId targetUserId;
 }
 
+/// One player's reaction to a prediction, as the prediction's owner reads it.
+final class PredictionReactor {
+  /// Creates the reaction of the player [participantId].
+  const PredictionReactor({
+    required this.participantId,
+    required this.kind,
+    required this.reactedAt,
+  });
+
+  /// The reacting player, as a participant of the season.
+  final ParticipantId participantId;
+
+  /// What they gave.
+  final ReactionKind kind;
+
+  /// When they gave it (or last changed it), in UTC.
+  final DateTime reactedAt;
+}
+
 /// Persistence port over `social.prediction_reactions` (migration 0094).
 ///
 /// General contract (Application ADR section 2): never throws, maps driver
@@ -72,5 +91,16 @@ abstract interface class PredictionReactionRepository {
     required SeasonId seasonId,
     required FixtureRef fixture,
     required UserId viewer,
+  });
+
+  /// The players who reacted to [target]'s prediction for [fixture] in
+  /// [seasonId], newest first, at most [limit]. Each is the reacting player's
+  /// participant in that season; a reactor who is not a participant of it is
+  /// not returned.
+  Future<Result<List<PredictionReactor>>> reactors({
+    required SeasonId seasonId,
+    required FixtureRef fixture,
+    required ParticipantId target,
+    required int limit,
   });
 }

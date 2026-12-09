@@ -9,6 +9,9 @@ import 'package:test/test.dart';
 // dart_frog routes have no `package:` URI (they live outside `lib/`); a
 // relative import is the documented way to unit-test the handler in isolation.
 // ignore: always_use_package_imports
+import '../../routes/seasons/[id]/fixtures/[fixtureId]/my-reactors/index.dart'
+    as my_reactors_route;
+// ignore: always_use_package_imports
 import '../../routes/seasons/[id]/fixtures/[fixtureId]/predictions/[participantId]/reaction/index.dart'
     as reaction_route;
 // ignore: always_use_package_imports
@@ -38,13 +41,18 @@ void main() {
     joinedAt: DateTime.utc(2026, 9),
   );
 
-  ({CompositionRoot root, InMemoryNotificationRepository inbox}) build({
-    required DateTime now,
-  }) {
+  ({
+    CompositionRoot root,
+    InMemoryNotificationRepository inbox,
+    _MemoryReactions reactions,
+  })
+  build({required DateTime now, bool member = true}) {
     final competition = InMemoryCompetitionRepository();
     final me = participant(myParticipant, kUserId);
     final other = participant(otherParticipant, otherUser);
-    competition.participants.add(me);
+    if (member) {
+      competition.participants.add(me);
+    }
     final names = InMemoryParticipantReader()
       ..add(me)
       ..add(other);
@@ -101,6 +109,12 @@ void main() {
         reveal: reveal,
         reactions: reactions,
       ),
+      listMyPredictionReactors: ListMyPredictionReactors(
+        reveal: reveal,
+        competition: competition,
+        reactions: reactions,
+        participants: names,
+      ),
       reactToPrediction: ReactToPrediction(
         reveal: reveal,
         competition: competition,
@@ -124,7 +138,7 @@ void main() {
         reactions: reactions,
       ),
     );
-    return (root: root, inbox: inbox);
+    return (root: root, inbox: inbox, reactions: reactions);
   }
 
   Future<Response> react(
@@ -146,6 +160,15 @@ void main() {
 
   Future<Response> board(CompositionRoot root) => reactions_route.onRequest(
     wireContext(root: root, principal: userPrincipal(), method: HttpMethod.get),
+    kSeasonId,
+    fixtureId,
+  );
+
+  Future<Response> myReactors(
+    CompositionRoot root, {
+    HttpMethod method = HttpMethod.get,
+  }) => my_reactors_route.onRequest(
+    wireContext(root: root, principal: userPrincipal(), method: method),
     kSeasonId,
     fixtureId,
   );
@@ -244,6 +267,68 @@ void main() {
     expect(post.statusCode, HttpStatus.methodNotAllowed);
     expect(put.statusCode, HttpStatus.methodNotAllowed);
   });
+
+  test('my-reactors names who reacted to my own prediction', () async {
+    final setup = build(now: after);
+    setup.reactions.live[(myParticipant, otherUser)] = ReactionKind.fire;
+
+    final response = await myReactors(setup.root);
+
+    expect(response.statusCode, HttpStatus.ok);
+    final body = await decodeBody(response);
+    expect(body['schema_version'], 1);
+    final rows = (body['reactors']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+    expect(rows, hasLength(1));
+    expect(rows.single['participant_id'], otherParticipant);
+    expect(rows.single['display_name'], 'Test User');
+    expect(rows.single['kind'], 'fire');
+    expect(rows.single['reacted_at'], '2026-10-06T19:00:00.000Z');
+  });
+
+  test('a reaction I gave is not on the list of mine', () async {
+    final setup = build(now: after);
+    await react(setup.root);
+
+    final response = await myReactors(setup.root);
+
+    expect(response.statusCode, HttpStatus.ok);
+    expect((await decodeBody(response))['reactors'], isEmpty);
+  });
+
+  test('my-reactors stays closed before kickoff (409)', () async {
+    final setup = build(now: kickoff.subtract(const Duration(minutes: 1)));
+
+    final response = await myReactors(setup.root);
+
+    expect(response.statusCode, HttpStatus.conflict);
+    expect(
+      (await decodeBody(response))['code'],
+      'prediction.fixture_not_started',
+    );
+  });
+
+  test('my-reactors refuses a non-member (401)', () async {
+    final setup = build(now: after, member: false);
+
+    final response = await myReactors(setup.root);
+
+    expect(response.statusCode, HttpStatus.unauthorized);
+    expect(
+      (await decodeBody(response))['code'],
+      'prediction.not_a_participant',
+    );
+  });
+
+  test('my-reactors answers only GET (405)', () async {
+    final setup = build(now: after);
+
+    final post = await myReactors(setup.root, method: HttpMethod.post);
+    final put = await myReactors(setup.root, method: HttpMethod.put);
+
+    expect(post.statusCode, HttpStatus.methodNotAllowed);
+    expect(put.statusCode, HttpStatus.methodNotAllowed);
+  });
 }
 
 /// Reactions in memory, keyed by (prediction owner, reacting player).
@@ -302,6 +387,25 @@ final class _MemoryReactions implements PredictionReactionRepository {
           counts: e.value,
           mine: mine[e.key],
         ),
+    ]);
+  }
+
+  @override
+  Future<Result<List<PredictionReactor>>> reactors({
+    required SeasonId seasonId,
+    required FixtureRef fixture,
+    required ParticipantId target,
+    required int limit,
+  }) async {
+    final participantOfUser = {for (final e in _owners.entries) e.value: e.key};
+    return Result.ok([
+      for (final e in live.entries)
+        if (e.key.$1 == target.value)
+          PredictionReactor(
+            participantId: ParticipantId(participantOfUser[e.key.$2]!),
+            kind: e.value,
+            reactedAt: DateTime.utc(2026, 10, 6, 19),
+          ),
     ]);
   }
 }

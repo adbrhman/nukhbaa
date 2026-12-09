@@ -64,6 +64,25 @@ WHERE fixture_id = p_fixture
 RETURNING id
 $$;
 
+-- PostgresPredictionReactionRepository.reactorsSql
+create function pg_temp.reactors(
+  p_season uuid, p_fixture uuid, p_target uuid, p_limit int
+) returns table (participant_id text, emoji text, reacted_at timestamptz)
+language sql as $$
+SELECT p.id::text AS participant_id,
+       r.emoji::text AS emoji,
+       r.reacted_at AS reacted_at
+FROM social.prediction_reactions r
+JOIN competition.participants p
+  ON p.season_id = r.season_id
+ AND p.user_id = r.user_id
+WHERE r.season_id = p_season
+  AND r.fixture_id = p_fixture
+  AND r.target_participant_id = p_target
+ORDER BY r.reacted_at DESC, r.id
+LIMIT p_limit
+$$;
+
 do $$
 declare
   season uuid := '00000000-0094-4000-8094-000000000001';
@@ -140,6 +159,25 @@ begin
   select * into r from pg_temp.tallies(season, fixture, u1)
    where target_participant_id = p1::text and emoji = 'clap';
   perform pg_temp.check(not r.mine, 'the owner gave none of them');
+
+  -- Who reacted: u2 (clap, a minute after t0) and u3 (clap, at t0),
+  -- named by their participant of the season, newest first.
+  perform pg_temp.check(
+    (select count(*) from pg_temp.reactors(season, fixture, p1, 400)) = 2,
+    'the reactors of a prediction are every player who reacted');
+  perform pg_temp.check(
+    (select array_agg(participant_id order by ordinality)
+       from pg_temp.reactors(season, fixture, p1, 400)
+            with ordinality)
+      = array[p2::text, p3::text],
+    'the reactors are the reacting players participants, newest first');
+  perform pg_temp.check(
+    (select participant_id from pg_temp.reactors(season, fixture, p1, 1))
+      = p2::text,
+    'the limit keeps the newest');
+  perform pg_temp.check(
+    (select count(*) from pg_temp.reactors(season, fixture, p2, 400)) = 0,
+    'nobody reacted to a prediction that was not reacted to');
 
   perform pg_temp.check(
     (select count(*) from pg_temp.take_back(fixture, p1, u3)) = 1,

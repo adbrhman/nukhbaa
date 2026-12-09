@@ -85,6 +85,7 @@ final class CompositionRoot {
     required this.getFixturePredictionDistribution,
     required this.listFixturePredictions,
     required this.listPredictionReactions,
+    required this.listMyPredictionReactors,
     required this.getPredictionsBoard,
     required this.reactToPrediction,
     required this.removePredictionReaction,
@@ -348,6 +349,7 @@ final class CompositionRoot {
     GetFixturePredictionDistribution? getFixturePredictionDistribution,
     ListFixturePredictions? listFixturePredictions,
     ListPredictionReactions? listPredictionReactions,
+    ListMyPredictionReactors? listMyPredictionReactors,
     GetPredictionsBoard? getPredictionsBoard,
     ReactToPrediction? reactToPrediction,
     RemovePredictionReaction? removePredictionReaction,
@@ -621,6 +623,8 @@ final class CompositionRoot {
            listFixturePredictions ?? _absentListFixturePredictions(),
        listPredictionReactions =
            listPredictionReactions ?? _absentListPredictionReactions(),
+       listMyPredictionReactors =
+           listMyPredictionReactors ?? _absentListMyPredictionReactors(),
        getPredictionsBoard =
            getPredictionsBoard ?? _absentGetPredictionsBoard(),
        reactToPrediction = reactToPrediction ?? _absentReactToPrediction(),
@@ -1217,6 +1221,16 @@ final class CompositionRoot {
       ListPredictionReactions(
         reveal: _absentListFixturePredictions(),
         reactions: _UnwiredPredictionReactionRepository(),
+      );
+
+  /// Backs the "absent" [ListMyPredictionReactors]: loud if a test
+  /// reaches it without wiring it.
+  static ListMyPredictionReactors _absentListMyPredictionReactors() =>
+      ListMyPredictionReactors(
+        reveal: _absentListFixturePredictions(),
+        competition: _unwiredCompetitionRepository,
+        reactions: _UnwiredPredictionReactionRepository(),
+        participants: _unwiredParticipantReader,
       );
 
   /// Backs the "absent" [GetPredictionsBoard]: its gate and stores
@@ -2337,6 +2351,11 @@ final class CompositionRoot {
   /// The reactions every prediction for a fixture received (backs
   /// `GET /seasons/{id}/fixtures/{fixtureId}/reactions`, migration 0094).
   final ListPredictionReactions listPredictionReactions;
+
+  /// Who reacted to the caller's own prediction for a fixture (backs
+  /// `GET /seasons/{id}/fixtures/{fixtureId}/my-reactors`, migration
+  /// 0094).
+  final ListMyPredictionReactors listMyPredictionReactors;
 
   /// The players' predictions board of a day in one read: each
   /// fixture's predictions, scores, result and reactions behind the
@@ -4923,6 +4942,13 @@ final class CompositionRoot {
         reveal: predictionReveal,
         reactions: predictionReactions,
       ),
+      listMyPredictionReactors: ListMyPredictionReactors(
+        reveal: predictionReveal,
+        competition: competitionRepository,
+        reactions: predictionReactions,
+        participants: participantReader,
+        offBoard: offBoardParticipants,
+      ),
       getPredictionsBoard: GetPredictionsBoard(
         reveal: predictionReveal,
         scores: fixtureScoreRepository,
@@ -6774,6 +6800,14 @@ final class _UnwiredPredictionReactionRepository
     required SeasonId seasonId,
     required FixtureRef fixture,
     required UserId viewer,
+  }) => _unwired();
+
+  @override
+  Future<Result<List<PredictionReactor>>> reactors({
+    required SeasonId seasonId,
+    required FixtureRef fixture,
+    required ParticipantId target,
+    required int limit,
   }) => _unwired();
 }
 

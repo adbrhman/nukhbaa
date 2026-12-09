@@ -99,3 +99,89 @@ final class PredictionReactionsDto {
     'reactions': [for (final t in reactions) t.toJson()],
   };
 }
+
+/// One player who reacted to the viewer's own prediction.
+final class PredictionReactorDto {
+  /// Creates the reaction of the player [participantId].
+  const PredictionReactorDto({
+    required this.participantId,
+    required this.displayName,
+    required this.kind,
+    this.reactedAt,
+  });
+
+  /// Deserializes from a JSON map, tolerating missing or mistyped keys: a
+  /// name that is not a string reads as empty, a time that does not parse as
+  /// absent.
+  factory PredictionReactorDto.fromJson(Map<String, Object?> json) {
+    final Object? id = json['participant_id'];
+    final Object? name = json['display_name'];
+    final Object? kind = json['kind'];
+    final Object? at = json['reacted_at'];
+    return PredictionReactorDto(
+      participantId: id is String ? id : '',
+      displayName: name is String ? name : '',
+      kind: kind is String ? kind : '',
+      reactedAt: at is String ? DateTime.tryParse(at)?.toUtc() : null,
+    );
+  }
+
+  /// The reacting player, as a participant of the season.
+  final String participantId;
+
+  /// The name they play under; empty when they have none.
+  final String displayName;
+
+  /// What they gave (one of [predictionReactionKinds]).
+  final String kind;
+
+  /// When they gave it, in UTC; null when unknown.
+  final DateTime? reactedAt;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'participant_id': participantId,
+    'display_name': displayName,
+    'kind': kind,
+    if (reactedAt != null) 'reacted_at': reactedAt!.toUtc().toIso8601String(),
+  };
+}
+
+/// Body of `GET /seasons/{id}/fixtures/{fixtureId}/my-reactors`: the players
+/// who reacted to the caller's own prediction, newest first.
+final class PredictionReactorsDto {
+  /// Creates the answer.
+  const PredictionReactorsDto({
+    required this.reactors,
+    this.schemaVersion = currentSchemaVersion,
+  });
+
+  /// Deserializes from a JSON map, tolerating missing keys.
+  factory PredictionReactorsDto.fromJson(Map<String, Object?> json) {
+    final Object? raw = json['reactors'];
+    return PredictionReactorsDto(
+      schemaVersion: (json['schema_version'] as int?) ?? 1,
+      reactors: <PredictionReactorDto>[
+        if (raw is List<Object?>)
+          for (final Object? item in raw)
+            if (item is Map<String, Object?>)
+              PredictionReactorDto.fromJson(item),
+      ],
+    );
+  }
+
+  /// The current schema version for this DTO.
+  static const int currentSchemaVersion = 1;
+
+  /// The reacting players, newest first.
+  final List<PredictionReactorDto> reactors;
+
+  /// The schema version of this payload.
+  final int schemaVersion;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'schema_version': schemaVersion,
+    'reactors': [for (final r in reactors) r.toJson()],
+  };
+}

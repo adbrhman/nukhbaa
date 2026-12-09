@@ -40,6 +40,58 @@ void main() {
     expect(PredictionReactionsDto.fromJson(const {}).reactions, isEmpty);
   });
 
+  test('PredictionReactorsDto round-trips through JSON', () {
+    final dto = PredictionReactorsDto(
+      reactors: [
+        PredictionReactorDto(
+          participantId: 'p1',
+          displayName: 'Sara',
+          kind: 'fire',
+          reactedAt: DateTime.utc(2026, 10, 6, 19, 30),
+        ),
+        const PredictionReactorDto(
+          participantId: 'p2',
+          displayName: '',
+          kind: 'sad',
+        ),
+      ],
+    );
+
+    final json = dto.toJson();
+    final back = PredictionReactorsDto.fromJson(json);
+
+    expect(json['schema_version'], 1);
+    final rows = (json['reactors']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+    expect(rows.first['reacted_at'], '2026-10-06T19:30:00.000Z');
+    expect(rows.last.containsKey('reacted_at'), isFalse);
+    expect(back.reactors, hasLength(2));
+    expect(back.reactors.first.displayName, 'Sara');
+    expect(back.reactors.first.kind, 'fire');
+    expect(back.reactors.first.reactedAt, DateTime.utc(2026, 10, 6, 19, 30));
+    expect(back.reactors.last.reactedAt, isNull);
+  });
+
+  test('a malformed reactors answer reads as less, never a guess', () {
+    final dto = PredictionReactorsDto.fromJson(const {
+      'reactors': [
+        'not a map',
+        {
+          'participant_id': 'p1',
+          'display_name': 7,
+          'kind': 'fire',
+          'reacted_at': 'yesterday',
+        },
+      ],
+    });
+
+    expect(dto.reactors, hasLength(1));
+    expect(dto.reactors.single.participantId, 'p1');
+    expect(dto.reactors.single.displayName, isEmpty);
+    expect(dto.reactors.single.reactedAt, isNull);
+    expect(PredictionReactorsDto.fromJson(const {}).reactors, isEmpty);
+  });
+
   test('the kinds are the closed set the server accepts', () {
     expect(predictionReactionKinds, [
       'like',

@@ -191,6 +191,113 @@ void main() {
     });
   });
 
+  group('reactors', () {
+    test('binds the season, fixture, owner and limit', () async {
+      final connection = _FakeConnection(
+        Result.ok([
+          {
+            'participant_id': _other,
+            'emoji': 'clap',
+            'reacted_at': DateTime.utc(2026, 10, 6, 19, 30),
+          },
+          {
+            'participant_id': _owner,
+            'emoji': 'fire',
+            'reacted_at': '2026-10-06T19:00:00.000Z',
+          },
+        ]),
+      );
+
+      final result = await PostgresPredictionReactionRepository(connection)
+          .reactors(
+            seasonId: _seasonId(),
+            fixture: _ref(),
+            target: _participant(_target),
+            limit: 400,
+          );
+
+      final rows = (result as Ok<List<PredictionReactor>>).value;
+      expect(rows, hasLength(2));
+      expect(rows.first.participantId, _participant(_other));
+      expect(rows.last.participantId, _participant(_owner));
+      expect(rows.first.kind, ReactionKind.clap);
+      expect(rows.first.reactedAt, DateTime.utc(2026, 10, 6, 19, 30));
+      expect(rows.last.kind, ReactionKind.fire);
+      expect(rows.last.reactedAt, DateTime.utc(2026, 10, 6, 19));
+      expect(
+        connection.sqls.single,
+        PostgresPredictionReactionRepository.reactorsSql,
+      );
+      expect(connection.params.single, {
+        'season_id': _season,
+        'fixture_id': _fixture,
+        'target_participant_id': _target,
+        'row_limit': 400,
+      });
+    });
+
+    test('nobody reacting is an empty list', () async {
+      final connection = _FakeConnection(const Result.ok([]));
+
+      final result = await PostgresPredictionReactionRepository(connection)
+          .reactors(
+            seasonId: _seasonId(),
+            fixture: _ref(),
+            target: _participant(_target),
+            limit: 400,
+          );
+
+      expect((result as Ok<List<PredictionReactor>>).value, isEmpty);
+    });
+
+    test('a row with an unknown kind or no time is corrupt', () async {
+      for (final row in <Map<String, dynamic>>[
+        {
+          'participant_id': _other,
+          'emoji': 'heart',
+          'reacted_at': '2026-10-06T19:00:00.000Z',
+        },
+        {'participant_id': _other, 'emoji': 'fire', 'reacted_at': null},
+        {
+          'participant_id': 'nope',
+          'emoji': 'fire',
+          'reacted_at': '2026-10-06T19:00:00.000Z',
+        },
+      ]) {
+        final connection = _FakeConnection(Result.ok([row]));
+
+        final result = await PostgresPredictionReactionRepository(connection)
+            .reactors(
+              seasonId: _seasonId(),
+              fixture: _ref(),
+              target: _participant(_target),
+              limit: 400,
+            );
+
+        expect(
+          (result as Err<List<PredictionReactor>>).error.code,
+          'social.prediction_reaction_row_corrupt',
+        );
+      }
+    });
+
+    test('a failing connection is passed through', () async {
+      final connection = _FakeConnection(
+        const Result.err(AppError.transient('db.down', 'down')),
+      );
+
+      final result = await PostgresPredictionReactionRepository(connection)
+          .reactors(
+            seasonId: _seasonId(),
+            fixture: _ref(),
+            target: _participant(_target),
+            limit: 400,
+          );
+
+      expect((result as Err<List<PredictionReactor>>).error.code, 'db.down');
+    });
+  });
+
   test('an unknown reaction kind in a row is corrupt', () async {
     final connection = _FakeConnection(
       const Result.ok([

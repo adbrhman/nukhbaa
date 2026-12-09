@@ -407,6 +407,14 @@ final class _Reactions implements PredictionReactionRepository {
       ),
     ]);
   }
+
+  @override
+  Future<Result<List<PredictionReactor>>> reactors({
+    required SeasonId seasonId,
+    required FixtureRef fixture,
+    required ParticipantId target,
+    required int limit,
+  }) => throw StateError('the board never reads the reactors');
 }
 
 final class _Predictions implements FixturePredictionRepository {
