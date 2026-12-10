@@ -25,6 +25,17 @@ final class InMemoryFriendDuelStore implements FriendDuelStore {
   /// Fails every read with this error while set.
   AppError? failFindWith;
 
+  /// The seat of each player of an approved room (room id, then player id).
+  final Map<String, Map<String, int>> slots = <String, Map<String, int>>{};
+
+  /// The round order drawn for each approved room (by room id).
+  final Map<String, List<int>> drawnTurns = <String, List<int>>{};
+
+  /// Called once at the start of [approve], before it looks at the room: a
+  /// test changes the room here, as a player could between the read of the
+  /// players and the write of the draw.
+  void Function()? beforeApprove;
+
   int _indexOf(FriendDuelId id) =>
       rooms.indexWhere((room) => room.id.value == id.value);
 
@@ -174,5 +185,158 @@ final class InMemoryFriendDuelStore implements FriendDuelStore {
       rooms[index] = room;
     }
     return Result.ok(room);
+  }
+
+  @override
+  Future<Result<List<UserId>>> playersOf(FriendDuelId id) async {
+    final failure = failFindWith;
+    if (failure != null) {
+      return Result.err(failure);
+    }
+    return Result.ok(<UserId>[
+      for (final seated in players[id.value] ?? const <String>[])
+        UserId(seated),
+    ]);
+  }
+
+  @override
+  Future<Result<FriendDuel>> cancel({
+    required FriendDuelId duelId,
+    required UserId userId,
+    required DateTime at,
+  }) async {
+    final failure = failWith;
+    if (failure != null) {
+      return Result.err(failure);
+    }
+    final index = _indexOf(duelId);
+    if (index < 0 || rooms[index].isDeleted) {
+      return const Result.err(
+        AppError.invariant('friend_duel.not_found', 'There is no such room'),
+      );
+    }
+    final room = rooms[index];
+    if (room.isSuspended) {
+      return const Result.err(
+        AppError.invariant('friend_duel.suspended', 'The room is suspended'),
+      );
+    }
+    if (room.status != FriendDuelStatus.gathering &&
+        room.status != FriendDuelStatus.awaitingApproval) {
+      return const Result.err(
+        AppError.invariant(
+          'friend_duel.not_cancellable',
+          'The room can no longer be cancelled',
+        ),
+      );
+    }
+    final moved = room.cancel();
+    if (moved is Err<FriendDuel>) {
+      return Result.err(moved.error);
+    }
+    final cancelled = (moved as Ok<FriendDuel>).value;
+    rooms[index] = cancelled;
+    actions.add('cancelled:${duelId.value}:${userId.value}');
+    lastAt = at;
+    return Result.ok(cancelled);
+  }
+
+  @override
+  Future<Result<FriendDuel>> approve({
+    required FriendDuelId duelId,
+    required UserId by,
+    required DateTime at,
+    required List<H2hDrawSeat> seats,
+    required List<int> turns,
+  }) async {
+    beforeApprove?.call();
+    final failure = failWith;
+    if (failure != null) {
+      return Result.err(failure);
+    }
+    final index = _indexOf(duelId);
+    if (index < 0 || rooms[index].isDeleted) {
+      return const Result.err(
+        AppError.invariant('friend_duel.not_found', 'There is no such room'),
+      );
+    }
+    final room = rooms[index];
+    if (room.isSuspended) {
+      return const Result.err(
+        AppError.invariant('friend_duel.suspended', 'The room is suspended'),
+      );
+    }
+    if (room.status != FriendDuelStatus.awaitingApproval) {
+      return const Result.err(
+        AppError.invariant(
+          'friend_duel.not_awaiting_approval',
+          'The room is not waiting for the owner',
+        ),
+      );
+    }
+    final seated = players[duelId.value] ?? <String>[];
+    final drawn = <String>{for (final seat in seats) seat.userId.value};
+    if (seated.length != drawn.length || !seated.every(drawn.contains)) {
+      return const Result.err(
+        AppError.invariant(
+          'friend_duel.players_changed',
+          'The players of the room changed after the draw',
+        ),
+      );
+    }
+    final moved = room.approve(by: by, at: at);
+    if (moved is Err<FriendDuel>) {
+      return Result.err(moved.error);
+    }
+    final running = (moved as Ok<FriendDuel>).value;
+    rooms[index] = running;
+    slots[duelId.value] = <String, int>{
+      for (final seat in seats) seat.userId.value: seat.slot,
+    };
+    drawnTurns[duelId.value] = List<int>.of(turns);
+    actions.add('approved:${duelId.value}:${by.value}');
+    lastAt = at;
+    return Result.ok(running);
+  }
+
+  @override
+  Future<Result<FriendDuel>> reject({
+    required FriendDuelId duelId,
+    required UserId by,
+    required DateTime at,
+  }) async {
+    final failure = failWith;
+    if (failure != null) {
+      return Result.err(failure);
+    }
+    final index = _indexOf(duelId);
+    if (index < 0 || rooms[index].isDeleted) {
+      return const Result.err(
+        AppError.invariant('friend_duel.not_found', 'There is no such room'),
+      );
+    }
+    final room = rooms[index];
+    if (room.isSuspended) {
+      return const Result.err(
+        AppError.invariant('friend_duel.suspended', 'The room is suspended'),
+      );
+    }
+    if (room.status != FriendDuelStatus.awaitingApproval) {
+      return const Result.err(
+        AppError.invariant(
+          'friend_duel.not_awaiting_approval',
+          'The room is not waiting for the owner',
+        ),
+      );
+    }
+    final moved = room.reject();
+    if (moved is Err<FriendDuel>) {
+      return Result.err(moved.error);
+    }
+    final rejected = (moved as Ok<FriendDuel>).value;
+    rooms[index] = rejected;
+    actions.add('rejected:${duelId.value}:${by.value}');
+    lastAt = at;
+    return Result.ok(rejected);
   }
 }

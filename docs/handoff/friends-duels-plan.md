@@ -1,6 +1,6 @@
 # خطة: غرف التحدّي (مواجهات داخل «أصدقائي»)
 
-10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl07 منفَّذة، التالي fdl08** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
+10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl08 منفَّذة، التالي fdl09** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
 
 لم يُشغَّل Dart ولا SQL. نسخة `friends-duels-plan.md` السابقة غير موجودة في المستودع المرفوع، فهذا الملف يحلّ محلها.
 
@@ -71,7 +71,7 @@
 | fdl05b | `0236_friend_duel_turns.sql` (عمود `turns`: ترتيب الجولات السري) + اختبار SQL + سطر في اختبار 0235 | ✅ |
 | fdl06 | `friend_duel_store.dart`, `create_friend_duel.dart` + اختبار | ✅ |
 | fdl07 | `join_friend_duel.dart`, `leave_friend_duel.dart` + اختبار | ✅ |
-| fdl08 | `cancel_friend_duel.dart`, `review_friend_duel.dart` + اختبار | ⬜ |
+| fdl08 | `cancel_friend_duel.dart`, `review_friend_duel.dart` + اختبار | ✅ |
 | fdl09 | `moderate_friend_duel.dart`, `list_all_friend_duels.dart` + اختبار | ⬜ |
 | fdl10 | `friend_duel_sheet_reader.dart`, `get_friend_duel.dart` + اختبار | ⬜ |
 | fdl11 | `list_friend_duels.dart` + اختبار | ⬜ |
@@ -171,6 +171,16 @@
 - الانضمام يقبل الغرفة المتجمّعة غير المعلّقة لعضو حارتها فقط، ولا حد على عدد الغرف التي ينضم إليها (كما ثبّت fdl01). المغادرة لا تسأل عن عضوية الحارة، لأن من يغادر الحارة يبقى مقعده.
 - اختيارات مني تعدّلها قبل fdl08: (ز) المنشئ لا يغادر غرفته، يلغيها في fdl08؛ (ح) الغرفة المعلّقة لا انضمام فيها ولا مغادرة، والمحذوفة «غير موجودة»؛ (ط) من ليس عضواً في الحارة يرى الغرفة «غير موجودة» لا «ممنوع»، كيلا يعرف أحد بغرفة ليس من أهلها.
 
+## 15) ما ثبّته fdl08 (من قراءة الشجرة)
+
+- المنفذ `FriendDuelStore` يضيف أربع دوال: `playersOf` (قراءة لاعبي الغرفة بترتيب أخذهم المقاعد، المنشئ أولاً) و`cancel` و`approve` و`reject`. الثلاث الأخيرة كتابة في معاملة تقفل صف الغرفة وتعيد فحص حالتها تحت القفل، وأخطاء كل منها في توثيقها (`friend_duel.not_found` و`suspended` و`not_cancellable` و`not_awaiting_approval` و`players_changed`).
+- الموافقة بترتيب الخطة: الامتلاء (يُقرأ اللاعبون وتُسحب القرعة فقط حين يساوي عددهم حجم الغرفة، وإلا `friend_duel.not_full`)، ثم القرعة (`FriendDuelPolicy.drawSeats` و`drawTurns`، بـ`Random.secure()` ما لم يُحقن مصدر آخر)، ثم جدولة تجريبية لا تُحفظ تتحقق أن القرعة تغطي الغرفة، ثم `approve`. لا شيء يُكتب قبل `approve`، فأي رفض يترك الغرفة كما كانت.
+- `approve` تكتب في معاملة واحدة: مقعد كل لاعب، ثم تحديثاً واحداً للغرفة فيه `turns` و`status = 'running'` و`approved_by` و`approved_at`، ثم `approved` في السجل. هذا ترتيب القاعدة: مشغّل المقاعد يطلب الغرفة بانتظار الموافقة، ومشغّل الغرفة يطلب كل المقاعد مقروعة و`turns` مكتوبة. على `PostgresFriendDuelStore` (fdl12) أن يلتزم به.
+- السباق الوحيد: القرعة تُسحب من لاعبين قُرئوا قبل القفل. إن غادر أحدهم وأخذ مقعده آخر بين القراءة والكتابة بقيت الغرفة «بانتظار الموافقة» والحالة وحدها لا تكشف ذلك. لذلك تستلم `approve` المقاعد المسحوبة وتقارنها تحت القفل بلاعبي الغرفة الحاليين، وترفض عند الاختلاف بـ`friend_duel.players_changed` دون كتابة شيء. يعيد المالك الموافقة فتُسحب قرعة جديدة.
+- المراجعة للمالك وحده: دور مشرف ثم `OwnerNotices.isOwner`، ويفشل مغلقاً (`admin.owner_only`)، كبقية مسارات المالك. أخطاء الغرفة: `friend_duel.not_found` (مفقودة) و`friend_duel.deleted` (محذوفة) و`friend_duel.suspended` (معلّقة) و`friend_duel.not_awaiting_approval` (في أي حالة أخرى). القرعة وترتيب الجولات لا يخرجان في النتيجة، وهي الغرفة وحدها.
+- الإلغاء للمنشئ وحده، والغرفة متجمّعة أو بانتظار الموافقة. عضو آخر في الحارة يسمع `friend_duel.not_creator` (authorization)، ومن ليس في الحارة `friend_duel.not_found` (اختيار «ط»). المنشئ الذي غادر الحارة يلغي غرفته دون قراءة عضوية. الغرفة المعلّقة لا تُلغى (اختيار «د»)، وما بدأت أو انتهت `friend_duel.not_cancellable`. الملغاة والمرفوضة لا تُحتسب غرفةً مفتوحة، فيفتح المنشئ غيرها.
+- اختيارات مني تعدّلها قبل fdl09: (ي) الرفض بلا سبب مكتوب: لا حقل له في 0235 ولا في DTO fdl05، فيسمع المنشئ السبب من المالك كما في الخطة؛ (ك) المالك لا يراجع غرفة معلّقة، يستأنفها أولاً (fdl09)؛ (ل) لا إعادة آلية للموافقة عند `players_changed`، يعيدها المالك بيده؛ (م) المالك لا يلغي غرفة نيابة عن منشئها، يرفضها أو يحذفها.
+
 ## سجل التحقق
 
 سطر لكل سكربت: رقم السكربت | ما تحقق منه وكيف | ما لم يتحقق | علامة NK.
@@ -182,3 +192,4 @@
 - fdl05b | على الجهاز لـfdl05: 19 اختباراً ناجحاً، و`import_lint` نظيف، ولا ملاحظة `dart analyze` في ملفّيها. قُرئت من الشجرة: `0235_friend_duels.sql` (حارس `check_friend_duel_update` وقيوده)، و`0235_friend_duels_test.sql` (مواضع التحويل إلى running)، و`0184_h2h_secret_turns.sql` (تبديل 1..capacity-1 ومنطق العدّ)، و`.github/workflows/db-tests.yml` (تُطبّق كل الهجرات ثم تُشغّل كل اختبارات SQL)، و`drawTurns` و`schedule` في `friend_duel_policy.dart` (القيم 1..size-1). كُتبت `0236_friend_duel_turns.sql` واختبارها `0236_friend_duel_turns_test.sql` وسطر في اختبار 0235. طُبّق الـpatch مرتين على نسخة git من الشجرة بعد fdl05 (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجين وهميين: النجاح، والإعادة، والحراس | لم يُشغّل Postgres في بيئة الكتابة ولا على الجهاز: الهجرة واختباراها (0236 و 0235 بعد تعديله) لم تُنفّذا، ويشغّلهما `db-tests.yml` بعد الدفع | NKfdl05b
 - fdl06 | قُرئت من الشجرة: `create_group.dart` (نمط حالة الاستخدام)، `group_repository.dart` (`findMembership`)، `h2h_cup_store.dart` (نمط المنفذ)، `friend_duel.dart` و`friend_duel_policy.dart` (أكواد التحقق)، `0235_friend_duels.sql` (أسماء القيود)، و`test/group/fakes.dart`. كُتب `friend_duel_store.dart` و`create_friend_duel.dart` واختباره `create_friend_duel_test.dart` | لم يُشغّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKfdl06
 - fdl07 | قُرئت من الشجرة: `friend_duel.dart` (`markFull` و`reopen` و`isSuspended` و`isDeleted`)، و`0235_friend_duels.sql` (مشغّلا الانضمام والتحديث، ولا حارس على حذف لاعب)، و`leave_group.dart` و`group_repository.dart` و`fakes.dart` (نمط الاستخدام والاختبار)، وملفا fdl06 (`friend_duel_store.dart` و`create_friend_duel.dart` واختباره) كما أرسلها المالك من الجهاز لأن الـzip لا يحويهما. طُبّق الـpatch مرتين على نسخة git (الثانية تخطّت كل شيء) وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين (النجاح، والإعادة، والفشل عند analyze وعند الاختبار) | لم يُشغّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKfdl07
+- fdl08 | قُرئت من الشجرة: `friend_duel_store.dart` و`join_friend_duel.dart` و`leave_friend_duel.dart` و`friend_duel_fakes.dart` (fdl07 كما في الـzip)، و`friend_duel.dart` (`approve` و`reject` و`cancel` وحواف الانتقال) و`friend_duel_policy.dart` (`drawSeats` و`drawTurns` و`schedule`)، و`0235_friend_duels.sql` و`0236_friend_duel_turns.sql` (مشغّلا الغرفة واللاعبين وأسماء القيود)، و`list_owner_audit.dart` و`admin_crown_month_champions.dart` (نمط بوابة المالك)، و`run_h2h_cup.dart` (حقن `Random`)، وبروتوكول السكربتات. كُتبت `cancel_friend_duel.dart` و`review_friend_duel.dart` واختباراهما، وأربع دوال في المنفذ والمحاكي. طُبّق الـpatch مرتين على نسخة git من الشجرة (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ لم يُكتب محوّل Postgres بعد (fdl12) | NKfdl08
