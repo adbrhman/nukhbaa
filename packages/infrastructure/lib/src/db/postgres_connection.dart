@@ -56,6 +56,80 @@ const Duration _statementTimeout = Duration(seconds: 10);
 /// later it ends without running the caller's work.
 const Duration _transactionConnectionWait = Duration(seconds: 20);
 
+/// What one request spent on the database (tmo02).
+///
+/// `slowRequestLog` opens one per request, in a [Zone], and puts [logSuffix]
+/// on the slow-request line, so a request that took 13 s says whether its
+/// time went to many statements, one long one, a wait for a pool connection,
+/// or somewhere other than the database. Outside a request (a scheduler, a
+/// test) [current] is null and nothing is noted. Only counts and durations
+/// are kept: never SQL text, parameters or rows.
+///
+/// Statements that run at the same time (`Future.wait`) are summed, so
+/// [statementTime] may exceed the request's own duration.
+final class DbRequestTally {
+  /// Creates an empty tally.
+  DbRequestTally();
+
+  static const Symbol _zoneKey = #nukhbaaDbRequestTally;
+
+  /// The tally of the request this code runs in, if any.
+  static DbRequestTally? get current =>
+      Zone.current[_zoneKey] as DbRequestTally?;
+
+  /// Statements that finished (answered, failed or timed out), inside a
+  /// transaction or not.
+  int statements = 0;
+
+  /// The sum of the statements' running time on a connection, without the
+  /// wait for one.
+  Duration statementTime = Duration.zero;
+
+  /// The longest single statement.
+  Duration longestStatement = Duration.zero;
+
+  /// The sum of the waits for a pool connection: a statement's outside a
+  /// transaction, and a transaction's until it could begin.
+  Duration connectionWait = Duration.zero;
+
+  /// Transactions that ended (committed, rolled back or gave up waiting).
+  int transactions = 0;
+
+  /// The sum of the time transactions held their connection after beginning,
+  /// with the caller's own work between statements and the commit.
+  Duration transactionHeld = Duration.zero;
+
+  /// Runs [body] inside this tally's zone.
+  R run<R>(R Function() body) =>
+      runZoned(body, zoneValues: <Object?, Object?>{_zoneKey: this});
+
+  /// Notes one statement that ran for [took] on a connection, after waiting
+  /// [wait] for it.
+  void noteStatement(Duration took, {Duration wait = Duration.zero}) {
+    statements++;
+    statementTime += took;
+    if (took > longestStatement) longestStatement = took;
+    connectionWait += wait;
+  }
+
+  /// Notes one transaction that waited [wait] to begin and then held its
+  /// connection for [held].
+  void noteTransaction({required Duration wait, required Duration held}) {
+    transactions++;
+    connectionWait += wait;
+    transactionHeld += held;
+  }
+
+  /// The tail of a slow-request line, durations in milliseconds. No field
+  /// name ends in `ms`, so a search for `ms=\d{5}` still finds only the
+  /// request's own time.
+  String get logSuffix =>
+      ' db_stmts=$statements db_time=${statementTime.inMilliseconds} '
+      'db_max=${longestStatement.inMilliseconds} '
+      'db_wait=${connectionWait.inMilliseconds} db_tx=$transactions '
+      'db_tx_held=${transactionHeld.inMilliseconds}';
+}
+
 /// Owns the lifecycle of the Postgres connection pool.
 ///
 /// A single instance is created at the composition root and shared across
@@ -221,6 +295,8 @@ class PostgresConnection implements DbExecutor {
     String sql, {
     Map<String, Object?> parameters = const {},
   }) async {
+    // NK_TMO02_q1
+    final DbRequestTally? tally = DbRequestTally.current;
     final Stopwatch clock = Stopwatch()..start();
     Duration? connectedAfter;
     _queued++;
@@ -267,6 +343,11 @@ class PostgresConnection implements DbExecutor {
       return Result.err(
         AppError.transient('db.query_failed', 'Database query failed', e),
       );
+    } finally {
+      // NK_TMO02_q2
+      final Duration total = clock.elapsed;
+      final Duration waited = connectedAfter ?? total;
+      tally?.noteStatement(total - waited, wait: waited);
     }
   }
 
@@ -312,6 +393,10 @@ class PostgresConnection implements DbExecutor {
   ) async {
     // Counted like a query: a transaction holds its connection throughout.
     var started = false;
+    // NK_TMO02_t1
+    final DbRequestTally? tally = DbRequestTally.current;
+    final Stopwatch txClock = Stopwatch()..start();
+    Duration? startedAfter;
     var abandoned = false;
     final Completer<void> gaveUp = Completer<void>();
     // Waiting for a connection is bounded; running is not (each statement
@@ -330,10 +415,12 @@ class PostgresConnection implements DbExecutor {
       final Future<T> work = _pool.runTx<T>((session) async {
         if (abandoned) throw const _AbandonedSignal();
         started = true;
+        // NK_TMO02_t2
+        startedAfter = txClock.elapsed;
         _queued--;
         _inUse++;
         try {
-          final result = await action(_TxExecutor(session));
+          final result = await action(_TxExecutor(session, tally));
           return switch (result) {
             Ok<T>(:final value) => value,
             // Force a rollback by throwing; carry the Err out to rethrow-unwrap.
@@ -375,6 +462,13 @@ class PostgresConnection implements DbExecutor {
     } finally {
       deadline.cancel();
       if (!started) _queued--;
+      // NK_TMO02_t3
+      final Duration spent = txClock.elapsed;
+      final Duration? beganAfter = startedAfter;
+      tally?.noteTransaction(
+        wait: beganAfter ?? spent,
+        held: beganAfter == null ? Duration.zero : spent - beganAfter,
+      );
     }
   }
 
@@ -409,15 +503,22 @@ final class _AbandonedSignal implements Exception {
 /// return, column-name-map rows), differing only in that the statement runs in
 /// the transaction rather than autocommit.
 final class _TxExecutor implements DbExecutor {
-  const _TxExecutor(this._session);
+  const _TxExecutor(this._session, this._tally);
 
   final Session _session;
+
+  /// The request's tally (tmo02), taken when the transaction was asked for,
+  /// so a statement is noted wherever the driver runs this code. Null
+  /// outside a request.
+  final DbRequestTally? _tally;
 
   @override
   Future<Result<List<Map<String, dynamic>>>> query(
     String sql, {
     Map<String, Object?> parameters = const {},
   }) async {
+    // NK_TMO02_x1
+    final Stopwatch clock = Stopwatch()..start();
     try {
       final result = await _session
           .execute(Sql.named(sql), parameters: parameters)
@@ -445,6 +546,9 @@ final class _TxExecutor implements DbExecutor {
       return Result.err(
         AppError.transient('db.query_failed', 'Database query failed', e),
       );
+    } finally {
+      // NK_TMO02_x2
+      _tally?.noteStatement(clock.elapsed);
     }
   }
 }

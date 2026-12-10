@@ -1,4 +1,5 @@
 import 'package:dart_frog/dart_frog.dart';
+import 'package:infrastructure/infrastructure.dart' show DbRequestTally;
 import 'package:server/http/request_scope.dart';
 import 'package:shared/shared.dart';
 
@@ -47,7 +48,15 @@ int _running = 0;
 /// one line in the container log (perf02):
 ///
 /// `[slow-request] method=GET path=/seasons/:n/live status=200 ms=2310
-/// id=<request id> inflight=3`
+/// id=<request id> inflight=3 db_stmts=12 db_time=420 db_max=95 db_wait=3
+/// db_tx=1 db_tx_held=380`
+///
+/// The `db_` fields (tmo02) say where the request's time went, in
+/// milliseconds: the statements that finished and their summed time on a
+/// connection, the longest one, the summed wait for a pool connection, and
+/// the transactions with the summed time they held a connection. A request
+/// whose `ms` is far above all of these spent it outside the database (see
+/// [DbRequestTally]).
 ///
 /// `inflight` is how many other requests of this process (every route, not
 /// one) were running when this one came in.
@@ -68,13 +77,16 @@ Middleware slowRequestLog({
   final Duration Function() now = clock ?? (() => watch.elapsed);
   final void Function(String line) write = log ?? _printLine;
   return (Handler handler) => (RequestContext context) async {
+    // NK_TMO02_s1
+    final DbRequestTally tally = DbRequestTally();
     final int others = _running;
     _running++;
     final Duration started = now();
     var status = 'error';
     var id = '-';
     try {
-      final Response response = await handler(context);
+      // NK_TMO02_s2
+      final Response response = await tally.run(() => handler(context));
       status = response.statusCode.toString();
       id = response.headers[requestIdHeader] ?? '-';
       return response;
@@ -86,7 +98,8 @@ Middleware slowRequestLog({
         write(
           '[slow-request] method=${request.method.value} '
           'path=${slowRequestPath(request.uri.path)} status=$status '
-          'ms=${took.inMilliseconds} id=$id inflight=$others',
+          'ms=${took.inMilliseconds} id=$id inflight=$others'
+          '${tally.logSuffix}',
         );
       }
     }

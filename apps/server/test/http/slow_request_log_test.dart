@@ -1,11 +1,16 @@
 import 'dart:async';
 
 import 'package:dart_frog/dart_frog.dart';
+import 'package:infrastructure/infrastructure.dart' show DbRequestTally;
 import 'package:mocktail/mocktail.dart';
 import 'package:server/http/error_capture.dart';
 import 'package:server/http/request_scope.dart';
 import 'package:server/http/slow_request_log.dart';
 import 'package:test/test.dart';
+
+/// What the line ends with when the request used no database (tmo02).
+const String _noDb =
+    ' db_stmts=0 db_time=0 db_max=0 db_wait=0 db_tx=0 db_tx_held=0';
 
 class _MockRequestContext extends Mock implements RequestContext {}
 
@@ -57,7 +62,7 @@ void main() {
       expect(
         rig.lines.single,
         '[slow-request] method=GET path=/seasons/:n/live status=200 '
-        'ms=2310 id=$id inflight=0',
+        'ms=2310 id=$id inflight=0$_noDb',
       );
       expect(rig.lines.single, isNot(contains('secret')));
       expect(rig.lines.single, isNot(contains('token')));
@@ -105,11 +110,11 @@ void main() {
 
       expect(rig.lines, hasLength(3));
       expect(rig.lines[0], contains('path=/b '));
-      expect(rig.lines[0], endsWith('inflight=1'));
+      expect(rig.lines[0], contains('inflight=1 '));
       expect(rig.lines[1], contains('path=/a '));
-      expect(rig.lines[1], endsWith('inflight=0'));
+      expect(rig.lines[1], contains('inflight=0 '));
       expect(rig.lines[2], contains('path=/c '));
-      expect(rig.lines[2], endsWith('inflight=0'));
+      expect(rig.lines[2], contains('inflight=0 '));
     });
 
     test('a handler that throws is logged as error and still throws, and '
@@ -132,7 +137,7 @@ void main() {
 
       expect(rig.lines[0], contains('status=error'));
       expect(rig.lines[0], contains('id=- '));
-      expect(rig.lines[1], endsWith('inflight=0'));
+      expect(rig.lines[1], contains('inflight=0 '));
     });
 
     test('a response with no request id is logged with id=-', () async {
@@ -145,8 +150,87 @@ void main() {
 
       expect(
         rig.lines.single,
-        '[slow-request] method=POST path=/me status=426 ms=0 id=- inflight=0',
+        '[slow-request] method=POST path=/me status=426 ms=0 id=- '
+        'inflight=0$_noDb',
       );
+    });
+
+    test('the line carries what the request spent on the database', () async {
+      final rig = _Rig();
+      final Handler handler = rig.log(threshold: Duration.zero)((
+        context,
+      ) async {
+        DbRequestTally.current!
+          ..noteStatement(
+            const Duration(milliseconds: 120),
+            wait: const Duration(milliseconds: 5),
+          )
+          ..noteStatement(const Duration(milliseconds: 300))
+          ..noteTransaction(
+            wait: const Duration(milliseconds: 7),
+            held: const Duration(milliseconds: 380),
+          );
+        return Response();
+      });
+
+      await handler(_context('http://localhost/x'));
+
+      expect(
+        rig.lines.single,
+        endsWith(
+          ' db_stmts=2 db_time=420 db_max=300 db_wait=12 db_tx=1 '
+          'db_tx_held=380',
+        ),
+      );
+    });
+
+    test('a statement noted after an await still reaches the line', () async {
+      final rig = _Rig();
+      final Handler handler = rig.log(threshold: Duration.zero)((
+        context,
+      ) async {
+        await Future<void>.delayed(Duration.zero);
+        DbRequestTally.current!.noteStatement(const Duration(milliseconds: 9));
+        return Response();
+      });
+
+      await handler(_context('http://localhost/x'));
+
+      expect(
+        rig.lines.single,
+        endsWith(
+          ' db_stmts=1 db_time=9 db_max=9 db_wait=0 db_tx=0 '
+          'db_tx_held=0',
+        ),
+      );
+    });
+
+    test('each request has a tally of its own', () async {
+      final rig = _Rig();
+      var calls = 0;
+      final Handler handler = rig.log(threshold: Duration.zero)((
+        context,
+      ) async {
+        calls++;
+        if (calls == 1) {
+          DbRequestTally.current!.noteStatement(
+            const Duration(milliseconds: 40),
+          );
+        }
+        return Response();
+      });
+
+      await handler(_context('http://localhost/a'));
+      await handler(_context('http://localhost/b'));
+
+      expect(
+        rig.lines[0],
+        endsWith(
+          ' db_stmts=1 db_time=40 db_max=40 db_wait=0 db_tx=0 '
+          'db_tx_held=0',
+        ),
+      );
+      expect(rig.lines[1], endsWith(_noDb));
     });
 
     test('the response is returned unchanged', () async {
