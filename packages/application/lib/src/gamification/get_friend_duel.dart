@@ -1,0 +1,468 @@
+import 'package:application/src/common/clock.dart';
+import 'package:application/src/gamification/ports/friend_duel_sheet_reader.dart';
+import 'package:application/src/gamification/ports/friend_duel_store.dart';
+import 'package:application/src/gamification/ports/weekly_league_profile_reader.dart';
+import 'package:application/src/group/ports/group_repository.dart';
+import 'package:application/src/identity/authorization.dart';
+import 'package:domain/domain.dart';
+import 'package:shared/shared.dart';
+
+/// Where a round of a friend duel room stands.
+enum FriendDuelRoundStatus {
+  /// Its fixture list is not frozen yet.
+  upcoming,
+
+  /// Started, not every result is in.
+  live,
+
+  /// Every result is in.
+  settled,
+}
+
+/// Whether the opponent of a round in [status] is still secret at [now]
+/// (the plan's section 1): until the round's first fixture that counts
+/// ([firstKickoff]) has kicked off, by the rule that closes predictions
+/// (`FixtureLock`: at or after the kickoff). A round not started is secret,
+/// a settled one is not, and a live one with no kickoff known stays secret.
+bool friendDuelOpponentSecret({
+  required FriendDuelRoundStatus status,
+  required DateTime? firstKickoff,
+  required DateTime now,
+}) {
+  switch (status) {
+    case FriendDuelRoundStatus.upcoming:
+      return true;
+    case FriendDuelRoundStatus.settled:
+      return false;
+    case FriendDuelRoundStatus.live:
+      return firstKickoff == null || now.toUtc().isBefore(firstKickoff.toUtc());
+  }
+}
+
+/// One round of the room as a player sees it.
+final class FriendDuelRoundView {
+  /// Creates a round view.
+  const FriendDuelRoundView({
+    required this.round,
+    required this.day,
+    required this.status,
+    required this.opponentId,
+    required this.match,
+    this.opponentHidden = false,
+    this.revealsAt,
+    this.ownPoints,
+  });
+
+  /// 1-based number of the round inside the room.
+  final int round;
+
+  /// The Riyadh day of the public round it is played on, as a UTC midnight.
+  final DateTime day;
+
+  /// Where it stands.
+  final FriendDuelRoundStatus status;
+
+  /// The player's opponent in it; null while the opponent is secret
+  /// ([opponentHidden]).
+  final UserId? opponentId;
+
+  /// The player's match so far: null while the round is not started and
+  /// while the opponent is secret.
+  final H2hMatch? match;
+
+  /// True while the opponent is secret: [opponentId] and [match] are then
+  /// null.
+  final bool opponentHidden;
+
+  /// When the secret opponent is named: the round's first kickoff. Null when
+  /// the round is not started or no kickoff is known.
+  final DateTime? revealsAt;
+
+  /// The player's own stored points in a started round whose opponent is
+  /// still secret; null otherwise ([match] carries them).
+  final int? ownPoints;
+}
+
+/// The final of a room whose rounds are all in.
+final class FriendDuelFinalView {
+  /// Creates a final view.
+  const FriendDuelFinalView({
+    required this.round,
+    required this.first,
+    required this.second,
+    required this.status,
+    this.decision,
+  });
+
+  /// The final's number inside the room: the room's size.
+  final int round;
+
+  /// The first of the room's table.
+  final UserId first;
+
+  /// The second of the room's table.
+  final UserId second;
+
+  /// Where the final's round stands; null while the league has not approved
+  /// a public round for it.
+  final FriendDuelRoundStatus? status;
+
+  /// Who won it and by which rule; null until the final's round is settled.
+  final FriendDuelFinalDecision? decision;
+}
+
+/// A friend duel room as one reader sees it.
+final class FriendDuelReading {
+  /// Creates a reading.
+  const FriendDuelReading({
+    required this.duel,
+    required this.readerId,
+    required this.members,
+    required this.isMember,
+    this.placings = const <H2hPlacing>[],
+    this.profiles = const <UserId, WeeklyLeagueMemberProfile>{},
+    this.rounds = const <FriendDuelRoundView>[],
+    this.finalMatch,
+  });
+
+  /// The room as stored.
+  final FriendDuel duel;
+
+  /// The user this reading was made for.
+  final UserId readerId;
+
+  /// The players seated, the creator first.
+  final List<UserId> members;
+
+  /// Whether the reader holds a seat in the room.
+  final bool isMember;
+
+  /// The room's table over its settled rounds, best first; empty until the
+  /// room is approved.
+  final List<H2hPlacing> placings;
+
+  /// The name and picture version of each player, keyed by user.
+  final Map<UserId, WeeklyLeagueMemberProfile> profiles;
+
+  /// Every round of the room that exists so far, oldest first. Only for a
+  /// player of the room: any other reader of it gets none.
+  final List<FriendDuelRoundView> rounds;
+
+  /// The final, once every round of the room is settled.
+  final FriendDuelFinalView? finalMatch;
+}
+
+/// Use-case: reads one friend duel room (docs/handoff/friends-duels-plan.md,
+/// fdl10).
+///
+/// **Who sees what** (the plan's section 1): the players of the room see its
+/// rounds; every member of the group sees its table. A player who left the
+/// group keeps his seat, so he still reads the room. Anybody else, and a
+/// room that is missing or deleted, is `friend_duel.not_found` (the
+/// choice of fdl07, section 14 of the plan: nobody learns of a room that is
+/// not theirs). A suspended room is read as it stands and says so
+/// ([FriendDuel.isSuspended]).
+///
+/// **It ranks; it does not score.** The table is `H2hLeaguePolicy.table` and
+/// `order` over the SETTLED rounds, the rules of the head-to-head league; a
+/// live round shows as the player's own match, never in the table. The room
+/// is read until it is approved from its store alone (the players, no
+/// rounds); the sheet is read only for an approved room.
+///
+/// **The opponent is secret until the round's first kickoff**
+/// ([friendDuelOpponentSecret]): a round not started, or live before its
+/// first fixture kicks off, carries no opponent and no match, only the
+/// player's own points.
+///
+/// **The final** appears once every round of the room is settled: the first
+/// of the table against the second. It is decided
+/// (`FriendDuelFinal.decide`) once the final's round is settled. The room's
+/// status is not read for this: moving the room to `final` and `finished` is
+/// not a step of this use-case.
+///
+/// Never throws; returns a typed [Result].
+final class GetFriendDuel {
+  /// Creates the use-case over its collaborators.
+  const GetFriendDuel({
+    required FriendDuelStore store,
+    required FriendDuelSheetReader sheets,
+    required GroupRepository groups,
+    required WeeklyLeagueProfileReader profiles,
+    required Clock clock,
+  }) : _store = store,
+       _sheets = sheets,
+       _groups = groups,
+       _profiles = profiles,
+       _clock = clock;
+
+  final FriendDuelStore _store;
+  final FriendDuelSheetReader _sheets;
+  final GroupRepository _groups;
+  final WeeklyLeagueProfileReader _profiles;
+  final Clock _clock;
+
+  static const AppError _notFound = AppError.invariant(
+    'friend_duel.not_found',
+    'There is no such room',
+  );
+
+  static const AppError _inconsistent = AppError.invariant(
+    'friend_duel.sheet_inconsistent',
+    'The seats of the room are not a complete draw',
+  );
+
+  static const AppError _finalistsMissing = AppError.invariant(
+    'friend_duel.final_figures_missing',
+    'The final has no figures for one of its players',
+  );
+
+  /// Reads the room [duelId] for [principal].
+  Future<Result<FriendDuelReading>> call({
+    required AuthenticatedUser principal,
+    required String duelId,
+  }) async {
+    final auth = Authorization.requireRole(principal, PlatformRole.user);
+    if (auth is Err<AuthenticatedUser>) {
+      return Result.err(auth.error);
+    }
+
+    final idResult = FriendDuelId.tryParse(duelId);
+    if (idResult is Err<FriendDuelId>) {
+      return Result.err(idResult.error);
+    }
+    final id = (idResult as Ok<FriendDuelId>).value;
+
+    final found = await _store.findById(id);
+    if (found is Err<FriendDuel?>) {
+      return Result.err(found.error);
+    }
+    final duel = (found as Ok<FriendDuel?>).value;
+    if (duel == null || duel.isDeleted) {
+      return const Result.err(_notFound);
+    }
+    final reader = principal.userId;
+
+    // A member of the group reads the room; so does a player who left it.
+    List<UserId>? seated;
+    final membership = await _groups.findMembership(duel.groupId, reader);
+    if (membership is Err<GroupMembership?>) {
+      return Result.err(membership.error);
+    }
+    if ((membership as Ok<GroupMembership?>).value == null) {
+      final players = await _store.playersOf(id);
+      if (players is Err<List<UserId>>) {
+        return Result.err(players.error);
+      }
+      seated = (players as Ok<List<UserId>>).value;
+      if (!seated.contains(reader)) {
+        return const Result.err(_notFound);
+      }
+    }
+
+    if (!duel.status.isApproved) {
+      if (seated == null) {
+        final players = await _store.playersOf(id);
+        if (players is Err<List<UserId>>) {
+          return Result.err(players.error);
+        }
+        seated = (players as Ok<List<UserId>>).value;
+      }
+      final profiles = await _profiles.profilesOf(seated);
+      if (profiles is Err<Map<UserId, WeeklyLeagueMemberProfile>>) {
+        return Result.err(profiles.error);
+      }
+      return Result.ok(
+        FriendDuelReading(
+          duel: duel,
+          readerId: reader,
+          members: List<UserId>.unmodifiable(seated),
+          isMember: seated.contains(reader),
+          profiles:
+              (profiles as Ok<Map<UserId, WeeklyLeagueMemberProfile>>).value,
+        ),
+      );
+    }
+
+    final sheetResult = await _sheets.sheetOf(duel);
+    if (sheetResult is Err<FriendDuelSheet>) {
+      return Result.err(sheetResult.error);
+    }
+    final sheet = (sheetResult as Ok<FriendDuelSheet>).value;
+    if (!_isCompleteDraw(sheet, duel.size)) {
+      return const Result.err(_inconsistent);
+    }
+
+    final ordered = [...sheet.members]
+      ..sort((a, b) {
+        final byTime = a.joinedAt.compareTo(b.joinedAt);
+        return byTime != 0 ? byTime : a.slot.compareTo(b.slot);
+      });
+    final members = <UserId>[for (final member in ordered) member.userId];
+    final isMember = members.contains(reader);
+
+    FriendDuelRoundStatus statusOf(int number) {
+      if (!sheet.lockedRounds.contains(number)) {
+        return FriendDuelRoundStatus.upcoming;
+      }
+      return sheet.settledRounds.contains(number)
+          ? FriendDuelRoundStatus.settled
+          : FriendDuelRoundStatus.live;
+    }
+
+    // The round-robin's rounds are 1 .. size - 1, oldest first; the final's
+    // is `size` and never enters the table.
+    final robin = <H2hRoundRef>[
+      for (final round in sheet.rounds)
+        if (round.number >= 1 && round.number < duel.size) round,
+    ]..sort((a, b) => a.number.compareTo(b.number));
+    final started = <H2hRoundRef>[
+      for (final round in robin)
+        if (statusOf(round.number) != FriendDuelRoundStatus.upcoming) round,
+    ];
+    final settled = <H2hRoundRef>[
+      for (final round in robin)
+        if (statusOf(round.number) == FriendDuelRoundStatus.settled) round,
+    ];
+
+    final placings = H2hLeaguePolicy.order(
+      H2hLeaguePolicy.table(
+        capacity: duel.size,
+        members: sheet.members,
+        rounds: settled,
+        scores: sheet.scores,
+        turns: sheet.turns,
+      ),
+    );
+
+    // The player's matches over every started round, live ones included.
+    final views = <FriendDuelRoundView>[];
+    if (isMember) {
+      final myMatches = <int, H2hMatch>{};
+      for (final standing in H2hLeaguePolicy.table(
+        capacity: duel.size,
+        members: sheet.members,
+        rounds: started,
+        scores: sheet.scores,
+        turns: sheet.turns,
+      )) {
+        if (standing.userId == reader) {
+          for (final match in standing.matches) {
+            myMatches[match.round] = match;
+          }
+        }
+      }
+      final now = _clock.nowUtc().toUtc();
+      for (final round in robin) {
+        final status = statusOf(round.number);
+        final firstKickoff = sheet.firstKickoffs[round.number];
+        final match = myMatches[round.number];
+        if (friendDuelOpponentSecret(
+          status: status,
+          firstKickoff: firstKickoff,
+          now: now,
+        )) {
+          views.add(
+            FriendDuelRoundView(
+              round: round.number,
+              day: round.day,
+              status: status,
+              opponentId: null,
+              match: null,
+              opponentHidden: true,
+              revealsAt: status == FriendDuelRoundStatus.live
+                  ? firstKickoff
+                  : null,
+              ownPoints: match?.points,
+            ),
+          );
+          continue;
+        }
+        views.add(
+          FriendDuelRoundView(
+            round: round.number,
+            day: round.day,
+            status: status,
+            opponentId: match?.opponentId,
+            match: match,
+          ),
+        );
+      }
+    }
+
+    FriendDuelFinalView? finalView;
+    final complete =
+        robin.length == duel.size - 1 &&
+        robin.every(
+          (round) => statusOf(round.number) == FriendDuelRoundStatus.settled,
+        );
+    if (complete && placings.length >= 2) {
+      final first = placings[0].standing.userId;
+      final second = placings[1].standing.userId;
+      final finalRound = sheet.rounds.where((r) => r.number == duel.size);
+      final finalStatus = finalRound.isEmpty ? null : statusOf(duel.size);
+      FriendDuelFinalDecision? decision;
+      if (finalStatus == FriendDuelRoundStatus.settled) {
+        final figures = await _sheets.finalistsOf(
+          duel: duel,
+          players: <UserId>[first, second],
+        );
+        if (figures is Err<List<FriendDuelFinalist>>) {
+          return Result.err(figures.error);
+        }
+        final byUser = <UserId, FriendDuelFinalist>{
+          for (final figure in (figures as Ok<List<FriendDuelFinalist>>).value)
+            figure.userId: figure,
+        };
+        final firstFigures = byUser[first];
+        final secondFigures = byUser[second];
+        if (firstFigures == null || secondFigures == null) {
+          return const Result.err(_finalistsMissing);
+        }
+        final decided = FriendDuelFinal.decide(
+          first: firstFigures,
+          second: secondFigures,
+        );
+        if (decided is Err<FriendDuelFinalDecision>) {
+          return Result.err(decided.error);
+        }
+        decision = (decided as Ok<FriendDuelFinalDecision>).value;
+      }
+      finalView = FriendDuelFinalView(
+        round: duel.size,
+        first: first,
+        second: second,
+        status: finalStatus,
+        decision: decision,
+      );
+    }
+
+    final profiles = await _profiles.profilesOf(members);
+    if (profiles is Err<Map<UserId, WeeklyLeagueMemberProfile>>) {
+      return Result.err(profiles.error);
+    }
+    return Result.ok(
+      FriendDuelReading(
+        duel: duel,
+        readerId: reader,
+        members: List<UserId>.unmodifiable(members),
+        isMember: isMember,
+        placings: placings,
+        profiles:
+            (profiles as Ok<Map<UserId, WeeklyLeagueMemberProfile>>).value,
+        rounds: views,
+        finalMatch: finalView,
+      ),
+    );
+  }
+
+  /// Whether [sheet] holds each seat `0 .. size - 1` once, and each player
+  /// once.
+  static bool _isCompleteDraw(FriendDuelSheet sheet, int size) {
+    final slots = <int>{for (final member in sheet.members) member.slot};
+    final users = <UserId>{for (final member in sheet.members) member.userId};
+    return sheet.members.length == size &&
+        slots.length == size &&
+        users.length == size &&
+        slots.every((slot) => slot >= 0 && slot < size);
+  }
+}

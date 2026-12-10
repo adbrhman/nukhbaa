@@ -1,6 +1,6 @@
 # خطة: غرف التحدّي (مواجهات داخل «أصدقائي»)
 
-10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl09 منفَّذة، التالي fdl10** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
+10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl10 منفَّذة، التالي fdl11** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
 
 لم يُشغَّل Dart ولا SQL. نسخة `friends-duels-plan.md` السابقة غير موجودة في المستودع المرفوع، فهذا الملف يحلّ محلها.
 
@@ -73,7 +73,7 @@
 | fdl07 | `join_friend_duel.dart`, `leave_friend_duel.dart` + اختبار | ✅ |
 | fdl08 | `cancel_friend_duel.dart`, `review_friend_duel.dart` + اختبار | ✅ |
 | fdl09 | `moderate_friend_duel.dart`, `list_all_friend_duels.dart` + اختبار | ✅ |
-| fdl10 | `friend_duel_sheet_reader.dart`, `get_friend_duel.dart` + اختبار | ⬜ |
+| fdl10 | `friend_duel_sheet_reader.dart`, `get_friend_duel.dart` + اختبار | ✅ |
 | fdl11 | `list_friend_duels.dart` + اختبار | ⬜ |
 | fdl12 | `postgres_friend_duel_store.dart` + اختبار | ⬜ |
 | fdl13 | `postgres_friend_duel_sheet_reader.dart` + اختبار | ⬜ |
@@ -224,6 +224,17 @@
 - المحاكي `friend_duel_fakes.dart` يتبع المنفذ، ويضيف `FriendDuelOwnerSeats` (مقعد المالك للاختبارات الجديدة).
 - اختيارات مني تعدّلها قبل fdl10: (ن) التعليق والاستئناف والحذف تُسجَّل باسم المالك الفاعل بلا سبب مكتوب، كالرفض؛ (س) القائمة بلا ترقيم صفحات ولا مرشّح (كل الغرف)، ويُحسم ذلك عند fdl20 بعد أن يُعرف عدد الغرف؛ (ع) حذف غرفة بانتظار الموافقة لا يُشعر منشئها (إشعارات اللاعبين مؤجلة).
 
+## 18) ما ثبّته fdl10 (من قراءة الشجرة)
+
+- المنفذ `FriendDuelSheetReader` (قراءة فقط، ينفّذه `PostgresFriendDuelSheetReader` في fdl13) بدالتين: `sheetOf(duel)` تعيد `FriendDuelSheet` (المقاعد بـ`H2hMember` ومعها `slot`، وجولات الغرفة بأرقامها من 1 والنهائي رقمه `size`، والجولات المجمَّدة والمحسومة، ونقاط كل لاعب في كل جولة، وترتيب الجولات السري `turns`، وأول كيك أوف في كل جولة)، و`finalistsOf(duel, players)` تعيد `FriendDuelFinalist` لكل لاعب (القسم 10: نقاط النهائي وتوقعاته، والنتائج الصحيحة في الغرفة، والترتيب الشهري). هي تقرأ وتجمع ولا تحسم.
+- ربط جولات الغرفة بجولات المواجهات العام (`h2h_rounds`) عمل القارئ في fdl13 لا الاستخدام: الجولة n للغرفة هي الجولة العامة التي ترتيبها n ابتداءً من أول جولة بدأ أول كيك أوف فيها بعد `approved_at`، مع تخطّي جولات التعليق والجولات التي لا تبقى فيها مباراة. جولة لم تعتمدها المواجهات العام بعد غائبة من الورقة.
+- `GetFriendDuel` (دور لاعب): المشاركون يقرؤون الغرفة ولو غادروا الحارة، وعضو الحارة غير المشارك يقرؤها، وغيرهما والمفقودة والمحذوفة `friend_duel.not_found`. قبل الموافقة يُقرأ اللاعبون من المخزن وحده بلا جولات ولا ترتيب، ولا تُقرأ الورقة إلا لغرفة معتمدة.
+- الترتيب `H2hLeaguePolicy.table` و`order` على الجولات المحسومة وحدها، فجولة جارية لا تحرّكه. جولات الغرفة (من 1 إلى `size - 1`) للمشارك وحده، والخصم ومواجهته مخفيان حتى أول كيك أوف في الجولة (`friendDuelOpponentSecret`، قرار المالك في القسم 1، ويخالف دوري المواجهات الذي يكشف عند آخر كيك أوف)، ويبقى للاعب نقاطه.
+- النهائي يظهر حين تُحسم كل جولات الغرفة (الأول ضد الثاني من الترتيب)، ويُحسم بـ`FriendDuelFinal.decide` حين تُحسم جولته. حالة الغرفة (`final` و`finished`) لا تُقرأ هنا.
+- **مفتوح (أحتاج ردّك):** لا صف في الخطة ينقل الغرفة من `running` إلى `final` ثم `finished` عند انتهاء الجولات والنهائي، فتبقى `running` في القاعدة وفي `FriendDuelDto.status` وإن حُسم النهائي في القراءة، والفهرس `friend_duels_one_open_per_creator` يعدّ `running` و`final`، فلا يفتح المنشئ غرفة جديدة أبداً. (١) أضيف صفاً بعد fdl13 لمهمة تنقل الحالة، أو (٢) تُحسب الحالة في القراءة وتبقى القاعدة كما هي. توصيتي (١).
+- **مفتوح:** «توقعه لكل مباراة يظهر حين تبدأ» (القسم 1) يحتاج قراءة توقعات كل مباراة، والورقة تحمل مجاميع الجولات فقط، ولا صف في الخطة لهذه القراءة. أقترح حسمه عند fdl27 (شاشة الغرفة) بصف قارئ توقعات.
+- اختيارات مني تعدّلها قبل fdl11: (ف) من غادر الحارة وبقي مقعده يقرأ غرفته لاعباً؛ (ص) الغرفة المعلّقة تُقرأ كما هي مع علامة التعليق، واستبعاد جولات التعليق من عمل القارئ (fdl13)؛ (ق) النهائي يظهر بمجرد حسم الجولات، دون انتظار حالة الغرفة.
+
 ## سجل التحقق
 
 سطر لكل سكربت: رقم السكربت | ما تحقق منه وكيف | ما لم يتحقق | علامة NK.
@@ -238,3 +249,4 @@
 - fdl08 | قُرئت من الشجرة: `friend_duel_store.dart` و`join_friend_duel.dart` و`leave_friend_duel.dart` و`friend_duel_fakes.dart` (fdl07 كما في الـzip)، و`friend_duel.dart` (`approve` و`reject` و`cancel` وحواف الانتقال) و`friend_duel_policy.dart` (`drawSeats` و`drawTurns` و`schedule`)، و`0235_friend_duels.sql` و`0236_friend_duel_turns.sql` (مشغّلا الغرفة واللاعبين وأسماء القيود)، و`list_owner_audit.dart` و`admin_crown_month_champions.dart` (نمط بوابة المالك)، و`run_h2h_cup.dart` (حقن `Random`)، وبروتوكول السكربتات. كُتبت `cancel_friend_duel.dart` و`review_friend_duel.dart` واختباراهما، وأربع دوال في المنفذ والمحاكي. طُبّق الـpatch مرتين على نسخة git من الشجرة (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ لم يُكتب محوّل Postgres بعد (fdl12) | NKfdl08
 - tmd00 | قُرئت من الشجرة: `friends-duels-plan.md` (الأقسام 1 و5 و15)، و`0235_friend_duels.sql` (قيد `friend_duels_size_chk`: زوجي من 10 إلى 20)، و`h2h_league_dto.dart` (`H2hRoundViewDto.myPoints`)، وبروتوكول السكربتات. كُتب القسم 16 وصفوف tmd00 إلى tmd12 | لم يُشغَّل Dart ولا SQL؛ توثيق فقط | NKtmd00
 - fdl09 | قُرئت من الشجرة: `friend_duel_store.dart` و`review_friend_duel.dart` و`cancel_friend_duel.dart` و`friend_duel_fakes.dart` و`review_friend_duel_test.dart` (نمط بوابة المالك والاختبار)، و`friend_duel.dart` (`suspend` و`resume` و`delete` وأخطاؤها)، و`0235_friend_duels.sql` (حارس التحديث لا يمنع العلامتين)، و`friend_duel_dto.dart` (`OwnerFriendDuelDto`)، و`application.dart` (ترتيب التصدير). كُتب `moderate_friend_duel.dart` و`list_all_friend_duels.dart` واختباراهما، وأربع دوال في المنفذ والمحاكي | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ لم يُكتب محوّل Postgres بعد (fdl12) | NKfdl09
+- fdl10 | قُرئت من الشجرة: `friend_duel_store.dart` و`cancel_friend_duel.dart` و`friend_duel_fakes.dart` و`cancel_friend_duel_test.dart` (نمط الاستخدام والاختبار)، و`h2h_sheet_reader.dart` و`get_my_h2h_league.dart` (قراءة الجولات وسرّ الخصم)، و`h2h_league_policy.dart` (`table` و`order` و`turnOf` و`opponentSlot` و`H2hMember` و`H2hRoundScore`)، و`friend_duel_policy.dart` و`friend_duel_final.dart` و`friend_duel.dart`، و`group_repository.dart` (`findMembership`)، و`h2h_round_store.dart` (`H2hRound`)، و`weekly_league_profile_reader.dart`، و`h2h_league_dto.dart` (`H2hRoundViewDto`). كُتب `friend_duel_sheet_reader.dart` و`get_friend_duel.dart` واختباره `get_friend_duel_test.dart` وسطرا التصدير | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ لم يُكتب محوّل Postgres (fdl12 وfdl13)؛ ربط جولات الغرفة بالجولات العامة لم يُقرأ بعد (fdl13)؛ ملء `H2hRoundViewDto` من هذه القراءة في fdl16 | NKfdl10
