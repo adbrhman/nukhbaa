@@ -8,7 +8,7 @@
 /// read of a room and the writes of joining and leaving it; fdl08 adds the
 /// read of its players and the writes of cancelling, approving and rejecting
 /// it; fdl09 adds the owner's suspending, resuming and deleting of it and
-/// the list of every room.
+/// the list of every room; fdl11 adds the list of the rooms of one group.
 ///
 /// General contract (Application ADR, Section 2): MUST NOT throw -- every
 /// outcome is a typed [Result]; MUST map infrastructure failures to
@@ -234,6 +234,19 @@ abstract interface class FriendDuelStore {
   /// included, each with the name of its group and the number of players
   /// seated. Read-only; empty when there is no room.
   Future<Result<List<FriendDuelOverview>>> listAll();
+
+  /// Every room of the group [groupId] as stored, newest first, each with the
+  /// number of players seated and whether [viewer] holds a seat in it. Deleted
+  /// rooms are returned as stored ([FriendDuel.isDeleted]) like every other
+  /// read of this port; hiding them, and the cancelled and rejected ones, is
+  /// the use-case's. Read-only; empty when the group has no room.
+  ///
+  /// The adapter answers in one query (the count and the viewer's seat come
+  /// with the rooms), not one per room.
+  Future<Result<List<FriendDuelListing>>> listByGroup({
+    required GroupId groupId,
+    required UserId viewer,
+  });
 }
 
 /// A room as the owner's list reads it: the room, the name of its group and
@@ -254,4 +267,24 @@ final class FriendDuelOverview {
 
   /// The number of players seated in the room, the creator included.
   final int memberCount;
+}
+
+/// A room as a group member's list reads it: the room, how many players hold
+/// a seat in it and whether the reader is one of them.
+final class FriendDuelListing {
+  /// Creates a listing.
+  const FriendDuelListing({
+    required this.duel,
+    required this.memberCount,
+    required this.viewerSeated,
+  });
+
+  /// The room as stored.
+  final FriendDuel duel;
+
+  /// The number of players seated in the room, the creator included.
+  final int memberCount;
+
+  /// Whether the reader holds a seat in the room.
+  final bool viewerSeated;
 }

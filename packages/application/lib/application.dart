@@ -139,6 +139,7 @@ export 'src/gamification/h2h_round_phase.dart';
 export 'src/gamification/join_friend_duel.dart';
 export 'src/gamification/leave_friend_duel.dart';
 export 'src/gamification/list_all_friend_duels.dart';
+export 'src/gamification/list_friend_duels.dart';
 export 'src/gamification/list_h2h_inactive.dart';
 export 'src/gamification/list_h2h_rounds.dart';
 export 'src/gamification/moderate_friend_duel.dart';

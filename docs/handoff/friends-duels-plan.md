@@ -1,6 +1,6 @@
 # خطة: غرف التحدّي (مواجهات داخل «أصدقائي»)
 
-10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl10 منفَّذة، التالي fdl11** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
+10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl11 منفَّذة، التالي fdl12** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
 
 لم يُشغَّل Dart ولا SQL. نسخة `friends-duels-plan.md` السابقة غير موجودة في المستودع المرفوع، فهذا الملف يحلّ محلها.
 
@@ -74,7 +74,7 @@
 | fdl08 | `cancel_friend_duel.dart`, `review_friend_duel.dart` + اختبار | ✅ |
 | fdl09 | `moderate_friend_duel.dart`, `list_all_friend_duels.dart` + اختبار | ✅ |
 | fdl10 | `friend_duel_sheet_reader.dart`, `get_friend_duel.dart` + اختبار | ✅ |
-| fdl11 | `list_friend_duels.dart` + اختبار | ⬜ |
+| fdl11 | `list_friend_duels.dart` + اختبار | ✅ |
 | fdl12 | `postgres_friend_duel_store.dart` + اختبار | ⬜ |
 | fdl13 | `postgres_friend_duel_sheet_reader.dart` + اختبار | ⬜ |
 | fdl13b | مهمة تنقل الغرفة: `running` إلى `final` عند حسم جولاتها، ثم إلى `finished` عند حسم النهائي (الملفات والطبقات تُحدَّد بعد قراءة مسار مهام الخادم و`friend_duel.dart`، وقد تنقسم) | ⬜ |
@@ -237,6 +237,14 @@
 - **محسوم (المالك 2026-12-11):** «توقعه لكل مباراة يظهر حين تبدأ» (القسم 1) يحتاج قراءة توقعات كل مباراة، والورقة تحمل مجاميع الجولات فقط. يُحسم عند fdl27 (شاشة الغرفة) بصف قارئ توقعات: أُضيف الصف fdl26b قبلها، وتُحدَّد طبقاته (المنفذ وPostgres والمسار وapi_client) بعد قراءة مسار توقعات المباريات.
 - اختيارات اعتمدها المالك كما كُتبت (2026-12-11): (ف) من غادر الحارة وبقي مقعده يقرأ غرفته لاعباً؛ (ص) الغرفة المعلّقة تُقرأ كما هي مع علامة التعليق، واستبعاد جولات التعليق من عمل القارئ (fdl13)؛ (ق) النهائي يظهر بمجرد حسم الجولات، دون انتظار حالة الغرفة.
 
+## 19) ما ثبّته fdl11 (من قراءة الشجرة)
+
+- المنفذ `FriendDuelStore` يضيف `listByGroup(groupId, viewer)`: كل غرف الحارة كما هي مخزَّنة، الأحدث أولاً، في `FriendDuelListing` (الغرفة وعدد لاعبيها وهل للقارئ مقعد فيها). المحذوفة تعود كما هي وإخفاؤها على حالة الاستخدام، كبقية قراءات المنفذ. على `PostgresFriendDuelStore` (fdl12) أن يجيب باستعلام واحد (العدد ومقعد القارئ مع الغرف) لا باستعلام لكل غرفة. والمحاكي يتبعه.
+- `ListFriendDuels` (دور لاعب): عضو الحارة وحده. غير العضو يسمع `group.not_a_member` (authorization) قبل أي قراءة للغرف، كلوحة الحارة الشهرية. تُخفى المحذوفة والملغاة والمرفوضة، وتبقى المتجمّعة والتي بانتظار الموافقة والجارية والنهائي والمنتهية، والمعلّقة بعلامتها (`isSuspended`). الترتيب ترتيب المخزن.
+- من غادر الحارة وبقي مقعده يقرأ غرفته بمعرّفها عبر `GetFriendDuel` (اختيار «ف»)، ولا يرى قائمة الحارة.
+- **مفتوح (أحتاج ردّك):** البطل في القائمة (`championUserId` و`championName` في `FriendDuelDto`): لا عمود في 0235 يحفظ قرار النهائي، وقراءته من الورقة لكل غرفة منتهية في كل قائمة مكلفة. (أ) تكتب مهمة fdl13b البطل عند نقل الغرفة إلى `finished` في عمود إضافي بهجرة جديدة (لا رقم لها الآن لأن 0237 محجوز لـtmd01) فتقرؤه القائمة، أو (ب) تُترك القائمة بلا بطل وتعرضه شاشة الغرفة وحدها. توصيتي (أ).
+- اختيارات مني تعدّلها قبل fdl12: (ر) غير العضو `group.not_a_member` لا `friend_duel.not_found`، لأن قراءات الحارة الأخرى تقول ذلك؛ (ش) الملغاة والمرفوضة تُخفى من القائمة (يسمع المنشئ مصير غرفته من المالك، اختيار «ي»)، وبلا ترقيم صفحات ولا حد، ويُحسم الحد عند fdl17 مع المسار بعد أن يُعرف عدد الغرف المنتهية.
+
 ## سجل التحقق
 
 سطر لكل سكربت: رقم السكربت | ما تحقق منه وكيف | ما لم يتحقق | علامة NK.
@@ -253,3 +261,4 @@
 - fdl09 | قُرئت من الشجرة: `friend_duel_store.dart` و`review_friend_duel.dart` و`cancel_friend_duel.dart` و`friend_duel_fakes.dart` و`review_friend_duel_test.dart` (نمط بوابة المالك والاختبار)، و`friend_duel.dart` (`suspend` و`resume` و`delete` وأخطاؤها)، و`0235_friend_duels.sql` (حارس التحديث لا يمنع العلامتين)، و`friend_duel_dto.dart` (`OwnerFriendDuelDto`)، و`application.dart` (ترتيب التصدير). كُتب `moderate_friend_duel.dart` و`list_all_friend_duels.dart` واختباراهما، وأربع دوال في المنفذ والمحاكي | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ لم يُكتب محوّل Postgres بعد (fdl12) | NKfdl09
 - fdl10 | قُرئت من الشجرة: `friend_duel_store.dart` و`cancel_friend_duel.dart` و`friend_duel_fakes.dart` و`cancel_friend_duel_test.dart` (نمط الاستخدام والاختبار)، و`h2h_sheet_reader.dart` و`get_my_h2h_league.dart` (قراءة الجولات وسرّ الخصم)، و`h2h_league_policy.dart` (`table` و`order` و`turnOf` و`opponentSlot` و`H2hMember` و`H2hRoundScore`)، و`friend_duel_policy.dart` و`friend_duel_final.dart` و`friend_duel.dart`، و`group_repository.dart` (`findMembership`)، و`h2h_round_store.dart` (`H2hRound`)، و`weekly_league_profile_reader.dart`، و`h2h_league_dto.dart` (`H2hRoundViewDto`). كُتب `friend_duel_sheet_reader.dart` و`get_friend_duel.dart` واختباره `get_friend_duel_test.dart` وسطرا التصدير | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ لم يُكتب محوّل Postgres (fdl12 وfdl13)؛ ربط جولات الغرفة بالجولات العامة لم يُقرأ بعد (fdl13)؛ ملء `H2hRoundViewDto` من هذه القراءة في fdl16 | NKfdl10
 - fdl10b | قُرئت من الشجرة: `agent-script-protocol.md` والخطة (الأقسام 5 و16 و17 و18 وسجل التحقق) وسجل الجلسات، ونتيجة fdl10 على الجهاز (109 اختباراً ناجحاً، و`import_lint` نظيف). سُجّلت موافقات المالك 2026-12-11 (القسم 16 «معتمد» والقسمان 17 و18)، وحُسم المفتوحان في القسم 18، وأُضيف الصفان fdl13b وfdl26b | توثيق فقط: لم يُشغَّل Dart ولا SQL؛ ملفات fdl13b وfdl26b وطبقاتهما تُحدَّد عند الوصول إليهما بعد قراءة الشجرة | NKfdl10b
+- fdl11 | قُرئت من الشجرة: `friend_duel_store.dart` و`list_all_friend_duels.dart` و`get_friend_duel.dart` و`join_friend_duel.dart` و`cancel_friend_duel.dart` واختباراتها، و`friend_duel_fakes.dart`، و`get_group_month_board.dart` (رفض غير العضو)، و`group_repository.dart` (`findMembership`)، و`friend_duel.dart` (الحالات وانتقالاتها)، و`group_id.dart`، والأقسام 13 و15 و18 من الخطة. كُتب `list_friend_duels.dart` واختباره `list_friend_duels_test.dart`، ودالة `listByGroup` و`FriendDuelListing` في المنفذ والمحاكي. طُبّق الـpatch مرتين على نسخة git من الشجرة بعد fdl10b (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ لم يُكتب محوّل Postgres بعد (fdl12)؛ البطل في القائمة مفتوح (القسم 19) | NKfdl11

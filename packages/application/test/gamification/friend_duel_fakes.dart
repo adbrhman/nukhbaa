@@ -401,6 +401,29 @@ final class InMemoryFriendDuelStore implements FriendDuelStore {
     ]);
   }
 
+  @override
+  Future<Result<List<FriendDuelListing>>> listByGroup({
+    required GroupId groupId,
+    required UserId viewer,
+  }) async {
+    final failure = failFindWith;
+    if (failure != null) {
+      return Result.err(failure);
+    }
+    final newestFirst = <FriendDuel>[
+      for (final room in rooms)
+        if (room.groupId.value == groupId.value) room,
+    ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return Result.ok(<FriendDuelListing>[
+      for (final room in newestFirst)
+        FriendDuelListing(
+          duel: room,
+          memberCount: players[room.id.value]?.length ?? 0,
+          viewerSeated: players[room.id.value]?.contains(viewer.value) ?? false,
+        ),
+    ]);
+  }
+
   Future<Result<FriendDuel>> _moderate({
     required FriendDuelId duelId,
     required String action,
