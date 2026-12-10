@@ -134,6 +134,8 @@ export 'src/gamification/h2h_cycle.dart';
 export 'src/gamification/h2h_group_pairs.dart';
 export 'src/gamification/h2h_month_book.dart';
 export 'src/gamification/h2h_round_phase.dart';
+export 'src/gamification/join_friend_duel.dart';
+export 'src/gamification/leave_friend_duel.dart';
 export 'src/gamification/list_h2h_inactive.dart';
 export 'src/gamification/list_h2h_rounds.dart';
 export 'src/gamification/ports/badge_progress_reader.dart';

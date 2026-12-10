@@ -4,6 +4,7 @@ import 'package:shared/shared.dart';
 import 'package:test/test.dart';
 
 import '../group/fakes.dart';
+import 'friend_duel_fakes.dart';
 
 const _creator = 'aaaaaaaa-0000-0000-0000-000000000001';
 const _stranger = 'aaaaaaaa-0000-0000-0000-000000000002';
@@ -12,40 +13,9 @@ const _duelId = '33333333-3333-3333-3333-333333333333';
 const _otherDuelId = '44444444-4444-4444-4444-444444444444';
 const _membershipId = '22222222-2222-2222-2222-222222222222';
 
-/// In-memory [FriendDuelStore]: keeps the rooms and applies the database's
-/// one-unfinished-room-per-creator rule.
-final class _FakeFriendDuelStore implements FriendDuelStore {
-  final List<FriendDuel> rooms = <FriendDuel>[];
-  AppError? failWith;
-
-  @override
-  Future<Result<void>> createWithCreator(FriendDuel duel) async {
-    final failure = failWith;
-    if (failure != null) {
-      return Result.err(failure);
-    }
-    final hasOpenRoom = rooms.any(
-      (room) =>
-          room.creatorId.value == duel.creatorId.value &&
-          room.status.isOpen &&
-          !room.isDeleted,
-    );
-    if (hasOpenRoom) {
-      return const Result.err(
-        AppError.invariant(
-          'friend_duel.creator_has_open_room',
-          'The creator already has an unfinished room',
-        ),
-      );
-    }
-    rooms.add(duel);
-    return const Result.ok(null);
-  }
-}
-
 ({
   CreateFriendDuel useCase,
-  _FakeFriendDuelStore store,
+  InMemoryFriendDuelStore store,
   InMemoryGroupRepository groups,
 })
 _harness({List<String>? ids}) {
@@ -57,7 +27,7 @@ _harness({List<String>? ids}) {
     joinedAt: DateTime.utc(2026, 7, 1),
   );
   groups.seedMembership((membership as Ok<GroupMembership>).value);
-  final store = _FakeFriendDuelStore();
+  final store = InMemoryFriendDuelStore();
   final useCase = CreateFriendDuel(
     groups: groups,
     store: store,

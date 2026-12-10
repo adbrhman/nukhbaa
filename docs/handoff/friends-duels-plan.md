@@ -1,6 +1,6 @@
 # خطة: غرف التحدّي (مواجهات داخل «أصدقائي»)
 
-10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl06 منفَّذة، التالي fdl07** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
+10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl07 منفَّذة، التالي fdl08** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
 
 لم يُشغَّل Dart ولا SQL. نسخة `friends-duels-plan.md` السابقة غير موجودة في المستودع المرفوع، فهذا الملف يحلّ محلها.
 
@@ -70,7 +70,7 @@
 | fdl05 | `friend_duel_dto.dart` + اختبار | ✅ |
 | fdl05b | `0236_friend_duel_turns.sql` (عمود `turns`: ترتيب الجولات السري) + اختبار SQL + سطر في اختبار 0235 | ✅ |
 | fdl06 | `friend_duel_store.dart`, `create_friend_duel.dart` + اختبار | ✅ |
-| fdl07 | `join_friend_duel.dart`, `leave_friend_duel.dart` + اختبار | ⬜ |
+| fdl07 | `join_friend_duel.dart`, `leave_friend_duel.dart` + اختبار | ✅ |
 | fdl08 | `cancel_friend_duel.dart`, `review_friend_duel.dart` + اختبار | ⬜ |
 | fdl09 | `moderate_friend_duel.dart`, `list_all_friend_duels.dart` + اختبار | ⬜ |
 | fdl10 | `friend_duel_sheet_reader.dart`, `get_friend_duel.dart` + اختبار | ⬜ |
@@ -164,6 +164,13 @@
 - أخطاء القاعدة يطابقها المحوّل في fdl12: الفهرس `friend_duels_one_open_per_creator` يصير `friend_duel.creator_has_open_room` (invariant)، وقيد `friend_duels_creator_in_group` يصير `friend_duel.not_group_member` (authorization).
 - مفتاح المالك `friend_duels` لا يحقق منه هذا السكربت، بل المسار (fdl17) بعد fdl15.
 
+## 14) ما ثبّته fdl07 (من قراءة الشجرة)
+
+- المنفذ `FriendDuelStore` يضيف `findById` (قراءة غرفة) و`addPlayer` و`removePlayer`. الأخيرتان في معاملة واحدة تقفل صف الغرفة: `addPlayer` تنقل الغرفة إلى `awaiting_approval` عند المقعد الأخير وتكتب `filled`، و`removePlayer` تعيد الممتلئة إلى `gathering` وتكتب `left`. القرار في المخزن لا في حالة الاستخدام: قراءة العدد ثم الكتابة تفتح سباقاً يترك غرفة ممتلئة في التجمّع.
+- هجرة 0235 لا تحرس حذف لاعب (لا مشغّل على الحذف)، فشروط المغادرة (تجمّع أو بانتظار الموافقة، غير معلّقة وغير محذوفة) تفحصها `PostgresFriendDuelStore` نفسها تحت القفل (fdl12)، وقائمة الأخطاء في توثيق الدالتين.
+- الانضمام يقبل الغرفة المتجمّعة غير المعلّقة لعضو حارتها فقط، ولا حد على عدد الغرف التي ينضم إليها (كما ثبّت fdl01). المغادرة لا تسأل عن عضوية الحارة، لأن من يغادر الحارة يبقى مقعده.
+- اختيارات مني تعدّلها قبل fdl08: (ز) المنشئ لا يغادر غرفته، يلغيها في fdl08؛ (ح) الغرفة المعلّقة لا انضمام فيها ولا مغادرة، والمحذوفة «غير موجودة»؛ (ط) من ليس عضواً في الحارة يرى الغرفة «غير موجودة» لا «ممنوع»، كيلا يعرف أحد بغرفة ليس من أهلها.
+
 ## سجل التحقق
 
 سطر لكل سكربت: رقم السكربت | ما تحقق منه وكيف | ما لم يتحقق | علامة NK.
@@ -174,3 +181,4 @@
 - fdl05 | قُرئت من الشجرة: `h2h_league_dto.dart` (`H2hStandingDto` و`H2hRoundViewDto` وغياب `==` فيهما)، و`group_dto.dart` (نمط `schemaVersion` و`fromJson` و`toJson` والمساواة و`_listEquals`)، و`h2h_cup_dto.dart` (`outcome` و`winner_user_id`)، و`h2h_admin_dto.dart` (استيراد `package:contracts/src/...`)، و`contracts.dart` و`packages/contracts/pubspec.yaml` وقاعدة `contracts -> {shared}` في `import_lint.dart`، و`FriendDuelStatus.wireValue` و`FriendDuelFinalOutcome` في domain، والقسمين 8 و10 من الخطة. كُتب `friend_duel_dto.dart` واختباره `friend_duel_dto_test.dart` وسطر `contracts.dart`، والاختبار يمر بالـ`fromJson` و`toJson` عبر `jsonEncode` و`jsonDecode` كما تمر الاستجابة على السلك. طُبّق الـpatch مرتين على نسخة git من الشجرة (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ مطابقة رموز `outcome` لأسماء `FriendDuelFinalOutcome` تُثبّت في fdl16 | NKfdl05
 - fdl05b | على الجهاز لـfdl05: 19 اختباراً ناجحاً، و`import_lint` نظيف، ولا ملاحظة `dart analyze` في ملفّيها. قُرئت من الشجرة: `0235_friend_duels.sql` (حارس `check_friend_duel_update` وقيوده)، و`0235_friend_duels_test.sql` (مواضع التحويل إلى running)، و`0184_h2h_secret_turns.sql` (تبديل 1..capacity-1 ومنطق العدّ)، و`.github/workflows/db-tests.yml` (تُطبّق كل الهجرات ثم تُشغّل كل اختبارات SQL)، و`drawTurns` و`schedule` في `friend_duel_policy.dart` (القيم 1..size-1). كُتبت `0236_friend_duel_turns.sql` واختبارها `0236_friend_duel_turns_test.sql` وسطر في اختبار 0235. طُبّق الـpatch مرتين على نسخة git من الشجرة بعد fdl05 (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجين وهميين: النجاح، والإعادة، والحراس | لم يُشغّل Postgres في بيئة الكتابة ولا على الجهاز: الهجرة واختباراها (0236 و 0235 بعد تعديله) لم تُنفّذا، ويشغّلهما `db-tests.yml` بعد الدفع | NKfdl05b
 - fdl06 | قُرئت من الشجرة: `create_group.dart` (نمط حالة الاستخدام)، `group_repository.dart` (`findMembership`)، `h2h_cup_store.dart` (نمط المنفذ)، `friend_duel.dart` و`friend_duel_policy.dart` (أكواد التحقق)، `0235_friend_duels.sql` (أسماء القيود)، و`test/group/fakes.dart`. كُتب `friend_duel_store.dart` و`create_friend_duel.dart` واختباره `create_friend_duel_test.dart` | لم يُشغّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKfdl06
+- fdl07 | قُرئت من الشجرة: `friend_duel.dart` (`markFull` و`reopen` و`isSuspended` و`isDeleted`)، و`0235_friend_duels.sql` (مشغّلا الانضمام والتحديث، ولا حارس على حذف لاعب)، و`leave_group.dart` و`group_repository.dart` و`fakes.dart` (نمط الاستخدام والاختبار)، وملفا fdl06 (`friend_duel_store.dart` و`create_friend_duel.dart` واختباره) كما أرسلها المالك من الجهاز لأن الـzip لا يحويهما. طُبّق الـpatch مرتين على نسخة git (الثانية تخطّت كل شيء) وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين (النجاح، والإعادة، والفشل عند analyze وعند الاختبار) | لم يُشغّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKfdl07
