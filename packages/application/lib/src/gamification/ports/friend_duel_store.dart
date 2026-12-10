@@ -7,7 +7,8 @@
 /// to this port: fdl06 added the write that opens a room; fdl07 adds the
 /// read of a room and the writes of joining and leaving it; fdl08 adds the
 /// read of its players and the writes of cancelling, approving and rejecting
-/// it.
+/// it; fdl09 adds the owner's suspending, resuming and deleting of it and
+/// the list of every room.
 ///
 /// General contract (Application ADR, Section 2): MUST NOT throw -- every
 /// outcome is a typed [Result]; MUST map infrastructure failures to
@@ -174,4 +175,83 @@ abstract interface class FriendDuelStore {
     required UserId by,
     required DateTime at,
   });
+
+  /// Suspends the room [duelId] for the owner [by] at [at] (UTC): sets
+  /// `suspended_at` and writes `suspended` to `friend_duel_actions`, in one
+  /// transaction that locks the room's row first. The status does not move.
+  /// Returns the room as stored after it.
+  ///
+  /// The use-case asked the room first ([FriendDuel.suspend]); the adapter
+  /// re-checks under the lock and maps each refusal to a typed error:
+  ///
+  /// * the room is missing -> [ErrorKind.invariant] `friend_duel.not_found`;
+  /// * the room is deleted -> [ErrorKind.invariant] `friend_duel.deleted`;
+  /// * the room is already suspended -> [ErrorKind.invariant]
+  ///   `friend_duel.already_suspended`;
+  /// * the room is finished, cancelled or rejected -> [ErrorKind.invariant]
+  ///   `friend_duel.not_open`.
+  Future<Result<FriendDuel>> suspend({
+    required FriendDuelId duelId,
+    required UserId by,
+    required DateTime at,
+  });
+
+  /// Resumes the room [duelId] for the owner [by] at [at] (UTC): clears
+  /// `suspended_at` and writes `resumed`, in one transaction that locks the
+  /// room's row first. Returns the room as stored after it.
+  ///
+  /// The adapter re-checks the room under the lock and maps each refusal to a
+  /// typed error:
+  ///
+  /// * the room is missing -> [ErrorKind.invariant] `friend_duel.not_found`;
+  /// * the room is deleted -> [ErrorKind.invariant] `friend_duel.deleted`;
+  /// * the room is not suspended -> [ErrorKind.invariant]
+  ///   `friend_duel.not_suspended`.
+  Future<Result<FriendDuel>> resume({
+    required FriendDuelId duelId,
+    required UserId by,
+    required DateTime at,
+  });
+
+  /// Deletes the room [duelId] for the owner [by] at [at] (UTC): sets
+  /// `deleted_at` and writes `deleted`, in one transaction that locks the
+  /// room's row first. The room and its rows stay, hidden. Returns the room
+  /// as stored after it.
+  ///
+  /// The adapter re-checks the room under the lock and maps each refusal to a
+  /// typed error:
+  ///
+  /// * the room is missing -> [ErrorKind.invariant] `friend_duel.not_found`;
+  /// * the room is already deleted -> [ErrorKind.invariant]
+  ///   `friend_duel.deleted`.
+  Future<Result<FriendDuel>> delete({
+    required FriendDuelId duelId,
+    required UserId by,
+    required DateTime at,
+  });
+
+  /// Every room of every group, newest first, deleted and suspended ones
+  /// included, each with the name of its group and the number of players
+  /// seated. Read-only; empty when there is no room.
+  Future<Result<List<FriendDuelOverview>>> listAll();
+}
+
+/// A room as the owner's list reads it: the room, the name of its group and
+/// how many players hold a seat in it.
+final class FriendDuelOverview {
+  /// Creates an overview.
+  const FriendDuelOverview({
+    required this.duel,
+    required this.groupName,
+    required this.memberCount,
+  });
+
+  /// The room as stored (deleted and suspended ones included).
+  final FriendDuel duel;
+
+  /// The name of the room's group.
+  final String groupName;
+
+  /// The number of players seated in the room, the creator included.
+  final int memberCount;
 }

@@ -1,6 +1,6 @@
 # خطة: غرف التحدّي (مواجهات داخل «أصدقائي»)
 
-10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl08 منفَّذة، التالي fdl09** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
+10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl09 منفَّذة، التالي fdl10** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
 
 لم يُشغَّل Dart ولا SQL. نسخة `friends-duels-plan.md` السابقة غير موجودة في المستودع المرفوع، فهذا الملف يحلّ محلها.
 
@@ -72,7 +72,7 @@
 | fdl06 | `friend_duel_store.dart`, `create_friend_duel.dart` + اختبار | ✅ |
 | fdl07 | `join_friend_duel.dart`, `leave_friend_duel.dart` + اختبار | ✅ |
 | fdl08 | `cancel_friend_duel.dart`, `review_friend_duel.dart` + اختبار | ✅ |
-| fdl09 | `moderate_friend_duel.dart`, `list_all_friend_duels.dart` + اختبار | ⬜ |
+| fdl09 | `moderate_friend_duel.dart`, `list_all_friend_duels.dart` + اختبار | ✅ |
 | fdl10 | `friend_duel_sheet_reader.dart`, `get_friend_duel.dart` + اختبار | ⬜ |
 | fdl11 | `list_friend_duels.dart` + اختبار | ⬜ |
 | fdl12 | `postgres_friend_duel_store.dart` + اختبار | ⬜ |
@@ -216,6 +216,14 @@
 
 **لم يُقرأ بعد (يُقرأ في tmd03):** كيف يحسب الخادم نقاط الجولة للاعب من مباريات الغرفة، وهل مصدرها نفسه مصدر `myPoints` في `H2hRoundViewDto`.
 
+## 17) ما ثبّته fdl09 (من قراءة الشجرة)
+
+- المنفذ `FriendDuelStore` يضيف أربع دوال: `suspend` و`resume` و`delete` (كتابة في معاملة تقفل صف الغرفة: علامة `suspended_at` أو `deleted_at` ثم سجل `suspended` أو `resumed` أو `deleted`) و`listAll` (قراءة كل غرف كل الحارات، الأحدث أولاً، بما فيها المحذوفة والمعلّقة، في `FriendDuelOverview`: الغرفة واسم حارتها وعدد لاعبيها). أخطاؤها في توثيق المنفذ: `friend_duel.not_found` و`deleted` و`already_suspended` و`not_open` و`not_suspended`.
+- `ModerateFriendDuel` للمالك وحده بالبوابة نفسها في `ReviewFriendDuel` (دور مشرف ثم `OwnerNotices.isOwner`، ويفشل مغلقاً بـ`admin.owner_only`). تسأل الغرفة أولاً (`suspend` و`resume` و`delete` في domain) فلا يكتب المنفذ إلا ما سمحت به. التعليق للغرفة غير المنتهية، والاستئناف للمعلّقة، والحذف في أي حالة (اختيار «و»)، وكل الثلاثة ترفض المحذوفة بـ`friend_duel.deleted`.
+- `ListAllFriendDuels` للمالك وحده وتعيد قائمة `FriendDuelOverview`. أسماء المنشئين لا تدخلها، يضيفها محوّل الـDTO (fdl16) لأن `creatorName` مطلوب في `FriendDuelDto` داخل `OwnerFriendDuelDto`.
+- المحاكي `friend_duel_fakes.dart` يتبع المنفذ، ويضيف `FriendDuelOwnerSeats` (مقعد المالك للاختبارات الجديدة).
+- اختيارات مني تعدّلها قبل fdl10: (ن) التعليق والاستئناف والحذف تُسجَّل باسم المالك الفاعل بلا سبب مكتوب، كالرفض؛ (س) القائمة بلا ترقيم صفحات ولا مرشّح (كل الغرف)، ويُحسم ذلك عند fdl20 بعد أن يُعرف عدد الغرف؛ (ع) حذف غرفة بانتظار الموافقة لا يُشعر منشئها (إشعارات اللاعبين مؤجلة).
+
 ## سجل التحقق
 
 سطر لكل سكربت: رقم السكربت | ما تحقق منه وكيف | ما لم يتحقق | علامة NK.
@@ -229,3 +237,4 @@
 - fdl07 | قُرئت من الشجرة: `friend_duel.dart` (`markFull` و`reopen` و`isSuspended` و`isDeleted`)، و`0235_friend_duels.sql` (مشغّلا الانضمام والتحديث، ولا حارس على حذف لاعب)، و`leave_group.dart` و`group_repository.dart` و`fakes.dart` (نمط الاستخدام والاختبار)، وملفا fdl06 (`friend_duel_store.dart` و`create_friend_duel.dart` واختباره) كما أرسلها المالك من الجهاز لأن الـzip لا يحويهما. طُبّق الـpatch مرتين على نسخة git (الثانية تخطّت كل شيء) وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين (النجاح، والإعادة، والفشل عند analyze وعند الاختبار) | لم يُشغّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKfdl07
 - fdl08 | قُرئت من الشجرة: `friend_duel_store.dart` و`join_friend_duel.dart` و`leave_friend_duel.dart` و`friend_duel_fakes.dart` (fdl07 كما في الـzip)، و`friend_duel.dart` (`approve` و`reject` و`cancel` وحواف الانتقال) و`friend_duel_policy.dart` (`drawSeats` و`drawTurns` و`schedule`)، و`0235_friend_duels.sql` و`0236_friend_duel_turns.sql` (مشغّلا الغرفة واللاعبين وأسماء القيود)، و`list_owner_audit.dart` و`admin_crown_month_champions.dart` (نمط بوابة المالك)، و`run_h2h_cup.dart` (حقن `Random`)، وبروتوكول السكربتات. كُتبت `cancel_friend_duel.dart` و`review_friend_duel.dart` واختباراهما، وأربع دوال في المنفذ والمحاكي. طُبّق الـpatch مرتين على نسخة git من الشجرة (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ لم يُكتب محوّل Postgres بعد (fdl12) | NKfdl08
 - tmd00 | قُرئت من الشجرة: `friends-duels-plan.md` (الأقسام 1 و5 و15)، و`0235_friend_duels.sql` (قيد `friend_duels_size_chk`: زوجي من 10 إلى 20)، و`h2h_league_dto.dart` (`H2hRoundViewDto.myPoints`)، وبروتوكول السكربتات. كُتب القسم 16 وصفوف tmd00 إلى tmd12 | لم يُشغَّل Dart ولا SQL؛ توثيق فقط | NKtmd00
+- fdl09 | قُرئت من الشجرة: `friend_duel_store.dart` و`review_friend_duel.dart` و`cancel_friend_duel.dart` و`friend_duel_fakes.dart` و`review_friend_duel_test.dart` (نمط بوابة المالك والاختبار)، و`friend_duel.dart` (`suspend` و`resume` و`delete` وأخطاؤها)، و`0235_friend_duels.sql` (حارس التحديث لا يمنع العلامتين)، و`friend_duel_dto.dart` (`OwnerFriendDuelDto`)، و`application.dart` (ترتيب التصدير). كُتب `moderate_friend_duel.dart` و`list_all_friend_duels.dart` واختباراهما، وأربع دوال في المنفذ والمحاكي | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ لم يُكتب محوّل Postgres بعد (fdl12) | NKfdl09

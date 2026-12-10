@@ -339,4 +339,119 @@ final class InMemoryFriendDuelStore implements FriendDuelStore {
     lastAt = at;
     return Result.ok(rejected);
   }
+
+  /// The name of each group (by group id), read by [listAll]; a group with no
+  /// entry has the empty name.
+  final Map<String, String> groupNames = <String, String>{};
+
+  @override
+  Future<Result<FriendDuel>> suspend({
+    required FriendDuelId duelId,
+    required UserId by,
+    required DateTime at,
+  }) => _moderate(
+    duelId: duelId,
+    action: 'suspended',
+    by: by,
+    at: at,
+    change: (room) => room.suspend(at),
+  );
+
+  @override
+  Future<Result<FriendDuel>> resume({
+    required FriendDuelId duelId,
+    required UserId by,
+    required DateTime at,
+  }) => _moderate(
+    duelId: duelId,
+    action: 'resumed',
+    by: by,
+    at: at,
+    change: (room) => room.resume(),
+  );
+
+  @override
+  Future<Result<FriendDuel>> delete({
+    required FriendDuelId duelId,
+    required UserId by,
+    required DateTime at,
+  }) => _moderate(
+    duelId: duelId,
+    action: 'deleted',
+    by: by,
+    at: at,
+    change: (room) => room.delete(at),
+  );
+
+  @override
+  Future<Result<List<FriendDuelOverview>>> listAll() async {
+    final failure = failFindWith;
+    if (failure != null) {
+      return Result.err(failure);
+    }
+    final newestFirst = List<FriendDuel>.of(rooms)
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return Result.ok(<FriendDuelOverview>[
+      for (final room in newestFirst)
+        FriendDuelOverview(
+          duel: room,
+          groupName: groupNames[room.groupId.value] ?? '',
+          memberCount: players[room.id.value]?.length ?? 0,
+        ),
+    ]);
+  }
+
+  Future<Result<FriendDuel>> _moderate({
+    required FriendDuelId duelId,
+    required String action,
+    required UserId by,
+    required DateTime at,
+    required Result<FriendDuel> Function(FriendDuel room) change,
+  }) async {
+    final failure = failWith;
+    if (failure != null) {
+      return Result.err(failure);
+    }
+    final index = _indexOf(duelId);
+    if (index < 0) {
+      return const Result.err(
+        AppError.invariant('friend_duel.not_found', 'There is no such room'),
+      );
+    }
+    final moved = change(rooms[index]);
+    if (moved is Err<FriendDuel>) {
+      return Result.err(moved.error);
+    }
+    final room = (moved as Ok<FriendDuel>).value;
+    rooms[index] = room;
+    actions.add('$action:${duelId.value}:${by.value}');
+    lastAt = at;
+    return Result.ok(room);
+  }
+}
+
+/// The owner seat: [owner] holds it; [fails] breaks every lookup.
+final class FriendDuelOwnerSeats implements OwnerNotices {
+  /// Creates the seats with [owner] as the owner.
+  FriendDuelOwnerSeats(this.owner);
+
+  /// The id of the owner.
+  final String owner;
+
+  /// Fails every seat lookup while set.
+  bool fails = false;
+
+  @override
+  Future<Result<UserId?>> ownerId() async => Result.ok(UserId(owner));
+
+  @override
+  Future<Result<bool>> isOwner(UserId user) async => fails
+      ? const Result.err(AppError.transient('db.down', 'down'))
+      : Result.ok(user == UserId(owner));
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async => const Result.ok(null);
 }
