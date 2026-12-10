@@ -265,6 +265,11 @@ select pg_temp.check(
      from gamification.friend_duel_members where duel_id = pg_temp.d(1)),
   'the draw gives every player his own seat from 0 to 9');
 
+-- 0236: the round order is drawn with the seats.
+update gamification.friend_duels
+   set turns = array[3, 1, 4, 9, 2, 6, 5, 8, 7]::smallint[]
+ where id = pg_temp.d(1);
+
 select pg_temp.check(
   pg_temp.refusal($q$update gamification.friend_duel_members
     set slot = 5 where duel_id = pg_temp.d(1) and user_id = pg_temp.u(1)$q$)

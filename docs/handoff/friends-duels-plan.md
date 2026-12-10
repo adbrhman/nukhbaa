@@ -68,6 +68,7 @@
 | fdl03 | `friend_duel.dart`, `friend_duel_id.dart` + اختبار | ✅ |
 | fdl04 | `friend_duel_final.dart` (كسر التعادل) + اختبار | ✅ |
 | fdl05 | `friend_duel_dto.dart` + اختبار | ✅ |
+| fdl05b | `0236_friend_duel_turns.sql` (عمود `turns`: ترتيب الجولات السري) + اختبار SQL + سطر في اختبار 0235 | ✅ |
 | fdl06 | `friend_duel_store.dart`, `create_friend_duel.dart` + اختبار | ⬜ |
 | fdl07 | `join_friend_duel.dart`, `leave_friend_duel.dart` + اختبار | ⬜ |
 | fdl08 | `cancel_friend_duel.dart`, `review_friend_duel.dart` + اختبار | ⬜ |
@@ -93,7 +94,7 @@
 | fdl28 | `owner_friend_duels_section.dart` وربطه + اختبار | ⬜ |
 | fdl29 | الإغلاق: الخطة و`project-context.md` | ⬜ |
 
-**مفتوح (يُحسم قبل fdl06):** `drawTurns` يسحب ترتيباً سرياً للجولات، وهجرة 0235 بلا عمود لحفظه. المقترح هجرة 0236 تضيف `friend_duels.turns`؛ بانتظار موافقة المالك.
+**ما كان مفتوحاً وحُسم (fdl05b):** `drawTurns` يسحب ترتيباً سرياً للجولات، فأضافت هجرة 0236 العمود `friend_duels.turns` (القسم 12).
 
 ## 6) الجلسات
 
@@ -148,6 +149,14 @@
 - الحالة `status` برمز العمود نفسه (`FriendDuelStatus.wireValue`، و`final` للنهائي). `outcome` بأسماء `FriendDuelFinalOutcome`: `walkover` و`points` و`correct` و`monthly` و`table`. حقل النهائي في Dart اسمه `finalMatch` ومفتاحه على السلك `final`. التحويل من الدومين إلى هذه الرموز مهمة `friend_duel_dto_mapper.dart` (fdl16).
 - تفويض المالك 2026-12-10 («أريد الأفضل للتطبيق في كل الأحوال»): تُعتمد اختيارات (د) و(هـ) و(و) كما كُتبت في القسم 9، وتُحسم هجرة 0236 (عمود `friend_duels.turns`) بالإضافة، في سكربت مستقل قبل fdl06 يُضاف صفه إلى الجدول عنده.
 
+## 12) ما ثبّته fdl05b (من قراءة الشجرة)
+
+- هجرة 0236 تضيف `friend_duels.turns` (`smallint[]`، فارغ حتى المراجعة)، وتستبدل حارس `check_friend_duel_update` من 0235 بنسخة تضيف ثلاثة حرّاس: التبديل صحيح (طوله `size - 1` ويضم 1 إلى `size - 1` مرة واحدة، بلا تكرار ولا فراغ)؛ ويُكتب مرة واحدة ولا يتغيّر ولا يُمسح؛ ولا يُكتب إلا والغرفة بانتظار الموافقة وتبقى كذلك أو تبدأ التشغيل. والغرفة لا تبدأ التشغيل بدونه، كما لا تبدأه بمقاعد غير مقروعة.
+- تصير موافقة fdl08 بهذا الترتيب: الغرفة ممتلئة، ثم القرعة (`slot`)، ثم `turns` مع `status='running'` و`approved_by` و`approved_at` في تحديث واحد (أو `turns` قبله والغرفة بانتظار الموافقة). القيم من 1 إلى `size - 1` كما تسحبها `FriendDuelPolicy.drawTurns`.
+- `turns` لا تدخل أي DTO: `friend_duel_store` (fdl06) يقرأها للجدولة فقط، ولا تخرج من الخادم.
+- لزم تعديل اختبار 0235 بسطر (كتابة `turns` بعد القرعة) لأن الغرفة لم تعد تعمل بدونه، فيمس هذا السكربت ثلاثة ملفات كود (الهجرة واختبارها واختبار 0235).
+- قبل النشر (القسم 7): تطبيق 0235 ثم 0236 يدوياً على القاعدة الحيّة، ثم الخادم.
+
 ## سجل التحقق
 
 سطر لكل سكربت: رقم السكربت | ما تحقق منه وكيف | ما لم يتحقق | علامة NK.
@@ -156,3 +165,4 @@
 - fdl03 | قُرئت من الشجرة: `friend_duel_policy.dart` (`parseSize` و`roundCount`)، و`group.dart` و`group_id.dart` و`h2h_league_id.dart` و`competition_id.dart` (نمط الكيان والمعرّف و`uuidPattern`)، و`errors.dart` و`result.dart`، و`0235_friend_duels.sql` (أعمدة `friend_duels` وفحوصها وحواف المشغّل). كُتب `friend_duel.dart` و`friend_duel_id.dart` واختبارهما `friend_duel_test.dart`. طُبّق الـpatch مرتين على نسخة git من الشجرة (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، وحارس الشجرة المتسخة وحارس fdl02 الغائب | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKfdl03
 - fdl04 | قُرئت من الشجرة: `h2h_cup_policy.dart` (`decide` و`compareLeague` و`H2hCupSide`: نمط الحضور والغياب)، و`friend_duel.dart` من fdl03 في `domain.dart`. كُتب `friend_duel_final.dart` (`FriendDuelFinalist` و`FriendDuelFinalOutcome` و`FriendDuelFinalDecision` و`FriendDuelFinal.decide`) واختباره `friend_duel_final_test.dart`، وفيه كل بند من بنود القسم 10 وحالة الغياب المزدوج والمدخلات غير المتسقة. طُبّق الـpatch مرتين على نسخة git من الشجرة بعد fdl03، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغَّل Dart في بيئة الكتابة؛ مصدر «النتائج الصحيحة» و«الترتيب الشهري» يُحدَّد في fdl10 | NKfdl04
 - fdl05 | قُرئت من الشجرة: `h2h_league_dto.dart` (`H2hStandingDto` و`H2hRoundViewDto` وغياب `==` فيهما)، و`group_dto.dart` (نمط `schemaVersion` و`fromJson` و`toJson` والمساواة و`_listEquals`)، و`h2h_cup_dto.dart` (`outcome` و`winner_user_id`)، و`h2h_admin_dto.dart` (استيراد `package:contracts/src/...`)، و`contracts.dart` و`packages/contracts/pubspec.yaml` وقاعدة `contracts -> {shared}` في `import_lint.dart`، و`FriendDuelStatus.wireValue` و`FriendDuelFinalOutcome` في domain، والقسمين 8 و10 من الخطة. كُتب `friend_duel_dto.dart` واختباره `friend_duel_dto_test.dart` وسطر `contracts.dart`، والاختبار يمر بالـ`fromJson` و`toJson` عبر `jsonEncode` و`jsonDecode` كما تمر الاستجابة على السلك. طُبّق الـpatch مرتين على نسخة git من الشجرة (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ مطابقة رموز `outcome` لأسماء `FriendDuelFinalOutcome` تُثبّت في fdl16 | NKfdl05
+- fdl05b | على الجهاز لـfdl05: 19 اختباراً ناجحاً، و`import_lint` نظيف، ولا ملاحظة `dart analyze` في ملفّيها. قُرئت من الشجرة: `0235_friend_duels.sql` (حارس `check_friend_duel_update` وقيوده)، و`0235_friend_duels_test.sql` (مواضع التحويل إلى running)، و`0184_h2h_secret_turns.sql` (تبديل 1..capacity-1 ومنطق العدّ)، و`.github/workflows/db-tests.yml` (تُطبّق كل الهجرات ثم تُشغّل كل اختبارات SQL)، و`drawTurns` و`schedule` في `friend_duel_policy.dart` (القيم 1..size-1). كُتبت `0236_friend_duel_turns.sql` واختبارها `0236_friend_duel_turns_test.sql` وسطر في اختبار 0235. طُبّق الـpatch مرتين على نسخة git من الشجرة بعد fdl05 (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجين وهميين: النجاح، والإعادة، والحراس | لم يُشغّل Postgres في بيئة الكتابة ولا على الجهاز: الهجرة واختباراها (0236 و 0235 بعد تعديله) لم تُنفّذا، ويشغّلهما `db-tests.yml` بعد الدفع | NKfdl05b
