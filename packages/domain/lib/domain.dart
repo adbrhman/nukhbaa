@@ -37,6 +37,8 @@ export 'src/football_data/team.dart';
 export 'src/football_data/team_ref.dart';
 export 'src/gamification/badge_code.dart';
 export 'src/gamification/badge_progress.dart';
+export 'src/gamification/friend_duel.dart';
+export 'src/gamification/friend_duel_id.dart';
 export 'src/gamification/friend_duel_policy.dart';
 export 'src/gamification/gamification_event.dart';
 export 'src/gamification/gamification_event_id.dart';
