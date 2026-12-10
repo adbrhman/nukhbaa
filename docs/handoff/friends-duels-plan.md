@@ -1,6 +1,6 @@
 # خطة: غرف التحدّي (مواجهات داخل «أصدقائي»)
 
-10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl04 منفَّذة، التالي fdl05** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
+10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl05 منفَّذة، التالي fdl06** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
 
 لم يُشغَّل Dart ولا SQL. نسخة `friends-duels-plan.md` السابقة غير موجودة في المستودع المرفوع، فهذا الملف يحلّ محلها.
 
@@ -67,7 +67,7 @@
 | fdl02 | `friend_duel_policy.dart` (الأحجام 10–20، القرعة، الجدول) + اختبار | ✅ |
 | fdl03 | `friend_duel.dart`, `friend_duel_id.dart` + اختبار | ✅ |
 | fdl04 | `friend_duel_final.dart` (كسر التعادل) + اختبار | ✅ |
-| fdl05 | `friend_duel_dto.dart` + اختبار | ⬜ |
+| fdl05 | `friend_duel_dto.dart` + اختبار | ✅ |
 | fdl06 | `friend_duel_store.dart`, `create_friend_duel.dart` + اختبار | ⬜ |
 | fdl07 | `join_friend_duel.dart`, `leave_friend_duel.dart` + اختبار | ⬜ |
 | fdl08 | `cancel_friend_duel.dart`, `review_friend_duel.dart` + اختبار | ⬜ |
@@ -133,6 +133,21 @@
 
 إن غاب الاثنان معاً يبدأ الحسم من البند 3، فللغرفة بطل دائماً. هذا خلاف الكأس، حيث يخسر الطرفان إذا غابا. أرقام كل طرف (نقاط النهائي وتوقعاته، والنتائج الصحيحة، والترتيب الشهري) يقرؤها `friend_duel_sheet_reader` في fdl10، ولا يُحفظ قرار النهائي في 0235 بعد.
 
+## 11) ما ثبّته fdl05 (من قراءة الشجرة)
+
+`packages/contracts/lib/src/friend_duel_dto.dart`، ملف واحد يعيد استخدام `H2hStandingDto` و`H2hRoundViewDto` من `h2h_league_dto.dart` لأن الغرفة تلعب بقواعد المواجهات نفسها، بنمط `GroupDto` (`schemaVersion` و`fromJson` و`toJson` والمساواة):
+
+1. `FriendDuelDto` (الغرفة في القوائم): `id` و`groupId` و`name` و`size` و`status` و`memberCount` و`creatorId` و`creatorName` و`createdAt` و`approvedAt?` و`suspended` و`isMember` و`championUserId?` و`championName?`.
+2. `FriendDuelMemberDto`: `userId` و`displayName` و`avatarUrl?` و`isCreator`.
+3. `FriendDuelFinalDto`: `firstUserId` و`firstName` و`secondUserId` و`secondName` و`winnerUserId?` و`outcome?`.
+4. `FriendDuelSheetDto` (صفحة الغرفة): الغرفة و`members` و`standings` (`H2hStandingDto`، فارغة قبل الموافقة) و`rounds` (`H2hRoundViewDto` للمشارك فقط، والخصم مخفي حتى أول كيك أوف) و`finalMatch?`.
+5. `CreateFriendDuelRequestDto`: `name` و`size`.
+6. `OwnerFriendDuelDto` (قائمة المالك): الغرفة و`groupName` و`deletedAt?`.
+
+- تصحيحان على المقترح: (أ) لا استيراد لـ`shared`: حزمة contracts بلا تبعيات في `pubspec.yaml` ولا ملف فيها يستورد `shared`، فالملف يستورد `h2h_league_dto.dart` وحده. (ب) `H2hStandingDto` و`H2hRoundViewDto` بلا `==`، فمساواة `FriendDuelSheetDto` تقارن قوائمهما بما تكتبه على السلك (`jsonEncode` لـ`toJson`).
+- الحالة `status` برمز العمود نفسه (`FriendDuelStatus.wireValue`، و`final` للنهائي). `outcome` بأسماء `FriendDuelFinalOutcome`: `walkover` و`points` و`correct` و`monthly` و`table`. حقل النهائي في Dart اسمه `finalMatch` ومفتاحه على السلك `final`. التحويل من الدومين إلى هذه الرموز مهمة `friend_duel_dto_mapper.dart` (fdl16).
+- تفويض المالك 2026-12-10 («أريد الأفضل للتطبيق في كل الأحوال»): تُعتمد اختيارات (د) و(هـ) و(و) كما كُتبت في القسم 9، وتُحسم هجرة 0236 (عمود `friend_duels.turns`) بالإضافة، في سكربت مستقل قبل fdl06 يُضاف صفه إلى الجدول عنده.
+
 ## سجل التحقق
 
 سطر لكل سكربت: رقم السكربت | ما تحقق منه وكيف | ما لم يتحقق | علامة NK.
@@ -140,3 +155,4 @@
 - fdl00–fdl02 | سطورها في `docs/checkpoints/session-log.md`، فقد سبقت هذا القسم | — | NKfdl00، NKfdl01، NKfdl02
 - fdl03 | قُرئت من الشجرة: `friend_duel_policy.dart` (`parseSize` و`roundCount`)، و`group.dart` و`group_id.dart` و`h2h_league_id.dart` و`competition_id.dart` (نمط الكيان والمعرّف و`uuidPattern`)، و`errors.dart` و`result.dart`، و`0235_friend_duels.sql` (أعمدة `friend_duels` وفحوصها وحواف المشغّل). كُتب `friend_duel.dart` و`friend_duel_id.dart` واختبارهما `friend_duel_test.dart`. طُبّق الـpatch مرتين على نسخة git من الشجرة (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، وحارس الشجرة المتسخة وحارس fdl02 الغائب | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKfdl03
 - fdl04 | قُرئت من الشجرة: `h2h_cup_policy.dart` (`decide` و`compareLeague` و`H2hCupSide`: نمط الحضور والغياب)، و`friend_duel.dart` من fdl03 في `domain.dart`. كُتب `friend_duel_final.dart` (`FriendDuelFinalist` و`FriendDuelFinalOutcome` و`FriendDuelFinalDecision` و`FriendDuelFinal.decide`) واختباره `friend_duel_final_test.dart`، وفيه كل بند من بنود القسم 10 وحالة الغياب المزدوج والمدخلات غير المتسقة. طُبّق الـpatch مرتين على نسخة git من الشجرة بعد fdl03، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغَّل Dart في بيئة الكتابة؛ مصدر «النتائج الصحيحة» و«الترتيب الشهري» يُحدَّد في fdl10 | NKfdl04
+- fdl05 | قُرئت من الشجرة: `h2h_league_dto.dart` (`H2hStandingDto` و`H2hRoundViewDto` وغياب `==` فيهما)، و`group_dto.dart` (نمط `schemaVersion` و`fromJson` و`toJson` والمساواة و`_listEquals`)، و`h2h_cup_dto.dart` (`outcome` و`winner_user_id`)، و`h2h_admin_dto.dart` (استيراد `package:contracts/src/...`)، و`contracts.dart` و`packages/contracts/pubspec.yaml` وقاعدة `contracts -> {shared}` في `import_lint.dart`، و`FriendDuelStatus.wireValue` و`FriendDuelFinalOutcome` في domain، والقسمين 8 و10 من الخطة. كُتب `friend_duel_dto.dart` واختباره `friend_duel_dto_test.dart` وسطر `contracts.dart`، والاختبار يمر بالـ`fromJson` و`toJson` عبر `jsonEncode` و`jsonDecode` كما تمر الاستجابة على السلك. طُبّق الـpatch مرتين على نسخة git من الشجرة (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ مطابقة رموز `outcome` لأسماء `FriendDuelFinalOutcome` تُثبّت في fdl16 | NKfdl05

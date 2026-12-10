@@ -1,0 +1,537 @@
+/// Wire shapes of the friends' duel rooms (migration 0235): a room inside a
+/// group where 10 to 20 members meet one another, one round at a time, under
+/// the monthly head-to-head rules.
+///
+/// Every number is server-produced (Axioms 2/5): the client draws the table,
+/// the rounds and the final, and never ranks, sums or decides anyone. A room
+/// reuses [H2hStandingDto] and [H2hRoundViewDto] because it is played by the
+/// league's own rules. Instants cross the wire as ISO-8601 UTC strings.
+///
+/// `status` carries the room's stored token: `gathering`, `awaiting_approval`,
+/// `running`, `final`, `finished`, `cancelled` or `rejected`. Suspension and
+/// deletion are not statuses: [FriendDuelDto.suspended] is a flag and a
+/// deleted room is only ever sent to the owner ([OwnerFriendDuelDto]).
+library;
+
+import 'dart:convert';
+
+import 'package:contracts/src/h2h_league_dto.dart';
+
+Map<String, Object?> _map(Object? raw) =>
+    (raw! as Map<Object?, Object?>).cast<String, Object?>();
+
+List<Map<String, Object?>> _maps(Object? raw) => [
+  for (final e in (raw as List<Object?>?) ?? const <Object?>[]) _map(e),
+];
+
+bool _sameList<T>(List<T> a, List<T> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+// The shared head-to-head DTOs carry no equality of their own, so lists of
+// them are compared by what they put on the wire.
+bool _sameWire(List<Map<String, Object?>> a, List<Map<String, Object?>> b) =>
+    jsonEncode(a) == jsonEncode(b);
+
+/// A room as the lists show it.
+final class FriendDuelDto {
+  /// Creates a room DTO.
+  const FriendDuelDto({
+    required this.id,
+    required this.groupId,
+    required this.name,
+    required this.size,
+    required this.status,
+    required this.memberCount,
+    required this.creatorId,
+    required this.creatorName,
+    required this.createdAt,
+    this.approvedAt,
+    this.suspended = false,
+    this.isMember = false,
+    this.championUserId,
+    this.championName,
+    this.schemaVersion = currentSchemaVersion,
+  });
+
+  /// Deserializes from a JSON map, defaulting [schemaVersion] for legacy
+  /// payloads that predate the field.
+  factory FriendDuelDto.fromJson(Map<String, Object?> json) {
+    return FriendDuelDto(
+      schemaVersion: (json['schema_version'] as int?) ?? 1,
+      id: json['id']! as String,
+      groupId: json['group_id']! as String,
+      name: json['name']! as String,
+      size: json['size']! as int,
+      status: json['status']! as String,
+      memberCount: json['member_count']! as int,
+      creatorId: json['creator_id']! as String,
+      creatorName: (json['creator_name'] as String?) ?? '',
+      createdAt: json['created_at']! as String,
+      approvedAt: json['approved_at'] as String?,
+      suspended: (json['suspended'] as bool?) ?? false,
+      isMember: (json['is_member'] as bool?) ?? false,
+      championUserId: json['champion_user_id'] as String?,
+      championName: json['champion_name'] as String?,
+    );
+  }
+
+  /// The current schema version for this DTO.
+  static const int currentSchemaVersion = 1;
+
+  /// The room id (UUID string).
+  final String id;
+
+  /// The group the room belongs to (UUID string).
+  final String groupId;
+
+  /// The room's name, 1 to 80 characters.
+  final String name;
+
+  /// The seats: an even number from 10 to 20.
+  final int size;
+
+  /// The room's stored status token (see the library notes).
+  final String status;
+
+  /// How many members have joined so far.
+  final int memberCount;
+
+  /// The member who created the room (UUID string).
+  final String creatorId;
+
+  /// The creator's display name, or empty when the server holds none.
+  final String creatorName;
+
+  /// When the room was created (UTC ISO-8601).
+  final String createdAt;
+
+  /// When the owner approved the room (UTC ISO-8601), or null before that.
+  final String? approvedAt;
+
+  /// True while the owner has suspended the room.
+  final bool suspended;
+
+  /// Whether the caller sits in the room.
+  final bool isMember;
+
+  /// The champion once the room is finished, or null.
+  final String? championUserId;
+
+  /// The champion's display name, or null with [championUserId].
+  final String? championName;
+
+  /// The schema version of this payload.
+  final int schemaVersion;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'schema_version': schemaVersion,
+    'id': id,
+    'group_id': groupId,
+    'name': name,
+    'size': size,
+    'status': status,
+    'member_count': memberCount,
+    'creator_id': creatorId,
+    'creator_name': creatorName,
+    'created_at': createdAt,
+    if (approvedAt != null) 'approved_at': approvedAt,
+    'suspended': suspended,
+    'is_member': isMember,
+    if (championUserId != null) 'champion_user_id': championUserId,
+    if (championName != null) 'champion_name': championName,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FriendDuelDto &&
+      other.id == id &&
+      other.groupId == groupId &&
+      other.name == name &&
+      other.size == size &&
+      other.status == status &&
+      other.memberCount == memberCount &&
+      other.creatorId == creatorId &&
+      other.creatorName == creatorName &&
+      other.createdAt == createdAt &&
+      other.approvedAt == approvedAt &&
+      other.suspended == suspended &&
+      other.isMember == isMember &&
+      other.championUserId == championUserId &&
+      other.championName == championName &&
+      other.schemaVersion == schemaVersion;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    groupId,
+    name,
+    size,
+    status,
+    memberCount,
+    creatorId,
+    creatorName,
+    createdAt,
+    approvedAt,
+    suspended,
+    isMember,
+    championUserId,
+    championName,
+    schemaVersion,
+  );
+}
+
+/// One player sitting in a room.
+final class FriendDuelMemberDto {
+  /// Creates a member DTO.
+  const FriendDuelMemberDto({
+    required this.userId,
+    required this.displayName,
+    required this.isCreator,
+    this.avatarUrl,
+    this.schemaVersion = currentSchemaVersion,
+  });
+
+  /// Deserializes from a JSON map, defaulting [schemaVersion] for legacy
+  /// payloads that predate the field.
+  factory FriendDuelMemberDto.fromJson(Map<String, Object?> json) {
+    return FriendDuelMemberDto(
+      schemaVersion: (json['schema_version'] as int?) ?? 1,
+      userId: json['user_id']! as String,
+      displayName: (json['display_name'] as String?) ?? '',
+      isCreator: (json['is_creator'] as bool?) ?? false,
+      avatarUrl: json['avatar_url'] as String?,
+    );
+  }
+
+  /// The current schema version for this DTO.
+  static const int currentSchemaVersion = 1;
+
+  /// The player (UUID string).
+  final String userId;
+
+  /// The player's display name, or empty when the server holds none.
+  final String displayName;
+
+  /// Whether the player created the room.
+  final bool isCreator;
+
+  /// The player's picture as a server-relative URL, or null.
+  final String? avatarUrl;
+
+  /// The schema version of this payload.
+  final int schemaVersion;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'schema_version': schemaVersion,
+    'user_id': userId,
+    'display_name': displayName,
+    'is_creator': isCreator,
+    if (avatarUrl != null) 'avatar_url': avatarUrl,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FriendDuelMemberDto &&
+      other.userId == userId &&
+      other.displayName == displayName &&
+      other.isCreator == isCreator &&
+      other.avatarUrl == avatarUrl &&
+      other.schemaVersion == schemaVersion;
+
+  @override
+  int get hashCode =>
+      Object.hash(userId, displayName, isCreator, avatarUrl, schemaVersion);
+}
+
+/// The final of a room: the first of the table against the second.
+final class FriendDuelFinalDto {
+  /// Creates a final DTO.
+  const FriendDuelFinalDto({
+    required this.firstUserId,
+    required this.firstName,
+    required this.secondUserId,
+    required this.secondName,
+    this.winnerUserId,
+    this.outcome,
+    this.schemaVersion = currentSchemaVersion,
+  });
+
+  /// Deserializes from a JSON map, defaulting [schemaVersion] for legacy
+  /// payloads that predate the field.
+  factory FriendDuelFinalDto.fromJson(Map<String, Object?> json) {
+    return FriendDuelFinalDto(
+      schemaVersion: (json['schema_version'] as int?) ?? 1,
+      firstUserId: json['first_user_id']! as String,
+      firstName: (json['first_name'] as String?) ?? '',
+      secondUserId: json['second_user_id']! as String,
+      secondName: (json['second_name'] as String?) ?? '',
+      winnerUserId: json['winner_user_id'] as String?,
+      outcome: json['outcome'] as String?,
+    );
+  }
+
+  /// The current schema version for this DTO.
+  static const int currentSchemaVersion = 1;
+
+  /// The player who finished first in the room's table (UUID string).
+  final String firstUserId;
+
+  /// The first player's display name, or empty.
+  final String firstName;
+
+  /// The player who finished second in the room's table (UUID string).
+  final String secondUserId;
+
+  /// The second player's display name, or empty.
+  final String secondName;
+
+  /// The winner, or null while the final is undecided.
+  final String? winnerUserId;
+
+  /// How the final was decided once it is: `walkover`, `points`, `correct`,
+  /// `monthly` or `table`; null while undecided.
+  final String? outcome;
+
+  /// The schema version of this payload.
+  final int schemaVersion;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'schema_version': schemaVersion,
+    'first_user_id': firstUserId,
+    'first_name': firstName,
+    'second_user_id': secondUserId,
+    'second_name': secondName,
+    if (winnerUserId != null) 'winner_user_id': winnerUserId,
+    if (outcome != null) 'outcome': outcome,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FriendDuelFinalDto &&
+      other.firstUserId == firstUserId &&
+      other.firstName == firstName &&
+      other.secondUserId == secondUserId &&
+      other.secondName == secondName &&
+      other.winnerUserId == winnerUserId &&
+      other.outcome == outcome &&
+      other.schemaVersion == schemaVersion;
+
+  @override
+  int get hashCode => Object.hash(
+    firstUserId,
+    firstName,
+    secondUserId,
+    secondName,
+    winnerUserId,
+    outcome,
+    schemaVersion,
+  );
+}
+
+/// The room's page: the room, its players, the table and the caller's rounds.
+final class FriendDuelSheetDto {
+  /// Creates a sheet DTO.
+  const FriendDuelSheetDto({
+    required this.duel,
+    required this.members,
+    this.standings = const [],
+    this.rounds = const [],
+    this.finalMatch,
+    this.schemaVersion = currentSchemaVersion,
+  });
+
+  /// Deserializes from a JSON map, defaulting [schemaVersion] for legacy
+  /// payloads that predate the field.
+  factory FriendDuelSheetDto.fromJson(Map<String, Object?> json) {
+    final rawFinal = json['final'];
+    return FriendDuelSheetDto(
+      schemaVersion: (json['schema_version'] as int?) ?? 1,
+      duel: FriendDuelDto.fromJson(_map(json['duel'])),
+      members: [
+        for (final m in _maps(json['members'])) FriendDuelMemberDto.fromJson(m),
+      ],
+      standings: [
+        for (final s in _maps(json['standings'])) H2hStandingDto.fromJson(s),
+      ],
+      rounds: [
+        for (final r in _maps(json['rounds'])) H2hRoundViewDto.fromJson(r),
+      ],
+      finalMatch: rawFinal == null
+          ? null
+          : FriendDuelFinalDto.fromJson(_map(rawFinal)),
+    );
+  }
+
+  /// The current schema version for this DTO.
+  static const int currentSchemaVersion = 1;
+
+  /// The room.
+  final FriendDuelDto duel;
+
+  /// The players sitting in the room.
+  final List<FriendDuelMemberDto> members;
+
+  /// The room's table; empty before the owner approves the room.
+  final List<H2hStandingDto> standings;
+
+  /// The caller's own rounds. Empty for a reader who is not a player, and
+  /// before approval. A round's opponent stays hidden until its first
+  /// kickoff, as in the league ([H2hRoundViewDto.opponentHidden]).
+  final List<H2hRoundViewDto> rounds;
+
+  /// The final, or null until the room reaches it. Sent under the key
+  /// `final`, which Dart reserves.
+  final FriendDuelFinalDto? finalMatch;
+
+  /// The schema version of this payload.
+  final int schemaVersion;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'schema_version': schemaVersion,
+    'duel': duel.toJson(),
+    'members': [for (final m in members) m.toJson()],
+    'standings': [for (final s in standings) s.toJson()],
+    'rounds': [for (final r in rounds) r.toJson()],
+    if (finalMatch case final f?) 'final': f.toJson(),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FriendDuelSheetDto &&
+      other.duel == duel &&
+      _sameList(other.members, members) &&
+      _sameWire(
+        [for (final s in other.standings) s.toJson()],
+        [for (final s in standings) s.toJson()],
+      ) &&
+      _sameWire(
+        [for (final r in other.rounds) r.toJson()],
+        [for (final r in rounds) r.toJson()],
+      ) &&
+      other.finalMatch == finalMatch &&
+      other.schemaVersion == schemaVersion;
+
+  @override
+  int get hashCode => Object.hash(
+    duel,
+    Object.hashAll(members),
+    standings.length,
+    rounds.length,
+    finalMatch,
+    schemaVersion,
+  );
+}
+
+/// The body of `POST /groups/{id}/duels`: a new room.
+final class CreateFriendDuelRequestDto {
+  /// Creates a create-room request.
+  const CreateFriendDuelRequestDto({
+    required this.name,
+    required this.size,
+    this.schemaVersion = currentSchemaVersion,
+  });
+
+  /// Deserializes from a JSON map, defaulting [schemaVersion] for legacy
+  /// payloads that predate the field.
+  factory CreateFriendDuelRequestDto.fromJson(Map<String, Object?> json) {
+    return CreateFriendDuelRequestDto(
+      schemaVersion: (json['schema_version'] as int?) ?? 1,
+      name: json['name']! as String,
+      size: json['size']! as int,
+    );
+  }
+
+  /// The current schema version for this DTO.
+  static const int currentSchemaVersion = 1;
+
+  /// The room's name, 1 to 80 characters.
+  final String name;
+
+  /// The seats: an even number from 10 to 20.
+  final int size;
+
+  /// The schema version of this payload.
+  final int schemaVersion;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'schema_version': schemaVersion,
+    'name': name,
+    'size': size,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is CreateFriendDuelRequestDto &&
+      other.name == name &&
+      other.size == size &&
+      other.schemaVersion == schemaVersion;
+
+  @override
+  int get hashCode => Object.hash(name, size, schemaVersion);
+}
+
+/// A room as the owner's list shows it: any group's room, deleted ones too.
+final class OwnerFriendDuelDto {
+  /// Creates an owner-list row.
+  const OwnerFriendDuelDto({
+    required this.duel,
+    required this.groupName,
+    this.deletedAt,
+    this.schemaVersion = currentSchemaVersion,
+  });
+
+  /// Deserializes from a JSON map, defaulting [schemaVersion] for legacy
+  /// payloads that predate the field.
+  factory OwnerFriendDuelDto.fromJson(Map<String, Object?> json) {
+    return OwnerFriendDuelDto(
+      schemaVersion: (json['schema_version'] as int?) ?? 1,
+      duel: FriendDuelDto.fromJson(_map(json['duel'])),
+      groupName: (json['group_name'] as String?) ?? '',
+      deletedAt: json['deleted_at'] as String?,
+    );
+  }
+
+  /// The current schema version for this DTO.
+  static const int currentSchemaVersion = 1;
+
+  /// The room.
+  final FriendDuelDto duel;
+
+  /// The name of the group the room belongs to, or empty.
+  final String groupName;
+
+  /// When the owner deleted the room (UTC ISO-8601), or null while it stands.
+  final String? deletedAt;
+
+  /// The schema version of this payload.
+  final int schemaVersion;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'schema_version': schemaVersion,
+    'duel': duel.toJson(),
+    'group_name': groupName,
+    if (deletedAt != null) 'deleted_at': deletedAt,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is OwnerFriendDuelDto &&
+      other.duel == duel &&
+      other.groupName == groupName &&
+      other.deletedAt == deletedAt &&
+      other.schemaVersion == schemaVersion;
+
+  @override
+  int get hashCode => Object.hash(duel, groupName, deletedAt, schemaVersion);
+}
