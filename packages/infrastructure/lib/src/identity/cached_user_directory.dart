@@ -24,9 +24,9 @@ final class CachedUserDirectory implements UserDirectory {
   CachedUserDirectory(
     this._inner, {
     Duration userTtl = const Duration(seconds: 30),
-    Duration avatarTtl = const Duration(hours: 1),
+    Duration avatarTtl = const Duration(hours: 6),
     int maxUsers = 1024,
-    int maxAvatars = 48,
+    int maxAvatars = 160,
     Duration offsetTtl = const Duration(hours: 12),
     int maxOffsets = 4096,
     DateTime Function() now = DateTime.now,

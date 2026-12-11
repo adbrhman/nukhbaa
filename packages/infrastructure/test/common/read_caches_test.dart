@@ -264,6 +264,29 @@ void main() {
       await directory.readAvatar(const UserId(_u1));
       expect(inner.avatarReads, 2);
     });
+
+    test(
+      'more pictures than the old limit of 48 stay held for hours',
+      () async {
+        Future<void> readAll() async {
+          for (var i = 0; i < 150; i++) {
+            await directory.readAvatar(UserId('user-$i'));
+          }
+        }
+
+        await readAll();
+        clock = clock.add(const Duration(hours: 5));
+        await readAll();
+        expect(inner.avatarReads, 150);
+      },
+    );
+
+    test('a held picture is read again after six hours', () async {
+      await directory.readAvatar(const UserId(_u1));
+      clock = clock.add(const Duration(hours: 6));
+      await directory.readAvatar(const UserId(_u1));
+      expect(inner.avatarReads, 2);
+    });
   });
 
   group('CachedFixtureScoreRepository', () {
