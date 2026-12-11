@@ -61,8 +61,18 @@ final class H2hMonthBook {
     Map<H2hLeagueId, H2hGroupSheet>.unmodifiable(sheets),
   );
 
+  /// How many groups' sheets one [load] reads at the same time (tmo03a,
+  /// 2026-12-10). Each group's sheet is four statements, and read one after
+  /// another a player's request spent about four seconds in the database
+  /// (68 to 71 statements in the logs); four at a time cuts that to a
+  /// fraction and holds at most four of the pool's connections for one
+  /// request.
+  static const int concurrentReads = 4;
+
   /// Reads every group of [monthStart] over [rounds]. [known] is a sheet
-  /// already read, reused for its group.
+  /// already read, reused for its group. The sheets are read
+  /// [concurrentReads] at a time and put in the book in the groups' order; a
+  /// group whose read fails fails the book, and no further group is started.
   static Future<Result<H2hMonthBook>> load({
     required H2hLeagueStore leagues,
     required H2hSheetReader reader,
@@ -75,17 +85,43 @@ final class H2hMonthBook {
       return Result.err(groupsResult.error);
     }
     final groups = (groupsResult as Ok<List<H2hGroupRef>>).value;
+    final missing = <H2hGroupRef>[
+      for (final group in groups)
+        if (known[group.leagueId] == null) group,
+    ];
+    final read = List<Result<H2hGroupSheet>?>.filled(missing.length, null);
+    var next = 0;
+    var failed = false;
+    Future<void> worker() async {
+      while (!failed && next < missing.length) {
+        final index = next++;
+        final result = await reader.sheetOf(
+          leagueId: missing[index].leagueId,
+          rounds: rounds,
+        );
+        read[index] = result;
+        if (result is Err<H2hGroupSheet>) {
+          failed = true;
+        }
+      }
+    }
+
+    await Future.wait([
+      for (var i = 0; i < concurrentReads && i < missing.length; i++) worker(),
+    ]);
+
     final sheets = <H2hLeagueId, H2hGroupSheet>{};
+    var cursor = 0;
     for (final group in groups) {
       final have = known[group.leagueId];
       if (have != null) {
         sheets[group.leagueId] = have;
         continue;
       }
-      final sheetResult = await reader.sheetOf(
-        leagueId: group.leagueId,
-        rounds: rounds,
-      );
+      final sheetResult = read[cursor++];
+      if (sheetResult == null) {
+        continue;
+      }
       if (sheetResult is Err<H2hGroupSheet>) {
         return Result.err(sheetResult.error);
       }
