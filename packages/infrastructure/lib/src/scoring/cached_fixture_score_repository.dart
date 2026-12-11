@@ -80,15 +80,64 @@ final class CachedFixtureScoreRepository implements FixtureScoreRepository {
     });
   }
 
+  // db03c2: the batch is held per fixture, in the same cache as
+  // [listByFixture] (the same rows: both read scoring.fixture_scores by
+  // fixture). A call reads only the fixtures not held, in one query, and
+  // holds each of them, a fixture without a score yet as an empty list.
   @override
   Future<Result<List<ParticipantFixtureScore>>> listBySeasonFixtures(
     List<FixtureRef> fixtures,
-  ) {
-    final String key =
-        (fixtures.map((fixture) => fixture.value).toList()..sort()).join(',');
-    return _loads.run(
-      'batch|${_byFixture.generation}|$key',
-      () => _inner.listBySeasonFixtures(fixtures),
+  ) async {
+    final Map<String, FixtureRef> wanted = <String, FixtureRef>{
+      for (final FixtureRef fixture in fixtures) fixture.value: fixture,
+    };
+    final List<ParticipantFixtureScore> found = <ParticipantFixtureScore>[];
+    final List<FixtureRef> missing = <FixtureRef>[];
+    for (final MapEntry<String, FixtureRef> entry in wanted.entries) {
+      final List<ParticipantFixtureScore>? cached = _byFixture.read(entry.key);
+      if (cached == null) {
+        missing.add(entry.value);
+      } else {
+        found.addAll(cached);
+      }
+    }
+    if (missing.isEmpty) {
+      return Result.ok(found);
+    }
+    final int startedAt = _byFixture.generation;
+    final String key = (missing.map((FixtureRef f) => f.value).toList()..sort())
+        .join(',');
+    final Result<List<ParticipantFixtureScore>> loaded = await _loads.run(
+      'batch|$startedAt|$key',
+      () async {
+        final Result<List<ParticipantFixtureScore>> result = await _inner
+            .listBySeasonFixtures(missing);
+        if (result case Ok<List<ParticipantFixtureScore>>(:final value)) {
+          final Map<String, List<ParticipantFixtureScore>> byFixture =
+              <String, List<ParticipantFixtureScore>>{
+                for (final FixtureRef f in missing)
+                  f.value.toLowerCase(): <ParticipantFixtureScore>[],
+              };
+          for (final ParticipantFixtureScore row in value) {
+            byFixture[row.fixture.value.toLowerCase()]?.add(row);
+          }
+          for (final FixtureRef f in missing) {
+            _byFixture.write(
+              f.value,
+              List<ParticipantFixtureScore>.unmodifiable(
+                byFixture[f.value.toLowerCase()]!,
+              ),
+              startedAt: startedAt,
+            );
+          }
+        }
+        return result;
+      },
     );
+    if (loaded case Ok<List<ParticipantFixtureScore>>(:final value)) {
+      found.addAll(value);
+      return Result.ok(found);
+    }
+    return loaded;
   }
 }

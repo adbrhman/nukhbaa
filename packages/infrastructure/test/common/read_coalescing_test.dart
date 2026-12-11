@@ -231,7 +231,7 @@ void main() {
       );
       expect(inner.batchReads, 1);
       await scores.listBySeasonFixtures(const <FixtureRef>[FixtureRef(_f1)]);
-      expect(inner.batchReads, 2, reason: 'the batch itself is not cached');
+      expect(inner.batchReads, 1, reason: 'held per fixture since db03c2');
     });
   });
 
