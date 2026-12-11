@@ -36,7 +36,8 @@ lines as (
          c.new_home || '-' || c.new_away ||
            case when c.new_double then ' ×2' else '' end as after,
          case
-           when c.source ~* '^\s*(insert\s+into|update)\s+prediction\.fixture_predictions'
+           when c.source in ('nukhbaa-server', 'Supavisor')
+              or c.source ~* '^\s*(insert\s+into|update)\s+prediction\.fixture_predictions'
              then 'التطبيق (حساب اللاعب)'
            when c.source ~* 'merge' then 'دمج نسخ المباراة'
            else 'أخرى: ' || coalesce(c.source, '-')

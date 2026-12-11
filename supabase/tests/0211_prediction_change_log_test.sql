@@ -7,6 +7,9 @@
 \set changes_sql `sed -e 's/--.*$//' -e "s/'%علوش%'/'%Tester 211%'/" -e "s/'%المغرب%'/'%Morocco 211%'/" supabase/queries/prediction_changes.sql | tr '\n' ' ' | sed -e 's/; *$//'`
 begin;
 
+-- 0239: the app's session is named; the log keeps that name, not the query.
+set local application_name = 'nukhbaa-server';
+
 create function pg_temp.check(ok boolean, label text) returns void
 language plpgsql as $$
 begin
@@ -93,10 +96,10 @@ begin
       = array['insert', 'delete'],
     'a deleted prediction keeps its insert and its delete');
   perform pg_temp.check(
-    (select bool_and(source ~* '^\s*(insert\s+into|update)\s+prediction\.fixture_predictions')
+    (select bool_and(source = 'nukhbaa-server')
        from prediction.fixture_prediction_changes
       where prediction_id = 'c2110000-0000-4000-8000-000000000008'),
-    'each line keeps the statement that wrote it');
+    'each line names the writer (the app), not the statement');
   perform pg_temp.check(
     (select bool_and(changed_at is not null and fixture_id = 'c2110000-0000-4000-8000-000000000007'
                      and old_fixture_id is null)
