@@ -3265,6 +3265,14 @@ final class CompositionRoot {
     // Postgres-backed repository.
     // A player's own points (GET /me/fixture-scores), held until a result
     // or a score is written (script 192).
+    // The head-to-head sheet read once for every route (script db03e):
+    // held 60 seconds, dropped when a score or a result is written and
+    // when the cache epoch moves.
+    final h2hSheetSource = PostgresH2hSheetReader(connection);
+    final h2hSheets = CachedH2hSheetReader(
+      sheets: h2hSheetSource,
+      outcomes: h2hSheetSource,
+    );
     final myFixtureScoreReader = CachedMyFixtureScoreReader(
       PostgresMyFixtureScoreReader(connection),
       ttl: holdUntilWritten,
@@ -3272,7 +3280,10 @@ final class CompositionRoot {
     final fixtureScoreRepository = CachedFixtureScoreRepository(
       PostgresFixtureScoreRepository(connection),
       ttl: holdUntilWritten,
-      onWritten: myFixtureScoreReader.forget,
+      onWritten: () {
+        myFixtureScoreReader.forget();
+        h2hSheets.forget();
+      },
     );
 
     // One schedule cache for every reader (the feed, the boards and a
@@ -3307,7 +3318,10 @@ final class CompositionRoot {
     final fixtureResultReads = CachedFixtureResultReads(
       fixtureResultRepository,
       ttl: holdUntilWritten,
-      onWritten: myFixtureScoreReader.forget,
+      onWritten: () {
+        myFixtureScoreReader.forget();
+        h2hSheets.forget();
+      },
     );
 
     // A player's own history (GET /me/fixture-predictions): every
@@ -3906,6 +3920,7 @@ final class CompositionRoot {
           fixtureResultReads.forget();
           fixtureScoreRepository.forget();
           myFixtureScoreReader.forget();
+          h2hSheets.forget();
           teamRepository.invalidate();
         },
       ),
@@ -4428,7 +4443,7 @@ final class CompositionRoot {
         league: GetMyH2hLeague(
           leagues: PostgresH2hLeagueStore(connection),
           rounds: PostgresH2hRoundStore(connection),
-          sheets: PostgresH2hSheetReader(connection),
+          sheets: h2hSheets,
           profiles: PostgresWeeklyLeagueProfileReader(connection),
           clock: clock,
         ),
@@ -4462,7 +4477,7 @@ final class CompositionRoot {
         groups: AdminGetH2hGroups(
           leagues: PostgresH2hLeagueStore(connection),
           rounds: PostgresH2hRoundStore(connection),
-          sheets: PostgresH2hSheetReader(connection),
+          sheets: h2hSheets,
           profiles: PostgresWeeklyLeagueProfileReader(connection),
           clock: clock,
         ),
@@ -4471,17 +4486,17 @@ final class CompositionRoot {
         league: GetMyH2hLeague(
           leagues: PostgresH2hLeagueStore(connection),
           rounds: PostgresH2hRoundStore(connection),
-          sheets: PostgresH2hSheetReader(connection),
+          sheets: h2hSheets,
           profiles: PostgresWeeklyLeagueProfileReader(connection),
           clock: clock,
         ),
-        sheets: PostgresH2hSheetReader(connection),
+        sheets: h2hSheets,
       ),
       getMyH2hRound: GetMyH2hRound(
         league: GetMyH2hLeague(
           leagues: PostgresH2hLeagueStore(connection),
           rounds: PostgresH2hRoundStore(connection),
-          sheets: PostgresH2hSheetReader(connection),
+          sheets: h2hSheets,
           profiles: PostgresWeeklyLeagueProfileReader(connection),
           clock: clock,
         ),
@@ -4491,7 +4506,7 @@ final class CompositionRoot {
       getMyH2hLeague: GetMyH2hLeague(
         leagues: PostgresH2hLeagueStore(connection),
         rounds: PostgresH2hRoundStore(connection),
-        sheets: PostgresH2hSheetReader(connection),
+        sheets: h2hSheets,
         profiles: PostgresWeeklyLeagueProfileReader(connection),
         clock: clock,
         vacancies: PostgresH2hVacancyStore(connection),
@@ -4538,8 +4553,8 @@ final class CompositionRoot {
       closeH2hMonth: CloseH2hMonth(
         leagues: PostgresH2hLeagueStore(connection),
         rounds: PostgresH2hRoundStore(connection),
-        sheets: PostgresH2hSheetReader(connection),
-        outcomes: PostgresH2hSheetReader(connection),
+        sheets: h2hSheets,
+        outcomes: h2hSheets,
         events: PostgresGamificationEventSink(connection),
         idGenerator: idGenerator,
         controls: PostgresH2hControlStore(connection),
@@ -4559,14 +4574,14 @@ final class CompositionRoot {
         groups: AdminGetH2hGroups(
           leagues: PostgresH2hLeagueStore(connection),
           rounds: PostgresH2hRoundStore(connection),
-          sheets: PostgresH2hSheetReader(connection),
+          sheets: h2hSheets,
           profiles: PostgresWeeklyLeagueProfileReader(connection),
           clock: clock,
         ),
         groupRound: AdminGetH2hGroupRound(
           leagues: PostgresH2hLeagueStore(connection),
           rounds: PostgresH2hRoundStore(connection),
-          sheets: PostgresH2hSheetReader(connection),
+          sheets: h2hSheets,
           profiles: PostgresWeeklyLeagueProfileReader(connection),
           clock: clock,
         ),
@@ -4575,7 +4590,7 @@ final class CompositionRoot {
             league: GetMyH2hLeague(
               leagues: PostgresH2hLeagueStore(connection),
               rounds: PostgresH2hRoundStore(connection),
-              sheets: PostgresH2hSheetReader(connection),
+              sheets: h2hSheets,
               profiles: PostgresWeeklyLeagueProfileReader(connection),
               clock: clock,
             ),
@@ -4606,7 +4621,7 @@ final class CompositionRoot {
           runAbsence: RunH2hAbsence(
             leagues: PostgresH2hLeagueStore(connection),
             rounds: PostgresH2hRoundStore(connection),
-            sheets: PostgresH2hSheetReader(connection),
+            sheets: h2hSheets,
             moves: PostgresH2hSeatMoveStore(connection),
             sender: pushSender,
             idGenerator: idGenerator,
@@ -4617,7 +4632,7 @@ final class CompositionRoot {
             cups: PostgresH2hCupStore(connection),
             rounds: PostgresH2hRoundStore(connection),
             leagues: PostgresH2hLeagueStore(connection),
-            sheets: PostgresH2hSheetReader(connection),
+            sheets: h2hSheets,
             idGenerator: idGenerator,
             controls: PostgresH2hControlStore(connection),
             enabled: env['NUKHBA_H2H_CUP'] != 'off',
@@ -4626,8 +4641,8 @@ final class CompositionRoot {
           closeMonth: CloseH2hMonth(
             leagues: PostgresH2hLeagueStore(connection),
             rounds: PostgresH2hRoundStore(connection),
-            sheets: PostgresH2hSheetReader(connection),
-            outcomes: PostgresH2hSheetReader(connection),
+            sheets: h2hSheets,
+            outcomes: h2hSheets,
             events: PostgresGamificationEventSink(connection),
             idGenerator: idGenerator,
             controls: PostgresH2hControlStore(connection),
@@ -4658,7 +4673,7 @@ final class CompositionRoot {
       runH2hAbsence: RunH2hAbsence(
         leagues: PostgresH2hLeagueStore(connection),
         rounds: PostgresH2hRoundStore(connection),
-        sheets: PostgresH2hSheetReader(connection),
+        sheets: h2hSheets,
         moves: PostgresH2hSeatMoveStore(connection),
         sender: pushSender,
         idGenerator: idGenerator,
@@ -4670,7 +4685,7 @@ final class CompositionRoot {
         cups: PostgresH2hCupStore(connection),
         rounds: PostgresH2hRoundStore(connection),
         leagues: PostgresH2hLeagueStore(connection),
-        sheets: PostgresH2hSheetReader(connection),
+        sheets: h2hSheets,
         idGenerator: idGenerator,
         controls: PostgresH2hControlStore(connection),
         enabled: env['NUKHBA_H2H_CUP'] != 'off',
@@ -4686,7 +4701,7 @@ final class CompositionRoot {
       h2hAbsenceDesk: AdminH2hAbsence(
         leagues: PostgresH2hLeagueStore(connection),
         rounds: PostgresH2hRoundStore(connection),
-        sheets: PostgresH2hSheetReader(connection),
+        sheets: h2hSheets,
         moves: PostgresH2hSeatMoveStore(connection),
         profiles: PostgresWeeklyLeagueProfileReader(connection),
         sender: pushSender,
@@ -5344,6 +5359,7 @@ final class CompositionRoot {
             fixturePredictionTallyReader.forget();
             fixturePredictionReads.forget();
             myFixtureScoreReader.forget();
+            h2hSheets.forget();
           },
         ),
         rescore: rescoreFixture,
