@@ -148,7 +148,9 @@ FROM gamification.friend_duels d
 WHERE d.id = @duel_id::uuid
 ''';
 
-  /// Each room round, with how many of its fixtures are fully scored.
+  /// Each room round, with how many of its fixtures are fully scored: a
+  /// result, no score still pending, and a stored score for every prediction
+  /// of the room's players (the result is written before the scores).
   static const String roundsSql =
       '''
 $roomRoundsCte
@@ -163,6 +165,19 @@ SELECT rr.round_no,
              SELECT 1 FROM scoring.fixture_scores sp
              WHERE sp.fixture_id = v.fixture_id
                AND sp.grade = 'pending'
+           )
+           AND NOT EXISTS (
+             SELECT 1
+             FROM gamification.friend_duel_members m
+             JOIN competition.participants p ON p.user_id = m.user_id
+             JOIN prediction.fixture_predictions fp
+               ON fp.participant_id = p.id AND fp.fixture_id = v.fixture_id
+             WHERE m.duel_id = @duel_id::uuid
+               AND NOT EXISTS (
+                 SELECT 1 FROM scoring.fixture_scores sm
+                 WHERE sm.fixture_id = fp.fixture_id
+                   AND sm.participant_id = fp.participant_id
+               )
            ))::integer                AS settled
 FROM room_rounds rr
 LEFT JOIN room_fixtures v ON v.round_no = rr.round_no

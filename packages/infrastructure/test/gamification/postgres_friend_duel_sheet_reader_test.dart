@@ -156,6 +156,13 @@ void main() {
     );
   });
 
+  test('a fixture is not settled while a prediction of the room has no '
+      'stored score', () {
+    const sql = PostgresFriendDuelSheetReader.roundsSql;
+    expect(sql, contains('JOIN prediction.fixture_predictions fp'));
+    expect(sql, contains('SELECT 1 FROM scoring.fixture_scores sm'));
+  });
+
   test('the rounds, the scores and the finalists share one definition of the '
       "room's rounds", () {
     for (final sql in [
