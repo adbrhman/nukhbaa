@@ -2,8 +2,17 @@ import 'package:application/src/common/clock.dart';
 import 'package:application/src/gamification/ports/friend_duel_store.dart';
 import 'package:application/src/group/ports/group_repository.dart';
 import 'package:application/src/identity/authorization.dart';
+import 'package:application/src/notification/owner_inbox.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
+
+/// The words of the owner's notice for a room that filled (fdl14).
+({String title, String body}) friendDuelFullText(FriendDuel duel) => (
+  title: 'غرفة تحدٍّ تنتظر موافقتك',
+  body:
+      'اكتمل عدد غرفة «${duel.name}» (اللاعبون: ${duel.size}) '
+      'وتنتظر موافقتك.',
+);
 
 /// Use-case: a member of a group takes a seat in a friend duel room of that
 /// group while it is still gathering (docs/handoff/friends-duels-plan.md,
@@ -21,6 +30,9 @@ import 'package:shared/shared.dart';
 /// full room, and a player who is already in it, are refused by the store
 /// (`friend_duel.room_full`, `friend_duel.already_member`).
 ///
+/// The seat that fills the room tells the owners (fdl14). A notice that
+/// fails never fails the join: the seat is already taken.
+///
 /// Never throws; returns a typed [Result].
 final class JoinFriendDuel {
   /// Creates the use-case over its collaborators.
@@ -28,13 +40,16 @@ final class JoinFriendDuel {
     required GroupRepository groups,
     required FriendDuelStore store,
     required Clock clock,
+    required OwnerNotices owners,
   }) : _groups = groups,
        _store = store,
-       _clock = clock;
+       _clock = clock,
+       _owners = owners;
 
   final GroupRepository _groups;
   final FriendDuelStore _store;
   final Clock _clock;
+  final OwnerNotices _owners;
 
   static const AppError _notFound = AppError.invariant(
     'friend_duel.not_found',
@@ -95,10 +110,16 @@ final class JoinFriendDuel {
       return const Result.err(_notGathering);
     }
 
-    return _store.addPlayer(
+    final seated = await _store.addPlayer(
       duelId: id,
       userId: principal.userId,
       at: _clock.nowUtc(),
     );
+    if (seated is Ok<FriendDuel> &&
+        seated.value.status == FriendDuelStatus.awaitingApproval) {
+      final text = friendDuelFullText(seated.value);
+      await _owners.tell(title: text.title, body: text.body);
+    }
+    return seated;
   }
 }

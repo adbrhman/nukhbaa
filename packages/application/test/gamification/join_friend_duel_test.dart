@@ -29,12 +29,33 @@ FriendDuel _room() {
   return (created as Ok<FriendDuel>).value;
 }
 
+final class _Owners implements OwnerNotices {
+  final List<({String title, String body})> told = [];
+  bool fails = false;
+
+  @override
+  Future<Result<void>> tell({
+    required String title,
+    required String body,
+  }) async {
+    told.add((title: title, body: body));
+    return fails
+        ? const Result.err(AppError.transient('db.down', 'Down'))
+        : const Result.ok(null);
+  }
+
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
 /// A harness whose room holds [seated] players (the creator included); the
 /// group has one member besides them, the joiner.
 ({
   JoinFriendDuel useCase,
   InMemoryFriendDuelStore store,
   InMemoryGroupRepository groups,
+  _Owners owners,
 })
 _harness({FriendDuel? room, int seated = 1}) {
   final groups = InMemoryGroupRepository();
@@ -51,12 +72,14 @@ _harness({FriendDuel? room, int seated = 1}) {
     _creator,
     for (var i = 1; i < seated; i++) _filler(i),
   ];
+  final owners = _Owners();
   final useCase = JoinFriendDuel(
+    owners: owners,
     groups: groups,
     store: store,
     clock: FakeClock(),
   );
-  return (useCase: useCase, store: store, groups: groups);
+  return (useCase: useCase, store: store, groups: groups, owners: owners);
 }
 
 void main() {
@@ -73,6 +96,7 @@ void main() {
       expect(h.store.players[_duelId], [_creator, _joiner]);
       expect(h.store.actions, ['joined:$_duelId:$_joiner']);
       expect(h.store.lastAt, DateTime.utc(2026, 7, 11, 12));
+      expect(h.owners.told, isEmpty);
     });
 
     test('the last seat fills the room and sends it to the owner', () async {
@@ -89,6 +113,18 @@ void main() {
         'joined:$_duelId:$_joiner',
         'filled:$_duelId:$_joiner',
       ]);
+      expect(h.owners.told.single.body, contains('Friday Duel'));
+    });
+
+    test('a failed notice does not fail the join', () async {
+      final h = _harness(seated: 9);
+      h.owners.fails = true;
+      final result = await h.useCase.call(
+        principal: principalUser(userId: _joiner),
+        duelId: _duelId,
+      );
+      expect(result, isA<Ok<FriendDuel>>());
+      expect(h.owners.told, hasLength(1));
     });
 
     test(
