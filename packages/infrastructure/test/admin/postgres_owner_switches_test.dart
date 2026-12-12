@@ -73,6 +73,18 @@ void main() {
     expect((result as Ok<bool>).value, isTrue);
   });
 
+  // NKfdl15
+  test('friend duels without its row is off', () async {
+    final connection = _Connection([const Result.ok([])]);
+
+    final result = await PostgresOwnerSwitches(
+      connection,
+    ).isOn(OwnerSwitch.friendDuels);
+
+    expect((result as Ok<bool>).value, isFalse);
+    expect(connection.parameters.single['key'], 'friend_duels');
+  });
+
   test('a row that is not a flag is corrupt', () async {
     final connection = _Connection([
       const Result.ok([

@@ -35,7 +35,7 @@ WHERE switch_key = @key
     }
     final rows = (result as Ok<List<Map<String, dynamic>>>).value;
     if (rows.isEmpty) {
-      return const Result.ok(true);
+      return Result.ok(which.onWhenMissing);
     }
     final Object? value = rows.first['is_on'];
     if (value is! bool) {

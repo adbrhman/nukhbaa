@@ -34,6 +34,10 @@ AppError ownerSwitchPaused(OwnerSwitch which) => switch (which) {
     'week.crowning_paused',
     'تتويج الأسبوع موقوف مؤقتاً.',
   ),
+  OwnerSwitch.friendDuels => const AppError.invariant(
+    'friend_duels.paused',
+    'غرف التحدّي مغلقة حالياً.',
+  ),
 };
 
 // NK291_02

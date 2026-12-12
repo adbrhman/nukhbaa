@@ -35,7 +35,9 @@ http.Response _json(Object body, [int status = 200]) => http.Response(
 
 // NK289_16
 final class _Server {
-  _Server({this.reason, this.by});
+  _Server({this.reason, this.by, this.key = 'crowning'});
+
+  final String key;
 
   bool on = true;
   String? reason;
@@ -44,7 +46,7 @@ final class _Server {
   final List<http.Request> requests = <http.Request>[];
 
   Map<String, Object?> _line() => {
-    'key': 'crowning',
+    'key': key,
     'is_on': on,
     'reason': reason,
     'changed_by': by,
@@ -60,7 +62,7 @@ final class _Server {
         'switches': [_line()],
       });
     }
-    if (path == '/owner/switches/crowning' && request.method == 'PUT') {
+    if (path == '/owner/switches/$key' && request.method == 'PUT') {
       final Map<String, Object?> body =
           (jsonDecode(request.body) as Map<Object?, Object?>)
               .cast<String, Object?>();
@@ -173,6 +175,27 @@ void main() {
     );
     expect(changed.data, contains('بواسطتك'));
     expect(changed.data, contains('السبب: مراجعة نقاط الشهر'));
+  });
+
+  // NKfdl15
+  testWidgets('the friend duels switch is named and turns on', (tester) async {
+    final server = _Server(key: 'friend_duels')..on = false;
+    await _open(tester, server, const OwnerSwitchesSection());
+
+    expect(find.text('غرف التحدّي'), findsOneWidget);
+    await _tap(tester, const Key('admin.switches.friend_duels'));
+    expect(find.text('تشغيل «غرف التحدّي»'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('admin.switches.dialog.reason')),
+      'فتح الغرف',
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, const Key('admin.switches.dialog.ok'));
+
+    final sent = server.to('/owner/switches/friend_duels').single;
+    expect(jsonDecode(sent.body), {'is_on': true, 'reason': 'فتح الغرف'});
+    expect(find.text('شُغّل «غرف التحدّي»'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a cancelled dialog changes nothing', (tester) async {

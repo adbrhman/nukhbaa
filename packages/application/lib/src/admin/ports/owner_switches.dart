@@ -29,12 +29,20 @@ enum OwnerSwitch {
   // NK416_05
   /// The week's crowning, by itself or by an owner's hand (script 416,
   /// migration 0231). A week not crowned yet is held while it is off.
-  weekCrowning('week_crowning');
+  weekCrowning('week_crowning'),
 
-  const OwnerSwitch(this.key);
+  // NKfdl15
+  /// The friend duel rooms (migration 0241). Starts off.
+  friendDuels('friend_duels', onWhenMissing: false);
+
+  const OwnerSwitch(this.key, {this.onWhenMissing = true});
 
   /// Its key in `ops.owner_switches`.
   final String key;
+
+  /// What the switch reads as while it has no row, that is before the
+  /// migration that adds it is applied.
+  final bool onWhenMissing;
 
   // NK289_01
   /// The switch whose key is [key], or null for a key this server does not
@@ -53,8 +61,9 @@ enum OwnerSwitch {
 /// MUST NOT throw; an infrastructure failure is transient, and the callers
 /// treat it as the switch being off.
 abstract interface class OwnerSwitches {
-  /// Whether [which] is on. A switch without its row is on: the row is
-  /// written by the migration that adds the switch.
+  /// Whether [which] is on. A switch without its row reads as
+  /// [OwnerSwitch.onWhenMissing]: the row is written by the migration that
+  /// adds the switch.
   Future<Result<bool>> isOn(OwnerSwitch which);
 }
 
