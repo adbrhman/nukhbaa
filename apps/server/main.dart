@@ -4,6 +4,7 @@ import 'package:dart_frog/dart_frog.dart';
 import 'package:server/composition/composition_root.dart';
 import 'package:server/scheduler/badge_evaluation_scheduler.dart';
 import 'package:server/scheduler/cache_epoch_scheduler.dart';
+import 'package:server/scheduler/friend_duel_scheduler.dart';
 import 'package:server/scheduler/h2h_league_scheduler.dart';
 import 'package:server/scheduler/incomplete_day_scheduler.dart';
 import 'package:server/scheduler/loop_lag_probe.dart';
@@ -82,6 +83,9 @@ Future<HttpServer> run(Handler handler, InternetAddress ip, int port) async {
     // Approves and locks the head-to-head rounds, judges each month and
     // draws the next (see h2h_league_scheduler.dart).
     startH2hLeagueScheduler(root);
+    // Moves the friend duel rooms to their final and champion (see
+    // friend_duel_scheduler.dart).
+    startFriendDuelScheduler(root);
     // Awards the badges players have earned (see
     // badge_evaluation_scheduler.dart).
     startBadgeEvaluationScheduler(root);

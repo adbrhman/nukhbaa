@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:server/scheduler/badge_evaluation_scheduler.dart';
+import 'package:server/scheduler/friend_duel_scheduler.dart';
 import 'package:server/scheduler/h2h_league_scheduler.dart';
 import 'package:server/scheduler/incomplete_day_scheduler.dart';
 import 'package:server/scheduler/match_day_settlement_scheduler.dart';
@@ -135,6 +136,7 @@ void main() {
       'match details': (matchDetailsPhase, matchDetailsTick),
       'month crown': (monthCrownPhase, monthCrownTick),
       'week crown': (weekCrownPhase, weekCrownTick),
+      'friend duels': (friendDuelPhase, friendDuelTick),
     };
     int gcd(int a, int b) => b == 0 ? a : gcd(b, a % b);
     final names = jobs.keys.toList();

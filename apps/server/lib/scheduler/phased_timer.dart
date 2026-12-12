@@ -66,6 +66,9 @@ const Duration monthCrownPhase = Duration(seconds: 6);
 /// See [providerLivePhase]. The week's own crowning (script 416).
 const Duration weekCrownPhase = Duration(seconds: 10);
 
+/// See [providerLivePhase]. The friend duel rooms (fdl13b4).
+const Duration friendDuelPhase = Duration(seconds: 14);
+
 /// Makes a one-shot timer; [Timer.new] in production.
 typedef OneShotTimerFactory =
     Timer Function(Duration duration, void Function() callback);

@@ -254,6 +254,7 @@ final class CompositionRoot {
     required this.listLeagues,
     required this.listMonthlySeasons,
     required this.adminEmailAccess,
+    this.advanceFriendDuels,
   }) : _connection = connection,
        _jwksClient = jwksClient;
 
@@ -495,6 +496,7 @@ final class CompositionRoot {
     this.ownerSwitchBoard,
     this.ownerSwitches,
     this.ownerAdmins,
+    this.advanceFriendDuels,
     RegisterDeviceToken? registerDeviceToken,
     SuspendUser? suspendUser,
     ReinstateUser? reinstateUser,
@@ -2953,6 +2955,10 @@ final class CompositionRoot {
   /// migration 0199); null in tests that do not provide one.
   final AutoCrownMonths? autoCrownMonths;
 
+  /// Moves the friend duel rooms to their final and their champion
+  /// (migrations 0235, 0236, 0240); null in tests that do not provide one.
+  final AdvanceFriendDuels? advanceFriendDuels;
+
   /// Crowns each week by itself once its last match is over (script 416,
   /// migration 0231); null in tests that do not provide one.
   final AutoCrownWeeks? autoCrownWeeks;
@@ -4435,6 +4441,10 @@ final class CompositionRoot {
       ensureUpcomingMonthlySeasons: EnsureUpcomingMonthlySeasons(
         repository: competitionRepository,
         idGenerator: idGenerator,
+      ),
+      advanceFriendDuels: AdvanceFriendDuels(
+        store: PostgresFriendDuelStore(connection),
+        sheets: PostgresFriendDuelSheetReader(connection),
       ),
       settleMatchDays: SettleMatchDays(
         store: PostgresMatchDaySettlementStore(connection),
