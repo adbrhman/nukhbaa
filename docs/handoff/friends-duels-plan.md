@@ -1,6 +1,6 @@
 # خطة: غرف التحدّي (مواجهات داخل «أصدقائي»)
 
-10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl26 منفَّذة، التالي fdl26b** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
+10 ديسمبر 2026 · الحالة: **القرارات معتمدة، fdl00 إلى fdl26 منفَّذة (ومعها fdl26b1)، التالي fdl26b2** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
 
 **جلسة جديدة؟ ابدأ من القسم 0.**
 
@@ -8,7 +8,7 @@
 
 ## 0) ابدأ من هنا (للجلسة الجديدة)
 
-آخر تحديث: 13 ديسمبر 2026 (fdl26). **هذا القسم هو المرجع لنقطة التوقف.**
+آخر تحديث: 13 ديسمبر 2026 (fdl26b1). **هذا القسم هو المرجع لنقطة التوقف.**
 
 **اقرأ أولاً، بالترتيب:** `docs/agent-script-protocol.md` (ملزم)، `docs/project-context.md`، ثم هذا الملف كاملاً.
 
@@ -26,7 +26,7 @@
 - fdl13b1 نجح على الجهاز، التزامه `89e5a544`.
 - fdl13b2 كُتب: المنفذ ومحوّله (القسم 23).
 
-**التالي: fdl26b** (قارئ توقعات الغرفة؛ طبقاته تُحدَّد بعد قراءة مسار توقعات المباريات). **نُفّذت fdl26** (شاشة إنشاء الغرفة، القسم 48). **نُفّذت fdl25** (قائمة الغرف في «أصدقائي»، القسم 47). **نُفّذت fdl24** (مزوّدات التطبيق ونصوصه، القسم 46). **نُفّذت fdl23** (api_client للمالك، القسم 45). **نُفّذت fdl22** (api_client للاعب، القسم 44). **نُفّذت fdl21b** (مساري الاستئناف والحذف، القسم 43). **نُفّذت fdl21a** (ربط `ModerateFriendDuel` ومسار التعليق، القسم 42). **نُفّذت fdl20c** (مساري الموافقة والرفض، القسم 41). **نُفّذت fdl20b** (مسار قائمة المالك، القسم 40). **نُفّذت fdl20a** (غلاف قائمة المالك وربط حالتي المالك، القسم 39). **نُفّذت fdl19** (مساران للخروج من الغرفة، القسم 38). **نُفّذت fdl18** (مساران لغرفة واحدة، القسم 37). **نُفّذت fdl17c** (مسار القائمة والإنشاء، القسم 36). **نُفّذت fdl17c1** (بطل الصفحة من العمود المخزَّن، القسم 35). **نُفّذت fdl17b** (غلاف قائمة الغرف، القسم 34). **نُفّذت fdl17a** (ربط الجذر، القسم 33). **نُفّذت fdl16c** (محوّل الـDTO، القسم 32). **نُفّذت fdl16b** (عرض الجولة، القسم 31). **نُفّذت fdl16a** (عدد مباريات كل جولة، القسم 30). **نُفّذت fdl15b** (المهمة تتوقف والمفتاح مطفأ). **نُفّذت fdl15** (مفتاح المالك، القسم 29). **نُفّذت fdl14** (إشعار المالك، القسم 28). **نُفّذت fdl13b4** (مهمة الخادم، القسم 27). **نُفّذت fdl13b3b** (حالة استخدام تنقل الغرف المحسومة). قرار المالك 2026-12-12: الجولة التي أُلغيت كل مبارياتها تبقى برقمها بلا نقاط (القسم 24).
+**التالي: fdl26b2** (محوّل Postgres لقارئ التوقعات؛ ثم fdl26b3 المسار وfdl26b4 الـDTO و`api_client`). **نُفّذت fdl26b1** (منفذ قارئ التوقعات وحالة استخدام توقعات الجولة، القسم 49). **نُفّذت fdl26** (شاشة إنشاء الغرفة، القسم 48). **نُفّذت fdl25** (قائمة الغرف في «أصدقائي»، القسم 47). **نُفّذت fdl24** (مزوّدات التطبيق ونصوصه، القسم 46). **نُفّذت fdl23** (api_client للمالك، القسم 45). **نُفّذت fdl22** (api_client للاعب، القسم 44). **نُفّذت fdl21b** (مساري الاستئناف والحذف، القسم 43). **نُفّذت fdl21a** (ربط `ModerateFriendDuel` ومسار التعليق، القسم 42). **نُفّذت fdl20c** (مساري الموافقة والرفض، القسم 41). **نُفّذت fdl20b** (مسار قائمة المالك، القسم 40). **نُفّذت fdl20a** (غلاف قائمة المالك وربط حالتي المالك، القسم 39). **نُفّذت fdl19** (مساران للخروج من الغرفة، القسم 38). **نُفّذت fdl18** (مساران لغرفة واحدة، القسم 37). **نُفّذت fdl17c** (مسار القائمة والإنشاء، القسم 36). **نُفّذت fdl17c1** (بطل الصفحة من العمود المخزَّن، القسم 35). **نُفّذت fdl17b** (غلاف قائمة الغرف، القسم 34). **نُفّذت fdl17a** (ربط الجذر، القسم 33). **نُفّذت fdl16c** (محوّل الـDTO، القسم 32). **نُفّذت fdl16b** (عرض الجولة، القسم 31). **نُفّذت fdl16a** (عدد مباريات كل جولة، القسم 30). **نُفّذت fdl15b** (المهمة تتوقف والمفتاح مطفأ). **نُفّذت fdl15** (مفتاح المالك، القسم 29). **نُفّذت fdl14** (إشعار المالك، القسم 28). **نُفّذت fdl13b4** (مهمة الخادم، القسم 27). **نُفّذت fdl13b3b** (حالة استخدام تنقل الغرف المحسومة). قرار المالك 2026-12-12: الجولة التي أُلغيت كل مبارياتها تبقى برقمها بلا نقاط (القسم 24).
 
 **قرار fdl13b (المالك 2026-12-12):** تكتب المهمة بطل الغرفة عند نقلها إلى `finished` في عمود جديد بهجرة إضافية، فتقرؤه قائمة الغرف. رقم الهجرة أول رقم خالٍ وقت الكتابة (0240 بحسب شجرة 12 ديسمبر؛ 0237 محجوز لـtmd01). يمسّ ذلك المخزن وقراءة القائمة، فقد تنقسم الخطوة.
 
@@ -146,7 +146,10 @@
 | fdl24 | `friend_duel_providers.dart`, `friend_duel_texts.dart` + اختبار | ✅ |
 | fdl25 | `friends_league_board.dart`, `friend_duels_list.dart` + اختبار | ✅ |
 | fdl26 | `create_friend_duel_screen.dart` + اختبار | ✅ |
-| fdl26b | قارئ توقعات الغرفة: توقع كل لاعب في كل مباراة يظهر حين تبدأ (الملفات والطبقات تُحدَّد عند fdl27 بعد قراءة مسار توقعات المباريات، وقد تنقسم) | ⬜ |
+| fdl26b1 | `friend_duel_pick_reader.dart` (المنفذ) + `get_friend_duel_round.dart` + اختبار: توقع الخصم لكل مباراة يظهر حين تبدأ، ولاعب الغرفة يقرأ جولاته فقط | ✅ |
+| fdl26b2 | `postgres_friend_duel_pick_reader.dart` + اختبار (محوّل Postgres للمنفذ) | ⬜ |
+| fdl26b3 | مسار `GET /groups/{id}/duels/{duelId}/rounds/{n}` وربط الجذر + اختبار | ⬜ |
+| fdl26b4 | DTO الجولة و`api_client` + اختبار | ⬜ |
 | fdl27 | `friend_duel_screen.dart` + اختبار | ⬜ |
 | fdl28 | `owner_friend_duels_section.dart` وربطه + اختبار | ⬜ |
 | fdl29 | الإغلاق: الخطة و`project-context.md` | ⬜ |
@@ -519,6 +522,16 @@
 - لا فحص محلي لحد الغرفة الواحدة ولا لعضوية الدوري: يقرّرهما الخادم ويصل ردّه (`friend_duel.creator_has_open_room` و`group.not_a_member`).
 - التالي fdl26b: قارئ توقعات الغرفة. لم تُقرأ بعد مسارات توقعات المباريات، فتُحدَّد طبقاته (المنفذ وPostgres والمسار وapi_client) بعد قراءتها.
 
+## 49) ما ثبّته fdl26b1
+
+- `packages/application/lib/src/gamification/ports/friend_duel_pick_reader.dart`: منفذ `FriendDuelPickReader.fixturesOf(duel, round, reader, opponent, nowUtc)` يعيد `H2hRoundFixture` (نفس شكل مواجهات الدوري العام): مباريات جولة الغرفة بتوقع القارئ دائماً، وتوقع الخصم فقط لمباراة بدأت عند `nowUtc`.
+- `packages/application/lib/src/gamification/get_friend_duel_round.dart`: `GetFriendDuelRound(room, picks, clock)` يعيد `FriendDuelRoundPicks` (الجولة وحالتها والخصم و`opponentHidden` ومباريات `FriendDuelRoundFixture` فيها `mine` و`theirs` و`theirsHidden`). يقرأ الجولة وخصمها من `GetFriendDuel`، فسرّية الخصم قبل أول كيك أوف من مصدر واحد، والخصم السرّي لا يُقرأ له توقع. ويعيد فحص `hasKickedOff` على ساعة الخادم قبل أن يخرج توقع الخصم، فلا يتسرّب من محوّل مهمل.
+- قرار المالك 2026-12-13: لاعب الغرفة يقرأ جولاته فقط: جولات الدوري (له خصم أو راحة)، والنهائي إن كان أحد المتأهلين. غيره `friend_duel.not_a_player`، ونهائي لا يلعبه `friend_duel.not_your_round`.
+- رموز أخطاء جديدة: `friend_duel.not_a_player` و`friend_duel.not_your_round` و`friend_duel.round_invalid` (تحقق: الجولة خارج 1 .. عدد الغرفة) و`friend_duel.round_not_found`. نصوص رسائلها في التطبيق تُضاف مع fdl27 (`friend_duel_texts.dart`).
+- التقسيم: fdl26b2 محوّل Postgres `PostgresFriendDuelPickReader` (يعيد استخدام `PostgresFriendDuelSheetReader.roomRoundsCte` وقناع `kickoff_at <= @now` كما في `PostgresH2hCupPickReader`)، fdl26b3 مسار مقترح `GET /groups/{id}/duels/{duelId}/rounds/{n}` وربط الجذر، fdl26b4 الـDTO و`api_client`.
+- لا تغيير في الطبقات ولا تبعيات: المنفذ وحالة الاستخدام في application ويستوردان application وdomain وshared فقط.
+- التالي fdl26b2.
+
 ## سجل التحقق
 
 سطر لكل سكربت: رقم السكربت | ما تحقق منه وكيف | ما لم يتحقق | علامة NK.
@@ -567,3 +580,4 @@
 - fdl24 | fdl23 على الجهاز: 41 ملاحظة تحليل، `import_lint` سليم، 8 اختبارات ناجحة، الالتزام `47da9994`. قُرئت من الشجرة: `h2h_texts.dart` و`h2h_providers.dart` و`h2h_chat_providers.dart` و`error_presenter.dart` و`leaderboards_harness.dart` ورموز أخطاء الغرف. جُرّب السكربت ببرنامجي `dart` و`flutter` وهميين على نسخة git | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKfdl24
 - fdl25 | fdl24 على الجهاز: 41 ملاحظة تحليل، `import_lint` سليم، 6 اختبارات ناجحة، الالتزام `13279502`. قُرئت من الشجرة: `friends_league_board.dart` واختباره و`friend_duel_providers.dart` و`friend_duel_texts.dart` و`friend_duel_dto.dart` و`hall_entry_card.dart` و`league_invite_sheet.dart` (نمط الورقة) و`app_tokens.dart` و`current_month_fixtures_harness.dart` و`leaderboards_harness.dart` و`ui_audit_survey_test.dart` (ردّ 404 في المسح). جُرّب السكربت ببرنامجي `dart` و`flutter` وهميين على نسخة git | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKfdl25
 - fdl26 | fdl25 على الجهاز: 41 ملاحظة تحليل (بلا جديد)، `import_lint` سليم، 16 اختباراً ناجحاً، الالتزام `3261f891`. قُرئت من الشجرة: `create_group_screen.dart` (نمط النموذج)، و`friends_league_board.dart` و`friend_duels_list.dart` (fdl25)، و`friend_duels_api.dart` و`friend_duel_providers.dart` و`friend_duel_texts.dart` و`friend_duel_dto.dart` (`CreateFriendDuelRequestDto`)، و`screen_views.dart` (`NamedScreen`) و`errors.dart`. جُرّب السكربت ببرنامجي `dart` و`flutter` وهميين على نسخة git | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKfdl26
+- fdl26b1 | fdl26 على الجهاز: 41 ملاحظة تحليل (بلا جديد)، `import_lint` سليم، 23 اختباراً، الالتزام `2b12cc41`. قُرئت من الشجرة: `list_fixture_predictions.dart` (بوابة `FixtureLock` وساعة الخادم)، و`h2h_round_fixture_reader.dart` و`h2h_cup_pick_reader.dart` و`postgres_h2h_cup_pick_reader.dart` (قناع `kickoff_at <= @now` في SQL وإعادة الفحص في حالة الاستخدام)، و`get_my_h2h_round.dart` (`hasKickedOff`)، و`get_friend_duel.dart` و`friend_duel_sheet_reader.dart` و`postgres_friend_duel_sheet_reader.dart` (`roomRoundsCte`)، و`get_friend_duel_test.dart` و`friend_duel_fakes.dart`. طُبّق الـpatch مرتين على نسخة من الشجرة (الثانية تخطّت كل شيء) | لم يُشغّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ المحوّل والمسار و`api_client` لم تُكتب بعد | NKfdl26b1
