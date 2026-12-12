@@ -342,4 +342,40 @@ void main() {
       expect(back.toJson()['group_name'], 'Group');
     });
   });
+
+  group('OwnerFriendDuelListDto', () {
+    const standing = OwnerFriendDuelDto(duel: duel, groupName: 'Group');
+    const deleted = OwnerFriendDuelDto(
+      duel: duel,
+      groupName: 'Other group',
+      deletedAt: '2026-12-09T08:00:00.000Z',
+    );
+    const list = OwnerFriendDuelListDto(duels: [standing, deleted]);
+
+    test('round-trips through the wire and keeps the order and the flags', () {
+      final back = OwnerFriendDuelListDto.fromJson(_wire(list.toJson()));
+      expect(back, list);
+      expect(back.duels.map((d) => d.groupName), ['Group', 'Other group']);
+      expect(back.duels.first.deletedAt, isNull);
+      expect(back.duels.last.deletedAt, '2026-12-09T08:00:00.000Z');
+      expect(list.toJson()['schema_version'], 1);
+    });
+
+    test('an empty list is a list, and a missing key reads as empty', () {
+      const empty = OwnerFriendDuelListDto(duels: []);
+      final wire = _wire(empty.toJson());
+      expect(wire['duels'], isEmpty);
+      expect(OwnerFriendDuelListDto.fromJson(wire).duels, isEmpty);
+      expect(OwnerFriendDuelListDto.fromJson(const {}).duels, isEmpty);
+    });
+
+    test('equality tells the order and the contents apart', () {
+      expect(
+        const OwnerFriendDuelListDto(duels: [deleted, standing]),
+        isNot(list),
+      );
+      expect(const OwnerFriendDuelListDto(duels: [standing]), isNot(list));
+      expect(const OwnerFriendDuelListDto(duels: [standing, deleted]), list);
+    });
+  });
 }

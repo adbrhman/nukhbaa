@@ -262,6 +262,8 @@ final class CompositionRoot {
     this.leaveFriendDuel,
     this.cancelFriendDuel,
     this.friendDuelProfiles,
+    this.listAllFriendDuels,
+    this.reviewFriendDuel,
   }) : _connection = connection,
        _jwksClient = jwksClient;
 
@@ -511,6 +513,8 @@ final class CompositionRoot {
     this.leaveFriendDuel,
     this.cancelFriendDuel,
     this.friendDuelProfiles,
+    this.listAllFriendDuels,
+    this.reviewFriendDuel,
     RegisterDeviceToken? registerDeviceToken,
     SuspendUser? suspendUser,
     ReinstateUser? reinstateUser,
@@ -2999,6 +3003,14 @@ final class CompositionRoot {
   /// null in tests that do not provide one.
   final WeeklyLeagueProfileReader? friendDuelProfiles;
 
+  /// The owner's list of every friend duel room of every group (fdl20a); null
+  /// in tests that do not provide one.
+  final ListAllFriendDuels? listAllFriendDuels;
+
+  /// The owner approves or rejects a full friend duel room (fdl20a); null in
+  /// tests that do not provide one.
+  final ReviewFriendDuel? reviewFriendDuel;
+
   /// Crowns each week by itself once its last match is over (script 416,
   /// migration 0231); null in tests that do not provide one.
   final AutoCrownWeeks? autoCrownWeeks;
@@ -4531,6 +4543,38 @@ final class CompositionRoot {
       cancelFriendDuel: CancelFriendDuel(
         groups: groupRepository,
         store: PostgresFriendDuelStore(connection),
+        clock: clock,
+      ),
+      // NKfdl20a
+      // The owner's side of the friend duel rooms: the routes arrive with
+      // fdl20b and fdl20c, behind the owner gate.
+      listAllFriendDuels: ListAllFriendDuels(
+        store: PostgresFriendDuelStore(connection),
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+      ),
+      reviewFriendDuel: ReviewFriendDuel(
+        store: PostgresFriendDuelStore(connection),
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
         clock: clock,
       ),
       settleMatchDays: SettleMatchDays(

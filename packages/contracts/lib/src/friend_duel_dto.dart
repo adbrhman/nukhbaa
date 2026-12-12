@@ -580,3 +580,50 @@ final class OwnerFriendDuelDto {
   @override
   int get hashCode => Object.hash(duel, groupName, deletedAt, schemaVersion);
 }
+
+// NKfdl20a
+/// Every room of every group as the owner lists them, in the order the
+/// server sends them (newest first, deleted and suspended rooms included).
+final class OwnerFriendDuelListDto {
+  /// Creates an owner list DTO.
+  const OwnerFriendDuelListDto({
+    required this.duels,
+    this.schemaVersion = currentSchemaVersion,
+  });
+
+  /// Deserializes from a JSON map, defaulting [schemaVersion] for legacy
+  /// payloads that predate the field. A payload without `duels` is an empty
+  /// list.
+  factory OwnerFriendDuelListDto.fromJson(Map<String, Object?> json) {
+    return OwnerFriendDuelListDto(
+      schemaVersion: (json['schema_version'] as int?) ?? 1,
+      duels: [
+        for (final d in _maps(json['duels'])) OwnerFriendDuelDto.fromJson(d),
+      ],
+    );
+  }
+
+  /// The current schema version for this DTO.
+  static const int currentSchemaVersion = 1;
+
+  /// The rooms. Empty when no group has opened one.
+  final List<OwnerFriendDuelDto> duels;
+
+  /// The schema version of this payload.
+  final int schemaVersion;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'schema_version': schemaVersion,
+    'duels': [for (final d in duels) d.toJson()],
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is OwnerFriendDuelListDto &&
+      _sameList(other.duels, duels) &&
+      other.schemaVersion == schemaVersion;
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(duels), schemaVersion);
+}
