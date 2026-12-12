@@ -30,12 +30,13 @@ Map<String, dynamic> _round(
   int number, {
   required bool locked,
   required int settled,
+  int fixtures = 6,
 }) => {
   'round_no': number,
   'day': '2026-12-1${number + 2}',
   'locked': locked,
   'first_kickoff': DateTime.utc(2026, 12, number + 12, 15),
-  'fixtures': 6,
+  'fixtures': fixtures,
   'settled': settled,
 };
 
@@ -130,6 +131,29 @@ void main() {
     expect(sheet.firstKickoffs.keys, [1, 2]);
     expect(sheet.scores.single.points, 12);
     expect(db.sqls, hasLength(4));
+  });
+
+  test('a locked round whose fixtures were all cancelled keeps its number and '
+      'is settled', () async {
+    final db = _FakeConnection([
+      [],
+      [],
+      [
+        _round(1, locked: true, settled: 0, fixtures: 0),
+        _round(2, locked: false, settled: 0),
+      ],
+      [],
+    ]);
+
+    final result = await PostgresFriendDuelSheetReader(db).sheetOf(_room);
+
+    final sheet = (result as Ok<FriendDuelSheet>).value;
+    expect(sheet.rounds.map((r) => r.number), [1, 2]);
+    expect(sheet.settledRounds, {1});
+    expect(
+      PostgresFriendDuelSheetReader.roundsSql,
+      contains('LEFT JOIN room_fixtures v'),
+    );
   });
 
   test('the rounds, the scores and the finalists share one definition of the '

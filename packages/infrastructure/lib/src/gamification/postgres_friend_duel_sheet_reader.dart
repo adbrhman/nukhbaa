@@ -8,9 +8,10 @@ import 'package:shared/shared.dart';
 /// **The room's rounds** come from one expression ([roomRoundsCte]), so the
 /// rounds, the scores and the finalists never disagree: the public
 /// head-to-head rounds (`h2h_rounds`) by day, whose first fixture kicked off
-/// after the room's approval while the room was not suspended, and which
-/// still have a fixture. The first `size` of them are rounds `1 .. size`, the
-/// last being the final.
+/// after the room's approval while the room was not suspended. A locked round
+/// keeps its number even when all its fixtures are cancelled later (owner,
+/// 2026-12-12): it gives no one a point. The first `size - 1` of them are the
+/// round-robin; the final is the next one that still has a fixture.
 ///
 /// **A round's fixtures** are those the head-to-head league counts
 /// (`PostgresH2hSheetReader`): a locked round's frozen list less the hidden,
@@ -34,7 +35,8 @@ WITH room AS (
   WHERE d.id = @duel_id::uuid AND d.approved_at IS NOT NULL
 ),
 days AS (
-  SELECT r.id AS round_id, r.day, k.round_id IS NOT NULL AS locked
+  SELECT r.id AS round_id, r.day, k.round_id IS NOT NULL AS locked,
+         k.locked_at
   FROM room
   JOIN gamification.h2h_rounds r
     ON r.day >= (room.approved_at AT TIME ZONE 'Asia/Riyadh')::date
@@ -67,15 +69,34 @@ valid AS (
     AND (rr.created_at < ((l.day + 2)::timestamp AT TIME ZONE 'Asia/Riyadh')
          OR now() < ((l.day + 2)::timestamp AT TIME ZONE 'Asia/Riyadh'))
 ),
-firsts AS (
-  SELECT v.round_id, v.day, v.locked, min(v.kickoff_at) AS first_kickoff
+frozen AS (
+  SELECT d.round_id, d.day,
+         COALESCE(
+           min(fs.kickoff_at) FILTER (
+             WHERE (fs.kickoff_at AT TIME ZONE 'Asia/Riyadh')::date = d.day),
+           LEAST(min(fs.kickoff_at), d.locked_at)) AS first_kickoff
+  FROM days d
+  JOIN gamification.h2h_round_fixtures rf ON rf.round_id = d.round_id
+  JOIN competition.fixture_schedules fs ON fs.fixture_id = rf.fixture_id
+  WHERE d.locked
+  GROUP BY d.round_id, d.day, d.locked_at
+),
+candidates AS (
+  SELECT f.round_id, f.day, TRUE AS locked, f.first_kickoff,
+         EXISTS (
+           SELECT 1 FROM valid v WHERE v.round_id = f.round_id
+         ) AS playable
+  FROM frozen f
+  UNION ALL
+  SELECT v.round_id, v.day, FALSE, min(v.kickoff_at), TRUE
   FROM valid v
-  GROUP BY v.round_id, v.day, v.locked
+  WHERE NOT v.locked
+  GROUP BY v.round_id, v.day
 ),
 numbered AS (
-  SELECT f.round_id, f.day, f.locked, f.first_kickoff,
+  SELECT f.round_id, f.day, f.locked, f.first_kickoff, f.playable,
          row_number() OVER (ORDER BY f.day)::integer AS round_no
-  FROM firsts f
+  FROM candidates f
   CROSS JOIN room
   WHERE f.first_kickoff > room.approved_at
     AND NOT EXISTS (
@@ -96,7 +117,14 @@ room_rounds AS (
   SELECT n.round_id, n.round_no, n.day, n.locked, n.first_kickoff
   FROM numbered n
   CROSS JOIN room
-  WHERE n.round_no <= room.size
+  WHERE n.round_no < room.size
+  UNION ALL
+  (SELECT n.round_id, room.size, n.day, n.locked, n.first_kickoff
+   FROM numbered n
+   CROSS JOIN room
+   WHERE n.round_no >= room.size AND n.playable
+   ORDER BY n.day
+   LIMIT 1)
 ),
 room_fixtures AS (
   SELECT rr.round_no, rr.locked, v.fixture_id, v.kickoff_at
@@ -137,7 +165,7 @@ SELECT rr.round_no,
                AND sp.grade = 'pending'
            ))::integer                AS settled
 FROM room_rounds rr
-JOIN room_fixtures v ON v.round_no = rr.round_no
+LEFT JOIN room_fixtures v ON v.round_no = rr.round_no
 LEFT JOIN scoring.fixture_results res ON res.fixture_id = v.fixture_id
 GROUP BY rr.round_no, rr.day, rr.locked, rr.first_kickoff
 ORDER BY rr.round_no
@@ -319,7 +347,8 @@ ORDER BY pl.user_id
       }
       locked.add(number);
       firstKickoffs[number] = kickoff;
-      if (fixtures > 0 && done == fixtures) {
+      // A locked round left with no fixture is settled with no points.
+      if (done == fixtures) {
         settled.add(number);
       }
     }
