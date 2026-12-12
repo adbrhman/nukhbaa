@@ -1,0 +1,43 @@
+/// Providers of the friend duel rooms (docs/handoff/friends-duels-plan.md,
+/// fdl24). Reads only: a screen sends a command through
+/// [friendDuelsApiProvider] and invalidates what it changed. The server
+/// decides who sees a room and what it shows.
+library;
+
+import 'package:api_client/api_client.dart';
+import 'package:contracts/contracts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared/shared.dart';
+
+import '../../core/providers.dart';
+
+// NKfdl24
+/// The typed client of the players' friend duel routes.
+final Provider<FriendDuelsApi> friendDuelsApiProvider =
+    Provider<FriendDuelsApi>(
+      (ref) => FriendDuelsApi(ref.watch(apiTransportProvider)),
+    );
+
+/// One room, named by its group and its own id.
+typedef FriendDuelKey = ({String groupId, String duelId});
+
+/// `GET /groups/{groupId}/duels` -- the group's rooms, newest first. A
+/// refusal (the switch is off) is shown at once, not retried behind.
+final friendDuelsProvider = FutureProvider.autoDispose
+    .family<FriendDuelListDto, String>((ref, groupId) async {
+      final FriendDuelsApi api = ref.watch(friendDuelsApiProvider);
+      return switch (await api.list(groupId)) {
+        Ok<FriendDuelListDto>(:final value) => value,
+        Err<FriendDuelListDto>(:final error) => throw error,
+      };
+    }, retry: (_, _) => null);
+
+/// `GET /groups/{groupId}/duels/{duelId}` -- one room's page.
+final friendDuelProvider = FutureProvider.autoDispose
+    .family<FriendDuelSheetDto, FriendDuelKey>((ref, key) async {
+      final FriendDuelsApi api = ref.watch(friendDuelsApiProvider);
+      return switch (await api.sheet(key.groupId, key.duelId)) {
+        Ok<FriendDuelSheetDto>(:final value) => value,
+        Err<FriendDuelSheetDto>(:final error) => throw error,
+      };
+    }, retry: (_, _) => null);
