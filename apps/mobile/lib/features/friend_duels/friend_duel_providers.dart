@@ -41,3 +41,20 @@ final friendDuelProvider = FutureProvider.autoDispose
         Err<FriendDuelSheetDto>(:final error) => throw error,
       };
     }, retry: (_, _) => null);
+
+// NKfdl27a
+/// One round of a room, named by its room and its number. The final's
+/// number is the room's size.
+typedef FriendDuelRoundKey = ({String groupId, String duelId, int round});
+
+/// `GET /groups/{groupId}/duels/{duelId}/rounds/{n}` -- one round of a room
+/// as its player reads it, the opponent's pick included once its fixture
+/// has kicked off. A refusal is shown at once, not retried behind.
+final friendDuelRoundProvider = FutureProvider.autoDispose
+    .family<FriendDuelRoundDto, FriendDuelRoundKey>((ref, key) async {
+      final FriendDuelsApi api = ref.watch(friendDuelsApiProvider);
+      return switch (await api.round(key.groupId, key.duelId, key.round)) {
+        Ok<FriendDuelRoundDto>(:final value) => value,
+        Err<FriendDuelRoundDto>(:final error) => throw error,
+      };
+    }, retry: (_, _) => null);

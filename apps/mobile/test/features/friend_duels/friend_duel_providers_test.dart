@@ -118,4 +118,59 @@ void main() {
 
     expect(friendDuelErrorMessage(error), ErrorPresenter.message(error));
   });
+
+  // NKfdl27a tests
+  test('a round is read by its room and number', () async {
+    const FriendDuelRoundDto round = FriendDuelRoundDto(
+      round: 3,
+      status: 'live',
+      opponentUserId: 'u-2',
+      fixtures: [],
+    );
+    final ctx = _container((_) => okJsonObject(round.toJson()));
+    final provider = friendDuelRoundProvider((
+      groupId: 'g-1',
+      duelId: 'd-1',
+      round: 3,
+    ));
+    ctx.container.listen(provider, (_, _) {});
+
+    expect(await ctx.container.read(provider.future), round);
+    expect(ctx.paths, ['/groups/g-1/duels/d-1/rounds/3']);
+  });
+
+  test('a refused round is one read and its own words', () async {
+    final ctx = _container(
+      (_) => errorEnvelope(401, 'friend_duel.not_your_round', 'No'),
+    );
+    final provider = friendDuelRoundProvider((
+      groupId: 'g-1',
+      duelId: 'd-1',
+      round: 20,
+    ));
+    ctx.container.listen(provider, (_, _) {});
+
+    try {
+      await ctx.container.read(provider.future);
+    } on Object {
+      // The failure is read from the provider's state below.
+    }
+
+    final Object? error = ctx.container.read(provider).error;
+    expect(error, isA<AppError>());
+    expect(
+      friendDuelErrorMessage(error! as AppError),
+      'النهائي للمتأهلَين إليه فقط.',
+    );
+    expect(ctx.paths, hasLength(1));
+  });
+
+  test('the round codes have words of their own', () {
+    String say(String code) =>
+        friendDuelErrorMessage(AppError.validation(code, 'x'));
+
+    expect(say('friend_duel.not_a_player'), 'جولات الغرفة للاعبيها فقط.');
+    expect(say('friend_duel.round_invalid'), 'رقم الجولة غير صحيح.');
+    expect(say('friend_duel.round_not_found'), 'هذه الجولة لم تأتِ بعد.');
+  });
 }

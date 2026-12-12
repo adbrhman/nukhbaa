@@ -83,5 +83,9 @@ String friendDuelErrorMessage(AppError error) => switch (error.code) {
   'friend_duel.not_open' => 'الغرفة منتهية.',
   'friend_duel.already_suspended' => 'الغرفة معلّقة من قبل.',
   'friend_duel.not_suspended' => 'الغرفة ليست معلّقة.',
+  'friend_duel.not_a_player' => 'جولات الغرفة للاعبيها فقط.',
+  'friend_duel.not_your_round' => 'النهائي للمتأهلَين إليه فقط.',
+  'friend_duel.round_invalid' => 'رقم الجولة غير صحيح.',
+  'friend_duel.round_not_found' => 'هذه الجولة لم تأتِ بعد.',
   _ => ErrorPresenter.message(error),
 };
