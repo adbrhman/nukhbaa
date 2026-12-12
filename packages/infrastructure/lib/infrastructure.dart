@@ -99,6 +99,7 @@ export 'src/notification/postgres_notification_repository.dart';
 export 'src/gamification/postgres_badge_progress_reader.dart';
 export 'src/gamification/postgres_daily_challenge_repository.dart';
 export 'src/gamification/postgres_experiment_repository.dart';
+export 'src/gamification/postgres_friend_duel_store.dart';
 export 'src/gamification/postgres_gamification_event_sink.dart';
 export 'src/gamification/postgres_h2h_chat_repository.dart';
 export 'src/gamification/postgres_h2h_control_store.dart';
