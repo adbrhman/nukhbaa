@@ -47,6 +47,7 @@ export 'src/auth_api.dart' show AuthApi;
 export 'src/build_header_client.dart' show BuildHeaderClient;
 export 'src/competition_api.dart' show CompetitionApi;
 export 'src/fixture_schedule_api.dart' show FixtureScheduleApi;
+export 'src/friend_duels_api.dart' show FriendDuelsApi;
 export 'src/groups_api.dart' show GroupsApi;
 export 'src/h2h_chat_api.dart' show H2hChatApi;
 export 'src/leaderboards_api.dart' show LeaderboardsApi;
