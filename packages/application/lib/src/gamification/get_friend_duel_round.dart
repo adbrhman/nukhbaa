@@ -75,12 +75,16 @@ final class FriendDuelRoundFixture {
 final class FriendDuelRoundPicks {
   /// Creates the picks of a round.
   const FriendDuelRoundPicks({
+    required this.groupId,
     required this.round,
     required this.status,
     required this.opponentId,
     required this.opponentHidden,
     required this.fixtures,
   });
+
+  /// The group the room belongs to.
+  final GroupId groupId;
 
   /// The round's number inside the room; the final's is the room's size.
   final int round;
@@ -266,6 +270,7 @@ final class GetFriendDuelRound {
 
     return Result.ok(
       FriendDuelRoundPicks(
+        groupId: duel.groupId,
         round: round,
         status: status,
         opponentId: opponent,

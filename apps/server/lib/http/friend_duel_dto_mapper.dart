@@ -164,6 +164,47 @@ H2hRoundViewDto _roundToDto(
   );
 }
 
+// NKfdl26b3c
+/// One round of a room, fixture by fixture. What is withheld was withheld by
+/// `GetFriendDuelRound`; nothing is decided here.
+FriendDuelRoundDto friendDuelRoundToDto(FriendDuelRoundPicks picks) =>
+    FriendDuelRoundDto(
+      round: picks.round,
+      status: picks.status.name,
+      opponentUserId: picks.opponentId?.value,
+      opponentHidden: picks.opponentHidden,
+      fixtures: [
+        for (final fixture in picks.fixtures) _roundFixtureToDto(fixture),
+      ],
+    );
+
+H2hRoundFixtureDto _roundFixtureToDto(FriendDuelRoundFixture fixture) {
+  final mine = fixture.mine;
+  final theirs = fixture.theirs;
+  return H2hRoundFixtureDto(
+    fixtureId: fixture.fixtureId,
+    homeTeam: fixture.homeTeam,
+    awayTeam: fixture.awayTeam,
+    homeTeamId: fixture.homeTeamId,
+    awayTeamId: fixture.awayTeamId,
+    kickoffAt: fixture.kickoffAt?.toUtc().toIso8601String(),
+    state: fixture.state.wireName,
+    homeGoals: fixture.homeGoals,
+    awayGoals: fixture.awayGoals,
+    mine: mine == null ? null : _pickToDto(mine),
+    theirs: theirs == null ? null : _pickToDto(theirs),
+    theirsHidden: fixture.theirsHidden,
+  );
+}
+
+H2hPickDto _pickToDto(H2hFixturePick pick) => H2hPickDto(
+  homeGoals: pick.homeGoals,
+  awayGoals: pick.awayGoals,
+  isDouble: pick.isDouble,
+  points: pick.points,
+  exact: pick.exact,
+);
+
 String _nameOf(
   UserId userId,
   Map<UserId, WeeklyLeagueMemberProfile> profiles,

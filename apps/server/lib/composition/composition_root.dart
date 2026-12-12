@@ -265,6 +265,7 @@ final class CompositionRoot {
     this.listAllFriendDuels,
     this.reviewFriendDuel,
     this.moderateFriendDuel,
+    this.getFriendDuelRound,
   }) : _connection = connection,
        _jwksClient = jwksClient;
 
@@ -517,6 +518,7 @@ final class CompositionRoot {
     this.listAllFriendDuels,
     this.reviewFriendDuel,
     this.moderateFriendDuel,
+    this.getFriendDuelRound,
     RegisterDeviceToken? registerDeviceToken,
     SuspendUser? suspendUser,
     ReinstateUser? reinstateUser,
@@ -2989,6 +2991,10 @@ final class CompositionRoot {
   /// A friend duel room's page (fdl17a); null in tests that do not provide one.
   final GetFriendDuel? getFriendDuel;
 
+  /// One round of a friend duel room with its picks (fdl26b3c); null in
+  /// tests that do not provide one.
+  final GetFriendDuelRound? getFriendDuelRound;
+
   /// Takes a seat in a friend duel room, and tells the owner when the last
   /// seat fills (fdl17a); null in tests that do not provide one.
   final JoinFriendDuel? joinFriendDuel;
@@ -4524,6 +4530,17 @@ final class CompositionRoot {
         sheets: PostgresFriendDuelSheetReader(connection),
         groups: groupRepository,
         profiles: PostgresWeeklyLeagueProfileReader(connection),
+        clock: clock,
+      ),
+      getFriendDuelRound: GetFriendDuelRound(
+        room: GetFriendDuel(
+          store: PostgresFriendDuelStore(connection),
+          sheets: PostgresFriendDuelSheetReader(connection),
+          groups: groupRepository,
+          profiles: PostgresWeeklyLeagueProfileReader(connection),
+          clock: clock,
+        ),
+        picks: PostgresFriendDuelPickReader(connection),
         clock: clock,
       ),
       joinFriendDuel: JoinFriendDuel(
