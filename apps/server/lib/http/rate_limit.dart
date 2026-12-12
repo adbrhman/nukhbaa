@@ -194,6 +194,10 @@ enum PlayerAppend {
   /// `POST /me/h2h-league/chat`: a player's message to his group (migration
   /// 0216); 60 an hour holds a lively evening, not a flood.
   h2hChatMessage,
+
+  /// `POST /groups/{id}/duels` (fdl17c): a room opened and then cancelled
+  /// stays stored; 10 attempts an hour is far above real use.
+  friendDuelCreate,
 }
 
 final RateLimiter _frameReportLimiter = RateLimiter(
@@ -221,6 +225,11 @@ final RateLimiter _h2hChatMessageLimiter = RateLimiter(
   window: const Duration(hours: 1),
 );
 
+final RateLimiter _friendDuelCreateLimiter = RateLimiter(
+  limit: 10,
+  window: const Duration(hours: 1),
+);
+
 final RateLimiter _supportImageLimiter = RateLimiter(
   limit: 20,
   window: const Duration(hours: 24),
@@ -239,6 +248,7 @@ Response? limitPlayerAppend(PlayerAppend kind, AuthenticatedUser principal) {
     PlayerAppend.supportMessage => _supportMessageLimiter,
     PlayerAppend.supportImage => _supportImageLimiter,
     PlayerAppend.h2hChatMessage => _h2hChatMessageLimiter,
+    PlayerAppend.friendDuelCreate => _friendDuelCreateLimiter,
   };
   final wait = limiter.hit(principal.userId.value);
   return wait == null ? null : tooManyRequests(wait);
