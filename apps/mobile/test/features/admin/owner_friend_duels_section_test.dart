@@ -13,7 +13,13 @@ import 'package:mobile/l10n/app_localizations.dart';
 import '../../support/current_month_fixtures_harness.dart';
 
 // NKfdl28a
-OwnerFriendDuelDto _room(String id, String status) => OwnerFriendDuelDto(
+OwnerFriendDuelDto _room(
+  String id,
+  String status, {
+  bool suspended = false,
+  String? deletedAt,
+}) => OwnerFriendDuelDto(
+  deletedAt: deletedAt,
   groupName: 'المكتب',
   duel: FriendDuelDto(
     id: id,
@@ -21,6 +27,7 @@ OwnerFriendDuelDto _room(String id, String status) => OwnerFriendDuelDto(
     name: 'غرفة $id',
     size: 10,
     status: status,
+    suspended: suspended,
     memberCount: 10,
     creatorId: 'u-1',
     creatorName: 'سامي',
@@ -43,6 +50,9 @@ Future<List<String>> _open(
       return okJsonObject(<String, Object?>{
         'approved': true,
         'rejected': true,
+        'suspended': true,
+        'resumed': true,
+        'deleted': true,
       });
     }
     return request.url.path == '/owner/friend-duels'
@@ -51,6 +61,9 @@ Future<List<String>> _open(
               duels: <OwnerFriendDuelDto>[
                 _room('d-1', 'awaiting_approval'),
                 _room('d-2', 'running'),
+                _room('d-3', 'running', suspended: true),
+                _room('d-4', 'finished'),
+                _room('d-5', 'running', deletedAt: '2026-12-05T10:00:00.000Z'),
               ],
             ).toJson(),
           )
@@ -114,6 +127,50 @@ void main() {
     await _tap(tester, 'owner.duels.reject.d-1');
     await _tap(tester, 'owner.duels.confirm.ok');
     expect(posts, <String>['/owner/friend-duels/d-1/reject']);
+    expect(tester.takeException(), isNull);
+  });
+
+  // NKfdl28b
+  testWidgets('suspend and delete ask first, then post', (tester) async {
+    final posts = await _open(tester);
+    expect(find.byKey(const Key('owner.duels.room.d-5')), findsOneWidget);
+    await _tap(tester, 'owner.duels.suspend.d-2');
+    await _tap(tester, 'owner.duels.confirm.back');
+    expect(posts, isEmpty);
+    await _tap(tester, 'owner.duels.suspend.d-2');
+    await _tap(tester, 'owner.duels.confirm.ok');
+    expect(posts, <String>['/owner/friend-duels/d-2/suspend']);
+    await _tap(tester, 'owner.duels.delete.d-2');
+    await _tap(tester, 'owner.duels.confirm.ok');
+    expect(posts, <String>[
+      '/owner/friend-duels/d-2/suspend',
+      '/owner/friend-duels/d-2/delete',
+    ]);
+  });
+
+  testWidgets('each room gets only the buttons it may use', (tester) async {
+    final posts = await _open(tester);
+    expect(find.byKey(const Key('owner.duels.room.d-5')), findsOneWidget);
+    expect(find.byKey(const Key('owner.duels.resume.d-3')), findsOneWidget);
+    expect(find.byKey(const Key('owner.duels.suspend.d-3')), findsNothing);
+    expect(find.byKey(const Key('owner.duels.delete.d-4')), findsOneWidget);
+    expect(find.byKey(const Key('owner.duels.suspend.d-4')), findsNothing);
+    expect(find.byKey(const Key('owner.duels.delete.d-5')), findsNothing);
+    expect(find.byKey(const Key('owner.duels.resume.d-5')), findsNothing);
+    await _tap(tester, 'owner.duels.resume.d-3');
+    await _tap(tester, 'owner.duels.confirm.ok');
+    expect(posts, <String>['/owner/friend-duels/d-3/resume']);
+  });
+
+  testWidgets('delete, at 360px with text x2', (tester) async {
+    final posts = await _open(
+      tester,
+      textScale: 2,
+      size: const Size(360, 4000),
+    );
+    await _tap(tester, 'owner.duels.delete.d-1');
+    await _tap(tester, 'owner.duels.confirm.ok');
+    expect(posts, <String>['/owner/friend-duels/d-1/delete']);
     expect(tester.takeException(), isNull);
   });
 }

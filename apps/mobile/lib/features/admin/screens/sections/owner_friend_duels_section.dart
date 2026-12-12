@@ -143,6 +143,76 @@ class _OwnerFriendDuelsSectionState
     );
   }
 
+  // NKfdl28b: suspend, resume and delete. The server decides what each room
+  // allows and checks again; these only offer the buttons.
+  List<Widget> _moderation(FriendDuelDto duel) {
+    final bool suspended = duel.suspended;
+    final bool open = const <String>{
+      'gathering',
+      'awaiting_approval',
+      'running',
+      'final',
+    }.contains(duel.status);
+    return <Widget>[
+      const SizedBox(height: AppSpacing.sm),
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.xs,
+        children: <Widget>[
+          if (open && !suspended)
+            OutlinedButton(
+              key: Key('owner.duels.suspend.${duel.id}'),
+              onPressed: _busy
+                  ? null
+                  : () => _decide(
+                      duel,
+                      title: 'تعليق الغرفة؟',
+                      body:
+                          'تتوقف «${duel.name}» حتى تستأنفها، '
+                          'ولا تُحتسب جولات التعليق.',
+                      action: 'علّق',
+                      done: 'عُلّقت الغرفة.',
+                      call: (api) => api.suspend(duel.id),
+                    ),
+              child: const Text('تعليق'),
+            ),
+          if (suspended)
+            OutlinedButton(
+              key: Key('owner.duels.resume.${duel.id}'),
+              onPressed: _busy
+                  ? null
+                  : () => _decide(
+                      duel,
+                      title: 'استئناف الغرفة؟',
+                      body: 'تستأنف «${duel.name}» من الجولة التالية.',
+                      action: 'استأنف',
+                      done: 'استُؤنفت الغرفة.',
+                      call: (api) => api.resume(duel.id),
+                    ),
+              child: const Text('استئناف'),
+            ),
+          TextButton(
+            key: Key('owner.duels.delete.${duel.id}'),
+            onPressed: _busy
+                ? null
+                : () => _decide(
+                    duel,
+                    title: 'حذف الغرفة؟',
+                    body: 'تُخفى «${duel.name}» نهائيًا ولا يمكن التراجع.',
+                    action: 'احذف',
+                    done: 'حُذفت الغرفة.',
+                    call: (api) => api.delete(duel.id),
+                  ),
+            child: Text(
+              'حذف',
+              style: TextStyle(color: context.tokens.errorText),
+            ),
+          ),
+        ],
+      ),
+    ];
+  }
+
   Widget _card(OwnerFriendDuelDto room) {
     final AppTokens t = context.tokens;
     final FriendDuelDto duel = room.duel;
@@ -212,6 +282,8 @@ class _OwnerFriendDuelsSectionState
                 ],
               ),
             ],
+            // NKfdl28b: suspend, resume and delete.
+            if (!deleted) ..._moderation(duel),
           ],
         ),
       ),

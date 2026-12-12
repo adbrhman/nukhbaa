@@ -1337,3 +1337,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - fdl27c_friend_duel_round_screen: «غرف التحدّي»: شاشة الجولة وفتحها من شاشة الغرفة؛ التالي fdl27d؛ لم يُدفع شيء | اختبار: friend_duel_round_screen_test.dart | NKfdl27c
 - fdl27d_friend_duel_room_actions: «غرف التحدّي»: أزرار الانضمام والمغادرة والإلغاء؛ التالي fdl28؛ لم يُدفع شيء | اختبار: friend_duel_actions_test.dart | NKfdl27d
 - fdl28a_owner_friend_duels_review: «غرف التحدّي»: تبويب المالك «الغرف» بالقائمة والموافقة والرفض؛ التالي fdl28b؛ لم يُدفع شيء | اختبار: owner_friend_duels_section_test.dart | NKfdl28a
+- fdl28b_owner_friend_duels_moderation: «غرف التحدّي»: تعليق الغرفة واستئنافها وحذفها من تبويب المالك «الغرف» بتأكيد؛ التالي fdl29؛ لم يُدفع شيء | اختبار: owner_friend_duels_section_test.dart | NKfdl28b
