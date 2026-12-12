@@ -104,6 +104,12 @@ abstract interface class FriendDuelStore {
   /// lock. Empty when the room has no players.
   Future<Result<List<UserId>>> playersOf(FriendDuelId id);
 
+  /// The champion of the room [id] as stored (migration 0240): the winner
+  /// the server wrote when it finished the room, never recomputed. Null when
+  /// the room is not finished or does not exist. Read-only: the room's page
+  /// reads it so that it names the champion the lists name.
+  Future<Result<UserId?>> championOf(FriendDuelId id);
+
   /// Cancels the room [duelId] for its creator [userId] at [at] (UTC): the
   /// status goes to `cancelled` and `cancelled` is written to
   /// `friend_duel_actions`, in one transaction that locks the room's row

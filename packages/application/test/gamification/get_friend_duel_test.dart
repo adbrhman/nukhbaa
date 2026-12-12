@@ -37,6 +37,30 @@ FriendDuel _approved() {
       .value;
 }
 
+FriendDuel _finished() {
+  final inFinal = (_approved().startFinal() as Ok<FriendDuel>).value;
+  return (inFinal.finish() as Ok<FriendDuel>).value;
+}
+
+/// The finalists when players 10 and 9 play the final: player 9 wins it on
+/// points.
+List<FriendDuelFinalist> _finalists() => [
+  FriendDuelFinalist(
+    userId: UserId(_p(10)),
+    finalPoints: 4,
+    finalPredicted: 3,
+    roomCorrect: 20,
+    monthlyRank: 3,
+  ),
+  FriendDuelFinalist(
+    userId: UserId(_p(9)),
+    finalPoints: 6,
+    finalPredicted: 3,
+    roomCorrect: 10,
+    monthlyRank: 8,
+  ),
+];
+
 /// The seats: player n holds seat n - 1.
 List<H2hMember> _seats({int count = 10}) => [
   for (var i = 1; i <= count; i++)
@@ -420,6 +444,33 @@ void main() {
       expect(finalMatch.decision!.winner, UserId(_p(9)));
       expect(finalMatch.decision!.outcome, FriendDuelFinalOutcome.points);
       expect(h.sheets.lastPlayers, [UserId(_p(10)), UserId(_p(9))]);
+    });
+
+    test('a finished room carries the champion stored for it', () async {
+      final h = _harness(room: _finished(), sheet: _sheet(settled: 10));
+      h.sheets.finalists = _finalists();
+      h.store.champions[_duelId] = _p(10);
+
+      final reading = _ok(await _read(h.useCase, _p(2)));
+
+      // The stored champion is not the final as it computes now (player 9).
+      expect(reading.championId, UserId(_p(10)));
+      expect(reading.finalMatch!.decision!.winner, UserId(_p(9)));
+    });
+
+    test('a room that is not finished carries no champion', () async {
+      final h = _harness(sheet: _sheet(settled: 3));
+      h.store.champions[_duelId] = _p(10);
+
+      expect(_ok(await _read(h.useCase, _p(2))).championId, isNull);
+    });
+
+    test('a failing champion read comes back as it is', () async {
+      final h = _harness(room: _finished(), sheet: _sheet(settled: 10));
+      h.sheets.finalists = _finalists();
+      h.store.failChampionWith = const AppError.transient('db.down', 'down');
+
+      expect(_code(await _read(h.useCase, _p(2))), 'db.down');
     });
 
     test('a final with no figures for a finalist is an error', () async {

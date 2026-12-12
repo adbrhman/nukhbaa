@@ -132,6 +132,7 @@ final class FriendDuelReading {
     this.profiles = const <UserId, WeeklyLeagueMemberProfile>{},
     this.rounds = const <FriendDuelRoundView>[],
     this.finalMatch,
+    this.championId,
   });
 
   /// The room as stored.
@@ -159,6 +160,10 @@ final class FriendDuelReading {
 
   /// The final, once every round of the room is settled.
   final FriendDuelFinalView? finalMatch;
+
+  /// The champion the server stored when it finished the room; null for a
+  /// room that is not finished. The lists name the same one.
+  final UserId? championId;
 }
 
 /// Use-case: reads one friend duel room (docs/handoff/friends-duels-plan.md,
@@ -188,6 +193,11 @@ final class FriendDuelReading {
 /// (`FriendDuelFinal.decide`) once the final's round is settled. The room's
 /// status is not read for this: moving the room to `final` and `finished` is
 /// not a step of this use-case.
+///
+/// **The champion** of a finished room is the one the server stored when it
+/// finished the room ([FriendDuelStore.championOf]), the same the lists name.
+/// It is not recomputed: a result corrected after the crowning changes the
+/// decision of the final, never the champion.
 ///
 /// Never throws; returns a typed [Result].
 final class GetFriendDuel {
@@ -414,6 +424,15 @@ final class GetFriendDuel {
       );
     }
 
+    UserId? champion;
+    if (duel.status == FriendDuelStatus.finished) {
+      final stored = await _store.championOf(id);
+      if (stored is Err<UserId?>) {
+        return Result.err(stored.error);
+      }
+      champion = (stored as Ok<UserId?>).value;
+    }
+
     final profiles = await _profiles.profilesOf(members);
     if (profiles is Err<Map<UserId, WeeklyLeagueMemberProfile>>) {
       return Result.err(profiles.error);
@@ -429,6 +448,7 @@ final class GetFriendDuel {
             (profiles as Ok<Map<UserId, WeeklyLeagueMemberProfile>>).value,
         rounds: views,
         finalMatch: finalView,
+        championId: champion,
       ),
     );
   }

@@ -82,6 +82,47 @@ final class _FakeConnection implements PostgresConnection {
 String _code<T>(Result<T> result) => (result as Err<T>).error.code;
 
 void main() {
+  test('championOf reads the stored champion', () async {
+    final db = _FakeConnection([
+      [
+        {'champion_id': _user(2).value},
+      ],
+    ]);
+
+    final result = await PostgresFriendDuelStore(db).championOf(_duelId);
+
+    expect((result as Ok<UserId?>).value, _user(2));
+    expect(db.sqls, [PostgresFriendDuelStore.championSql]);
+    expect(db.parameters.single, {'id': _duelId.value});
+  });
+
+  test('championOf is null without a champion or a room', () async {
+    final unset = _FakeConnection([
+      [
+        {'champion_id': null},
+      ],
+    ]);
+    final absent = _FakeConnection();
+
+    final first = await PostgresFriendDuelStore(unset).championOf(_duelId);
+    final second = await PostgresFriendDuelStore(absent).championOf(_duelId);
+
+    expect((first as Ok<UserId?>).value, isNull);
+    expect((second as Ok<UserId?>).value, isNull);
+  });
+
+  test('championOf refuses a stored value that is no user id', () async {
+    final db = _FakeConnection([
+      [
+        {'champion_id': 'not-a-user'},
+      ],
+    ]);
+
+    final result = await PostgresFriendDuelStore(db).championOf(_duelId);
+
+    expect(_code(result), 'friend_duel.row_corrupt');
+  });
+
   test('createWithCreator writes the room, its creator and the log in one '
       'transaction', () async {
     final db = _FakeConnection();

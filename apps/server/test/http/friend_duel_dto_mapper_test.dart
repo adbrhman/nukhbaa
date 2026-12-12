@@ -106,6 +106,7 @@ void main() {
             bothAbsent: false,
           ),
         ),
+        championId: _other,
       ),
     );
 
@@ -146,6 +147,60 @@ void main() {
 
     final wire = jsonDecode(jsonEncode(sheet.toJson())) as Map<String, Object?>;
     expect(FriendDuelSheetDto.fromJson(wire), sheet);
+  });
+
+  test('the sheet names the stored champion, not the final it decides', () {
+    final sheet = friendDuelSheetToDto(
+      FriendDuelReading(
+        duel: _room(FriendDuelStatus.finished),
+        readerId: _me,
+        members: const [_me, _other],
+        isMember: true,
+        profiles: _profiles,
+        finalMatch: const FriendDuelFinalView(
+          round: 10,
+          first: _me,
+          second: _other,
+          status: FriendDuelRoundStatus.settled,
+          decision: FriendDuelFinalDecision(
+            winner: _other,
+            outcome: FriendDuelFinalOutcome.points,
+            bothAbsent: false,
+          ),
+        ),
+        championId: _me,
+      ),
+    );
+
+    expect(sheet.duel.championUserId, _me.value);
+    expect(sheet.duel.championName, 'Me');
+    expect(sheet.finalMatch!.winnerUserId, _other.value);
+  });
+
+  test('a finished room with no stored champion names none', () {
+    final sheet = friendDuelSheetToDto(
+      FriendDuelReading(
+        duel: _room(FriendDuelStatus.finished),
+        readerId: _me,
+        members: const [_me, _other],
+        isMember: true,
+        profiles: _profiles,
+        finalMatch: const FriendDuelFinalView(
+          round: 10,
+          first: _me,
+          second: _other,
+          status: FriendDuelRoundStatus.settled,
+          decision: FriendDuelFinalDecision(
+            winner: _other,
+            outcome: FriendDuelFinalOutcome.points,
+            bothAbsent: false,
+          ),
+        ),
+      ),
+    );
+
+    expect(sheet.duel.championUserId, isNull);
+    expect(sheet.duel.championName, isNull);
   });
 
   test("a member's list row carries the seat and the stored champion", () {

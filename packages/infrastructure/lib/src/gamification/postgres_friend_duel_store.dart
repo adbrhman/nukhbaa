@@ -87,6 +87,13 @@ WHERE m.duel_id = @id::uuid
 ORDER BY (m.user_id = d.creator_id) DESC, m.joined_at, m.user_id
 ''';
 
+  /// The stored champion of one room (0240); null while it has none.
+  static const String championSql = '''
+SELECT d.champion_id::text AS champion_id
+FROM gamification.friend_duels d
+WHERE d.id = @id::uuid
+''';
+
   /// Moves a room to another status.
   static const String statusSql =
       '''
@@ -350,6 +357,21 @@ ORDER BY d.created_at DESC, d.id DESC
   @override
   Future<Result<List<UserId>>> playersOf(FriendDuelId id) =>
       _players(_connection, id);
+
+  @override
+  Future<Result<UserId?>> championOf(FriendDuelId id) async {
+    final result = await _connection.query(
+      championSql,
+      parameters: {'id': id.value},
+    );
+    if (result is Err<List<Map<String, dynamic>>>) {
+      return Result.err(result.error);
+    }
+    final rows = (result as Ok<List<Map<String, dynamic>>>).value;
+    return rows.isEmpty
+        ? const Result<UserId?>.ok(null)
+        : _champion(rows.first);
+  }
 
   @override
   Future<Result<FriendDuel>> cancel({

@@ -66,8 +66,9 @@ OwnerFriendDuelDto ownerFriendDuelToDto(
   deletedAt: overview.duel.deletedAt?.toUtc().toIso8601String(),
 );
 
-/// The room's page. The champion of a finished room is the winner of the
-/// final as this reading decided it.
+/// The room's page. The champion of a finished room is the one stored when
+/// the server finished it ([FriendDuelReading.championId]), the same one the
+/// lists name; the final's winner is the decision as this reading computed it.
 FriendDuelSheetDto friendDuelSheetToDto(FriendDuelReading reading) {
   final duel = reading.duel;
   final profiles = reading.profiles;
@@ -77,9 +78,7 @@ FriendDuelSheetDto friendDuelSheetToDto(FriendDuelReading reading) {
       duel,
       memberCount: reading.members.length,
       isMember: reading.isMember,
-      championId: duel.status == FriendDuelStatus.finished
-          ? finalMatch?.decision?.winner
-          : null,
+      championId: reading.championId,
       profiles: profiles,
     ),
     members: [

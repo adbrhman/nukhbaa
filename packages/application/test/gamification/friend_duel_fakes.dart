@@ -199,6 +199,19 @@ final class InMemoryFriendDuelStore implements FriendDuelStore {
     ]);
   }
 
+  /// Makes [championOf] fail with this error.
+  AppError? failChampionWith;
+
+  @override
+  Future<Result<UserId?>> championOf(FriendDuelId id) async {
+    final failure = failChampionWith;
+    if (failure != null) {
+      return Result.err(failure);
+    }
+    final champion = champions[id.value];
+    return Result.ok(champion == null ? null : UserId(champion));
+  }
+
   @override
   Future<Result<FriendDuel>> cancel({
     required FriendDuelId duelId,
