@@ -340,6 +340,75 @@ final class InMemoryFriendDuelStore implements FriendDuelStore {
     return Result.ok(rejected);
   }
 
+  /// The champion of each finished room (by room id).
+  final Map<String, String> champions = <String, String>{};
+
+  UserId? _championOf(FriendDuel room) {
+    final champion = champions[room.id.value];
+    return champion == null ? null : UserId(champion);
+  }
+
+  @override
+  Future<Result<List<FriendDuel>>> listToAdvance() async {
+    final failure = failFindWith;
+    if (failure != null) {
+      return Result.err(failure);
+    }
+    return Result.ok(<FriendDuel>[
+      for (final room in rooms)
+        if ((room.status == FriendDuelStatus.running ||
+                room.status == FriendDuelStatus.finalMatch) &&
+            !room.isSuspended &&
+            !room.isDeleted)
+          room,
+    ]);
+  }
+
+  @override
+  Future<Result<FriendDuel>> startFinal({required FriendDuelId duelId}) async =>
+      _advance(duelId, (room) => room.startFinal());
+
+  @override
+  Future<Result<FriendDuel>> finish({
+    required FriendDuelId duelId,
+    required UserId champion,
+  }) async {
+    if (!(players[duelId.value]?.contains(champion.value) ?? false)) {
+      return const Result.err(
+        AppError.invariant(
+          'friend_duel.champion_not_player',
+          'The champion is not a player of the room',
+        ),
+      );
+    }
+    final finished = _advance(duelId, (room) => room.finish());
+    if (finished is Ok<FriendDuel>) {
+      champions[duelId.value] = champion.value;
+    }
+    return finished;
+  }
+
+  Result<FriendDuel> _advance(
+    FriendDuelId duelId,
+    Result<FriendDuel> Function(FriendDuel room) change,
+  ) {
+    final failure = failWith;
+    if (failure != null) {
+      return Result.err(failure);
+    }
+    final index = _indexOf(duelId);
+    if (index < 0 || rooms[index].isDeleted) {
+      return const Result.err(
+        AppError.invariant('friend_duel.not_found', 'There is no such room'),
+      );
+    }
+    final moved = change(rooms[index]);
+    if (moved is Ok<FriendDuel>) {
+      rooms[index] = moved.value;
+    }
+    return moved;
+  }
+
   /// The name of each group (by group id), read by [listAll]; a group with no
   /// entry has the empty name.
   final Map<String, String> groupNames = <String, String>{};
@@ -397,6 +466,7 @@ final class InMemoryFriendDuelStore implements FriendDuelStore {
           duel: room,
           groupName: groupNames[room.groupId.value] ?? '',
           memberCount: players[room.id.value]?.length ?? 0,
+          championId: _championOf(room),
         ),
     ]);
   }
@@ -420,6 +490,7 @@ final class InMemoryFriendDuelStore implements FriendDuelStore {
           duel: room,
           memberCount: players[room.id.value]?.length ?? 0,
           viewerSeated: players[room.id.value]?.contains(viewer.value) ?? false,
+          championId: _championOf(room),
         ),
     ]);
   }

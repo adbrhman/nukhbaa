@@ -315,6 +315,91 @@ void main() {
     expect(_code(corrupt), 'friend_duel.row_corrupt');
   });
 
+  test('startFinal and finish move a room, finish with its champion', () async {
+    final start = _FakeConnection([
+      [_row(status: 'running')],
+      [_row(status: 'final')],
+    ]);
+    final started = await PostgresFriendDuelStore(
+      start,
+    ).startFinal(duelId: _duelId);
+    expect(
+      (started as Ok<FriendDuel>).value.status,
+      FriendDuelStatus.finalMatch,
+    );
+    expect(start.parameters.last['status'], 'final');
+    expect(start.transactions, 1);
+
+    final end = _FakeConnection([
+      [_row(status: 'final')],
+      [_row(status: 'finished')],
+    ]);
+    await PostgresFriendDuelStore(
+      end,
+    ).finish(duelId: _duelId, champion: _user(1));
+    expect(end.sqls, [
+      PostgresFriendDuelStore.lockSql,
+      PostgresFriendDuelStore.finishSql,
+    ]);
+    expect(end.parameters.last['user_id'], _user(1).value);
+  });
+
+  test('a room in another state is not moved on', () async {
+    PostgresFriendDuelStore store(Map<String, dynamic> row) =>
+        PostgresFriendDuelStore(
+          _FakeConnection([
+            [row],
+          ]),
+        );
+
+    expect(
+      _code(await store(_row(status: 'final')).startFinal(duelId: _duelId)),
+      'friend_duel.not_running',
+    );
+    expect(
+      _code(
+        await store(
+          _row(status: 'running'),
+        ).finish(duelId: _duelId, champion: _user(1)),
+      ),
+      'friend_duel.not_in_final',
+    );
+    expect(
+      _code(
+        await store(
+          _row(status: 'running', suspendedAt: _at),
+        ).startFinal(duelId: _duelId),
+      ),
+      'friend_duel.suspended',
+    );
+  });
+
+  test('the rooms to advance and the champion of a listed room', () async {
+    final rooms = await PostgresFriendDuelStore(
+      _FakeConnection([
+        [_row(status: 'running'), _row(status: 'final')],
+      ]),
+    ).listToAdvance();
+    expect((rooms as Ok<List<FriendDuel>>).value, hasLength(2));
+
+    final listed = await PostgresFriendDuelStore(
+      _FakeConnection([
+        [
+          {
+            ..._row(status: 'finished'),
+            'member_count': 10,
+            'viewer_seated': true,
+            'champion_id': _user(2).value,
+          },
+        ],
+      ]),
+    ).listByGroup(groupId: _group, viewer: _creator);
+    expect(
+      (listed as Ok<List<FriendDuelListing>>).value.single.championId,
+      _user(2),
+    );
+  });
+
   test('each database refusal has its typed error', () {
     const codes = {
       'friend_duels_one_open_per_creator': 'friend_duel.creator_has_open_room',
@@ -323,6 +408,7 @@ void main() {
       'friend_duel_members_while_gathering': 'friend_duel.not_gathering',
       'friend_duel_members_room_full': 'friend_duel.room_full',
       'friend_duel_members_pkey': 'friend_duel.already_member',
+      'friend_duels_champion_is_player': 'friend_duel.champion_not_player',
     };
     for (final MapEntry(:key, :value) in codes.entries) {
       expect(PostgresFriendDuelStore.refusalOf(key)?.code, value);

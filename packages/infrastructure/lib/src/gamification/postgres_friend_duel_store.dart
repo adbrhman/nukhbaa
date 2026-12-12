@@ -142,10 +142,31 @@ WHERE d.id = @id::uuid
 RETURNING $_columns
 ''';
 
+  /// Finishes a room: status and champion in one update (0240).
+  static const String finishSql =
+      '''
+UPDATE gamification.friend_duels AS d
+SET status = 'finished', champion_id = @user_id::uuid
+WHERE d.id = @id::uuid
+RETURNING $_columns
+''';
+
+  /// The rooms that may move on.
+  static const String advanceSql =
+      '''
+SELECT $_columns
+FROM gamification.friend_duels d
+WHERE d.status IN ('running', 'final')
+  AND d.suspended_at IS NULL
+  AND d.deleted_at IS NULL
+ORDER BY d.approved_at, d.id
+''';
+
   /// Every room with its group's name and its number of players.
   static const String listAllSql =
       '''
-SELECT $_columns, g.name AS group_name,
+SELECT $_columns, d.champion_id::text AS champion_id,
+       g.name AS group_name,
        (SELECT count(*) FROM gamification.friend_duel_members m
         WHERE m.duel_id = d.id)::integer AS member_count
 FROM gamification.friend_duels d
@@ -157,7 +178,8 @@ ORDER BY d.created_at DESC, d.id DESC
   /// query.
   static const String listByGroupSql =
       '''
-SELECT $_columns, count(m.user_id)::integer AS member_count,
+SELECT $_columns, d.champion_id::text AS champion_id,
+       count(m.user_id)::integer AS member_count,
        COALESCE(bool_or(m.user_id = @user_id::uuid), FALSE) AS viewer_seated
 FROM gamification.friend_duels d
 LEFT JOIN gamification.friend_duel_members m ON m.duel_id = d.id
@@ -189,6 +211,10 @@ ORDER BY d.created_at DESC, d.id DESC
     'friend_duel_members_pkey' => const AppError.invariant(
       'friend_duel.already_member',
       'The player is already in the room',
+    ),
+    'friend_duels_champion_is_player' => const AppError.invariant(
+      'friend_duel.champion_not_player',
+      'The champion is not a player of the room',
     ),
     _ => null,
   };
@@ -495,6 +521,67 @@ ORDER BY d.created_at DESC, d.id DESC
   });
 
   @override
+  Future<Result<List<FriendDuel>>> listToAdvance() async {
+    final result = await _connection.query(advanceSql);
+    if (result is Err<List<Map<String, dynamic>>>) {
+      return Result.err(result.error);
+    }
+    final rooms = <FriendDuel>[];
+    for (final row in (result as Ok<List<Map<String, dynamic>>>).value) {
+      final duel = _duel(row);
+      if (duel == null) {
+        return const Result.err(_corrupt);
+      }
+      rooms.add(duel);
+    }
+    return Result.ok(rooms);
+  }
+
+  @override
+  Future<Result<FriendDuel>> startFinal({required FriendDuelId duelId}) =>
+      _onLocked(duelId, (tx, duel) async {
+        final closed = _closed(duel);
+        if (closed != null) {
+          return Result.err(closed);
+        }
+        if (duel.status != FriendDuelStatus.running) {
+          return const Result.err(
+            AppError.invariant(
+              'friend_duel.not_running',
+              'The room is not running',
+            ),
+          );
+        }
+        return _returning(tx, statusSql, {
+          'id': duelId.value,
+          'status': FriendDuelStatus.finalMatch.wireValue,
+        });
+      });
+
+  @override
+  Future<Result<FriendDuel>> finish({
+    required FriendDuelId duelId,
+    required UserId champion,
+  }) => _onLocked(duelId, (tx, duel) async {
+    final closed = _closed(duel);
+    if (closed != null) {
+      return Result.err(closed);
+    }
+    if (duel.status != FriendDuelStatus.finalMatch) {
+      return const Result.err(
+        AppError.invariant(
+          'friend_duel.not_in_final',
+          'The room is not in its final',
+        ),
+      );
+    }
+    return _returning(tx, finishSql, {
+      'id': duelId.value,
+      'user_id': champion.value,
+    });
+  });
+
+  @override
   Future<Result<List<FriendDuelOverview>>> listAll() async {
     final result = await _connection.query(listAllSql);
     if (result is Err<List<Map<String, dynamic>>>) {
@@ -505,7 +592,11 @@ ORDER BY d.created_at DESC, d.id DESC
       final duel = _duel(row);
       final groupName = row['group_name'];
       final count = _int(row['member_count']);
-      if (duel == null || groupName is! String || count == null) {
+      final champion = _champion(row);
+      if (duel == null ||
+          groupName is! String ||
+          count == null ||
+          champion is Err<UserId?>) {
         return const Result.err(_corrupt);
       }
       rooms.add(
@@ -513,6 +604,7 @@ ORDER BY d.created_at DESC, d.id DESC
           duel: duel,
           groupName: groupName,
           memberCount: count,
+          championId: (champion as Ok<UserId?>).value,
         ),
       );
     }
@@ -536,11 +628,20 @@ ORDER BY d.created_at DESC, d.id DESC
       final duel = _duel(row);
       final count = _int(row['member_count']);
       final seated = row['viewer_seated'];
-      if (duel == null || count == null || seated is! bool) {
+      final winner = _champion(row);
+      if (duel == null ||
+          count == null ||
+          seated is! bool ||
+          winner is Err<UserId?>) {
         return const Result.err(_corrupt);
       }
       rooms.add(
-        FriendDuelListing(duel: duel, memberCount: count, viewerSeated: seated),
+        FriendDuelListing(
+          duel: duel,
+          memberCount: count,
+          viewerSeated: seated,
+          championId: (winner as Ok<UserId?>).value,
+        ),
       );
     }
     return Result.ok(rooms);
@@ -676,6 +777,19 @@ ORDER BY d.created_at DESC, d.id DESC
       players.add((user as Ok<UserId>).value);
     }
     return Result.ok(players);
+  }
+
+  /// The champion in [row]: null when the room has none; an error when the
+  /// stored value is not a user id.
+  static Result<UserId?> _champion(Map<String, dynamic> row) {
+    final raw = row['champion_id'];
+    if (raw == null) {
+      return const Result.ok(null);
+    }
+    final user = UserId.tryParse(raw.toString());
+    return user is Err<UserId>
+        ? const Result.err(_corrupt)
+        : Result.ok((user as Ok<UserId>).value);
   }
 
   /// A room that is gone or suspended takes no player action.

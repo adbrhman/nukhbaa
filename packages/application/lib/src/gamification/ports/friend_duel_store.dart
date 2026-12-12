@@ -230,6 +230,38 @@ abstract interface class FriendDuelStore {
     required DateTime at,
   });
 
+  /// The rooms that may move on: `running` or `final`, neither suspended
+  /// nor deleted, the earliest approved first. Read-only; empty when there is
+  /// none.
+  Future<Result<List<FriendDuel>>> listToAdvance();
+
+  /// Moves the running room [duelId] to `final`, in one transaction that
+  /// locks the room's row first. The server does it, so no line of
+  /// `friend_duel_actions` is written (it names an actor). Returns the room
+  /// as stored after it.
+  ///
+  /// The adapter re-checks the room under the lock:
+  ///
+  /// * the room is missing or deleted -> [ErrorKind.invariant]
+  ///   `friend_duel.not_found`;
+  /// * the room is suspended -> [ErrorKind.invariant]
+  ///   `friend_duel.suspended`;
+  /// * the room is not `running` -> [ErrorKind.invariant]
+  ///   `friend_duel.not_running`.
+  Future<Result<FriendDuel>> startFinal({required FriendDuelId duelId});
+
+  /// Finishes the room [duelId] with its [champion]: the status and the
+  /// champion (migration 0240) in one update, under the room's lock. No line
+  /// of `friend_duel_actions` is written. Returns the room as stored after it.
+  ///
+  /// Refusals as [startFinal], with `friend_duel.not_in_final` when the room
+  /// is not `final`, and [ErrorKind.invariant]
+  /// `friend_duel.champion_not_player` when [champion] holds no seat.
+  Future<Result<FriendDuel>> finish({
+    required FriendDuelId duelId,
+    required UserId champion,
+  });
+
   /// Every room of every group, newest first, deleted and suspended ones
   /// included, each with the name of its group and the number of players
   /// seated. Read-only; empty when there is no room.
@@ -257,6 +289,7 @@ final class FriendDuelOverview {
     required this.duel,
     required this.groupName,
     required this.memberCount,
+    this.championId,
   });
 
   /// The room as stored (deleted and suspended ones included).
@@ -267,6 +300,9 @@ final class FriendDuelOverview {
 
   /// The number of players seated in the room, the creator included.
   final int memberCount;
+
+  /// The winner of a finished room; null for any other.
+  final UserId? championId;
 }
 
 /// A room as a group member's list reads it: the room, how many players hold
@@ -277,6 +313,7 @@ final class FriendDuelListing {
     required this.duel,
     required this.memberCount,
     required this.viewerSeated,
+    this.championId,
   });
 
   /// The room as stored.
@@ -287,4 +324,7 @@ final class FriendDuelListing {
 
   /// Whether the reader holds a seat in the room.
   final bool viewerSeated;
+
+  /// The room's champion, once it is finished; null before.
+  final UserId? championId;
 }
