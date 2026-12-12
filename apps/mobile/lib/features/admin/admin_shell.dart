@@ -31,6 +31,7 @@ import 'screens/sections/owner_admin_activity_section.dart';
 import 'screens/sections/owner_admins_section.dart';
 import 'screens/sections/owner_announcements_section.dart';
 import 'screens/sections/owner_audit_section.dart';
+import 'screens/sections/owner_friend_duels_section.dart';
 import 'screens/sections/owner_h2h_section.dart';
 import 'screens/sections/owner_switches_section.dart';
 import 'screens/sections/person_links_section.dart';
@@ -489,6 +490,8 @@ class OwnerGeneralSection extends ConsumerWidget {
         ('الأشخاص', PersonLinksSection()),
         // script 304: the head-to-head league in the owners' hands.
         ('المواجهات', OwnerH2hSection()),
+        // NKfdl28a: the friend duel rooms.
+        ('الغرف', OwnerFriendDuelsSection()),
       ],
     );
   }

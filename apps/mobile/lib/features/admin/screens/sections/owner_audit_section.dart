@@ -40,6 +40,7 @@ const Map<String, String> _ownerPages = <String, String>{
   'admins': 'المشرفون',
   'announcements': 'الإعلانات',
   'crests': 'الشعارات',
+  'friend-duels': 'غرف التحدّي',
   'hidden-accounts': 'المخفيون',
   'mode': 'وضع التطبيق',
   'person-links': 'الأشخاص',
