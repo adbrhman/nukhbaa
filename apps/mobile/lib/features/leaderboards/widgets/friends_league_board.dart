@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
+import '../../friend_duels/friend_duels_list.dart';
 import '../../groups/create_group_screen.dart';
 import '../../groups/group_members_screen.dart';
 import '../../groups/groups_providers.dart';
@@ -161,6 +162,11 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                       ),
                     ],
                   ),
+                ),
+                FriendDuelsEntry(
+                  key: ValueKey<String>('$k.duels.entry.${group.id}'),
+                  groupId: group.id,
+                  keyPrefix: k,
                 ),
                 Expanded(
                   child: FixtureStandingsBoard(
