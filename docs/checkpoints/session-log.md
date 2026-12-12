@@ -1339,3 +1339,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - fdl28a_owner_friend_duels_review: «غرف التحدّي»: تبويب المالك «الغرف» بالقائمة والموافقة والرفض؛ التالي fdl28b؛ لم يُدفع شيء | اختبار: owner_friend_duels_section_test.dart | NKfdl28a
 - fdl28b_owner_friend_duels_moderation: «غرف التحدّي»: تعليق الغرفة واستئنافها وحذفها من تبويب المالك «الغرف» بتأكيد؛ التالي fdl29؛ لم يُدفع شيء | اختبار: owner_friend_duels_section_test.dart | NKfdl28b
 - fdl29_friend_duels_closing: «غرف التحدّي»: إغلاق الفردي في `project-context.md` والخطة؛ التالي tmd01 بعد موافقة المالك؛ لم يُدفع شيء | توثيق فقط | NKfdl29
+- tmd00a_handoff: «غرف التحدّي»: تثبيت نقطة الاستئناف لوضع الفرق، ورقم هجرته 0242؛ التالي tmd01 بأمر المالك؛ لم يُدفع شيء | توثيق فقط | NKtmd00a
