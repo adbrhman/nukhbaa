@@ -76,6 +76,26 @@ final class FriendDuelsApi {
     );
   }
 
+  // NKfdl26b4
+  /// `GET /groups/{groupId}/duels/{duelId}/rounds/{number}` -- one round of
+  /// the room, fixture by fixture, as the caller plays it.
+  ///
+  /// The server decides what the caller may read: only a player of the room
+  /// reads its rounds, only the finalists read the final, and the opponent's
+  /// pick of a fixture arrives once that fixture has kicked off. A [number]
+  /// outside the room's rounds is refused by the server
+  /// (`friend_duel.round_invalid`); this client does not second-guess it.
+  Future<Result<FriendDuelRoundDto>> round(
+    String groupId,
+    String duelId,
+    int number,
+  ) {
+    return _transport.getObject<FriendDuelRoundDto>(
+      '${_room(groupId, duelId)}/rounds/$number',
+      parse: FriendDuelRoundDto.fromJson,
+    );
+  }
+
   static String _rooms(String groupId) =>
       '/groups/${Uri.encodeComponent(groupId)}/duels';
 

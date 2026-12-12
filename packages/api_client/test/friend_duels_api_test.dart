@@ -28,6 +28,34 @@ const FriendDuelSheetDto _sheet = FriendDuelSheetDto(
   ],
 );
 
+// NKfdl26b4 data
+const FriendDuelRoundDto _round = FriendDuelRoundDto(
+  round: 3,
+  status: 'live',
+  opponentUserId: 'u-2',
+  fixtures: [
+    H2hRoundFixtureDto(
+      fixtureId: 'f-1',
+      homeTeam: 'Home',
+      awayTeam: 'Away',
+      kickoffAt: '2026-12-13T17:00:00.000Z',
+      state: 'live',
+      mine: H2hPickDto(homeGoals: 2, awayGoals: 1, isDouble: true),
+      theirs: H2hPickDto(homeGoals: 1, awayGoals: 1, isDouble: false),
+      theirsHidden: false,
+    ),
+    H2hRoundFixtureDto(
+      fixtureId: 'f-2',
+      homeTeam: 'Home 2',
+      awayTeam: 'Away 2',
+      kickoffAt: '2026-12-13T20:00:00.000Z',
+      state: 'not_started',
+      mine: H2hPickDto(homeGoals: 0, awayGoals: 0, isDouble: false),
+      theirsHidden: true,
+    ),
+  ],
+);
+
 void main() {
   test('list reads GET /groups/{id}/duels', () async {
     final ctx = buildTransport(
@@ -141,5 +169,77 @@ void main() {
     final result = await FriendDuelsApi(ctx.transport).cancel('g-1', 'd-1');
 
     expect((result as Err<bool>).error.code, 'friend_duel.not_creator');
+  });
+
+  // NKfdl26b4 tests
+  test('round reads GET /groups/{id}/duels/{duelId}/rounds/{n}', () async {
+    final ctx = buildTransport(
+      (_) async => okJson(_round.toJson()),
+      token: 'jwt-abc',
+    );
+
+    final result = await FriendDuelsApi(ctx.transport).round('g-1', 'd-1', 3);
+
+    expect((result as Ok<FriendDuelRoundDto>).value, _round);
+    final req = ctx.captured.single;
+    expect(req.method, 'GET');
+    expect(req.url.path, '/groups/g-1/duels/d-1/rounds/3');
+    expect(req.headers['authorization'], 'Bearer jwt-abc');
+  });
+
+  test('round keeps a hidden opponent pick hidden', () async {
+    final ctx = buildTransport((_) async => okJson(_round.toJson()));
+
+    final result = await FriendDuelsApi(ctx.transport).round('g-1', 'd-1', 3);
+
+    final fixtures = (result as Ok<FriendDuelRoundDto>).value.fixtures;
+    expect(fixtures.first.theirs, isNotNull);
+    expect(fixtures.last.theirs, isNull);
+    expect(fixtures.last.theirsHidden, isTrue);
+  });
+
+  test('round of a secret opponent carries no opponent', () async {
+    const secret = FriendDuelRoundDto(
+      round: 1,
+      status: 'upcoming',
+      opponentHidden: true,
+      fixtures: [],
+    );
+    final ctx = buildTransport((_) async => okJson(secret.toJson()));
+
+    final result = await FriendDuelsApi(ctx.transport).round('g-1', 'd-1', 1);
+
+    final read = (result as Ok<FriendDuelRoundDto>).value;
+    expect(read.opponentHidden, isTrue);
+    expect(read.opponentUserId, isNull);
+  });
+
+  test('round ids and number stay one path segment each', () async {
+    final ctx = buildTransport((_) async => okJson(_round.toJson()));
+
+    await FriendDuelsApi(ctx.transport).round('g/1', 'd?2', 3);
+
+    expect(ctx.captured.single.url.pathSegments, [
+      'groups',
+      'g/1',
+      'duels',
+      'd?2',
+      'rounds',
+      '3',
+    ]);
+    expect(ctx.captured.single.url.hasQuery, isFalse);
+  });
+
+  test('a round of another player keeps the server code', () async {
+    final ctx = buildTransport(
+      (_) async => errorEnvelope(401, 'friend_duel.not_your_round', 'No'),
+    );
+
+    final result = await FriendDuelsApi(ctx.transport).round('g-1', 'd-1', 2);
+
+    expect(
+      (result as Err<FriendDuelRoundDto>).error.code,
+      'friend_duel.not_your_round',
+    );
   });
 }
