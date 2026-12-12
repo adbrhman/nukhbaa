@@ -16,6 +16,7 @@ library;
 import 'dart:convert';
 
 import 'package:contracts/src/h2h_league_dto.dart';
+import 'package:contracts/src/h2h_round_detail_dto.dart';
 
 Map<String, Object?> _map(Object? raw) =>
     (raw! as Map<Object?, Object?>).cast<String, Object?>();
@@ -474,6 +475,98 @@ final class FriendDuelListDto {
 
   @override
   int get hashCode => Object.hash(Object.hashAll(duels), schemaVersion);
+}
+
+/// One round of a room as its player reads it, fixture by fixture
+/// (`GET /groups/{id}/duels/{duelId}/rounds/{n}`). The fixtures are the public
+/// league's own [H2hRoundFixtureDto] lines, picks included.
+///
+/// The opponent's pick of a fixture is the server's to reveal: it arrives
+/// only once that fixture has kicked off, and until then
+/// [H2hRoundFixtureDto.theirs] is null and [H2hRoundFixtureDto.theirsHidden]
+/// is true. While the opponent is secret ([opponentHidden]) [opponentUserId]
+/// is null and no pick of theirs is sent at all. The opponent's name and
+/// picture come from the room's page, which already names every player.
+final class FriendDuelRoundDto {
+  /// Creates a round reading.
+  const FriendDuelRoundDto({
+    required this.round,
+    required this.status,
+    required this.fixtures,
+    this.opponentUserId,
+    this.opponentHidden = false,
+    this.schemaVersion = currentSchemaVersion,
+  });
+
+  /// Deserializes from a JSON map, defaulting [schemaVersion] for legacy
+  /// payloads that predate the field. A payload without `fixtures` has none.
+  factory FriendDuelRoundDto.fromJson(Map<String, Object?> json) {
+    return FriendDuelRoundDto(
+      schemaVersion: (json['schema_version'] as int?) ?? 1,
+      round: (json['round'] as int?) ?? 0,
+      status: (json['status'] as String?) ?? 'upcoming',
+      opponentUserId: json['opponent_user_id'] as String?,
+      opponentHidden: (json['opponent_hidden'] as bool?) ?? false,
+      fixtures: [
+        for (final f in _maps(json['fixtures'])) H2hRoundFixtureDto.fromJson(f),
+      ],
+    );
+  }
+
+  /// The current schema version for this DTO.
+  static const int currentSchemaVersion = 1;
+
+  /// The round's number inside the room; the final's is the room's size.
+  final int round;
+
+  /// `upcoming`, `live` or `settled`.
+  final String status;
+
+  /// The player's opponent, or null while the opponent is secret
+  /// ([opponentHidden]) and when the player has none (a bye).
+  final String? opponentUserId;
+
+  /// True while the opponent is secret: no opponent, no pick of theirs.
+  final bool opponentHidden;
+
+  /// The round's fixtures, by kickoff.
+  final List<H2hRoundFixtureDto> fixtures;
+
+  /// The schema version of this payload.
+  final int schemaVersion;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'schema_version': schemaVersion,
+    'round': round,
+    'status': status,
+    'opponent_user_id': opponentUserId,
+    'opponent_hidden': opponentHidden,
+    'fixtures': [for (final f in fixtures) f.toJson()],
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FriendDuelRoundDto &&
+      other.round == round &&
+      other.status == status &&
+      other.opponentUserId == opponentUserId &&
+      other.opponentHidden == opponentHidden &&
+      other.schemaVersion == schemaVersion &&
+      _sameWire(
+        [for (final f in other.fixtures) f.toJson()],
+        [for (final f in fixtures) f.toJson()],
+      );
+
+  @override
+  int get hashCode => Object.hash(
+    round,
+    status,
+    opponentUserId,
+    opponentHidden,
+    schemaVersion,
+    jsonEncode([for (final f in fixtures) f.toJson()]),
+  );
 }
 
 /// The body of `POST /groups/{id}/duels`: a new room.

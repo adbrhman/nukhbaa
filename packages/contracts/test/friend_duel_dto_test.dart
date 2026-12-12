@@ -378,4 +378,122 @@ void main() {
       expect(const OwnerFriendDuelListDto(duels: [standing, deleted]), list);
     });
   });
+
+  group('FriendDuelRoundDto', () {
+    const mine = H2hPickDto(
+      homeGoals: 2,
+      awayGoals: 1,
+      isDouble: true,
+      points: 6,
+      exact: true,
+    );
+    const theirs = H2hPickDto(homeGoals: 0, awayGoals: 0, isDouble: false);
+    const round = FriendDuelRoundDto(
+      round: 3,
+      status: 'live',
+      opponentUserId: '44444444-4444-4444-8444-444444444444',
+      fixtures: [
+        H2hRoundFixtureDto(
+          fixtureId: '55555555-5555-4555-8555-555555555555',
+          homeTeam: 'Home',
+          awayTeam: 'Away',
+          kickoffAt: '2026-12-12T17:00:00.000Z',
+          state: 'finished',
+          homeGoals: 2,
+          awayGoals: 1,
+          mine: mine,
+          theirs: theirs,
+          theirsHidden: false,
+        ),
+        H2hRoundFixtureDto(
+          fixtureId: '66666666-6666-4666-8666-666666666666',
+          homeTeam: 'Home 2',
+          awayTeam: 'Away 2',
+          kickoffAt: '2026-12-12T20:00:00.000Z',
+          state: 'not_started',
+          mine: mine,
+          theirsHidden: true,
+        ),
+      ],
+    );
+
+    test('a round survives the wire with its picks and states', () {
+      final wire = _wire(round.toJson());
+      final back = FriendDuelRoundDto.fromJson(wire);
+      expect(back, round);
+      expect(back.fixtures.map((f) => f.state), ['finished', 'not_started']);
+      expect(back.fixtures.first.theirs?.homeGoals, 0);
+      expect(back.fixtures.last.theirs, isNull);
+      expect(back.fixtures.last.theirsHidden, isTrue);
+      expect(wire['schema_version'], 1);
+      expect(wire['opponent_user_id'], '44444444-4444-4444-8444-444444444444');
+    });
+
+    test('a secret opponent sends no id and no pick of theirs', () {
+      const secret = FriendDuelRoundDto(
+        round: 4,
+        status: 'live',
+        opponentHidden: true,
+        fixtures: [
+          H2hRoundFixtureDto(
+            fixtureId: '66666666-6666-4666-8666-666666666666',
+            homeTeam: 'Home',
+            awayTeam: 'Away',
+            state: 'live',
+            mine: mine,
+            theirsHidden: true,
+          ),
+        ],
+      );
+      final wire = _wire(secret.toJson());
+      expect(wire['opponent_user_id'], isNull);
+      expect(wire['opponent_hidden'], isTrue);
+      final back = FriendDuelRoundDto.fromJson(wire);
+      expect(back, secret);
+      expect(back.opponentUserId, isNull);
+      expect(back.fixtures.single.theirs, isNull);
+    });
+
+    test('a legacy or empty payload reads with safe defaults', () {
+      final empty = FriendDuelRoundDto.fromJson(const {});
+      expect(empty.schemaVersion, 1);
+      expect(empty.round, 0);
+      expect(empty.status, 'upcoming');
+      expect(empty.opponentHidden, isFalse);
+      expect(empty.opponentUserId, isNull);
+      expect(empty.fixtures, isEmpty);
+    });
+
+    test('equality tells the fixtures and the fields apart', () {
+      const none = FriendDuelRoundDto(round: 3, status: 'live', fixtures: []);
+      expect(none, isNot(round));
+      expect(
+        FriendDuelRoundDto(
+          round: 3,
+          status: 'settled',
+          opponentUserId: round.opponentUserId,
+          fixtures: round.fixtures,
+        ),
+        isNot(round),
+      );
+      expect(
+        FriendDuelRoundDto(
+          round: 3,
+          status: 'live',
+          opponentUserId: round.opponentUserId,
+          fixtures: round.fixtures.reversed.toList(),
+        ),
+        isNot(round),
+      );
+      expect(
+        FriendDuelRoundDto(
+          round: 3,
+          status: 'live',
+          opponentUserId: round.opponentUserId,
+          fixtures: [...round.fixtures],
+        ),
+        round,
+      );
+    });
+  });
 }
