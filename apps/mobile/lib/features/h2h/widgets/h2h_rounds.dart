@@ -59,7 +59,10 @@ class H2hRoundsList extends StatelessWidget {
 /// One round of the month as the caller plays it.
 class H2hRoundTile extends StatelessWidget {
   /// Creates the tile.
-  const H2hRoundTile({required this.round, super.key});
+  const H2hRoundTile({required this.round, this.title, super.key});
+
+  /// Said in place of the round's number (a duel room's final). NKfdl27b
+  final String? title;
 
   /// The round as the server sent it.
   final H2hRoundViewDto round;
@@ -91,7 +94,7 @@ class H2hRoundTile extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  'الجولة ${round.round} · ${h2hDayLabel(round.day)}',
+                  '${title ?? 'الجولة ${round.round}'} · ${h2hDayLabel(round.day)}',
                   style: context.text.labelMedium?.copyWith(
                     color: t.textSecondary,
                   ),

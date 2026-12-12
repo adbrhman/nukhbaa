@@ -1,0 +1,171 @@
+/// One friend duel room as the server sends it: name, status, seats, the
+/// final, the room's table, the reader's rounds and the members. Read only:
+/// a round's page is fdl27c, the room's buttons are fdl27d.
+library;
+
+import 'package:contracts/contracts.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/design/app_spacing.dart';
+import '../../core/design/app_tokens.dart';
+import '../../core/error/error_presenter.dart';
+import '../h2h/widgets/h2h_parts.dart' show H2hSectionTitle, h2hNameOf;
+import '../h2h/widgets/h2h_rounds.dart' show H2hRoundTile;
+import '../h2h/widgets/h2h_standings_table.dart';
+import 'friend_duel_providers.dart';
+import 'friend_duel_texts.dart';
+
+// NKfdl27b
+/// The page of the room [duelId] of the league [groupId].
+class FriendDuelScreen extends ConsumerWidget {
+  /// Creates the page.
+  const FriendDuelScreen({
+    required this.groupId,
+    required this.duelId,
+    super.key,
+  });
+
+  /// The league of the room.
+  final String groupId;
+
+  /// The room.
+  final String duelId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FriendDuelKey key = (groupId: groupId, duelId: duelId);
+    final AsyncValue<FriendDuelSheetDto> sheet = ref.watch(
+      friendDuelProvider(key),
+    );
+    return Scaffold(
+      appBar: AppBar(title: Text(sheet.value?.duel.name ?? friendDuelsTitle)),
+      body: sheet.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stackTrace) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  friendDuelErrorMessage(ErrorPresenter.asAppError(error)),
+                  key: const Key('duel.error'),
+                  textAlign: TextAlign.center,
+                ),
+                TextButton(
+                  key: const Key('duel.retry'),
+                  onPressed: () => ref.invalidate(friendDuelProvider(key)),
+                  child: const Text('أعد المحاولة'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        data: (data) => RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(friendDuelProvider(key));
+            try {
+              await ref.read(friendDuelProvider(key).future);
+            } on Object {
+              // The page draws the failure itself.
+            }
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(AppSpacing.md),
+            children: _sections(context, data),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _sections(BuildContext context, FriendDuelSheetDto data) {
+    final AppTokens t = context.tokens;
+    final FriendDuelDto duel = data.duel;
+    final FriendDuelFinalDto? last = data.finalMatch;
+    final String? winner = last?.winnerUserId == last?.firstUserId
+        ? last?.firstName
+        : last?.secondName;
+    final TextStyle? soft = context.text.bodyMedium?.copyWith(
+      color: t.textSecondary,
+    );
+    const Widget gap = SizedBox(height: AppSpacing.sm);
+    const Widget wide = SizedBox(height: AppSpacing.lg);
+    return <Widget>[
+      Text(
+        friendDuelStatusLabel(duel.status, suspended: duel.suspended),
+        key: const Key('duel.status'),
+        style: context.text.titleMedium?.copyWith(
+          color: t.textPrimary,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      Text(
+        'المقاعد: ${friendDuelSeatsLabel(duel.memberCount, duel.size)}',
+        key: const Key('duel.seats'),
+        style: soft,
+      ),
+      if (last != null) ...<Widget>[
+        wide,
+        const H2hSectionTitle(text: 'النهائي'),
+        gap,
+        Text(
+          '${h2hNameOf(last.firstName)} ضد ${h2hNameOf(last.secondName)}',
+          key: const Key('duel.final'),
+        ),
+        if (last.winnerUserId != null)
+          Text(
+            '${friendDuelChampionLabel(duel.name)}: '
+            '${h2hNameOf(winner)}',
+            key: const Key('duel.champion'),
+            style: context.text.titleSmall?.copyWith(color: t.textPrimary),
+          ),
+        if (friendDuelOutcomeLabel(last.outcome).isNotEmpty)
+          Text(friendDuelOutcomeLabel(last.outcome), style: soft),
+      ],
+      if (data.standings.isNotEmpty) ...<Widget>[
+        wide,
+        const H2hSectionTitle(text: 'ترتيب الغرفة'),
+        gap,
+        H2hStandingsTable(
+          standings: data.standings,
+          promotionZone: 0,
+          relegationZone: 0,
+          eliteDraw: false,
+          keyPrefix: 'duel.standings',
+        ),
+      ],
+      if (data.rounds.isNotEmpty) ...<Widget>[
+        wide,
+        const H2hSectionTitle(text: 'جولاتك'),
+        gap,
+        // The server sends the oldest first; the newest is read first.
+        for (final H2hRoundViewDto r in data.rounds.reversed) ...<Widget>[
+          MergeSemantics(
+            child: H2hRoundTile(
+              round: r,
+              title: r.round == duel.size ? 'النهائي' : null,
+            ),
+          ),
+          gap,
+        ],
+      ],
+      wide,
+      const H2hSectionTitle(text: 'الأعضاء'),
+      gap,
+      for (final FriendDuelMemberDto m in data.members)
+        Padding(
+          key: Key('duel.member.${m.userId}'),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Text(
+            m.isCreator
+                ? '${h2hNameOf(m.displayName)} (صاحب الغرفة)'
+                : h2hNameOf(m.displayName),
+            style: context.text.bodyMedium?.copyWith(color: t.textPrimary),
+          ),
+        ),
+    ];
+  }
+}

@@ -14,6 +14,7 @@ import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../friend_duels/create_friend_duel_screen.dart';
+import '../../friend_duels/friend_duel_screen.dart';
 import '../../friend_duels/friend_duels_list.dart';
 import '../../groups/create_group_screen.dart';
 import '../../groups/group_members_screen.dart';
@@ -166,6 +167,9 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                 ),
                 FriendDuelsEntry(
                   key: ValueKey<String>('$k.duels.entry.${group.id}'),
+                  onOpen: (duel) => unawaited(
+                    _open(FriendDuelScreen(groupId: group.id, duelId: duel.id)),
+                  ),
                   onCreate: () => unawaited(
                     _open(CreateFriendDuelScreen(groupId: group.id)),
                   ),
