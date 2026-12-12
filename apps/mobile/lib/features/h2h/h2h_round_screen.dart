@@ -612,3 +612,12 @@ class _Box extends StatelessWidget {
     );
   }
 }
+
+// NKfdl27c
+/// The tile of one fixture, for a duel room's round too. [alone] draws no
+/// opponent's box.
+Widget h2hFixtureTile(
+  H2hRoundFixtureDto fixture, {
+  required bool alone,
+  required bool secret,
+}) => _FixtureTile(fixture: fixture, average: alone, secret: secret);

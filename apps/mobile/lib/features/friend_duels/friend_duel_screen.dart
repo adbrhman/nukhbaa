@@ -14,6 +14,7 @@ import '../h2h/widgets/h2h_parts.dart' show H2hSectionTitle, h2hNameOf;
 import '../h2h/widgets/h2h_rounds.dart' show H2hRoundTile;
 import '../h2h/widgets/h2h_standings_table.dart';
 import 'friend_duel_providers.dart';
+import 'friend_duel_round_screen.dart';
 import 'friend_duel_texts.dart';
 
 // NKfdl27b
@@ -143,7 +144,19 @@ class FriendDuelScreen extends ConsumerWidget {
         gap,
         // The server sends the oldest first; the newest is read first.
         for (final H2hRoundViewDto r in data.rounds.reversed) ...<Widget>[
-          MergeSemantics(
+          _OpenRound(
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => FriendDuelRoundScreen(
+                  groupId: groupId,
+                  duelId: duelId,
+                  round: r.round,
+                  isFinal: r.round == duel.size,
+                  opponentName: r.opponentName,
+                ),
+              ),
+            ),
+
             child: H2hRoundTile(
               round: r,
               title: r.round == duel.size ? 'النهائي' : null,
@@ -168,4 +181,26 @@ class FriendDuelScreen extends ConsumerWidget {
         ),
     ];
   }
+}
+
+// NKfdl27c
+/// A round's tile that opens the round's page.
+class _OpenRound extends StatelessWidget {
+  const _OpenRound({required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      hint: 'تفاصيل الجولة',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: child,
+      ),
+    ),
+  );
 }
