@@ -264,6 +264,7 @@ final class CompositionRoot {
     this.friendDuelProfiles,
     this.listAllFriendDuels,
     this.reviewFriendDuel,
+    this.moderateFriendDuel,
   }) : _connection = connection,
        _jwksClient = jwksClient;
 
@@ -515,6 +516,7 @@ final class CompositionRoot {
     this.friendDuelProfiles,
     this.listAllFriendDuels,
     this.reviewFriendDuel,
+    this.moderateFriendDuel,
     RegisterDeviceToken? registerDeviceToken,
     SuspendUser? suspendUser,
     ReinstateUser? reinstateUser,
@@ -3011,6 +3013,10 @@ final class CompositionRoot {
   /// tests that do not provide one.
   final ReviewFriendDuel? reviewFriendDuel;
 
+  /// The owner suspends, resumes or deletes a friend duel room (fdl21a); null
+  /// in tests that do not provide one.
+  final ModerateFriendDuel? moderateFriendDuel;
+
   /// Crowns each week by itself once its last match is over (script 416,
   /// migration 0231); null in tests that do not provide one.
   final AutoCrownWeeks? autoCrownWeeks;
@@ -4563,6 +4569,25 @@ final class CompositionRoot {
         ),
       ),
       reviewFriendDuel: ReviewFriendDuel(
+        store: PostgresFriendDuelStore(connection),
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+        clock: clock,
+      ),
+      // NKfdl21a
+      // The owner suspends, resumes or deletes a room: the suspend route
+      // arrives with fdl21a, resume and delete with fdl21b, behind the owner
+      // gate.
+      moderateFriendDuel: ModerateFriendDuel(
         store: PostgresFriendDuelStore(connection),
         owners: OwnerInbox(
           owners: PostgresOwnerRegistry(connection),
