@@ -50,6 +50,7 @@ final class FriendDuelSheet {
     required this.scores,
     this.turns = const <int>[],
     this.firstKickoffs = const <int, DateTime>{},
+    this.fixtureCounts = const <int, int>{},
   });
 
   /// The seats: every player of the room once, `slot` from `0` to
@@ -80,4 +81,9 @@ final class FriendDuelSheet {
   /// locked round that has one (UTC). From then on the round's opponents are
   /// named (the plan's section 1).
   final Map<int, DateTime> firstKickoffs;
+
+  /// How many fixtures count in each round of [rounds], keyed by its number:
+  /// the frozen list of a locked round, the day's schedule of one not locked
+  /// yet.
+  final Map<int, int> fixtureCounts;
 }

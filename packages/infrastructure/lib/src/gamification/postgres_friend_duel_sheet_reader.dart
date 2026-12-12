@@ -341,6 +341,7 @@ ORDER BY pl.user_id
     final locked = <int>{};
     final settled = <int>{};
     final firstKickoffs = <int, DateTime>{};
+    final fixtureCounts = <int, int>{};
     for (final row in (roundRows as Ok<List<Map<String, dynamic>>>).value) {
       final number = _int(row['round_no']);
       final day = DateTime.tryParse('${row['day']}T00:00:00Z');
@@ -357,6 +358,7 @@ ORDER BY pl.user_id
         return Result.err(_corrupt('round'));
       }
       rounds.add(H2hRoundRef(number: number, day: day));
+      fixtureCounts[number] = fixtures;
       if (!isLocked) {
         continue;
       }
@@ -409,6 +411,7 @@ ORDER BY pl.user_id
         scores: List<H2hRoundScore>.unmodifiable(scores),
         turns: List<int>.unmodifiable(turns),
         firstKickoffs: Map<int, DateTime>.unmodifiable(firstKickoffs),
+        fixtureCounts: Map<int, int>.unmodifiable(fixtureCounts),
       ),
     );
   }

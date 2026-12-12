@@ -129,6 +129,7 @@ void main() {
     expect(sheet.lockedRounds, {1, 2});
     expect(sheet.settledRounds, {1});
     expect(sheet.firstKickoffs.keys, [1, 2]);
+    expect(sheet.fixtureCounts, {1: 6, 2: 6, 3: 6});
     expect(sheet.scores.single.points, 12);
     expect(db.sqls, hasLength(4));
   });
@@ -150,6 +151,7 @@ void main() {
     final sheet = (result as Ok<FriendDuelSheet>).value;
     expect(sheet.rounds.map((r) => r.number), [1, 2]);
     expect(sheet.settledRounds, {1});
+    expect(sheet.fixtureCounts, {1: 0, 2: 6});
     expect(
       PostgresFriendDuelSheetReader.roundsSql,
       contains('LEFT JOIN room_fixtures v'),
