@@ -211,11 +211,6 @@ final class GetFriendDuel {
     'The seats of the room are not a complete draw',
   );
 
-  static const AppError _finalistsMissing = AppError.invariant(
-    'friend_duel.final_figures_missing',
-    'The final has no figures for one of its players',
-  );
-
   /// Reads the room [duelId] for [principal].
   Future<Result<FriendDuelReading>> call({
     required AuthenticatedUser principal,
@@ -288,7 +283,7 @@ final class GetFriendDuel {
       return Result.err(sheetResult.error);
     }
     final sheet = (sheetResult as Ok<FriendDuelSheet>).value;
-    if (!_isCompleteDraw(sheet, duel.size)) {
+    if (!isCompleteFriendDuelDraw(sheet, duel.size)) {
       return const Result.err(_inconsistent);
     }
 
@@ -319,20 +314,8 @@ final class GetFriendDuel {
       for (final round in robin)
         if (statusOf(round.number) != FriendDuelRoundStatus.upcoming) round,
     ];
-    final settled = <H2hRoundRef>[
-      for (final round in robin)
-        if (statusOf(round.number) == FriendDuelRoundStatus.settled) round,
-    ];
-
-    final placings = H2hLeaguePolicy.order(
-      H2hLeaguePolicy.table(
-        capacity: duel.size,
-        members: sheet.members,
-        rounds: settled,
-        scores: sheet.scores,
-        turns: sheet.turns,
-      ),
-    );
+    final table = friendDuelTable(sheet: sheet, size: duel.size);
+    final placings = table.placings;
 
     // The player's matches over every started round, live ones included.
     final views = <FriendDuelRoundView>[];
@@ -390,37 +373,18 @@ final class GetFriendDuel {
     }
 
     FriendDuelFinalView? finalView;
-    final complete =
-        robin.length == duel.size - 1 &&
-        robin.every(
-          (round) => statusOf(round.number) == FriendDuelRoundStatus.settled,
-        );
-    if (complete && placings.length >= 2) {
+    if (table.complete && placings.length >= 2) {
       final first = placings[0].standing.userId;
       final second = placings[1].standing.userId;
       final finalRound = sheet.rounds.where((r) => r.number == duel.size);
       final finalStatus = finalRound.isEmpty ? null : statusOf(duel.size);
       FriendDuelFinalDecision? decision;
       if (finalStatus == FriendDuelRoundStatus.settled) {
-        final figures = await _sheets.finalistsOf(
+        final decided = await decideFriendDuelFinal(
+          sheets: _sheets,
           duel: duel,
-          players: <UserId>[first, second],
-        );
-        if (figures is Err<List<FriendDuelFinalist>>) {
-          return Result.err(figures.error);
-        }
-        final byUser = <UserId, FriendDuelFinalist>{
-          for (final figure in (figures as Ok<List<FriendDuelFinalist>>).value)
-            figure.userId: figure,
-        };
-        final firstFigures = byUser[first];
-        final secondFigures = byUser[second];
-        if (firstFigures == null || secondFigures == null) {
-          return const Result.err(_finalistsMissing);
-        }
-        final decided = FriendDuelFinal.decide(
-          first: firstFigures,
-          second: secondFigures,
+          first: first,
+          second: second,
         );
         if (decided is Err<FriendDuelFinalDecision>) {
           return Result.err(decided.error);
@@ -454,15 +418,76 @@ final class GetFriendDuel {
       ),
     );
   }
+}
 
-  /// Whether [sheet] holds each seat `0 .. size - 1` once, and each player
-  /// once.
-  static bool _isCompleteDraw(FriendDuelSheet sheet, int size) {
-    final slots = <int>{for (final member in sheet.members) member.slot};
-    final users = <UserId>{for (final member in sheet.members) member.userId};
-    return sheet.members.length == size &&
-        slots.length == size &&
-        users.length == size &&
-        slots.every((slot) => slot >= 0 && slot < size);
+/// The room's table over its settled round-robin rounds (`1 .. size - 1`), and
+/// whether all of them are settled. The final never enters the table. Shared by
+/// [GetFriendDuel] and `AdvanceFriendDuels`, so both see the same finalists.
+({List<H2hPlacing> placings, bool complete}) friendDuelTable({
+  required FriendDuelSheet sheet,
+  required int size,
+}) {
+  final robin = <H2hRoundRef>[
+    for (final round in sheet.rounds)
+      if (round.number >= 1 && round.number < size) round,
+  ]..sort((a, b) => a.number.compareTo(b.number));
+  final settled = <H2hRoundRef>[
+    for (final round in robin)
+      if (sheet.lockedRounds.contains(round.number) &&
+          sheet.settledRounds.contains(round.number))
+        round,
+  ];
+  return (
+    placings: H2hLeaguePolicy.order(
+      H2hLeaguePolicy.table(
+        capacity: size,
+        members: sheet.members,
+        rounds: settled,
+        scores: sheet.scores,
+        turns: sheet.turns,
+      ),
+    ),
+    complete: robin.length == size - 1 && settled.length == robin.length,
+  );
+}
+
+/// Reads the finalists' figures and decides the final of [duel].
+Future<Result<FriendDuelFinalDecision>> decideFriendDuelFinal({
+  required FriendDuelSheetReader sheets,
+  required FriendDuel duel,
+  required UserId first,
+  required UserId second,
+}) async {
+  final figures = await sheets.finalistsOf(
+    duel: duel,
+    players: <UserId>[first, second],
+  );
+  if (figures is Err<List<FriendDuelFinalist>>) {
+    return Result.err(figures.error);
   }
+  final byUser = <UserId, FriendDuelFinalist>{
+    for (final figure in (figures as Ok<List<FriendDuelFinalist>>).value)
+      figure.userId: figure,
+  };
+  final firstFigures = byUser[first];
+  final secondFigures = byUser[second];
+  if (firstFigures == null || secondFigures == null) {
+    return const Result.err(
+      AppError.invariant(
+        'friend_duel.final_figures_missing',
+        'The final has no figures for one of its players',
+      ),
+    );
+  }
+  return FriendDuelFinal.decide(first: firstFigures, second: secondFigures);
+}
+
+/// Whether [sheet] holds each seat `0 .. size - 1` once, and each player once.
+bool isCompleteFriendDuelDraw(FriendDuelSheet sheet, int size) {
+  final slots = <int>{for (final member in sheet.members) member.slot};
+  final users = <UserId>{for (final member in sheet.members) member.userId};
+  return sheet.members.length == size &&
+      slots.length == size &&
+      users.length == size &&
+      slots.every((slot) => slot >= 0 && slot < size);
 }

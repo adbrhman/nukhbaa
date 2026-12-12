@@ -110,6 +110,7 @@ export 'src/gamification/admin_get_retention.dart';
 export 'src/gamification/admin_h2h_absence.dart';
 export 'src/gamification/admin_h2h_controls.dart';
 export 'src/gamification/admin_h2h_groups.dart';
+export 'src/gamification/advance_friend_duels.dart';
 export 'src/gamification/approve_h2h_round.dart';
 export 'src/gamification/cancel_friend_duel.dart';
 export 'src/gamification/close_h2h_month.dart';
