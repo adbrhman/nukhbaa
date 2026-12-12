@@ -434,6 +434,35 @@ final class GetFriendDuel {
   }
 }
 
+/// The result the screen shows for [view], or null when it shows none: the
+/// league's display rule (`h2hShownResultOf`). A live round compares the
+/// stored points alone, so it tells nothing about what the opponent holds on
+/// fixtures not kicked off yet.
+H2hMatchResult? friendDuelShownResultOf(FriendDuelRoundView view) {
+  final match = view.match;
+  if (match == null) {
+    return null;
+  }
+  switch (view.status) {
+    case FriendDuelRoundStatus.upcoming:
+      return null;
+    case FriendDuelRoundStatus.settled:
+      return match.result;
+    case FriendDuelRoundStatus.live:
+      if (!match.present) {
+        return H2hMatchResult.loss;
+      }
+      final mine = match.points.toDouble();
+      if (mine > match.opponentPoints) {
+        return H2hMatchResult.win;
+      }
+      if (mine < match.opponentPoints) {
+        return H2hMatchResult.loss;
+      }
+      return H2hMatchResult.draw;
+  }
+}
+
 /// The room's table over its settled round-robin rounds (`1 .. size - 1`), and
 /// whether all of them are settled. The final never enters the table. Shared by
 /// [GetFriendDuel] and `AdvanceFriendDuels`, so both see the same finalists.
