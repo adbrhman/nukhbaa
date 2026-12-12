@@ -13,6 +13,7 @@ import '../../core/error/error_presenter.dart';
 import '../h2h/widgets/h2h_parts.dart' show H2hSectionTitle, h2hNameOf;
 import '../h2h/widgets/h2h_rounds.dart' show H2hRoundTile;
 import '../h2h/widgets/h2h_standings_table.dart';
+import 'friend_duel_actions.dart';
 import 'friend_duel_providers.dart';
 import 'friend_duel_round_screen.dart';
 import 'friend_duel_texts.dart';
@@ -108,6 +109,7 @@ class FriendDuelScreen extends ConsumerWidget {
         key: const Key('duel.seats'),
         style: soft,
       ),
+      FriendDuelActions(duel: duel),
       if (last != null) ...<Widget>[
         wide,
         const H2hSectionTitle(text: 'النهائي'),
