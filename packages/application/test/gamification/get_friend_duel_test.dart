@@ -60,6 +60,7 @@ FriendDuelSheet _sheet({
   int upcoming = 0,
   Map<int, DateTime> kickoffs = const <int, DateTime>{},
   int seats = 10,
+  Map<int, int> counts = const <int, int>{},
 }) {
   final started = settled + live;
   return FriendDuelSheet(
@@ -79,6 +80,7 @@ FriendDuelSheet _sheet({
           ),
     ],
     firstKickoffs: kickoffs,
+    fixtureCounts: counts,
   );
 }
 
@@ -319,6 +321,25 @@ void main() {
         expect(upcoming.revealsAt, isNull);
       },
     );
+
+    test('each round carries its fixture count and first kickoff, its '
+        'opponent secret or not', () async {
+      final first = _now.subtract(const Duration(days: 1));
+      final second = _now.add(const Duration(hours: 1));
+      final h = _harness(
+        sheet: _sheet(
+          settled: 1,
+          live: 1,
+          upcoming: 1,
+          kickoffs: {1: first, 2: second},
+          counts: {1: 6, 2: 5, 3: 7},
+        ),
+      );
+      final rounds = _ok(await _read(h.useCase, _p(2))).rounds;
+      expect(rounds.map((r) => r.opponentHidden), [false, true, true]);
+      expect(rounds.map((r) => r.fixtureCount), [6, 5, 7]);
+      expect(rounds.map((r) => r.firstKickoff), [first, second, null]);
+    });
 
     test('the opponent is named once the first kickoff has come', () async {
       final h = _harness(

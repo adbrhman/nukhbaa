@@ -46,6 +46,8 @@ final class FriendDuelRoundView {
     required this.round,
     required this.day,
     required this.status,
+    required this.fixtureCount,
+    this.firstKickoff,
     required this.opponentId,
     required this.match,
     this.opponentHidden = false,
@@ -61,6 +63,13 @@ final class FriendDuelRoundView {
 
   /// Where it stands.
   final FriendDuelRoundStatus status;
+
+  /// How many fixtures count in it.
+  final int fixtureCount;
+
+  /// When its first fixture that counts kicks off (UTC); null until its
+  /// fixture list is frozen.
+  final DateTime? firstKickoff;
 
   /// The player's opponent in it; null while the opponent is secret
   /// ([opponentHidden]).
@@ -338,6 +347,7 @@ final class GetFriendDuel {
       for (final round in robin) {
         final status = statusOf(round.number);
         final firstKickoff = sheet.firstKickoffs[round.number];
+        final fixtureCount = sheet.fixtureCounts[round.number] ?? 0;
         final match = myMatches[round.number];
         if (friendDuelOpponentSecret(
           status: status,
@@ -349,6 +359,8 @@ final class GetFriendDuel {
               round: round.number,
               day: round.day,
               status: status,
+              fixtureCount: fixtureCount,
+              firstKickoff: firstKickoff,
               opponentId: null,
               match: null,
               opponentHidden: true,
@@ -365,6 +377,8 @@ final class GetFriendDuel {
             round: round.number,
             day: round.day,
             status: status,
+            fixtureCount: fixtureCount,
+            firstKickoff: firstKickoff,
             opponentId: match?.opponentId,
             match: match,
           ),
