@@ -356,7 +356,11 @@ select pg_temp.check(
     = '23514/friend_duels_status_order',
   'a room in the final does not go back to running');
 
-update gamification.friend_duels set status = 'finished'
+update gamification.friend_duels
+   set status = 'finished',
+       champion_id = (select m.user_id from gamification.friend_duel_members m
+                       where m.duel_id = pg_temp.d(1)
+                       order by m.user_id limit 1)
  where id = pg_temp.d(1);
 
 select pg_temp.check(
