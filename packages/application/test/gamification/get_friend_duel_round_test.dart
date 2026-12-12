@@ -147,16 +147,22 @@ const H2hFixturePick _theirs = H2hFixturePick(
   exact: false,
 );
 
-H2hRoundFixture _fixture(String id, DateTime? kickoff) => H2hRoundFixture(
+H2hRoundFixture _fixture(
+  String id,
+  DateTime? kickoff, {
+  bool counted = true,
+  int? homeGoals,
+  int? awayGoals,
+}) => H2hRoundFixture(
   fixtureId: id,
   homeTeam: 'Home $id',
   awayTeam: 'Away $id',
   homeTeamId: null,
   awayTeamId: null,
   kickoffAt: kickoff,
-  counted: true,
-  homeGoals: null,
-  awayGoals: null,
+  counted: counted,
+  homeGoals: homeGoals,
+  awayGoals: awayGoals,
   mine: _mine,
   theirs: _theirs,
 );
@@ -343,6 +349,35 @@ void main() {
       expect(h.picks.lastOpponent, isNull);
       expect(round.fixtures.single.theirs, isNull);
       expect(round.fixtures.single.mine, _mine);
+    });
+
+    test('a fixture state follows the public league rule', () async {
+      final h = _harness(_sheet(settled: 2));
+      final earlier = _now.subtract(const Duration(hours: 3));
+      h.picks.fixtures = [
+        _fixture('ahead', _now.add(const Duration(minutes: 1))),
+        _fixture('nokick', null),
+        _fixture('exact', _now),
+        _fixture('past', _now.subtract(const Duration(hours: 1))),
+        _fixture('done', earlier, homeGoals: 2, awayGoals: 2),
+        _fixture('half', earlier, homeGoals: 1),
+        _fixture('void', earlier, counted: false, homeGoals: 1, awayGoals: 0),
+        _fixture(
+          'voidahead',
+          _now.add(const Duration(hours: 2)),
+          counted: false,
+        ),
+      ];
+      final round = _ok(await _read(h.useCase, _p(2), 1));
+      final byId = {for (final f in round.fixtures) f.fixtureId: f.state};
+      expect(byId['ahead'], H2hFixtureState.notStarted);
+      expect(byId['nokick'], H2hFixtureState.notStarted);
+      expect(byId['exact'], H2hFixtureState.live);
+      expect(byId['past'], H2hFixtureState.live);
+      expect(byId['done'], H2hFixtureState.finished);
+      expect(byId['half'], H2hFixtureState.live);
+      expect(byId['void'], H2hFixtureState.voided);
+      expect(byId['voidahead'], H2hFixtureState.voided);
     });
 
     test('only the two finalists read the final', () async {

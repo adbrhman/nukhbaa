@@ -19,6 +19,7 @@ final class FriendDuelRoundFixture {
     required this.awayTeamId,
     required this.kickoffAt,
     required this.counted,
+    required this.state,
     required this.homeGoals,
     required this.awayGoals,
     required this.mine,
@@ -46,6 +47,11 @@ final class FriendDuelRoundFixture {
 
   /// Whether the fixture still counts for the round.
   final bool counted;
+
+  /// Where the fixture stands, worked out as the public league's rounds do
+  /// ([GetMyH2hRound]): void when it no longer counts, finished once a
+  /// result is recorded, live once it has kicked off, else not started.
+  final H2hFixtureState state;
 
   /// The recorded home goals, or null before a result.
   final int? homeGoals;
@@ -229,6 +235,16 @@ final class GetFriendDuelRound {
         nowUtc: now,
       );
       final revealed = !hidden && opponent != null && started;
+      final H2hFixtureState state;
+      if (!fixture.counted) {
+        state = H2hFixtureState.voided;
+      } else if (fixture.homeGoals != null && fixture.awayGoals != null) {
+        state = H2hFixtureState.finished;
+      } else if (started) {
+        state = H2hFixtureState.live;
+      } else {
+        state = H2hFixtureState.notStarted;
+      }
       lines.add(
         FriendDuelRoundFixture(
           fixtureId: fixture.fixtureId,
@@ -238,6 +254,7 @@ final class GetFriendDuelRound {
           awayTeamId: fixture.awayTeamId,
           kickoffAt: fixture.kickoffAt,
           counted: fixture.counted,
+          state: state,
           homeGoals: fixture.homeGoals,
           awayGoals: fixture.awayGoals,
           mine: fixture.mine,
