@@ -4445,6 +4445,7 @@ final class CompositionRoot {
       advanceFriendDuels: AdvanceFriendDuels(
         store: PostgresFriendDuelStore(connection),
         sheets: PostgresFriendDuelSheetReader(connection),
+        switches: PostgresOwnerSwitches(connection),
       ),
       settleMatchDays: SettleMatchDays(
         store: PostgresMatchDaySettlementStore(connection),

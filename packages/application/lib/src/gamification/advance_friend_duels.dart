@@ -1,3 +1,4 @@
+import 'package:application/src/admin/ports/owner_switches.dart';
 import 'package:application/src/gamification/get_friend_duel.dart';
 import 'package:application/src/gamification/ports/friend_duel_sheet_reader.dart';
 import 'package:application/src/gamification/ports/friend_duel_store.dart';
@@ -27,16 +28,24 @@ final class FriendDuelAdvanceRun {
 /// `final` once the round-robin is, then `final` to `finished` with its
 /// champion once the final is. A server job: it takes no principal. One room's
 /// failure never stops the others.
+///
+/// While the owners' `friend_duels` switch is off (fdl15b) no room moves and
+/// none is crowned: a champion is written once and never changed. A switch
+/// that cannot be read holds the run too, and is returned as its failure.
+// NKfdl15b
 final class AdvanceFriendDuels {
   /// Creates the use-case over its collaborators.
   const AdvanceFriendDuels({
     required FriendDuelStore store,
     required FriendDuelSheetReader sheets,
+    required OwnerSwitches switches,
   }) : _store = store,
-       _sheets = sheets;
+       _sheets = sheets,
+       _switches = switches;
 
   final FriendDuelStore _store;
   final FriendDuelSheetReader _sheets;
+  final OwnerSwitches _switches;
 
   static const AppError _inconsistent = AppError.invariant(
     'friend_duel.sheet_inconsistent',
@@ -45,6 +54,13 @@ final class AdvanceFriendDuels {
 
   /// Runs once over every room that may move on.
   Future<Result<FriendDuelAdvanceRun>> call() async {
+    final on = await _switches.isOn(OwnerSwitch.friendDuels);
+    if (on is Err<bool>) {
+      return Result.err(on.error);
+    }
+    if (!(on as Ok<bool>).value) {
+      return const Result.ok(FriendDuelAdvanceRun());
+    }
     final listed = await _store.listToAdvance();
     if (listed is Err<List<FriendDuel>>) {
       return Result.err(listed.error);

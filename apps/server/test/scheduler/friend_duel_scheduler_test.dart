@@ -1,5 +1,6 @@
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
+import 'package:infrastructure/infrastructure.dart';
 import 'package:server/composition/composition_root.dart';
 import 'package:server/scheduler/friend_duel_scheduler.dart';
 import 'package:shared/shared.dart';
@@ -71,14 +72,52 @@ FriendDuel _room() {
   return (created as Ok<FriendDuel>).value;
 }
 
-CompositionRoot _root(_Store store, _MemoryErrorLog log) =>
-    CompositionRoot.forTesting(
-      advanceFriendDuels: AdvanceFriendDuels(
-        store: store,
-        sheets: _DownSheets(),
-      ),
-      recordError: RecordError(errors: log, clock: const _FixedClock()),
-    );
+/// What `ops.owner_switches` answers for one key.
+final class _SwitchRow implements PostgresConnection {
+  _SwitchRow(this.answer);
+
+  final Result<List<Map<String, dynamic>>> answer;
+  final List<Object?> keys = <Object?>[];
+
+  @override
+  Future<Result<List<Map<String, dynamic>>>> query(
+    String sql, {
+    Map<String, Object?> parameters = const {},
+  }) async {
+    keys.add(parameters['key']);
+    return answer;
+  }
+
+  @override
+  Future<Result<bool>> ping() async => const Result.ok(true);
+
+  @override
+  Future<Result<T>> runInTransaction<T>(
+    Future<Result<T>> Function(DbExecutor tx) action,
+  ) => action(this);
+
+  @override
+  Future<void> close() async {}
+}
+
+_SwitchRow _row({required bool on}) => _SwitchRow(
+  Result.ok(<Map<String, dynamic>>[
+    <String, dynamic>{'is_on': on},
+  ]),
+);
+
+CompositionRoot _root(
+  _Store store,
+  _MemoryErrorLog log, {
+  _SwitchRow? switchRow,
+}) => CompositionRoot.forTesting(
+  advanceFriendDuels: AdvanceFriendDuels(
+    store: store,
+    sheets: _DownSheets(),
+    switches: PostgresOwnerSwitches(switchRow ?? _row(on: true)),
+  ),
+  recordError: RecordError(errors: log, clock: const _FixedClock()),
+);
 
 void main() {
   test('a root without the job does nothing', () async {
@@ -93,6 +132,35 @@ void main() {
 
     expect(store.asked, 1);
     expect(log.kept, isEmpty);
+  });
+
+  // NKfdl15b
+  test('the switch off or without its row: no room is read', () async {
+    final log = _MemoryErrorLog();
+    final missing = _SwitchRow(const Result.ok(<Map<String, dynamic>>[]));
+    for (final row in <_SwitchRow>[_row(on: false), missing]) {
+      final store = _Store(() => Result.ok(<FriendDuel>[_room()]));
+
+      await lookAtFriendDuels(_root(store, log, switchRow: row));
+
+      expect(store.asked, 0);
+      expect(row.keys, ['friend_duels']);
+    }
+    expect(log.kept, isEmpty);
+  });
+
+  test('a switch that cannot be read is kept under the job', () async {
+    final store = _Store(() => const Result.ok(<FriendDuel>[]));
+    final log = _MemoryErrorLog();
+    final down = _SwitchRow(
+      const Result.err(AppError.transient('db.down', 'down')),
+    );
+
+    await lookAtFriendDuels(_root(store, log, switchRow: down));
+
+    expect(store.asked, 0);
+    expect(log.kept.single.route, 'job friend-duels');
+    expect(log.kept.single.errorCode, 'db.down');
   });
 
   test('a failed listing is kept under the job', () async {

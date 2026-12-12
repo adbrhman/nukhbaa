@@ -89,10 +89,28 @@ final class _Sheets implements FriendDuelSheetReader {
   }
 }
 
-({AdvanceFriendDuels useCase, InMemoryFriendDuelStore store, _Sheets sheets})
+/// The `friend_duels` switch, on unless a test says otherwise.
+final class _Switches implements OwnerSwitches {
+  Result<bool> answer = const Result.ok(true);
+  final List<OwnerSwitch> read = [];
+
+  @override
+  Future<Result<bool>> isOn(OwnerSwitch which) async {
+    read.add(which);
+    return answer;
+  }
+}
+
+({
+  AdvanceFriendDuels useCase,
+  InMemoryFriendDuelStore store,
+  _Sheets sheets,
+  _Switches switches,
+})
 _harness(Map<FriendDuelId, int?> settledByRoom) {
   final store = InMemoryFriendDuelStore();
   final sheets = _Sheets();
+  final switches = _Switches();
   for (final entry in settledByRoom.entries) {
     store.rooms.add(_running(entry.key));
     store.players[entry.key.value] = [for (var i = 1; i <= 10; i++) _p(i)];
@@ -102,9 +120,14 @@ _harness(Map<FriendDuelId, int?> settledByRoom) {
     }
   }
   return (
-    useCase: AdvanceFriendDuels(store: store, sheets: sheets),
+    useCase: AdvanceFriendDuels(
+      store: store,
+      sheets: sheets,
+      switches: switches,
+    ),
     store: store,
     sheets: sheets,
+    switches: switches,
   );
 }
 
@@ -153,6 +176,36 @@ void main() {
       expect(run.finished, 1);
     },
   );
+
+  // NKfdl15b
+  test('with the switch off no room moves, and on again it does', () async {
+    final h = _harness({_first: 10});
+    h.switches.answer = const Result.ok(false);
+
+    final held = _ok(await h.useCase());
+
+    expect(held.finalsStarted, 0);
+    expect(held.finished, 0);
+    expect(h.store.rooms.single.status, FriendDuelStatus.running);
+    expect(h.store.champions, isEmpty);
+    expect(h.switches.read, [OwnerSwitch.friendDuels]);
+
+    h.switches.answer = const Result.ok(true);
+    final moved = _ok(await h.useCase());
+
+    expect(moved.finished, 1);
+    expect(h.store.rooms.single.status, FriendDuelStatus.finished);
+  });
+
+  test('a switch that cannot be read holds the run and is returned', () async {
+    final h = _harness({_first: 10});
+    h.switches.answer = const Result.err(AppError.transient('db.down', 'down'));
+
+    final result = await h.useCase();
+
+    expect((result as Err<FriendDuelAdvanceRun>).error.code, 'db.down');
+    expect(h.store.rooms.single.status, FriendDuelStatus.running);
+  });
 
   test('a failed listing is returned as it is', () async {
     final h = _harness({_first: 10});
