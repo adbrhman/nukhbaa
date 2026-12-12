@@ -431,6 +431,51 @@ final class FriendDuelSheetDto {
   );
 }
 
+// NKfdl17b
+/// A group's rooms as a member lists them, in the order the server sends
+/// them (newest first).
+final class FriendDuelListDto {
+  /// Creates a list DTO.
+  const FriendDuelListDto({
+    required this.duels,
+    this.schemaVersion = currentSchemaVersion,
+  });
+
+  /// Deserializes from a JSON map, defaulting [schemaVersion] for legacy
+  /// payloads that predate the field. A payload without `duels` is an empty
+  /// list.
+  factory FriendDuelListDto.fromJson(Map<String, Object?> json) {
+    return FriendDuelListDto(
+      schemaVersion: (json['schema_version'] as int?) ?? 1,
+      duels: [for (final d in _maps(json['duels'])) FriendDuelDto.fromJson(d)],
+    );
+  }
+
+  /// The current schema version for this DTO.
+  static const int currentSchemaVersion = 1;
+
+  /// The rooms. Empty for a group that has none.
+  final List<FriendDuelDto> duels;
+
+  /// The schema version of this payload.
+  final int schemaVersion;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'schema_version': schemaVersion,
+    'duels': [for (final d in duels) d.toJson()],
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FriendDuelListDto &&
+      _sameList(other.duels, duels) &&
+      other.schemaVersion == schemaVersion;
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(duels), schemaVersion);
+}
+
 /// The body of `POST /groups/{id}/duels`: a new room.
 final class CreateFriendDuelRequestDto {
   /// Creates a create-room request.

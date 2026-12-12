@@ -288,6 +288,43 @@ void main() {
     });
   });
 
+  group('FriendDuelListDto', () {
+    const second = FriendDuelDto(
+      id: '55555555-5555-4555-8555-555555555555',
+      groupId: '22222222-2222-4222-8222-222222222222',
+      name: 'Room two',
+      size: 12,
+      status: 'gathering',
+      memberCount: 3,
+      creatorId: '44444444-4444-4444-8444-444444444444',
+      creatorName: 'Second',
+      createdAt: '2026-12-03T08:00:00.000Z',
+      isMember: false,
+    );
+    const list = FriendDuelListDto(duels: [duel, second]);
+
+    test('round-trips through the wire and keeps the order', () {
+      final back = FriendDuelListDto.fromJson(_wire(list.toJson()));
+      expect(back, list);
+      expect(back.duels.map((d) => d.name), ['Room one', 'Room two']);
+      expect(list.toJson()['schema_version'], 1);
+    });
+
+    test('an empty list is a list, and a missing key reads as empty', () {
+      const empty = FriendDuelListDto(duels: []);
+      final wire = _wire(empty.toJson());
+      expect(wire['duels'], isEmpty);
+      expect(FriendDuelListDto.fromJson(wire).duels, isEmpty);
+      expect(FriendDuelListDto.fromJson(const {}).duels, isEmpty);
+    });
+
+    test('equality tells the order and the contents apart', () {
+      expect(const FriendDuelListDto(duels: [second, duel]), isNot(list));
+      expect(const FriendDuelListDto(duels: [duel]), isNot(list));
+      expect(const FriendDuelListDto(duels: [duel, second]), list);
+    });
+  });
+
   group('OwnerFriendDuelDto', () {
     test('round-trips a standing and a deleted room', () {
       const standing = OwnerFriendDuelDto(duel: duel, groupName: 'Group');
