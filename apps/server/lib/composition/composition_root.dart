@@ -255,6 +255,13 @@ final class CompositionRoot {
     required this.listMonthlySeasons,
     required this.adminEmailAccess,
     this.advanceFriendDuels,
+    this.listFriendDuels,
+    this.createFriendDuel,
+    this.getFriendDuel,
+    this.joinFriendDuel,
+    this.leaveFriendDuel,
+    this.cancelFriendDuel,
+    this.friendDuelProfiles,
   }) : _connection = connection,
        _jwksClient = jwksClient;
 
@@ -497,6 +504,13 @@ final class CompositionRoot {
     this.ownerSwitches,
     this.ownerAdmins,
     this.advanceFriendDuels,
+    this.listFriendDuels,
+    this.createFriendDuel,
+    this.getFriendDuel,
+    this.joinFriendDuel,
+    this.leaveFriendDuel,
+    this.cancelFriendDuel,
+    this.friendDuelProfiles,
     RegisterDeviceToken? registerDeviceToken,
     SuspendUser? suspendUser,
     ReinstateUser? reinstateUser,
@@ -2959,6 +2973,32 @@ final class CompositionRoot {
   /// (migrations 0235, 0236, 0240); null in tests that do not provide one.
   final AdvanceFriendDuels? advanceFriendDuels;
 
+  /// A group member's list of friend duel rooms (migration 0235, fdl17a);
+  /// null in tests that do not provide one.
+  final ListFriendDuels? listFriendDuels;
+
+  /// Opens a friend duel room (fdl17a); null in tests that do not provide one.
+  final CreateFriendDuel? createFriendDuel;
+
+  /// A friend duel room's page (fdl17a); null in tests that do not provide one.
+  final GetFriendDuel? getFriendDuel;
+
+  /// Takes a seat in a friend duel room, and tells the owner when the last
+  /// seat fills (fdl17a); null in tests that do not provide one.
+  final JoinFriendDuel? joinFriendDuel;
+
+  /// Gives a seat in a friend duel room back (fdl17a); null in tests that do
+  /// not provide one.
+  final LeaveFriendDuel? leaveFriendDuel;
+
+  /// Cancels a friend duel room before the owner approves it (fdl17a); null in
+  /// tests that do not provide one.
+  final CancelFriendDuel? cancelFriendDuel;
+
+  /// Names the creator and the champion of the rooms a route lists (fdl17a);
+  /// null in tests that do not provide one.
+  final WeeklyLeagueProfileReader? friendDuelProfiles;
+
   /// Crowns each week by itself once its last match is over (script 416,
   /// migration 0231); null in tests that do not provide one.
   final AutoCrownWeeks? autoCrownWeeks;
@@ -4446,6 +4486,52 @@ final class CompositionRoot {
         store: PostgresFriendDuelStore(connection),
         sheets: PostgresFriendDuelSheetReader(connection),
         switches: PostgresOwnerSwitches(connection),
+      ),
+      // NKfdl17a
+      // The players' side of the friend duel rooms: the routes arrive with
+      // fdl17b to fdl19, behind the owners' `friend_duels` switch.
+      friendDuelProfiles: PostgresWeeklyLeagueProfileReader(connection),
+      listFriendDuels: ListFriendDuels(
+        groups: groupRepository,
+        store: PostgresFriendDuelStore(connection),
+      ),
+      createFriendDuel: CreateFriendDuel(
+        groups: groupRepository,
+        store: PostgresFriendDuelStore(connection),
+        idGenerator: idGenerator,
+        clock: clock,
+      ),
+      getFriendDuel: GetFriendDuel(
+        store: PostgresFriendDuelStore(connection),
+        sheets: PostgresFriendDuelSheetReader(connection),
+        groups: groupRepository,
+        profiles: PostgresWeeklyLeagueProfileReader(connection),
+        clock: clock,
+      ),
+      joinFriendDuel: JoinFriendDuel(
+        groups: groupRepository,
+        store: PostgresFriendDuelStore(connection),
+        clock: clock,
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+      ),
+      leaveFriendDuel: LeaveFriendDuel(
+        store: PostgresFriendDuelStore(connection),
+        clock: clock,
+      ),
+      cancelFriendDuel: CancelFriendDuel(
+        groups: groupRepository,
+        store: PostgresFriendDuelStore(connection),
+        clock: clock,
       ),
       settleMatchDays: SettleMatchDays(
         store: PostgresMatchDaySettlementStore(connection),
