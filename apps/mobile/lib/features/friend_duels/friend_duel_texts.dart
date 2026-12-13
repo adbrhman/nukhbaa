@@ -23,6 +23,48 @@ const List<int> friendDuelSizes = <int>[10, 12, 14, 16, 18, 20];
 /// The longest room name the server accepts.
 const int friendDuelNameMaxLength = 80;
 
+// NKtmd11a texts
+/// The kinds of room, as the wire names them: the single players' room
+/// first, then the room of teams (`FriendDuelDto.mode`).
+const List<String> friendDuelModes = <String>['individual', 'teams'];
+
+/// The numbers of teams a team room may have, as `FriendDuelTeamPolicy`
+/// allows them: even, 2 to 8. The server checks the choice again.
+const List<int> friendDuelTeamCounts = <int>[2, 4, 6, 8];
+
+/// The players a team may hold, its leader included, as
+/// `FriendDuelTeamPolicy` allows them: even, 6 to 30. Every team of a room
+/// has the same size. The server checks the choice again.
+const List<int> friendDuelTeamSizes = <int>[
+  6,
+  8,
+  10,
+  12,
+  14,
+  16,
+  18,
+  20,
+  22,
+  24,
+  26,
+  28,
+  30,
+];
+
+/// A kind of room in words; a wire value this build does not know is a
+/// dash.
+String friendDuelModeLabel(String mode) => switch (mode) {
+  'individual' => 'فردي',
+  'teams' => 'فرق',
+  _ => '-',
+};
+
+/// What a team room's choices add up to: `عدد الفرق 4، وحجم الفريق 8،
+/// فالمجموع 32 لاعبًا.`
+String friendDuelTeamTotalLabel(int teams, int teamSize) =>
+    'عدد الفرق $teams، وحجم الفريق $teamSize، '
+    'فالمجموع ${teams * teamSize} لاعبًا.';
+
 /// A room's [status] in words. Suspension is a flag, not a status, and
 /// covers whatever the status is.
 String friendDuelStatusLabel(String status, {bool suspended = false}) {
@@ -62,6 +104,9 @@ String friendDuelErrorMessage(AppError error) => switch (error.code) {
   'group.not_a_member' ||
   'friend_duel.not_group_member' => 'هذه الغرف لأعضاء الدوري فقط.',
   'friend_duel.invalid_size' => 'العدد زوجي من 10 إلى 20.',
+  // NKtmd11a errors
+  'friend_duel.invalid_team_count' => 'عدد الفرق زوجي من 2 إلى 8.',
+  'friend_duel.invalid_team_size' => 'حجم الفريق زوجي من 6 إلى 30.',
   'friend_duel.name_empty' => 'اكتب اسم الغرفة.',
   'friend_duel.name_too_long' =>
     'اسم الغرفة $friendDuelNameMaxLength حرفًا على الأكثر.',

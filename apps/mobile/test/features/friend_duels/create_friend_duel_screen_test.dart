@@ -41,6 +41,22 @@ const FriendDuelDto _created = FriendDuelDto(
   isMember: true,
 );
 
+// NKtmd11a room
+/// What the server answers for a team room: nobody seated yet.
+const FriendDuelDto _createdTeams = FriendDuelDto(
+  id: 'd-10',
+  groupId: 'g-1',
+  name: 'بطولة الحارة',
+  size: 32,
+  status: 'gathering',
+  memberCount: 0,
+  creatorId: 'u-1',
+  creatorName: 'سامي',
+  createdAt: '2026-12-13T10:00:00.000Z',
+  mode: FriendDuelDto.modeTeams,
+  teamSize: 8,
+);
+
 final class _Server {
   _Server({this.refuse});
 
@@ -58,7 +74,10 @@ final class _Server {
               .cast<String, Object?>(),
         );
         if (refuse != null) return errorEnvelope(409, refuse!, 'Refused');
-        return okJsonObject(_created.toJson());
+        // NKtmd11a answer
+        return okJsonObject(
+          (bodies.last['mode'] == 'teams' ? _createdTeams : _created).toJson(),
+        );
       case 'GET /groups/g-1/duels':
         return okJsonObject(const FriendDuelListDto(duels: []).toJson());
       case 'GET /me/groups':
@@ -155,6 +174,16 @@ Future<void> _openForm(WidgetTester tester) async {
 
 Future<void> _type(WidgetTester tester, String name) async {
   await tester.enterText(find.byKey(const Key('createDuel.nameField')), name);
+  await tester.pump();
+}
+
+// NKtmd11a tap
+/// Taps the widget keyed [key], scrolling it into view first: the team form
+/// is taller than the test screen.
+Future<void> _tapKey(WidgetTester tester, String key) async {
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.pump();
+  await tester.tap(find.byKey(Key(key)));
   await tester.pump();
 }
 
@@ -299,5 +328,159 @@ void main() {
 
     expect(find.byType(CreateFriendDuelScreen), findsOneWidget);
     expect(find.byKey(const Key('createDuel.nameField')), findsOneWidget);
+  });
+
+  // NKtmd11a tests
+  testWidgets('a room is of single players until the form says teams', (
+    tester,
+  ) async {
+    final _Server server = _Server();
+    await _pump(tester, server, _Opener(onResult: (_) {}));
+    await _openForm(tester);
+
+    expect(find.byKey(const Key('createDuel.mode.individual')), findsOneWidget);
+    expect(find.byKey(const Key('createDuel.size.10')), findsOneWidget);
+    expect(find.byKey(const Key('createDuel.teams.2')), findsNothing);
+    expect(find.byKey(const Key('createDuel.teamSize.6')), findsNothing);
+    expect(find.byKey(const Key('createDuel.total')), findsNothing);
+    expect(find.textContaining('أنت أول لاعب فيها'), findsOneWidget);
+
+    await _type(tester, 'غرفة');
+    await _tapKey(tester, 'createDuel.submit');
+    await _settle(tester);
+
+    expect(server.bodies.single['mode'], 'individual');
+    expect(server.bodies.single['team_size'], isNull);
+    expect(server.bodies.single['size'], 10);
+  });
+
+  testWidgets('the teams choice swaps the seats for teams and their size', (
+    tester,
+  ) async {
+    final _Server server = _Server();
+    await _pump(tester, server, _Opener(onResult: (_) {}));
+    await _openForm(tester);
+
+    await _tapKey(tester, 'createDuel.mode.teams');
+
+    expect(find.byKey(const Key('createDuel.size.10')), findsNothing);
+    for (final int count in <int>[2, 4, 6, 8]) {
+      expect(find.byKey(Key('createDuel.teams.$count')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('createDuel.teams.3')), findsNothing);
+    for (var size = 6; size <= 30; size += 2) {
+      expect(find.byKey(Key('createDuel.teamSize.$size')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('createDuel.teamSize.4')), findsNothing);
+    expect(find.byKey(const Key('createDuel.teamSize.32')), findsNothing);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('createDuel.total'))).data,
+      'عدد الفرق 2، وحجم الفريق 6، فالمجموع 12 لاعبًا.',
+    );
+    expect(find.textContaining('أنت أول لاعب فيها'), findsNothing);
+    expect(find.textContaining('آخر فريق محجوز لك'), findsOneWidget);
+
+    await _tapKey(tester, 'createDuel.mode.individual');
+
+    expect(find.byKey(const Key('createDuel.size.10')), findsOneWidget);
+    expect(find.byKey(const Key('createDuel.teams.2')), findsNothing);
+    expect(find.textContaining('أنت أول لاعب فيها'), findsOneWidget);
+  });
+
+  testWidgets('a team room sends its mode, team size and the total seats', (
+    tester,
+  ) async {
+    FriendDuelDto? room;
+    final _Server server = _Server();
+    await _pump(tester, server, _Opener(onResult: (r) => room = r));
+    await _openForm(tester);
+
+    await _type(tester, '  بطولة الحارة  ');
+    await _tapKey(tester, 'createDuel.mode.teams');
+    await _tapKey(tester, 'createDuel.teams.4');
+    await _tapKey(tester, 'createDuel.teamSize.8');
+
+    expect(
+      tester.widget<Text>(find.byKey(const Key('createDuel.total'))).data,
+      'عدد الفرق 4، وحجم الفريق 8، فالمجموع 32 لاعبًا.',
+    );
+
+    await _tapKey(tester, 'createDuel.submit');
+    await _settle(tester);
+
+    expect(server.bodies, hasLength(1));
+    expect(server.bodies.single['name'], 'بطولة الحارة');
+    expect(server.bodies.single['mode'], 'teams');
+    expect(server.bodies.single['team_size'], 8);
+    expect(server.bodies.single['size'], 32);
+    expect(room, _createdTeams);
+    expect(find.byKey(const Key('createDuel.title')), findsNothing);
+  });
+
+  testWidgets('a team room starts at two teams of six', (tester) async {
+    final _Server server = _Server();
+    await _pump(tester, server, _Opener(onResult: (_) {}));
+    await _openForm(tester);
+
+    await _type(tester, 'بطولة');
+    await _tapKey(tester, 'createDuel.mode.teams');
+    await _tapKey(tester, 'createDuel.submit');
+    await _settle(tester);
+
+    expect(server.bodies.single['mode'], 'teams');
+    expect(server.bodies.single['team_size'], 6);
+    expect(server.bodies.single['size'], 12);
+  });
+
+  for (final MapEntry<String, String> refusal in <String, String>{
+    'friend_duel.invalid_team_size': 'حجم الفريق زوجي من 6 إلى 30.',
+    'friend_duel.invalid_team_count': 'عدد الفرق زوجي من 2 إلى 8.',
+  }.entries) {
+    testWidgets('a refused team shape (${refusal.key}) reads in words', (
+      tester,
+    ) async {
+      FriendDuelDto? room;
+      final _Server server = _Server(refuse: refusal.key);
+      await _pump(tester, server, _Opener(onResult: (r) => room = r));
+      await _openForm(tester);
+
+      await _type(tester, 'بطولة');
+      await _tapKey(tester, 'createDuel.mode.teams');
+      await _tapKey(tester, 'createDuel.submit');
+      await _settle(tester);
+
+      expect(
+        tester.widget<Text>(find.byKey(const Key('createDuel.error'))).data,
+        refusal.value,
+      );
+      expect(room, isNull);
+      expect(find.byKey(const Key('createDuel.title')), findsOneWidget);
+      expect(
+        tester
+            .widget<ChoiceChip>(find.byKey(const Key('createDuel.mode.teams')))
+            .selected,
+        isTrue,
+      );
+    });
+  }
+
+  testWidgets('the team form holds at 360px and text x2', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final _Server server = _Server();
+    await _pump(tester, server, _Opener(onResult: (_) {}), textScale: 2);
+    await _openForm(tester);
+
+    await _type(tester, 'بطولة أصدقاء المكتب القديم وجيران الحي');
+    await _tapKey(tester, 'createDuel.mode.teams');
+    await _tapKey(tester, 'createDuel.teams.8');
+    await _tapKey(tester, 'createDuel.teamSize.30');
+    await _tapKey(tester, 'createDuel.submit');
+    await _settle(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(server.bodies.single['size'], 240);
+    expect(server.bodies.single['team_size'], 30);
   });
 }

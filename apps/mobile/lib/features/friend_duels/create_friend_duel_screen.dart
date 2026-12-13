@@ -2,6 +2,10 @@
 /// friends-duels-plan.md, fdl26): a name and an even number of seats from 10
 /// to 20. The server checks both again and decides who may create; a refusal
 /// is shown here in words and the form stays as it was.
+///
+/// NKtmd11a head: a room of teams (the mode choice) takes the number of
+/// teams and the players per team instead of the seats, and sends their
+/// product as the size, as `CreateFriendDuelRequestDto` says.
 library;
 
 import 'package:contracts/contracts.dart';
@@ -33,6 +37,22 @@ const String _hint =
 /// The submit button.
 const String _submitLabel = 'أنشئ الغرفة';
 
+// NKtmd11a labels
+/// Above the choice between a single players' room and a room of teams.
+const String _modeLabel = 'نوع الغرفة';
+
+/// Above the choice of how many teams.
+const String _teamCountLabel = 'عدد الفرق';
+
+/// Above the choice of a team's players, its leader included.
+const String _teamSizeLabel = 'حجم الفريق مع قائده';
+
+/// What happens after a room of teams is made.
+const String _teamsHint =
+    'بعد الإنشاء يفتح كل قائد فريقه ويسمّيه ويضيف إليه لاعبين من أعضاء '
+    'دوريك حتى يكتمل حجمه. آخر فريق محجوز لك. وحين تكتمل الفرق كلها '
+    'يراجع مالك التطبيق الغرفة قبل أن تبدأ المواجهات.';
+
 /// Creates a room in the league [groupId] and pops with it.
 class CreateFriendDuelScreen extends ConsumerStatefulWidget {
   /// Creates the form for the league [groupId].
@@ -50,6 +70,10 @@ class _CreateFriendDuelScreenState
     extends ConsumerState<CreateFriendDuelScreen> {
   final TextEditingController _name = TextEditingController();
   int _size = friendDuelSizes.first;
+  // NKtmd11a state
+  String _mode = FriendDuelDto.modeIndividual;
+  int _teamCount = friendDuelTeamCounts.first;
+  int _teamSize = friendDuelTeamSizes.first;
   bool _sending = false;
   String? _error;
 
@@ -66,9 +90,17 @@ class _CreateFriendDuelScreenState
       _sending = true;
       _error = null;
     });
+    // NKtmd11a submit
+    final bool teams = _mode == FriendDuelDto.modeTeams;
     final Result<FriendDuelDto> result = await ref
         .read(friendDuelsApiProvider)
-        .create(widget.groupId, name: name, size: _size);
+        .create(
+          widget.groupId,
+          name: name,
+          size: teams ? _teamCount * _teamSize : _size,
+          mode: _mode,
+          teamSize: teams ? _teamSize : null,
+        );
     if (!mounted) return;
     switch (result) {
       case Ok<FriendDuelDto>(:final value):
@@ -82,10 +114,49 @@ class _CreateFriendDuelScreenState
     }
   }
 
+  // NKtmd11a choice
+  /// A [label] above a row of number choices; picking one calls [onPick]
+  /// inside a rebuild.
+  List<Widget> _numberChoice({
+    required String label,
+    required String keyPrefix,
+    required List<int> values,
+    required int selected,
+    required ValueChanged<int> onPick,
+    required AppTokens tokens,
+  }) {
+    return <Widget>[
+      Text(
+        label,
+        style: context.text.titleSmall?.copyWith(
+          color: tokens.textPrimary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: <Widget>[
+          for (final int value in values)
+            ChoiceChip(
+              key: Key('$keyPrefix.$value'),
+              label: Text('$value'),
+              selected: value == selected,
+              onSelected: _sending
+                  ? null
+                  : (_) => setState(() => onPick(value)),
+            ),
+        ],
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppTokens tokens = context.tokens;
     final bool canSubmit = !_sending && _name.text.trim().isNotEmpty;
+    final bool teams = _mode == FriendDuelDto.modeTeams;
     return Scaffold(
       appBar: AppBar(title: const Text(_title, key: Key('createDuel.title'))),
       body: SingleChildScrollView(
@@ -106,8 +177,9 @@ class _CreateFriendDuelScreenState
               ),
             ),
             const SizedBox(height: AppSpacing.md),
+            // NKtmd11a form
             Text(
-              _sizeLabel,
+              _modeLabel,
               style: context.text.titleSmall?.copyWith(
                 color: tokens.textPrimary,
                 fontWeight: FontWeight.w700,
@@ -118,20 +190,58 @@ class _CreateFriendDuelScreenState
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: <Widget>[
-                for (final int size in friendDuelSizes)
+                for (final String mode in friendDuelModes)
                   ChoiceChip(
-                    key: Key('createDuel.size.$size'),
-                    label: Text('$size'),
-                    selected: size == _size,
+                    key: Key('createDuel.mode.$mode'),
+                    label: Text(friendDuelModeLabel(mode)),
+                    selected: mode == _mode,
                     onSelected: _sending
                         ? null
-                        : (_) => setState(() => _size = size),
+                        : (_) => setState(() => _mode = mode),
                   ),
               ],
             ),
+            const SizedBox(height: AppSpacing.md),
+            if (teams) ...<Widget>[
+              ..._numberChoice(
+                label: _teamCountLabel,
+                keyPrefix: 'createDuel.teams',
+                values: friendDuelTeamCounts,
+                selected: _teamCount,
+                onPick: (int value) => _teamCount = value,
+                tokens: tokens,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              ..._numberChoice(
+                label: _teamSizeLabel,
+                keyPrefix: 'createDuel.teamSize',
+                values: friendDuelTeamSizes,
+                selected: _teamSize,
+                onPick: (int value) => _teamSize = value,
+                tokens: tokens,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                friendDuelTeamTotalLabel(_teamCount, _teamSize),
+                key: const Key('createDuel.total'),
+                style: context.text.bodyMedium?.copyWith(
+                  color: tokens.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ] else
+              ..._numberChoice(
+                label: _sizeLabel,
+                keyPrefix: 'createDuel.size',
+                values: friendDuelSizes,
+                selected: _size,
+                onPick: (int value) => _size = value,
+                tokens: tokens,
+              ),
             const SizedBox(height: AppSpacing.lg),
             Text(
-              _hint,
+              teams ? _teamsHint : _hint,
+              key: const Key('createDuel.hint'),
               style: context.text.bodyMedium?.copyWith(
                 color: tokens.textSecondary,
               ),
