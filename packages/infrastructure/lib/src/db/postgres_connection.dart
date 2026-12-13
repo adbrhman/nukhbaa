@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:infrastructure/src/common/cache_epoch.dart';
+import 'package:infrastructure/src/db/db_egress_tally.dart';
 import 'package:infrastructure/src/db/postgres_config.dart';
 import 'package:infrastructure/src/db/supabase_root_ca.dart';
 // `postgres` exports its own `Result` (the query result-row list), which
@@ -63,15 +64,31 @@ const Duration _transactionConnectionWait = Duration(seconds: 20);
 /// time went to many statements, one long one, a wait for a pool connection,
 /// or somewhere other than the database. Outside a request (a scheduler, a
 /// test) [current] is null and nothing is noted. Only counts and durations
-/// are kept: never SQL text, parameters or rows.
+/// are kept: never SQL text, parameters or row values. While the egress
+/// tally is on (egr02b) the number of rows read and their estimated size
+/// are kept too.
 ///
 /// Statements that run at the same time (`Future.wait`) are summed, so
 /// [statementTime] may exceed the request's own duration.
 final class DbRequestTally {
-  /// Creates an empty tally.
-  DbRequestTally();
+  /// Creates an empty tally. [route] is the key the process's egress tally
+  /// files the request's statements under (egr02b).
+  DbRequestTally({this.route});
+
+  // NK_EGR02B_1
+  /// Where the process adds up what every statement reads, per request key
+  /// and statement (egr02b). Null is off, and is the default: nothing is
+  /// sized, and the slow-request line stays what tmo02 wrote.
+  static DbEgressTally? egress;
+
+  /// The key of a statement run outside a request (a scheduler, a test).
+  static const String noRoute = '(no-request)';
 
   static const Symbol _zoneKey = #nukhbaaDbRequestTally;
+
+  /// Who asked: the request's method and hidden path. Null while [egress]
+  /// is off.
+  final String? route;
 
   /// The tally of the request this code runs in, if any.
   static DbRequestTally? get current =>
@@ -99,6 +116,14 @@ final class DbRequestTally {
   /// with the caller's own work between statements and the commit.
   Duration transactionHeld = Duration.zero;
 
+  // NK_EGR02B_2
+  /// Rows the statements returned, counted while [egress] is on.
+  int rows = 0;
+
+  /// Their estimated size ([estimateDbRowsBytes]), counted while [egress]
+  /// is on.
+  int bytes = 0;
+
   /// Runs [body] inside this tally's zone.
   R run<R>(R Function() body) =>
       runZoned(body, zoneValues: <Object?, Object?>{_zoneKey: this});
@@ -120,14 +145,26 @@ final class DbRequestTally {
     transactionHeld += held;
   }
 
+  /// Notes the rows one statement returned and their estimated [bytes].
+  void noteRead({required int rows, required int bytes}) {
+    this.rows += rows;
+    this.bytes += bytes;
+  }
+
   /// The tail of a slow-request line, durations in milliseconds. No field
   /// name ends in `ms`, so a search for `ms=\d{5}` still finds only the
-  /// request's own time.
-  String get logSuffix =>
-      ' db_stmts=$statements db_time=${statementTime.inMilliseconds} '
-      'db_max=${longestStatement.inMilliseconds} '
-      'db_wait=${connectionWait.inMilliseconds} db_tx=$transactions '
-      'db_tx_held=${transactionHeld.inMilliseconds}';
+  /// request's own time. While [egress] is on it ends with the rows the
+  /// request read and their estimated size in kilobytes (egr02b).
+  String get logSuffix {
+    final String base =
+        ' db_stmts=$statements db_time=${statementTime.inMilliseconds} '
+        'db_max=${longestStatement.inMilliseconds} '
+        'db_wait=${connectionWait.inMilliseconds} db_tx=$transactions '
+        'db_tx_held=${transactionHeld.inMilliseconds}';
+    // NK_EGR02B_3
+    if (egress == null) return base;
+    return '$base db_rows=$rows db_kb=${(bytes / 1024).toStringAsFixed(1)}';
+  }
 }
 
 /// Owns the lifecycle of the Postgres connection pool.
@@ -324,6 +361,8 @@ class PostgresConnection implements DbExecutor {
       final rows = result
           .map((row) => row.toColumnMap())
           .toList(growable: false);
+      // NK_EGR02B_4
+      _noteRead(tally, sql, rows);
       return Result.ok(rows);
     } on TimeoutException catch (e) {
       final String where = _whereTheTimeWent(connectedAfter, clock.elapsed);
@@ -476,6 +515,73 @@ class PostgresConnection implements DbExecutor {
   Future<void> close() => _pool.close();
 }
 
+// NK_EGR02B_6
+/// Adds what one statement returned to the request's tally and to the
+/// process's egress tally ([DbRequestTally.egress], egr02b). It does nothing
+/// while the process is not measuring, and it never fails the statement: a
+/// value the estimate cannot size costs the measure, not the read.
+void _noteRead(
+  DbRequestTally? tally,
+  String sql,
+  List<Map<String, dynamic>> rows,
+) {
+  final DbEgressTally? egress = DbRequestTally.egress;
+  if (egress == null) return;
+  try {
+    final int bytes = estimateDbRowsBytes(rows);
+    egress.note(
+      key: tally?.route ?? DbRequestTally.noRoute,
+      statement: _egressStatement(sql),
+      rows: rows.length,
+      bytes: bytes,
+    );
+    tally?.noteRead(rows: rows.length, bytes: bytes);
+  } on Object {
+    // Measuring is best effort; the read itself has already succeeded.
+  }
+}
+
+/// The most of a statement's text an egress key carries (d3).
+const int _egressStatementLength = 70;
+
+/// How many statements keep their key, so a statement built with its values
+/// in the text cannot grow the map without end.
+const int _egressStatementsKept = 512;
+
+final RegExp _whitespace = RegExp(r'\s+');
+final RegExp _notPrintable = RegExp(r'[^\x20-\x7E]');
+final Map<String, String> _egressStatements = <String, String>{};
+
+/// [sql] as the egress tally keys it (d3), made once per distinct text.
+String _egressStatement(String sql) {
+  final String? known = _egressStatements[sql];
+  if (known != null) return known;
+  if (_egressStatements.length >= _egressStatementsKept) {
+    _egressStatements.clear();
+  }
+  return _egressStatements[sql] = _egressKey(sql);
+}
+
+/// The text with its ids and numbers hidden the way the error log hides
+/// them, its first 70 characters in printable ASCII, and a hash of the whole
+/// text, so that two statements that begin alike stay two keys. A statement
+/// holds only `@named` placeholders (Security ADR, Section 2): no parameter
+/// value is part of it.
+String _egressKey(String sql) {
+  final String flat = ErrorFingerprint.normalizeVariable(
+    sql.replaceAll(_whitespace, ' ').trim(),
+  );
+  var hash = 0x811c9dc5;
+  for (final int unit in flat.codeUnits) {
+    hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+  }
+  final String head = flat.length > _egressStatementLength
+      ? flat.substring(0, _egressStatementLength)
+      : flat;
+  final String id = hash.toRadixString(16).padLeft(8, '0');
+  return '${head.replaceAll(_notPrintable, '?')} #$id';
+}
+
 /// Thrown inside [PostgresConnection.runInTransaction] to force `Pool.runTx` to
 /// roll back when the caller's action returned an [Err]; caught and unwrapped
 /// so no exception ever escapes the total adapter surface.
@@ -526,6 +632,8 @@ final class _TxExecutor implements DbExecutor {
       final rows = result
           .map((row) => row.toColumnMap())
           .toList(growable: false);
+      // NK_EGR02B_5
+      _noteRead(_tally, sql, rows);
       return Result.ok(rows);
     } on TimeoutException catch (e) {
       // A stalled statement inside a transaction holds a pool connection AND

@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:dart_frog/dart_frog.dart';
-import 'package:infrastructure/infrastructure.dart' show DbRequestTally;
+import 'package:infrastructure/infrastructure.dart'
+    show DbEgressTally, DbRequestTally;
 import 'package:mocktail/mocktail.dart';
 import 'package:server/http/error_capture.dart';
 import 'package:server/http/request_scope.dart';
@@ -243,6 +244,67 @@ void main() {
 
       expect(response.statusCode, 202);
       expect(await response.body(), 'kept');
+    });
+  });
+
+  group('slowRequestLog with the egress tally on (egr02b)', () {
+    // NK_EGR02B_T1
+    setUp(() {
+      DbRequestTally.egress = DbEgressTally();
+    });
+    tearDown(() {
+      DbRequestTally.egress = null;
+    });
+
+    test('the request is the key its statements are filed under', () async {
+      final rig = _Rig();
+      final List<String?> routes = <String?>[];
+      final Handler handler = rig.log(threshold: Duration.zero)((
+        context,
+      ) async {
+        routes.add(DbRequestTally.current!.route);
+        return Response();
+      });
+
+      await handler(_context('http://localhost/seasons/12/live?token=secret'));
+      await handler(_context('http://localhost/me', method: HttpMethod.post));
+
+      expect(routes, <String?>['GET /seasons/:n/live', 'POST /me']);
+    });
+
+    test(
+      'the line ends with the rows and kilobytes the request read',
+      () async {
+        final rig = _Rig();
+        final Handler handler = rig.log(threshold: Duration.zero)((
+          context,
+        ) async {
+          DbRequestTally.current!.noteRead(rows: 40, bytes: 51200);
+          return Response();
+        });
+
+        await handler(_context('http://localhost/x'));
+
+        expect(rig.lines.single, endsWith('$_noDb db_rows=40 db_kb=50.0'));
+      },
+    );
+
+    test('off, the request has no route and the line is the old one', () async {
+      DbRequestTally.egress = null;
+      final rig = _Rig();
+      final List<String?> routes = <String?>[];
+      final Handler handler = rig.log(threshold: Duration.zero)((
+        context,
+      ) async {
+        routes.add(DbRequestTally.current!.route);
+        return Response();
+      });
+
+      await handler(_context('http://localhost/x'));
+
+      expect(routes, <String?>[null]);
+      expect(rig.lines.single, endsWith(_noDb));
+      expect(rig.lines.single, isNot(contains('db_rows')));
     });
   });
 

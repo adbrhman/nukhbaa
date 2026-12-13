@@ -1382,3 +1382,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - egr10_totals_cache_10m: «تقليل Egress»: مجاميع الترتيب (الشهر والأسبوع) تُحفظ 10 دقائق وتُفرَّغ عند كتابة درجة أو نتيجة؛ التالي egr00c ثم egr02a؛ لم يُدفع شيء | اختبار: cached_leaderboard_readers_test.dart وcached_week_readers_test.dart (الربط في composition_root بلا اختبار) | NKegr10
 
 - egr02a_egress_tally: «تقليل Egress»: مقدّر بايتات نتائج الاستعلامات ومجمّعها لكل (مفتاح، عبارة)، غير مربوط بعد؛ التالي egr02b؛ لم يُدفع شيء | اختبار: db_egress_tally_test.dart | NKegr02a
+
+- egr02b_egress_wiring: «تقليل Egress»: كل استعلام ناجح يُقدَّر حجمه ويُضاف إلى مجمّع العملية تحت مفتاح الطلب (المسار)، ومطفأ افتراضياً فلا يتغيّر السطر البطيء؛ التالي egr02c بعد قرار d3؛ لم يُدفع شيء | اختبار: postgres_connection_egress_test.dart وslow_request_log_test.dart | NKegr02b

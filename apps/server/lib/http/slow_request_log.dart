@@ -58,6 +58,12 @@ int _running = 0;
 /// whose `ms` is far above all of these spent it outside the database (see
 /// [DbRequestTally]).
 ///
+/// While the egress tally is on ([DbRequestTally.egress], egr02b) the line
+/// ends with `db_rows` and `db_kb`, the rows the request's statements
+/// returned and their estimated size in kilobytes, and the request is the
+/// key those statements are filed under: its method and its path hidden as
+/// above (`GET /seasons/:n/live`). Off, the line is the one described here.
+///
 /// `inflight` is how many other requests of this process (every route, not
 /// one) were running when this one came in.
 /// `status` is `error` when the handler threw, and `id` is `-` when the
@@ -78,7 +84,13 @@ Middleware slowRequestLog({
   final void Function(String line) write = log ?? _printLine;
   return (Handler handler) => (RequestContext context) async {
     // NK_TMO02_s1
-    final DbRequestTally tally = DbRequestTally();
+    // NK_EGR02B_7
+    final DbRequestTally tally = DbRequestTally(
+      route: DbRequestTally.egress == null
+          ? null
+          : '${context.request.method.value} '
+                '${slowRequestPath(context.request.uri.path)}',
+    );
     final int others = _running;
     _running++;
     final Duration started = now();
