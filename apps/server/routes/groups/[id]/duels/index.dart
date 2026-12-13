@@ -19,9 +19,14 @@ import 'package:shared/shared.dart';
 /// * `GET /groups/{id}/duels` -- a member of the group reads its rooms,
 ///   newest first, as a [FriendDuelListDto] (`ListFriendDuels`).
 /// * `POST /groups/{id}/duels` -- a member opens a room with the body
-///   `{ "name": string, "size": int }` and reads it back as a
-///   [FriendDuelDto] (`CreateFriendDuel`). The creator is the verified
-///   principal, never a body field. At most 10 attempts an hour per player.
+///   `{ "name": string, "size": int, "mode"?: string, "team_size"?: int }`
+///   and reads it back as a [FriendDuelDto] (`CreateFriendDuel`). `mode` is
+///   `individual` (the default, also when null) or `teams`; a team room
+///   names its `team_size` and its `size` counts players (teams times team
+///   size). tmd09b: a team room answers `member_count` 0 and `is_member`
+///   false, since its organizer sits when he opens his team. The creator is
+///   the verified principal, never a body field. At most 10 attempts an
+///   hour per player.
 ///
 /// While the owners' `friend_duels` switch is off both are refused (`409`
 /// `friend_duels.paused`). The route makes no authz decision: membership and
@@ -121,11 +126,32 @@ Future<Response> _create(
     return errorResponse(size.error);
   }
 
+  // NKtmd09b: an absent or null mode is an individual room.
+  final modeField = optionalString(body, 'mode');
+  if (modeField is Err<String?>) {
+    return errorResponse(modeField.error);
+  }
+  var mode = FriendDuelMode.individual;
+  final modeToken = (modeField as Ok<String?>).value;
+  if (modeToken != null) {
+    final parsed = FriendDuelMode.tryParse(modeToken);
+    if (parsed is Err<FriendDuelMode>) {
+      return errorResponse(parsed.error);
+    }
+    mode = (parsed as Ok<FriendDuelMode>).value;
+  }
+  final teamSize = _optionalInt(body, 'team_size');
+  if (teamSize is Err<int?>) {
+    return errorResponse(teamSize.error);
+  }
+
   final created = await createRoom(
     principal: principal,
     groupId: (group as Ok<GroupId>).value,
     name: (name as Ok<String>).value,
     size: (size as Ok<int>).value,
+    mode: mode,
+    teamSize: (teamSize as Ok<int?>).value,
   );
   if (created is Err<FriendDuel>) {
     return errorResponse(created.error);
@@ -142,12 +168,30 @@ Future<Response> _create(
       const <UserId, WeeklyLeagueMemberProfile>{},
   };
 
+  // A team room seats nobody yet: its organizer sits when he opens his team.
+  final seated = duel.mode == FriendDuelMode.individual;
   return Response.json(
     body: friendDuelToDto(
       duel,
-      memberCount: 1,
-      isMember: true,
+      memberCount: seated ? 1 : 0,
+      isMember: seated,
       profiles: names,
     ).toJson(),
+  );
+}
+
+/// An optional integer field of [body]: null when absent or null, a
+/// `400 request.field_type` when it is anything but an integer (a string
+/// would otherwise read as no team size and fail later with another code).
+Result<int?> _optionalInt(Map<String, Object?> body, String field) {
+  final value = body[field];
+  if (value == null || value is int) {
+    return Result.ok(value as int?);
+  }
+  return Result.err(
+    AppError.validation(
+      'request.field_type',
+      'Field "$field" must be an integer when present',
+    ),
   );
 }
