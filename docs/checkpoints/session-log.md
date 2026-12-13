@@ -1347,3 +1347,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tmd03_friend_duel_team_scoring: «غرف التحدّي»: مجموع جولة الفريق وجدول الفرق وحسم نهائيها في domain؛ التالي tmd04؛ لم يُدفع شيء | اختبار: friend_duel_team_scoring_test.dart | NKtmd03
 - tmd04_friend_duel_team_contracts: «غرف التحدّي»: الوضع وحجم الفريق وبطل الفريق وفرق الغرفة في الـDTO؛ التالي tmd04b؛ لم يُدفع شيء | اختبار: friend_duel_dto_test.dart | NKtmd04
 - tmd04b_friend_duel_team_room: «غرف التحدّي»: `mode` و`teamSize` في الكيان ومحوّل Postgres؛ التالي tmd05؛ لم يُدفع شيء | اختبار: friend_duel_test.dart و postgres_friend_duel_store_test.dart | NKtmd04b
+- tmd05_friend_duel_team_actions: «غرف التحدّي»: منفذ الفرق وحالات فتح الفريق وإضافة اللاعب وإزالته؛ التالي tmd06؛ لم يُدفع شيء | اختبار: friend_duel_team_actions_test.dart | NKtmd05
