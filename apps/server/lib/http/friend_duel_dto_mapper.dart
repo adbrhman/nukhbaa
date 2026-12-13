@@ -71,6 +71,9 @@ OwnerFriendDuelDto ownerFriendDuelToDto(
 /// The room's page. The champion of a finished room is the one stored when
 /// the server finished it ([FriendDuelReading.championId]), the same one the
 /// lists name; the final's winner is the decision as this reading computed it.
+///
+/// A team room also sends its [FriendDuelReading.teams] and each player's
+/// team ([FriendDuelReading.playerTeams]); an individual room sends neither.
 FriendDuelSheetDto friendDuelSheetToDto(FriendDuelReading reading) {
   final duel = reading.duel;
   final profiles = reading.profiles;
@@ -90,6 +93,7 @@ FriendDuelSheetDto friendDuelSheetToDto(FriendDuelReading reading) {
           displayName: _nameOf(userId, profiles),
           isCreator: userId == duel.creatorId,
           avatarUrl: _avatarUrlOf(userId, profiles),
+          teamId: reading.playerTeams[userId]?.value,
         ),
     ],
     standings: [
@@ -106,6 +110,14 @@ FriendDuelSheetDto friendDuelSheetToDto(FriendDuelReading reading) {
             winnerUserId: finalMatch.decision?.winner.value,
             outcome: finalMatch.decision?.outcome.name,
           ),
+    teams: [
+      for (final team in reading.teams)
+        FriendDuelTeamDto(
+          id: team.id.value,
+          name: team.name,
+          leaderId: team.leaderId.value,
+        ),
+    ],
   );
 }
 
