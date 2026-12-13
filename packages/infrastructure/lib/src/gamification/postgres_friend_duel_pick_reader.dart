@@ -93,6 +93,15 @@ ORDER BY fs.kickoff_at NULLS LAST, fs.fixture_id
   /// opponent: the head-to-head league's statement, unchanged.
   static const String picksSql = PostgresH2hRoundFixtureReader.picksSql;
 
+  // NKtmd09d6a
+  /// The picks of the reader and, for a fixture that has kicked off, of the
+  /// players in `@others` (their ids, comma separated): the statement of
+  /// [picksSql] with its one opponent replaced by that list.
+  static final String teamPicksSql = picksSql.replaceFirst(
+    'p.user_id = @opponent::uuid',
+    "p.user_id = ANY(string_to_array(@others::text, ',')::uuid[])",
+  );
+
   static const String _corruptCode = 'friend_duel.row_corrupt';
 
   @override
@@ -136,8 +145,122 @@ ORDER BY fs.kickoff_at NULLS LAST, fs.fixture_id
     if (picksResult is Err<List<Map<String, dynamic>>>) {
       return Result.err(picksResult.error);
     }
+    final folded = _fold((picksResult as Ok<List<Map<String, dynamic>>>).value);
+    if (folded is Err<Map<String, _Pick>>) {
+      return Result.err(folded.error);
+    }
+    final picks = (folded as Ok<Map<String, _Pick>>).value;
+
+    final fixtures = <H2hRoundFixture>[];
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      final id = ids[i];
+      fixtures.add(
+        H2hRoundFixture(
+          fixtureId: id,
+          homeTeam: row['home_team']?.toString() ?? '',
+          awayTeam: row['away_team']?.toString() ?? '',
+          homeTeamId: row['home_team_id']?.toString(),
+          awayTeamId: row['away_team_id']?.toString(),
+          kickoffAt: _timestamp(row['kickoff_at']),
+          counted: row['counted'] == true,
+          homeGoals: _int(row['home_goals']),
+          awayGoals: _int(row['away_goals']),
+          mine: picks[_key(reader, id)]?.toPick(),
+          theirs: opponent == null ? null : picks[_key(opponent, id)]?.toPick(),
+        ),
+      );
+    }
+    return Result.ok(List<H2hRoundFixture>.unmodifiable(fixtures));
+  }
+
+  // NKtmd09d6a
+  @override
+  Future<Result<List<FriendDuelTeamFixture>>> teamFixturesOf({
+    required FriendDuel duel,
+    required int round,
+    required UserId reader,
+    required List<UserId> others,
+    required DateTime nowUtc,
+  }) async {
+    final fixturesResult = await _connection.query(
+      fixturesSql,
+      parameters: {'duel_id': duel.id.value, 'round': round},
+    );
+    if (fixturesResult is Err<List<Map<String, dynamic>>>) {
+      return Result.err(fixturesResult.error);
+    }
+    final rows = (fixturesResult as Ok<List<Map<String, dynamic>>>).value;
+    if (rows.isEmpty) {
+      return const Result.ok(<FriendDuelTeamFixture>[]);
+    }
+
+    final ids = <String>[];
+    for (final row in rows) {
+      final id = row['fixture_id']?.toString();
+      if (id == null || id.isEmpty) {
+        return Result.err(_corrupt('fixture'));
+      }
+      ids.add(id);
+    }
+
+    // The reader's own pick comes through `@reader`; he is not one of the
+    // others.
+    final asked = <UserId>{
+      for (final user in others)
+        if (user != reader) user,
+    };
+    final picksResult = await _connection.query(
+      teamPicksSql,
+      parameters: {
+        'fixture_ids': ids.join(','),
+        'reader': reader.value,
+        'others': asked.map((user) => user.value).join(','),
+        'now': nowUtc.toUtc(),
+      },
+    );
+    if (picksResult is Err<List<Map<String, dynamic>>>) {
+      return Result.err(picksResult.error);
+    }
+    final folded = _fold((picksResult as Ok<List<Map<String, dynamic>>>).value);
+    if (folded is Err<Map<String, _Pick>>) {
+      return Result.err(folded.error);
+    }
+    final picks = (folded as Ok<Map<String, _Pick>>).value;
+
+    final fixtures = <FriendDuelTeamFixture>[];
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      final id = ids[i];
+      fixtures.add(
+        FriendDuelTeamFixture(
+          fixtureId: id,
+          homeTeam: row['home_team']?.toString() ?? '',
+          awayTeam: row['away_team']?.toString() ?? '',
+          homeTeamId: row['home_team_id']?.toString(),
+          awayTeamId: row['away_team_id']?.toString(),
+          kickoffAt: _timestamp(row['kickoff_at']),
+          counted: row['counted'] == true,
+          homeGoals: _int(row['home_goals']),
+          awayGoals: _int(row['away_goals']),
+          mine: picks[_key(reader, id)]?.toPick(),
+          others: {
+            for (final user in asked)
+              if (picks[_key(user, id)] case final pick?) user: pick.toPick(),
+          },
+        ),
+      );
+    }
+    return Result.ok(List<FriendDuelTeamFixture>.unmodifiable(fixtures));
+  }
+
+  // NKtmd09d6a
+  /// The picks in [rows] by player and fixture: the participations of one
+  /// player on one fixture folded into one pick (the first one's goals and
+  /// double, the points added up).
+  static Result<Map<String, _Pick>> _fold(List<Map<String, dynamic>> rows) {
     final picks = <String, _Pick>{};
-    for (final row in (picksResult as Ok<List<Map<String, dynamic>>>).value) {
+    for (final row in rows) {
       final user = UserId.tryParse(row['user_id']?.toString());
       final fixture = row['fixture_id']?.toString();
       final home = _int(row['home_goals']);
@@ -167,27 +290,7 @@ ORDER BY fs.kickoff_at NULLS LAST, fs.fixture_id
       }
     }
 
-    final fixtures = <H2hRoundFixture>[];
-    for (var i = 0; i < rows.length; i++) {
-      final row = rows[i];
-      final id = ids[i];
-      fixtures.add(
-        H2hRoundFixture(
-          fixtureId: id,
-          homeTeam: row['home_team']?.toString() ?? '',
-          awayTeam: row['away_team']?.toString() ?? '',
-          homeTeamId: row['home_team_id']?.toString(),
-          awayTeamId: row['away_team_id']?.toString(),
-          kickoffAt: _timestamp(row['kickoff_at']),
-          counted: row['counted'] == true,
-          homeGoals: _int(row['home_goals']),
-          awayGoals: _int(row['away_goals']),
-          mine: picks[_key(reader, id)]?.toPick(),
-          theirs: opponent == null ? null : picks[_key(opponent, id)]?.toPick(),
-        ),
-      );
-    }
-    return Result.ok(List<H2hRoundFixture>.unmodifiable(fixtures));
+    return Result.ok(picks);
   }
 
   static String _key(UserId user, String fixture) => '${user.value}|$fixture';

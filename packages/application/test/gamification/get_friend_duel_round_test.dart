@@ -129,6 +129,16 @@ final class _Picks implements FriendDuelPickReader {
     final failure = failWith;
     return failure != null ? Result.err(failure) : Result.ok(fixtures);
   }
+
+  // NKtmd09d6a
+  @override
+  Future<Result<List<FriendDuelTeamFixture>>> teamFixturesOf({
+    required FriendDuel duel,
+    required int round,
+    required UserId reader,
+    required List<UserId> others,
+    required DateTime nowUtc,
+  }) => throw UnimplementedError('team picks are read from tmd09d6b on');
 }
 
 const H2hFixturePick _mine = H2hFixturePick(

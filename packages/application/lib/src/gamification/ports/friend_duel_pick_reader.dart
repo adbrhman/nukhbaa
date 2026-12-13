@@ -35,4 +35,77 @@ abstract interface class FriendDuelPickReader {
     required UserId? opponent,
     required DateTime nowUtc,
   });
+
+  // NKtmd09d6a
+  /// The fixtures of round [round] of the approved TEAM room [duel], by
+  /// kickoff, with the pick of [reader] and, for a fixture already kicked off
+  /// at [nowUtc], the picks of the players in [others]: his teammates and the
+  /// players of the opposing team, as the use-case chose them.
+  ///
+  /// **Secrecy is per fixture.** The reader's own pick always comes; another
+  /// player's only for a fixture whose kickoff is at or before [nowUtc], and a
+  /// fixture with no kickoff withholds them. The reader is never part of the
+  /// result's `others`. The use-case checks the same rule again before
+  /// anything leaves it.
+  Future<Result<List<FriendDuelTeamFixture>>> teamFixturesOf({
+    required FriendDuel duel,
+    required int round,
+    required UserId reader,
+    required List<UserId> others,
+    required DateTime nowUtc,
+  });
+}
+
+// NKtmd09d6a
+/// One fixture of a round of a team room as
+/// [FriendDuelPickReader.teamFixturesOf] found it.
+final class FriendDuelTeamFixture {
+  /// Creates a fixture line.
+  const FriendDuelTeamFixture({
+    required this.fixtureId,
+    required this.homeTeam,
+    required this.awayTeam,
+    required this.homeTeamId,
+    required this.awayTeamId,
+    required this.kickoffAt,
+    required this.counted,
+    required this.homeGoals,
+    required this.awayGoals,
+    required this.mine,
+    required this.others,
+  });
+
+  /// The fixture (UUID string).
+  final String fixtureId;
+
+  /// The home team's name.
+  final String homeTeam;
+
+  /// The away team's name.
+  final String awayTeam;
+
+  /// The home team's catalogue id, when known.
+  final String? homeTeamId;
+
+  /// The away team's catalogue id, when known.
+  final String? awayTeamId;
+
+  /// The kickoff (UTC), or null when none is registered.
+  final DateTime? kickoffAt;
+
+  /// Whether the fixture still counts for the round.
+  final bool counted;
+
+  /// The recorded home goals, or null before a result.
+  final int? homeGoals;
+
+  /// The recorded away goals, or null before a result.
+  final int? awayGoals;
+
+  /// The reader's own pick, or null when he made none.
+  final H2hFixturePick? mine;
+
+  /// The picks of the other players asked for, by player: only those who made
+  /// one, and only once the fixture has kicked off.
+  final Map<UserId, H2hFixturePick> others;
 }

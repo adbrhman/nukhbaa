@@ -154,6 +154,16 @@ final class _Picks implements FriendDuelPickReader {
     final AppError? error = failure;
     return error != null ? Result.err(error) : Result.ok(fixtures);
   }
+
+  // NKtmd09d6a
+  @override
+  Future<Result<List<FriendDuelTeamFixture>>> teamFixturesOf({
+    required FriendDuel duel,
+    required int round,
+    required UserId reader,
+    required List<UserId> others,
+    required DateTime nowUtc,
+  }) => throw UnimplementedError('team picks are read from tmd09d6b on');
 }
 
 final class _Closed implements OwnerSwitches {
