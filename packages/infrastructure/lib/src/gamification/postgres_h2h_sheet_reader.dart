@@ -131,6 +131,9 @@ JOIN identity.users u ON u.id = h.user_id AND u.status <> 'suspended' AND u.hidd
 ORDER BY h.slot, h.from_round
 ''';
 
+  /// One row per player (egr09): his rounds travel as
+  /// `round:points:exact:predicted`, comma separated, so his id crosses the
+  /// wire once instead of once per round.
   static const String scoresSql = '''
 WITH members AS (
   SELECT x.user_id
@@ -180,24 +183,33 @@ valid AS (
     AND (fs.kickoff_at AT TIME ZONE 'Asia/Riyadh')::date = rd.day
     AND (rr.created_at < ((rd.day + 2)::timestamp AT TIME ZONE 'Asia/Riyadh')
          OR now() < ((rd.day + 2)::timestamp AT TIME ZONE 'Asia/Riyadh'))
+),
+per_round AS (
+  SELECT mb.user_id,
+         v.round_no,
+         COALESCE(sum(s.points), 0)::integer AS points,
+         count(s.fixture_id) FILTER (
+           WHERE s.grade = 'exact_scoreline')::integer AS exact_count,
+         count(fp.id)::integer AS predicted_count
+  FROM members mb
+  JOIN competition.participants p ON p.user_id = mb.user_id
+  JOIN competition.season_fixtures sf ON sf.season_id = p.season_id
+  JOIN valid v ON v.fixture_id = sf.fixture_id
+  LEFT JOIN prediction.fixture_predictions fp
+    ON fp.fixture_id = v.fixture_id AND fp.participant_id = p.id
+  LEFT JOIN scoring.fixture_scores s
+    ON s.fixture_id = v.fixture_id AND s.participant_id = p.id
+  GROUP BY mb.user_id, v.round_no
+  HAVING count(fp.id) > 0
 )
-SELECT mb.user_id::text                                     AS user_id,
-       v.round_no                                           AS round_no,
-       COALESCE(sum(s.points), 0)::integer                  AS points,
-       count(s.fixture_id) FILTER (
-         WHERE s.grade = 'exact_scoreline')::integer        AS exact_count,
-       count(fp.id)::integer                                AS predicted_count
-FROM members mb
-JOIN competition.participants p ON p.user_id = mb.user_id
-JOIN competition.season_fixtures sf ON sf.season_id = p.season_id
-JOIN valid v ON v.fixture_id = sf.fixture_id
-LEFT JOIN prediction.fixture_predictions fp
-  ON fp.fixture_id = v.fixture_id AND fp.participant_id = p.id
-LEFT JOIN scoring.fixture_scores s
-  ON s.fixture_id = v.fixture_id AND s.participant_id = p.id
-GROUP BY mb.user_id, v.round_no
-HAVING count(fp.id) > 0
-ORDER BY v.round_no, mb.user_id
+SELECT pr.user_id::text AS user_id,
+       string_agg(
+         concat_ws(':', pr.round_no, pr.points,
+                   pr.exact_count, pr.predicted_count),
+         ',' ORDER BY pr.round_no
+       ) AS rounds
+FROM per_round pr
+GROUP BY pr.user_id
 ''';
 
   static const String roundStatusSql = '''
@@ -329,30 +341,41 @@ GROUP BY p.user_id
     if (scoresResult is Err<List<Map<String, dynamic>>>) {
       return Result.err(scoresResult.error);
     }
+    // egr09: one row per player, his rounds packed.
     final scores = <H2hRoundScore>[];
     for (final row in (scoresResult as Ok<List<Map<String, dynamic>>>).value) {
       final user = UserId.tryParse(row['user_id']?.toString());
-      final round = _int(row['round_no']);
-      final points = _int(row['points']);
-      final exact = _int(row['exact_count']);
-      final predicted = _int(row['predicted_count']);
-      if (user is Err<UserId> ||
-          round == null ||
-          points == null ||
-          exact == null ||
-          predicted == null) {
+      final packed = row['rounds']?.toString();
+      if (user is Err<UserId> || packed == null) {
         return Result.err(_corrupt('score'));
       }
-      scores.add(
-        H2hRoundScore(
-          userId: (user as Ok<UserId>).value,
-          round: round,
-          points: points,
-          exactCount: exact,
-          predictedCount: predicted,
-        ),
-      );
+      for (final part in packed.split(',')) {
+        final values = [for (final v in part.split(':')) int.tryParse(v)];
+        if (values case [
+          final int round,
+          final int points,
+          final int exact,
+          final int predicted,
+        ]) {
+          scores.add(
+            H2hRoundScore(
+              userId: (user as Ok<UserId>).value,
+              round: round,
+              points: points,
+              exactCount: exact,
+              predictedCount: predicted,
+            ),
+          );
+        } else {
+          return Result.err(_corrupt('score'));
+        }
+      }
     }
+    // The order the rows had before: by round, then by player.
+    scores.sort((a, b) {
+      final byRound = a.round.compareTo(b.round);
+      return byRound != 0 ? byRound : a.userId.value.compareTo(b.userId.value);
+    });
 
     final statusResult = await _connection.query(
       roundStatusSql,

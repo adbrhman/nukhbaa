@@ -1374,3 +1374,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - egr00b_egress_plan: «تقليل Egress»: أُضيفت الخطة docs/handoff/egress-reduction-plan.md وصارت الخطة الجارية؛ التالي egr00c؛ لم يُدفع شيء | توثيق فقط | NKegr00b
 
 - egr00d_egress_options: «تقليل Egress»: أُضيفت خيارات أوراق المواجهات ومجاميع الترتيب (القسم 4ب) وصفّا egr09 وegr10؛ التالي egr09 بعد الاعتماد؛ لم يُدفع شيء | توثيق فقط | NKegr00d
+
+- egr09_h2h_scores_pack: «تقليل Egress»: استعلام نقاط ورقة المواجهات يعيد صفاً لكل عضو بدل صف لكل جولة، والسلوك لا يتغيّر؛ التالي تشغيل egr09_verify.sql ثم الدفع ثم egr01a؛ لم يُدفع شيء | اختبار: postgres_h2h_adapters_test.dart | NKegr09

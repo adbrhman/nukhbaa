@@ -402,13 +402,7 @@ void main() {
           {'user_id': _userB, 'slot': 1, 'joined_at': '2026-11-01T00:01:00Z'},
         ],
         [
-          {
-            'user_id': _userA,
-            'round_no': 1,
-            'points': 6,
-            'exact_count': 2,
-            'predicted_count': 9,
-          },
+          {'user_id': _userA, 'rounds': '1:6:2:9'},
         ],
         [
           {
@@ -448,6 +442,57 @@ void main() {
       expect(sheet.turns, [3, 1, 2]);
       expect(connection.sqls.last, PostgresH2hSheetReader.turnsSql);
       expect(connection.parameters.last, {'league_id': _league});
+    });
+
+    test('unpacks the rounds of each player in the old row order', () async {
+      final result =
+          await PostgresH2hSheetReader(
+            _answers([
+              <Map<String, dynamic>>[],
+              [
+                {'user_id': _userB, 'rounds': '1:3:1:4,2:0:0:5'},
+                {'user_id': _userA, 'rounds': '2:7:2:6'},
+              ],
+              <Map<String, dynamic>>[],
+              <Map<String, dynamic>>[],
+            ]),
+          ).sheetOf(
+            leagueId: const H2hLeagueId(_league),
+            rounds: const <H2hRound>[],
+          );
+
+      final scores = (result as Ok<H2hGroupSheet>).value.scores;
+      expect(
+        [
+          for (final s in scores)
+            [s.userId.value, s.round, s.points, s.exactCount, s.predictedCount],
+        ],
+        [
+          [_userB, 1, 3, 1, 4],
+          [_userA, 2, 7, 2, 6],
+          [_userB, 2, 0, 0, 5],
+        ],
+      );
+    });
+
+    test('a corrupt packed round is an error', () async {
+      final result =
+          await PostgresH2hSheetReader(
+            _answers([
+              <Map<String, dynamic>>[],
+              [
+                {'user_id': _userA, 'rounds': '1:6:2'},
+              ],
+            ]),
+          ).sheetOf(
+            leagueId: const H2hLeagueId(_league),
+            rounds: const <H2hRound>[],
+          );
+
+      expect(
+        (result as Err<H2hGroupSheet>).error.code,
+        'gamification.h2h_row_corrupt',
+      );
     });
 
     test('a group without an order reads none', () async {
