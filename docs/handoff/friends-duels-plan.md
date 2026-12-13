@@ -1,29 +1,29 @@
 # خطة: غرف التحدّي (مواجهات داخل «أصدقائي»)
 
-10 ديسمبر 2026 · الحالة: **الفردي مكتمل (fdl00 إلى fdl29)، وضع الفرق: tmd00 إلى tmd09c2 منفَّذة، التالي tmd09c3** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
+10 ديسمبر 2026 · الحالة: **الفردي مكتمل (fdl00 إلى fdl29)، وضع الفرق: tmd00 إلى tmd09c3 منفَّذة، التالي tmd09c4** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
 
 **جلسة جديدة؟ ابدأ من القسم 0.**
 
 ## 0) ابدأ من هنا (للجلسة الجديدة)
 
-آخر تحديث: 13 ديسمبر 2026 (tmd09c2). **هذا القسم هو المرجع لنقطة التوقف.**
+آخر تحديث: 13 ديسمبر 2026 (tmd09c3). **هذا القسم هو المرجع لنقطة التوقف.**
 
 **رسالة البدء** (يرفع المالك `nukhbaa-latest.zip` ويلصقها):
 
 ```
-اقرأ docs/agent-script-protocol.md ثم docs/project-context.md ثم docs/handoff/friends-duels-plan.md (القسم 0 ثم 16) والتزم بها، وابدأ tmd09c3.
+اقرأ docs/agent-script-protocol.md ثم docs/project-context.md ثم docs/handoff/friends-duels-plan.md (القسم 0 ثم 16) والتزم بها، وابدأ tmd09c4.
 ```
 
 **أين وصلنا**
 
 - الفردي: fdl00 إلى fdl29 منفَّذة. fdl28b التزامه `d4327e55`، وfdl29 التزامه `2d4ec30f`.
-- الفرق: tmd00 (الخطة) التزامه `11ccf11b`. tmd00a إلى tmd00c توثيق (آخرها `52a1041a`)، وtmd01 كتب هجرة 0242 واختبارها (الالتزام `00ecb038`). tmd02 كتب `friend_duel_team.dart` وسياسة الفرق في domain (الالتزام `3135f4f8`). tmd03 كتب حساب نقاط الفرق (`friend_duel_team_scoring.dart`، الالتزام `91978134`). tmd04 أضاف الوضع والفرق إلى عقود الغرف (الالتزام `abaa3088`). tmd04b أضاف `mode` و`teamSize` إلى الكيان والمحوّل (الالتزام `837c851d`). tmd05 كتب منفذ الفرق وحالات فتح الفريق وإضافة اللاعب وإزالته (الالتزام `10631077`). tmd06 كتب قرعة الفرق عند موافقة المالك، ورفض الانضمام والمغادرة المباشرين في غرفة الفرق (الالتزام `af4276a6`). tmd07 كتب محوّل Postgres للفرق وربطه بموافقة المالك. tmd08 جعل قارئ الورقة يقرأ غرفة الفرق، ونقلها إلى النهائي وتتويج الفريق. tmd09a جعل حالة الإنشاء تقبل `mode` و`teamSize` والمحوّل يرسلهما (الالتزام `f3b40d20`). tmd09b جعل مسار الإنشاء يقبلهما ويردّ غرفة الفرق بلا لاعب مقعود (الالتزام `395f8959`). tmd09c1 ربط حالات استخدام الفريق (فتح الفريق وإضافة اللاعب وإزالته) في الجذر. tmd09c2 كتب مسار فتح الفريق `POST /groups/{id}/duels/{duelId}/teams`، ويردّ الفريق لا صفحة الغرفة (القسم 75).
+- الفرق: tmd00 (الخطة) التزامه `11ccf11b`. tmd00a إلى tmd00c توثيق (آخرها `52a1041a`)، وtmd01 كتب هجرة 0242 واختبارها (الالتزام `00ecb038`). tmd02 كتب `friend_duel_team.dart` وسياسة الفرق في domain (الالتزام `3135f4f8`). tmd03 كتب حساب نقاط الفرق (`friend_duel_team_scoring.dart`، الالتزام `91978134`). tmd04 أضاف الوضع والفرق إلى عقود الغرف (الالتزام `abaa3088`). tmd04b أضاف `mode` و`teamSize` إلى الكيان والمحوّل (الالتزام `837c851d`). tmd05 كتب منفذ الفرق وحالات فتح الفريق وإضافة اللاعب وإزالته (الالتزام `10631077`). tmd06 كتب قرعة الفرق عند موافقة المالك، ورفض الانضمام والمغادرة المباشرين في غرفة الفرق (الالتزام `af4276a6`). tmd07 كتب محوّل Postgres للفرق وربطه بموافقة المالك. tmd08 جعل قارئ الورقة يقرأ غرفة الفرق، ونقلها إلى النهائي وتتويج الفريق. tmd09a جعل حالة الإنشاء تقبل `mode` و`teamSize` والمحوّل يرسلهما (الالتزام `f3b40d20`). tmd09b جعل مسار الإنشاء يقبلهما ويردّ غرفة الفرق بلا لاعب مقعود (الالتزام `395f8959`). tmd09c1 ربط حالات استخدام الفريق (فتح الفريق وإضافة اللاعب وإزالته) في الجذر. tmd09c2 كتب مسار فتح الفريق `POST /groups/{id}/duels/{duelId}/teams`، ويردّ الفريق لا صفحة الغرفة (القسم 75). tmd09c3 كتب مسار إضافة اللاعب `POST .../teams/{teamId}/members` ويردّ `{"added": true}` (القسم 76).
 - الدفع: السكربتات لا تدفع. للتحقق (قراءة فقط): `git log --oneline origin/main..HEAD`.
 - القاعدة الحيّة: 0235 و0236 و0240 و0241 مطبّقة (استعلام المالك 2026-12-12).
 - 0242 (الفرق) كُتبت ولم تُطبَّق على القاعدة الحيّة: يطبّقها المالك في SQL Editor قبل الدفع (`migration-drift.yml` يفشل إن غابت من القاعدة). **منذ tmd04b الخادم يقرأ `mode` و`team_size`: دفعٌ قبل تطبيقها يعطّل كل غرف التحدّي.**
 - الميزة مطفأة حتى يشغّل المالك المفتاح `friend_duels`.
 
-**التالي: tmd09c3** — مسار إضافة لاعب `POST /groups/{id}/duels/{duelId}/teams/{teamId}/members` بالجسم `{user_id}`، يردّ `{"added": true}`، ثم tmd09c4 (إزالته بـ`DELETE`، يردّ `{"removed": true}`)، ثم قراءة الغرفة (tmd09d). **شكل الردّ محسوم (القسم 75): المسارات تردّ ما كتبته لا صفحة الغرفة.** اقرأ الأقسام 16 و68 و74 و75 قبل الكتابة.
+**التالي: tmd09c4** — مسار إزالة اللاعب أو مغادرته `DELETE /groups/{id}/duels/{duelId}/teams/{teamId}/members/{userId}`، يردّ `{"removed": true}` ولا يقرأ الصفحة، ثم قراءة الغرفة (tmd09d). **شكل الردّ محسوم (القسم 75): المسارات تردّ ما كتبته لا صفحة الغرفة.** اقرأ الأقسام 16 و68 و75 و76 قبل الكتابة.
 
 **قواعد العمل مع المالك**
 
@@ -170,7 +170,7 @@
 | tmd09b | مسار إنشاء غرفة الفرق في `duels/index.dart` + اختبار `friend_duel_team_create_route_test.dart` | ✅ |
 | tmd09c1 | `composition_root.dart`: ربط `OpenFriendDuelTeam` و`AddFriendDuelTeamMember` و`RemoveFriendDuelTeamMember` (يغطيه التحليل لا اختبار) | ✅ |
 | tmd09c2 | `groups/[id]/duels/[duelId]/teams/index.dart`: فتح الفريق + اختبار | ✅ |
-| tmd09c3 | `.../teams/[teamId]/members/index.dart`: إضافة لاعب + اختبار | ⬜ |
+| tmd09c3 | `.../teams/[teamId]/members/index.dart`: إضافة لاعب + اختبار | ✅ |
 | tmd09c4 | `.../teams/[teamId]/members/[userId].dart`: إزالة لاعب أو مغادرته + اختبار | ⬜ |
 | tmd09d | قراءة غرفة الفرق وشكلها على السلك وبطل الفريق (تُقسَّم بعد القراءة) | ⬜ |
 | tmd10 | api_client للفرق + اختبار | ⬜ |
@@ -747,6 +747,15 @@
 - **لـtmd09c3:** `POST .../teams/{teamId}/members` بالجسم `{user_id}` يردّ `{"added": true}` ولا يقرأ الصفحة. **لـtmd09c4:** `DELETE .../teams/{teamId}/members/{userId}` يردّ `{"removed": true}` ولا يقرأ الصفحة، لأن المغادر قد لا يقرأ الغرفة. في العميل (tmd10): `deleteObject` موجود في `ApiTransport`، والتحليل `json['added'] == true` و`json['removed'] == true` كما في `leave` و`cancel`.
 - **لم يُتحقق:** Dart لم يُشغَّل في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط.
 
+## 76) ما ثبّته tmd09c3
+
+- `groups/[id]/duels/[duelId]/teams/[teamId]/members/index.dart`: `POST` بالجسم `{user_id}` يردّ `{"added": true}` (200)، ولا يقرأ الصفحة (القسم 75). البوابة كما في tmd09c2: الطريقة، ثم توفّر `addFriendDuelTeamMember` (503 `friend_duels.unavailable`)، ثم المفتاح `friend_duels` (409 `friend_duels.paused`)، ثم شكل `{id}`، ثم الجسم، ثم المستخدم الموثّق.
+- القائد هو المستخدم الموثّق لا حقل جسم، و`{teamId}` من المسار و`user_id` من الجسم. الإذن تقرره حالة الاستخدام: قائد الفريق وحده (401 `friend_duel.not_team_leader`)، والمنظّم لا يضيفه قائد آخر (409 `friend_duel.organizer_leads_own_team`)، والمضاف عضو في حارة الغرفة (401 `friend_duel.not_group_member`)، والفريق من الغرفة (409 `friend_duel.team_not_found`).
+- أخطاء الشكل (400): `{teamId}` غير UUID `gamification.friend_duel_team_id_malformed`، و`user_id` غائب أو ليس نصاً `request.field_missing`، وغير UUID `identity.user_id_malformed`، وجسم ليس كائناً `request.body_not_object`. ما يرفضه المحوّل (`team_full` وغيره) يمرّ كما هو.
+- المقعد الذي يملأ الغرفة ينقلها إلى `awaiting_approval` ويبلّغ المالكين في حالة الاستخدام. الردّ `{"added": true}` في الحالتين، والصفحة تقرأ الحالة الجديدة. إشعار فاشل لا يفشل الإضافة (يغطيه الاختبار).
+- **لـtmd09c4:** `DELETE .../teams/{teamId}/members/{userId}` يردّ `{"removed": true}` ولا يقرأ الصفحة. الإزالة الذاتية تقبل من لم يعد في الحارة، فلا فحص حارة على المغادر في المسار.
+- **لم يُتحقق:** Dart لم يُشغَّل في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط.
+
 ## سجل التحقق
 
 سطر لكل سكربت: رقم السكربت | ما تحقق منه وكيف | ما لم يتحقق | علامة NK.
@@ -818,3 +827,4 @@
 - tmd09b | tmd09a على الجهاز: 42 ملاحظة تحليل (infos فقط)، `import_lint` سليم، 10 اختبارات application و6 اختبارات server ناجحة، الالتزام `f3b40d20`. قُرئت من الشجرة: مسار `duels/index.dart` واختباره، و`create_friend_duel.dart` و`FriendDuel.create` و`FriendDuelMode.tryParse` و`FriendDuelTeamPolicy` (رموز الأخطاء)، و`CreateFriendDuelRequestDto` و`friendDuelToDto`، و`json_body.dart` و`rate_limit.dart` (حد الإنشاء عالمي في العملية)، و`PostgresFriendDuelStore.createWithCreator` (لا صف عضوية للمنظّم في غرفة الفرق) و`cancel`، و0242 (قيد الشكل والانتقال إلى الإلغاء). طُبّق الـpatch مرتين على نسخة git (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ SQL لم يُشغَّل على Postgres | NKtmd09b
 - tmd09c1 | tmd09b على الجهاز: 42 ملاحظة تحليل (بلا جديد)، `import_lint` سليم، 17 اختباراً ناجحاً، الالتزام `395f8959`. قُرئت من الشجرة: `friend_duel_team_actions.dart` (الاستخدامات الثلاثة وأخطاؤها)، و`friend_duel_team_store.dart` (المنفذ)، و`composition_root.dart` (المنشئان والحقول وبناء `bootstrap` وربط `JoinFriendDuel` و`ReviewFriendDuel`)، ومسار `join.dart` (بوابة المسارات)، و`application.dart` (التصدير). طُبّق الـpatch مرتين على نسخة git (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط؛ ربط `bootstrap` يغطيه التحليل لا اختبار | NKtmd09c1
 - tmd09c2 | tmd09c1 على الجهاز: 42 ملاحظة تحليل (infos فقط، بلا جديد)، `import_lint` سليم، 17 اختباراً ناجحاً، الالتزام `3eccb703`. قُرئت من الشجرة: مسارات `join.dart` و`leave.dart` و`cancel.dart` و`duels/index.dart` (نمط البوابة والردود)، و`friend_duel_team_actions.dart` (`OpenFriendDuelTeam` وأخطاؤه، والإزالة الذاتية بلا فحص الحارة)، و`get_friend_duel.dart` (فرع الغرفة غير المعتمدة، والمقاعد من `playersOf`)، و`friend_duel_dto_mapper.dart` و`friend_duel_dto.dart` (`FriendDuelTeamDto` ولا `teams` في المحوّل)، و`friend_duels_api.dart` و`api_transport.dart` (`deleteObject`)، و`json_body.dart` و`error_envelope.dart` و`owner_switch_stop.dart` و`composition_root.dart` (حقل `openFriendDuelTeam` في المنشئين)، و`competition_route_harness.dart` واختبارا `friend_duel_exit_route_test.dart` و`friend_duel_team_create_route_test.dart`. طُبّق الـpatch مرتين على نسخة git (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKtmd09c2
+- tmd09c3 | tmd09c2 على الجهاز: 42 ملاحظة تحليل (بلا جديد)، `import_lint` سليم، 23 اختباراً ناجحاً، الالتزام `0db090a7`. قُرئت من الشجرة: `friend_duel_team_actions.dart` (`AddFriendDuelTeamMember` وترتيب فحوصه وإشعار المالك)، و`friend_duel_team_store.dart` (`addTeamPlayer`)، و`owner_inbox.dart` (`OwnerNotices`)، و`join_friend_duel.dart` (`friendDuelFullText`)، ومسار tmd09c2 واختباره، و`friend_duel_room_route_test.dart` (نمط `_Owners`)، و`user_id.dart` (رموز الخطأ)، و`competition_route_harness.dart`. طُبّق الـpatch مرتين على نسخة git (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKtmd09c3
