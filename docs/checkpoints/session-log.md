@@ -1368,3 +1368,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tmd10_friend_duel_team_client: «غرف التحدّي»: عميل الغرف `FriendDuelsApi` ينشئ غرفة فرق بـ`mode` و`teamSize`، ويفتح الفريق ويضيف اللاعب ويزيله، ويقرأ جولة غرفة الفرق بـ`teamRound`؛ التالي tmd11؛ لم يُدفع شيء | اختبار: friend_duels_api_test.dart | NKtmd10
 - tmd11a_friend_duel_team_create_form: «غرف التحدّي»: شاشة الإنشاء تنشئ غرفة فرق (نوع الغرفة وعدد الفرق وحجم الفريق) وتُرسل حاصل ضربهما حجماً، ونصا خطأي الشكل؛ التالي tmd11b؛ لم يُدفع شيء | اختبار: create_friend_duel_screen_test.dart | NKtmd11a
 - tmd11b_friend_duel_team_room: «غرف التحدّي»: شاشة غرفة الفرق تعرض الفرق ولاعبيها وزر «افتح فريقي»، بلا انضمام ومغادرة مباشرين؛ التالي tmd11c؛ لم يُدفع شيء | اختبار: friend_duel_teams_test.dart | NKtmd11b
+- tmd11c_friend_duel_team_players: «غرف التحدّي»: قائد الفريق يضيف لاعباً ويزيله، واللاعب يغادر فريقه من شاشة الغرفة؛ التالي tmd11d؛ لم يُدفع شيء | اختبار: friend_duel_team_players_test.dart | NKtmd11c

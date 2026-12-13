@@ -12,8 +12,9 @@ import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../auth/session_controller.dart';
 import '../auth/session_state.dart';
-import '../h2h/widgets/h2h_parts.dart' show H2hSectionTitle, h2hNameOf;
+import '../h2h/widgets/h2h_parts.dart' show H2hSectionTitle;
 import 'friend_duel_providers.dart';
+import 'friend_duel_team_card.dart';
 import 'friend_duel_texts.dart';
 
 // NKtmd11b
@@ -88,9 +89,6 @@ class _FriendDuelTeamsState extends ConsumerState<FriendDuelTeams> {
     final TextStyle? soft = context.text.bodyMedium?.copyWith(
       color: t.textSecondary,
     );
-    final TextStyle? plain = context.text.bodyMedium?.copyWith(
-      color: t.textPrimary,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -112,41 +110,12 @@ class _FriendDuelTeamsState extends ConsumerState<FriendDuelTeams> {
             style: soft,
           ),
         for (final FriendDuelTeamDto team in teams)
-          Padding(
+          FriendDuelTeamCard(
             key: Key('duel.team.${team.id}'),
-            padding: const EdgeInsets.only(top: AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  team.name,
-                  style: context.text.titleSmall?.copyWith(
-                    color: t.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  'اللاعبون: '
-                  '${widget.sheet.members.where((m) => m.teamId == team.id).length}'
-                  ' من $teamSize',
-                  style: soft,
-                ),
-                for (final FriendDuelMemberDto m in widget.sheet.members)
-                  if (m.teamId == team.id)
-                    Padding(
-                      key: Key('duel.member.${m.userId}'),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.xs,
-                      ),
-                      child: Text(
-                        '${h2hNameOf(m.displayName)}'
-                        '${m.userId == team.leaderId ? ' (القائد)' : ''}'
-                        '${m.isCreator ? ' (صاحب الغرفة)' : ''}',
-                        style: plain,
-                      ),
-                    ),
-              ],
-            ),
+            duel: duel,
+            team: team,
+            members: widget.sheet.members,
+            me: me,
           ),
       ],
     );
