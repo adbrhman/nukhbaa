@@ -1,5 +1,6 @@
 import 'package:domain/src/gamification/friend_duel_id.dart';
 import 'package:domain/src/gamification/friend_duel_policy.dart';
+import 'package:domain/src/gamification/friend_duel_team_policy.dart';
 import 'package:domain/src/group/group_id.dart';
 import 'package:domain/src/identity/user_id.dart';
 import 'package:shared/shared.dart';
@@ -107,6 +108,38 @@ enum FriendDuelStatus {
   }
 }
 
+// NKtmd04b
+/// Who meets whom in a room, as stored in `gamification.friend_duels.mode`
+/// (migration 0242).
+enum FriendDuelMode {
+  /// The players meet one another.
+  individual('individual'),
+
+  /// Teams of one size meet one another.
+  teams('teams');
+
+  const FriendDuelMode(this.wireValue);
+
+  /// The stable wire/storage token for this mode.
+  final String wireValue;
+
+  /// Parses a [FriendDuelMode] from an untrusted [raw] token, returning a
+  /// validation [AppError] when it is absent or unrecognized.
+  static Result<FriendDuelMode> tryParse(String? raw) {
+    for (final value in FriendDuelMode.values) {
+      if (value.wireValue == raw) {
+        return Result.ok(value);
+      }
+    }
+    return Result.err(
+      AppError.validation(
+        'friend_duel.mode_unknown',
+        'Unknown friend duel mode: ${raw ?? '<null>'}',
+      ),
+    );
+  }
+}
+
 /// One friend duel room: a round-robin between 10 and 20 members of one
 /// group, approved by the owner of the app, then a final
 /// (docs/handoff/friends-duels-plan.md; table `gamification.friend_duels`,
@@ -132,6 +165,8 @@ final class FriendDuel {
     required this.suspendedAt,
     required this.deletedAt,
     required this.createdAt,
+    required this.mode,
+    required this.teamSize,
   });
 
   /// Rehydrates a [FriendDuel] from already-trusted stored fields (used by
@@ -149,13 +184,17 @@ final class FriendDuel {
     required this.suspendedAt,
     required this.deletedAt,
     required this.createdAt,
+    this.mode = FriendDuelMode.individual,
+    this.teamSize,
   });
 
   /// A new room, [FriendDuelStatus.gathering], from validated inputs.
   ///
   /// [name] is trimmed and holds 1 to [maxNameLength] characters, counted
-  /// as the database counts them (`char_length`, code points); [size] is
-  /// even, 10 to 20 ([FriendDuelPolicy]); [createdAt] is UTC.
+  /// as the database counts them (`char_length`, code points). [size] counts
+  /// players: even, 10 to 20 in an individual room ([FriendDuelPolicy]); in
+  /// a team room an even number of teams of [teamSize]
+  /// ([FriendDuelTeamPolicy]). [createdAt] is UTC.
   static Result<FriendDuel> create({
     required FriendDuelId id,
     required GroupId groupId,
@@ -163,15 +202,17 @@ final class FriendDuel {
     required String name,
     required int size,
     required DateTime createdAt,
+    FriendDuelMode mode = FriendDuelMode.individual,
+    int? teamSize,
   }) {
     final trimmed = name.trim();
     final nameError = _nameError(trimmed);
     if (nameError != null) {
       return Result.err(nameError);
     }
-    final checkedSize = FriendDuelPolicy.parseSize(size);
-    if (checkedSize is Err<int>) {
-      return Result.err(checkedSize.error);
+    final shapeError = _shapeError(mode, size, teamSize);
+    if (shapeError != null) {
+      return Result.err(shapeError);
     }
     if (!createdAt.isUtc) {
       return const Result.err(_notUtc);
@@ -189,6 +230,8 @@ final class FriendDuel {
         suspendedAt: null,
         deletedAt: null,
         createdAt: createdAt,
+        mode: mode,
+        teamSize: teamSize,
       ),
     );
   }
@@ -218,6 +261,30 @@ final class FriendDuel {
     return null;
   }
 
+  static AppError? _shapeError(FriendDuelMode mode, int size, int? teamSize) {
+    switch (mode) {
+      case FriendDuelMode.individual:
+        if (teamSize != null) {
+          return const AppError.validation(
+            'friend_duel.unexpected_team_size',
+            'An individual room has no teams.',
+          );
+        }
+        final seats = FriendDuelPolicy.parseSize(size);
+        return seats is Err<int> ? seats.error : null;
+      case FriendDuelMode.teams:
+        final checked = FriendDuelTeamPolicy.parseTeamSize(teamSize);
+        if (checked is Err<int>) {
+          return checked.error;
+        }
+        final each = (checked as Ok<int>).value;
+        final teams = FriendDuelTeamPolicy.parseTeamCount(
+          size % each == 0 ? size ~/ each : null,
+        );
+        return teams is Err<int> ? teams.error : null;
+    }
+  }
+
   /// The aggregate identity.
   final FriendDuelId id;
 
@@ -230,8 +297,15 @@ final class FriendDuel {
   /// The display name (trimmed, 1 to [maxNameLength] characters).
   final String name;
 
-  /// Seats of the round-robin: even, 10 to 20. Never changes.
+  /// The room's players: even, 10 to 20, or teams times [teamSize]. Never
+  /// changes.
   final int size;
+
+  /// Whether players or teams meet. Never changes.
+  final FriendDuelMode mode;
+
+  /// Players per team of a team room, the leader included; null otherwise.
+  final int? teamSize;
 
   /// Where the room is in its life.
   final FriendDuelStatus status;
@@ -259,8 +333,19 @@ final class FriendDuel {
   /// Whether the owner deleted the room.
   bool get isDeleted => deletedAt != null;
 
+  /// Teams of a team room; null in an individual one.
+  int? get teamCount {
+    final each = teamSize;
+    return each == null ? null : size ~/ each;
+  }
+
   /// Rounds of the round-robin, before the final.
-  int get roundCount => FriendDuelPolicy.roundCount(size);
+  int get roundCount {
+    final teams = teamCount;
+    return teams == null
+        ? FriendDuelPolicy.roundCount(size)
+        : FriendDuelTeamPolicy.roundCount(teams);
+  }
 
   /// The room is full: it waits for the owner's review.
   Result<FriendDuel> markFull() => _moveTo(FriendDuelStatus.awaitingApproval);
@@ -383,6 +468,8 @@ final class FriendDuel {
         suspendedAt: suspendedAt,
         deletedAt: deletedAt,
         createdAt: createdAt,
+        mode: mode,
+        teamSize: teamSize,
       ),
     );
   }
@@ -402,6 +489,8 @@ final class FriendDuel {
     suspendedAt: suspendedAt,
     deletedAt: deletedAt,
     createdAt: createdAt,
+    mode: mode,
+    teamSize: teamSize,
   );
 
   @override
@@ -417,7 +506,9 @@ final class FriendDuel {
       other.approvedAt == approvedAt &&
       other.suspendedAt == suspendedAt &&
       other.deletedAt == deletedAt &&
-      other.createdAt == createdAt;
+      other.createdAt == createdAt &&
+      other.mode == mode &&
+      other.teamSize == teamSize;
 
   @override
   int get hashCode => Object.hash(
@@ -432,6 +523,8 @@ final class FriendDuel {
     suspendedAt,
     deletedAt,
     createdAt,
+    mode,
+    teamSize,
   );
 
   @override

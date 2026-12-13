@@ -24,7 +24,7 @@ final class PostgresFriendDuelStore implements FriendDuelStore {
 d.id::text AS id, d.group_id::text AS group_id,
 d.creator_id::text AS creator_id, d.name, d.size::integer AS size, d.status,
 d.approved_by::text AS approved_by, d.approved_at, d.suspended_at,
-d.deleted_at, d.created_at''';
+d.deleted_at, d.created_at, d.mode, d.team_size::integer AS team_size''';
 
   /// One room.
   static const String findSql =
@@ -43,12 +43,13 @@ WHERE d.id = @id::uuid
 FOR UPDATE
 ''';
 
-  /// A new room; the status is the column's default, `gathering`.
+  /// A new room; the status is the column's default, `gathering`. The mode
+  /// and the team size are 0242's.
   static const String insertSql = '''
 INSERT INTO gamification.friend_duels
-  (id, group_id, creator_id, name, size, created_at)
+  (id, group_id, creator_id, name, size, created_at, mode, team_size)
 VALUES (@id::uuid, @group_id::uuid, @creator_id::uuid, @name::text,
-        @size::smallint, @at::timestamptz)
+        @size::smallint, @at::timestamptz, @mode::text, @team_size::smallint)
 ''';
 
   /// One player of a room, with no seat yet.
@@ -237,12 +238,18 @@ ORDER BY d.created_at DESC, d.id DESC
         'name': duel.name,
         'size': duel.size,
         'at': at,
+        'mode': duel.mode.wireValue,
+        'team_size': duel.teamSize,
       });
-      error ??= await _write(tx, joinSql, {
-        'id': duel.id.value,
-        'user_id': duel.creatorId.value,
-        'at': at,
-      });
+      // A player of a team room joins a team (0242), so its organizer takes
+      // a seat when he opens his team, not here.
+      if (duel.mode == FriendDuelMode.individual) {
+        error ??= await _write(tx, joinSql, {
+          'id': duel.id.value,
+          'user_id': duel.creatorId.value,
+          'at': at,
+        });
+      }
       error ??= await _log(tx, duel.id, 'created', duel.creatorId, at);
       return error == null ? const Result.ok(null) : Result.err(error);
     });
@@ -877,7 +884,16 @@ ORDER BY d.created_at DESC, d.id DESC
     final name = row['name'];
     final size = _int(row['size']);
     final createdAt = _time(row['created_at']);
-    if (id is Err<FriendDuelId> ||
+    final mode = FriendDuelMode.tryParse(row['mode']?.toString());
+    final teamSize = _int(row['team_size']);
+    // Only a team room has a team size, and a sound one.
+    final sized =
+        mode is Ok<FriendDuelMode> && mode.value == FriendDuelMode.teams
+        ? teamSize != null && FriendDuelTeamPolicy.isValidTeamSize(teamSize)
+        : teamSize == null;
+    if (mode is Err<FriendDuelMode> ||
+        !sized ||
+        id is Err<FriendDuelId> ||
         group is Err<GroupId> ||
         creator is Err<UserId> ||
         status is Err<FriendDuelStatus> ||
@@ -905,6 +921,8 @@ ORDER BY d.created_at DESC, d.id DESC
       suspendedAt: _time(row['suspended_at']),
       deletedAt: _time(row['deleted_at']),
       createdAt: createdAt,
+      mode: (mode as Ok<FriendDuelMode>).value,
+      teamSize: teamSize,
     );
   }
 

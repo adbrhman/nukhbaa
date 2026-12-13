@@ -19,12 +19,17 @@ Map<String, dynamic> _row({
   String status = 'gathering',
   DateTime? suspendedAt,
   DateTime? deletedAt,
+  int size = 10,
+  String mode = 'individual',
+  int? teamSize,
 }) => {
   'id': _duelId.value,
   'group_id': _group.value,
   'creator_id': _creator.value,
   'name': 'Room',
-  'size': 10,
+  'size': size,
+  'mode': mode,
+  'team_size': teamSize,
   'status': status,
   'approved_by': null,
   'approved_at': null,
@@ -147,6 +152,61 @@ void main() {
       PostgresFriendDuelStore.logSql,
     ]);
     expect(db.parameters.last['action'], 'created');
+  });
+
+  test('createWithCreator of a team room seats nobody yet', () async {
+    final db = _FakeConnection();
+    final room = FriendDuel.create(
+      id: _duelId,
+      groupId: _group,
+      creatorId: _creator,
+      name: 'Room',
+      size: 24,
+      createdAt: _at,
+      mode: FriendDuelMode.teams,
+      teamSize: 6,
+    );
+
+    final result = await PostgresFriendDuelStore(
+      db,
+    ).createWithCreator((room as Ok<FriendDuel>).value);
+
+    expect(result, isA<Ok<void>>());
+    expect(db.sqls, [
+      PostgresFriendDuelStore.insertSql,
+      PostgresFriendDuelStore.logSql,
+    ]);
+    expect(db.parameters.first['mode'], 'teams');
+    expect(db.parameters.first['team_size'], 6);
+  });
+
+  test('findById reads a team room', () async {
+    final db = _FakeConnection([
+      [_row(size: 24, mode: 'teams', teamSize: 6)],
+    ]);
+
+    final result = await PostgresFriendDuelStore(db).findById(_duelId);
+
+    final room = (result as Ok<FriendDuel?>).value!;
+    expect(room.mode, FriendDuelMode.teams);
+    expect(room.teamSize, 6);
+    expect(room.roundCount, 3);
+  });
+
+  test('findById refuses an unreadable room shape', () async {
+    for (final row in [
+      _row(mode: 'squads'),
+      _row(mode: 'teams'),
+      _row(teamSize: 6),
+    ]) {
+      final db = _FakeConnection([
+        [row],
+      ]);
+
+      final result = await PostgresFriendDuelStore(db).findById(_duelId);
+
+      expect(_code(result), 'friend_duel.row_corrupt');
+    }
   });
 
   test('the last seat fills the room and logs it', () async {

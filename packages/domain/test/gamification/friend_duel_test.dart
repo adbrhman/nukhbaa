@@ -25,6 +25,8 @@ Result<FriendDuel> _create({
   String name = 'Room',
   int size = 10,
   DateTime? createdAt,
+  FriendDuelMode mode = FriendDuelMode.individual,
+  int? teamSize,
 }) => FriendDuel.create(
   id: _id,
   groupId: _group,
@@ -32,6 +34,8 @@ Result<FriendDuel> _create({
   name: name,
   size: size,
   createdAt: createdAt ?? _t0,
+  mode: mode,
+  teamSize: teamSize,
 );
 
 FriendDuel _gathering() => _ok(_create());
@@ -166,6 +170,30 @@ void main() {
         expect(_code(_create(size: size)), 'friend_duel.invalid_size');
       }
       expect(_ok(_create(size: 20)).roundCount, 19);
+    });
+
+    test('opens a team room and keeps its shape as it moves', () {
+      final duel = _ok(
+        _create(size: 24, mode: FriendDuelMode.teams, teamSize: 6),
+      );
+      expect(duel.teamCount, 4);
+      expect(duel.roundCount, 3);
+      final full = _ok(duel.markFull());
+      expect(full.mode, FriendDuelMode.teams);
+      expect(full.teamSize, 6);
+      expect(_ok(full.suspend(_t2)).teamSize, 6);
+    });
+
+    test('refuses a wrong team shape', () {
+      String refused(int size, int? teamSize) => _code(
+        _create(size: size, mode: FriendDuelMode.teams, teamSize: teamSize),
+      );
+      expect(refused(12, null), 'friend_duel.invalid_team_size');
+      expect(refused(14, 7), 'friend_duel.invalid_team_size');
+      for (final size in [18, 20, 108]) {
+        expect(refused(size, 6), 'friend_duel.invalid_team_count');
+      }
+      expect(_code(_create(teamSize: 6)), 'friend_duel.unexpected_team_size');
     });
 
     test('refuses a local time', () {
