@@ -41,6 +41,8 @@ export 'src/gamification/friend_duel.dart';
 export 'src/gamification/friend_duel_final.dart';
 export 'src/gamification/friend_duel_id.dart';
 export 'src/gamification/friend_duel_policy.dart';
+export 'src/gamification/friend_duel_team.dart';
+export 'src/gamification/friend_duel_team_policy.dart';
 export 'src/gamification/gamification_event.dart';
 export 'src/gamification/gamification_event_id.dart';
 export 'src/gamification/gamification_event_type.dart';
