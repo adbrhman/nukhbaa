@@ -102,6 +102,7 @@ export 'src/gamification/postgres_experiment_repository.dart';
 export 'src/gamification/postgres_friend_duel_pick_reader.dart';
 export 'src/gamification/postgres_friend_duel_sheet_reader.dart';
 export 'src/gamification/postgres_friend_duel_store.dart';
+export 'src/gamification/postgres_friend_duel_team_store.dart';
 export 'src/gamification/postgres_gamification_event_sink.dart';
 export 'src/gamification/postgres_h2h_chat_repository.dart';
 export 'src/gamification/postgres_h2h_control_store.dart';

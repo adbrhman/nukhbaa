@@ -20,6 +20,11 @@ final class PostgresFriendDuelStore implements FriendDuelStore {
 
   final PostgresConnection _connection;
 
+  // NKtmd07
+  /// The room in [row], or null when it cannot be read; for the team store,
+  /// which locks and returns rooms with [lockSql] and [statusSql].
+  static FriendDuel? duelOf(Map<String, dynamic> row) => _duel(row);
+
   static const String _columns = '''
 d.id::text AS id, d.group_id::text AS group_id,
 d.creator_id::text AS creator_id, d.name, d.size::integer AS size, d.status,

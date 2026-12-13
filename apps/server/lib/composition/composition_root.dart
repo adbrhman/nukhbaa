@@ -4587,6 +4587,8 @@ final class CompositionRoot {
       ),
       reviewFriendDuel: ReviewFriendDuel(
         store: PostgresFriendDuelStore(connection),
+        // NKtmd07
+        teams: PostgresFriendDuelTeamStore(connection),
         owners: OwnerInbox(
           owners: PostgresOwnerRegistry(connection),
           announcements: announcementRepository,
