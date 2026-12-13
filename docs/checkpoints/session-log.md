@@ -1356,3 +1356,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tmd09c1_friend_duel_team_wiring: «غرف التحدّي»: ربط حالات استخدام الفريق (فتح الفريق وإضافة اللاعب وإزالته) في الجذر وتقسيم tmd09c؛ التالي tmd09c2 بعد حسم شكل الردّ؛ لم يُدفع شيء | يغطيه التحليل لا اختبار | NKtmd09c1
 - tmd09c2_friend_duel_team_open_route: «غرف التحدّي»: مسار فتح الفريق `POST /groups/{id}/duels/{duelId}/teams` يردّ الفريق لا صفحة الغرفة (وشكل ردّ المسارات الثلاثة محسوم)؛ التالي tmd09c3؛ لم يُدفع شيء | اختبار: friend_duel_team_open_route_test.dart | NKtmd09c2
 - tmd09c3_friend_duel_team_add_route: «غرف التحدّي»: مسار إضافة اللاعب `POST .../teams/{teamId}/members` يردّ `{"added": true}`؛ التالي tmd09c4؛ لم يُدفع شيء | اختبار: friend_duel_team_add_route_test.dart | NKtmd09c3
+- tmd09c4_friend_duel_team_remove_route: «غرف التحدّي»: مسار إزالة اللاعب `DELETE .../teams/{teamId}/members/{userId}` يردّ `{"removed": true}`؛ التالي tmd09d؛ لم يُدفع شيء | اختبار: friend_duel_team_remove_route_test.dart | NKtmd09c4
