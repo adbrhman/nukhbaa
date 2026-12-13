@@ -16,6 +16,7 @@ import '../h2h/widgets/h2h_standings_table.dart';
 import 'friend_duel_actions.dart';
 import 'friend_duel_providers.dart';
 import 'friend_duel_round_screen.dart';
+import 'friend_duel_team_round_screen.dart';
 import 'friend_duel_teams.dart';
 import 'friend_duel_texts.dart';
 
@@ -127,7 +128,7 @@ class FriendDuelScreen extends ConsumerWidget {
         if (last.winnerUserId != null)
           Text(
             '${friendDuelChampionLabel(duel.name)}: '
-            '${h2hNameOf(winner)}',
+            '${h2hNameOf(duel.championTeamName ?? winner)}',
             key: const Key('duel.champion'),
             style: context.text.titleSmall?.copyWith(color: t.textPrimary),
           ),
@@ -153,21 +154,24 @@ class FriendDuelScreen extends ConsumerWidget {
         // The server sends the oldest first; the newest is read first.
         for (final H2hRoundViewDto r in data.rounds.reversed) ...<Widget>[
           _OpenRound(
-            // A team room's round has no page yet (tmd11d).
-            onTap: isTeams
-                ? null
-                : () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => FriendDuelRoundScreen(
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => isTeams
+                    ? FriendDuelTeamRoundScreen(
+                        groupId: groupId,
+                        duelId: duelId,
+                        round: r.round,
+                        isFinal: r.round == finalRound,
+                      )
+                    : FriendDuelRoundScreen(
                         groupId: groupId,
                         duelId: duelId,
                         round: r.round,
                         isFinal: r.round == finalRound,
                         opponentName: r.opponentName,
                       ),
-                    ),
-                  ),
-
+              ),
+            ),
             child: H2hRoundTile(
               round: r,
               title: r.round == finalRound ? 'النهائي' : null,
@@ -201,21 +205,19 @@ class FriendDuelScreen extends ConsumerWidget {
 class _OpenRound extends StatelessWidget {
   const _OpenRound({required this.onTap, required this.child});
 
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => onTap == null
-      ? child
-      : MergeSemantics(
-          child: Semantics(
-            button: true,
-            hint: 'تفاصيل الجولة',
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onTap,
-              child: child,
-            ),
-          ),
-        );
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      hint: 'تفاصيل الجولة',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: child,
+      ),
+    ),
+  );
 }

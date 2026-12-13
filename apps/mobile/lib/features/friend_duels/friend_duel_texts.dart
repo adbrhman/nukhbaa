@@ -98,6 +98,8 @@ String friendDuelOutcomeLabel(String? outcome) => switch (outcome) {
   'correct' => 'حُسم بعدد النتائج الصحيحة',
   'monthly' => 'حُسم بالترتيب الشهري',
   'table' => 'حُسم بترتيب الغرفة',
+  // NKtmd11d: a team final level on the night.
+  'total' => 'حُسم بمجموع النقاط في الترتيب',
   _ => '',
 };
 

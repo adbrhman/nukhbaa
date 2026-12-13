@@ -58,3 +58,14 @@ final friendDuelRoundProvider = FutureProvider.autoDispose
         Err<FriendDuelRoundDto>(:final error) => throw error,
       };
     }, retry: (_, _) => null);
+
+// NKtmd11d
+/// One round of a **team** room, as its player reads it (`teamRound`).
+final friendDuelTeamRoundProvider = FutureProvider.autoDispose
+    .family<FriendDuelTeamRoundDto, FriendDuelRoundKey>((ref, key) async {
+      final FriendDuelsApi api = ref.watch(friendDuelsApiProvider);
+      return switch (await api.teamRound(key.groupId, key.duelId, key.round)) {
+        Ok<FriendDuelTeamRoundDto>(:final value) => value,
+        Err<FriendDuelTeamRoundDto>(:final error) => throw error,
+      };
+    }, retry: (_, _) => null);
