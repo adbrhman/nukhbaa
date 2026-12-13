@@ -1371,3 +1371,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tmd11c_friend_duel_team_players: «غرف التحدّي»: قائد الفريق يضيف لاعباً ويزيله، واللاعب يغادر فريقه من شاشة الغرفة؛ التالي tmd11d؛ لم يُدفع شيء | اختبار: friend_duel_team_players_test.dart | NKtmd11c
 - tmd11d_friend_duel_team_board: «غرف التحدّي»: صفحة جولة الفرق، والبطل من القيمة المخزّنة، ونص حسم النهائي بالمجموع؛ التالي tmd12؛ لم يُدفع شيء | اختبار: friend_duel_team_board_test.dart | NKtmd11d
 - tmd12_friend_duel_close: «غرف التحدّي»: إغلاق وضع الفرق: قسم الغرف في project-context.md يغطي الوضعين، وقسم 91 في الخطة؛ التالي لا شيء (على المالك: 0242 ثم الدفع)؛ لم يُدفع شيء | توثيق فقط | NKtmd12
+- egr00b_egress_plan: «تقليل Egress»: أُضيفت الخطة docs/handoff/egress-reduction-plan.md وصارت الخطة الجارية؛ التالي egr00c؛ لم يُدفع شيء | توثيق فقط | NKegr00b
