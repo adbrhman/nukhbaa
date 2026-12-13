@@ -24,16 +24,26 @@ final class FriendDuelsApi {
     );
   }
 
+  // NKtmd10 create
   /// `POST /groups/{groupId}/duels` -- opens a room of [size] seats named
-  /// [name]; the caller sits in it.
+  /// [name]; the caller sits in it. A team room ([mode] is
+  /// [FriendDuelDto.modeTeams]) also sends [teamSize], the players per team,
+  /// and [size] is then the teams times [teamSize]. The server checks both.
   Future<Result<FriendDuelDto>> create(
     String groupId, {
     required String name,
     required int size,
+    String mode = FriendDuelDto.modeIndividual,
+    int? teamSize,
   }) {
     return _transport.postObject<FriendDuelDto>(
       _rooms(groupId),
-      body: CreateFriendDuelRequestDto(name: name, size: size).toJson(),
+      body: CreateFriendDuelRequestDto(
+        name: name,
+        size: size,
+        mode: mode,
+        teamSize: teamSize,
+      ).toJson(),
       parse: FriendDuelDto.fromJson,
     );
   }
@@ -95,6 +105,83 @@ final class FriendDuelsApi {
       parse: FriendDuelRoundDto.fromJson,
     );
   }
+
+  // NKtmd10 teams
+  /// `GET /groups/{groupId}/duels/{duelId}/rounds/{number}` of a **team**
+  /// room: one round, fixture by fixture, as the caller plays it. It is the
+  /// route [round] reads; the round does not say which mode it is of, so the
+  /// caller takes the room's mode from its page ([FriendDuelDto.mode]) and
+  /// calls this one for [FriendDuelDto.modeTeams].
+  ///
+  /// Teams and players come by id (the room's page names them). The picks of
+  /// the caller's teammates and of the opposing team's players arrive once a
+  /// fixture has kicked off, never before, and a secret opposing team carries
+  /// no id. A [number] outside the room's rounds is refused by the server.
+  Future<Result<FriendDuelTeamRoundDto>> teamRound(
+    String groupId,
+    String duelId,
+    int number,
+  ) {
+    return _transport.getObject<FriendDuelTeamRoundDto>(
+      '${_room(groupId, duelId)}/rounds/$number',
+      parse: FriendDuelTeamRoundDto.fromJson,
+    );
+  }
+
+  /// `POST /groups/{groupId}/duels/{duelId}/teams` -- the caller opens a team
+  /// named [name] and leads it. The server decides who may (one team per
+  /// leader, the room's team count, the organizer's reserved team) and
+  /// answers the new team, whose id [addTeamMember] needs.
+  Future<Result<FriendDuelTeamDto>> openTeam(
+    String groupId,
+    String duelId, {
+    required String name,
+  }) {
+    return _transport.postObject<FriendDuelTeamDto>(
+      _teams(groupId, duelId),
+      body: <String, Object?>{'name': name},
+      parse: FriendDuelTeamDto.fromJson,
+    );
+  }
+
+  /// `POST /groups/{groupId}/duels/{duelId}/teams/{teamId}/members` -- the
+  /// team's leader seats [userId], a member of the room's group, in the team.
+  /// The answer is `{"added": true}` and not the room's page: read the page
+  /// again with [sheet].
+  Future<Result<bool>> addTeamMember(
+    String groupId,
+    String duelId,
+    String teamId, {
+    required String userId,
+  }) {
+    return _transport.postObject<bool>(
+      _teamMembers(groupId, duelId, teamId),
+      body: <String, Object?>{'user_id': userId},
+      parse: (json) => json['added'] == true,
+    );
+  }
+
+  /// `DELETE /groups/{groupId}/duels/{duelId}/teams/{teamId}/members/{userId}`
+  /// -- the team's leader removes [userId] from the team, or a player removes
+  /// himself. The answer is `{"removed": true}` and not the room's page: the
+  /// one who left may no longer read it.
+  Future<Result<bool>> removeTeamMember(
+    String groupId,
+    String duelId,
+    String teamId,
+    String userId,
+  ) {
+    return _transport.deleteObject<bool>(
+      '${_teamMembers(groupId, duelId, teamId)}/${Uri.encodeComponent(userId)}',
+      parse: (json) => json['removed'] == true,
+    );
+  }
+
+  static String _teams(String groupId, String duelId) =>
+      '${_room(groupId, duelId)}/teams';
+
+  static String _teamMembers(String groupId, String duelId, String teamId) =>
+      '${_teams(groupId, duelId)}/${Uri.encodeComponent(teamId)}/members';
 
   static String _rooms(String groupId) =>
       '/groups/${Uri.encodeComponent(groupId)}/duels';
