@@ -1,0 +1,350 @@
+import 'package:application/application.dart';
+import 'package:domain/domain.dart';
+import 'package:shared/shared.dart';
+import 'package:test/test.dart';
+
+import '../group/fakes.dart';
+import 'friend_duel_fakes.dart';
+
+// NKtmd09d6b
+const _groupId = '11111111-1111-1111-1111-111111111111';
+const _duelId = '33333333-3333-3333-3333-333333333333';
+const _groupOnly = 'dddddddd-0000-0000-0000-000000000001';
+
+/// Player [n] of 1 .. 24; team `t` holds the six from `(t - 1) * 6 + 1`.
+String _p(int n) => 'aaaaaaaa-0000-0000-0000-${n.toString().padLeft(12, '0')}';
+
+FriendDuelTeamId _team(int t) =>
+    FriendDuelTeamId('eeeeeeee-0000-0000-0000-00000000000$t');
+
+List<UserId> _playersOfTeam(int t) => [
+  for (var i = 1; i <= 6; i++) UserId(_p((t - 1) * 6 + i)),
+];
+
+final _rosters = <FriendDuelTeamId, List<UserId>>{
+  for (var t = 1; t <= 4; t++) _team(t): _playersOfTeam(t),
+};
+
+final _teamList = <FriendDuelTeam>[
+  for (var t = 1; t <= 4; t++)
+    FriendDuelTeam.fromStored(
+      id: _team(t),
+      duelId: const FriendDuelId(_duelId),
+      leaderId: UserId(_p((t - 1) * 6 + 1)),
+      name: 'Team $t',
+      slot: t - 1,
+      createdAt: DateTime.utc(2026, 12, 2),
+    ),
+];
+
+FriendDuel _room({FriendDuelMode mode = FriendDuelMode.teams}) {
+  final created = FriendDuel.create(
+    id: const FriendDuelId(_duelId),
+    groupId: const GroupId(_groupId),
+    creatorId: UserId(_p(1)),
+    name: 'Cup',
+    size: mode == FriendDuelMode.teams ? 24 : 10,
+    createdAt: DateTime.utc(2026, 12, 1),
+    mode: mode,
+    teamSize: mode == FriendDuelMode.teams ? 6 : null,
+  );
+  return (created as Ok<FriendDuel>).value;
+}
+
+FriendDuel _running() {
+  final full = _room().markFull();
+  final approved = (full as Ok<FriendDuel>).value.approve(
+    by: const UserId('00000000-0000-4000-8341-0000000000aa'),
+    at: DateTime.utc(2026, 12, 5),
+  );
+  return (approved as Ok<FriendDuel>).value;
+}
+
+DateTime _kickoff(int round) => DateTime.utc(2026, 12, 5 + round, 18);
+
+/// Rounds 1 .. 3 of the round-robin and the final (4). Every player of team
+/// `t` scores `t` points in each locked round.
+FriendDuelSheet _sheet({required int locked, required int settled}) =>
+    FriendDuelSheet(
+      members: const <H2hMember>[],
+      rounds: [
+        for (var n = 1; n <= 4; n++)
+          H2hRoundRef(number: n, day: DateTime.utc(2026, 12, 5 + n)),
+      ],
+      lockedRounds: {for (var n = 1; n <= locked; n++) n},
+      settledRounds: {for (var n = 1; n <= settled; n++) n},
+      scores: [
+        for (var n = 1; n <= locked; n++)
+          for (var i = 1; i <= 24; i++)
+            H2hRoundScore(
+              userId: UserId(_p(i)),
+              round: n,
+              points: (i - 1) ~/ 6 + 1,
+              exactCount: 0,
+              predictedCount: 1,
+            ),
+      ],
+      turns: const <int>[1, 2, 3],
+      firstKickoffs: {for (var n = 1; n <= locked; n++) n: _kickoff(n)},
+      fixtureCounts: {for (var n = 1; n <= 4; n++) n: 2},
+    );
+
+final class _Sheets implements FriendDuelSheetReader {
+  FriendDuelSheet sheet = _sheet(locked: 1, settled: 0);
+
+  @override
+  Future<Result<FriendDuelSheet>> sheetOf(FriendDuel duel) async =>
+      Result.ok(sheet);
+
+  @override
+  Future<Result<List<FriendDuelFinalist>>> finalistsOf({
+    required FriendDuel duel,
+    required List<UserId> players,
+  }) async => const Result.ok(<FriendDuelFinalist>[]);
+}
+
+final class _Teams implements FriendDuelTeamStore {
+  @override
+  Future<Result<List<FriendDuelTeam>>> teamsOf(FriendDuelId duelId) async =>
+      Result.ok(_teamList);
+
+  @override
+  Future<Result<Map<FriendDuelTeamId, List<UserId>>>> rostersOf(
+    FriendDuelId duelId,
+  ) async => Result.ok(_rosters);
+
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw StateError('unexpected: ${invocation.memberName}');
+}
+
+final class _Profiles implements WeeklyLeagueProfileReader {
+  @override
+  Future<Result<Map<UserId, WeeklyLeagueMemberProfile>>> profilesOf(
+    List<UserId> userIds,
+  ) async => Result.ok({
+    for (final id in userIds)
+      id: WeeklyLeagueMemberProfile(displayName: 'name ${id.value}'),
+  });
+}
+
+const H2hFixturePick _pick = H2hFixturePick(
+  homeGoals: 2,
+  awayGoals: 1,
+  isDouble: false,
+  points: null,
+  exact: false,
+);
+
+/// Hands back a pick of EVERY player on every fixture, whoever was asked and
+/// whatever the clock, so a test proves the use-case withholds on its own.
+final class _Picks implements FriendDuelPickReader {
+  List<DateTime?> kickoffs = const <DateTime?>[];
+  AppError? failWith;
+  int reads = 0;
+  List<UserId> lastOthers = const <UserId>[];
+
+  @override
+  Future<Result<List<H2hRoundFixture>>> fixturesOf({
+    required FriendDuel duel,
+    required int round,
+    required UserId reader,
+    required UserId? opponent,
+    required DateTime nowUtc,
+  }) => throw StateError('a team room never reads one opponent');
+
+  @override
+  Future<Result<List<FriendDuelTeamFixture>>> teamFixturesOf({
+    required FriendDuel duel,
+    required int round,
+    required UserId reader,
+    required List<UserId> others,
+    required DateTime nowUtc,
+  }) async {
+    reads++;
+    lastOthers = others;
+    final failure = failWith;
+    if (failure != null) {
+      return Result.err(failure);
+    }
+    return Result.ok([
+      for (final (index, kickoff) in kickoffs.indexed)
+        FriendDuelTeamFixture(
+          fixtureId: 'f$index',
+          homeTeam: 'Home',
+          awayTeam: 'Away',
+          homeTeamId: null,
+          awayTeamId: null,
+          kickoffAt: kickoff,
+          counted: true,
+          homeGoals: null,
+          awayGoals: null,
+          mine: _pick,
+          others: {for (var i = 1; i <= 24; i++) UserId(_p(i)): _pick},
+        ),
+    ]);
+  }
+}
+
+/// The team that meets team [t] in [round] under the drawn seats.
+FriendDuelTeamId _opponentOf(int t, int round) {
+  final scheduled = FriendDuelTeamPolicy.schedule(
+    seats: [
+      for (var n = 1; n <= 4; n++)
+        FriendDuelTeamSeat(teamId: _team(n), slot: n - 1),
+    ],
+    turns: const <int>[1, 2, 3],
+  );
+  final pairing = (scheduled as Ok<List<FriendDuelTeamPairing>>).value
+      .singleWhere(
+        (p) =>
+            p.round == round && (p.first == _team(t) || p.second == _team(t)),
+      );
+  return pairing.first == _team(t) ? pairing.second : pairing.first;
+}
+
+void main() {
+  late InMemoryFriendDuelStore store;
+  late InMemoryGroupRepository groups;
+  late _Sheets sheets;
+  late _Picks picks;
+  late DateTime now;
+
+  setUp(() {
+    store = InMemoryFriendDuelStore()..rooms.add(_running());
+    store.players[_duelId] = <String>[for (var i = 1; i <= 24; i++) _p(i)];
+    groups = InMemoryGroupRepository();
+    final membership = GroupMembership.join(
+      id: const GroupMembershipId('22222222-2222-2222-2222-222222222222'),
+      groupId: const GroupId(_groupId),
+      userId: const UserId(_groupOnly),
+      joinedAt: DateTime.utc(2026, 12, 1),
+    );
+    groups.seedMembership((membership as Ok<GroupMembership>).value);
+    sheets = _Sheets();
+    picks = _Picks();
+    now = _kickoff(1);
+    picks.kickoffs = [now, now.add(const Duration(minutes: 1)), null];
+  });
+
+  Future<Result<FriendDuelTeamRoundPicks>> read(String userId, int round) {
+    final clock = FakeClock(now);
+    return GetFriendDuelRound(
+      room: GetFriendDuel(
+        store: store,
+        teams: _Teams(),
+        sheets: sheets,
+        groups: groups,
+        profiles: _Profiles(),
+        clock: clock,
+      ),
+      picks: picks,
+      clock: clock,
+    ).callTeam(
+      principal: principalUser(userId: userId),
+      duelId: _duelId,
+      round: round,
+    );
+  }
+
+  Future<FriendDuelTeamRoundPicks> ok(String userId, int round) async =>
+      (await read(userId, round) as Ok<FriendDuelTeamRoundPicks>).value;
+
+  Future<String> code(String userId, int round) async =>
+      (await read(userId, round) as Err<FriendDuelTeamRoundPicks>).error.code;
+
+  test('an individual room is not read as a team room', () async {
+    store.rooms[0] = _room(mode: FriendDuelMode.individual);
+    store.players[_duelId] = <String>[_p(1), _p(2)];
+
+    expect(await code(_p(1), 1), 'friend_duel.not_team_room');
+    expect(picks.reads, 0);
+  });
+
+  test('a member who holds no seat reads no round', () async {
+    expect(await code(_groupOnly, 1), 'friend_duel.not_a_player');
+    expect(picks.reads, 0);
+  });
+
+  test('a round outside 1 .. teams is refused', () async {
+    for (final round in [0, 5]) {
+      expect(await code(_p(1), round), 'friend_duel.round_invalid');
+    }
+    expect(picks.reads, 0);
+  });
+
+  test('a room not approved yet has no round', () async {
+    store.rooms[0] = _room();
+
+    expect(await code(_p(1), 1), 'friend_duel.round_not_found');
+    expect(picks.reads, 0);
+  });
+
+  test('before the first kickoff only teammates are asked for', () async {
+    now = _kickoff(1).subtract(const Duration(hours: 1));
+    picks.kickoffs = [_kickoff(1)];
+
+    final round = await ok(_p(1), 1);
+
+    expect(round.opponentHidden, isTrue);
+    expect(round.opponentTeamId, isNull);
+    expect(round.opponents, isEmpty);
+    expect(round.teammates, _playersOfTeam(1).sublist(1));
+    expect(picks.lastOthers, _playersOfTeam(1).sublist(1));
+    final line = round.fixtures.single;
+    expect(line.mine, _pick);
+    expect(line.picks, isEmpty);
+    expect(line.picksHidden, isTrue);
+  });
+
+  test('the others are shown per fixture, once it kicked off', () async {
+    final round = await ok(_p(7), 1);
+
+    final facing = _opponentOf(2, 1);
+    final asked = <UserId>[
+      for (final player in _playersOfTeam(2))
+        if (player != UserId(_p(7))) player,
+      ..._rosters[facing]!,
+    ];
+    expect(round.teamId, _team(2));
+    expect(round.opponentTeamId, facing);
+    expect(round.opponents, _rosters[facing]);
+    expect(picks.lastOthers, asked);
+    final [started, ahead, unknown] = round.fixtures;
+    expect(started.state, H2hFixtureState.live);
+    expect(started.picks.keys.toSet(), asked.toSet());
+    expect(started.picksHidden, isFalse);
+    for (final line in [ahead, unknown]) {
+      expect(line.mine, _pick);
+      expect(line.picks, isEmpty);
+      expect(line.picksHidden, isTrue);
+    }
+    expect(round.profiles[UserId(_p(8))]!.displayName, 'name ${_p(8)}');
+    expect(round.teams, hasLength(4));
+  });
+
+  test('only the two finalist teams read the final', () async {
+    sheets.sheet = _sheet(locked: 3, settled: 3);
+
+    final round = await ok(_p(19), 4);
+
+    expect(round.status, FriendDuelRoundStatus.upcoming);
+    expect(round.opponentTeamId, _team(3));
+    expect(round.opponents, _playersOfTeam(3));
+    expect(picks.lastOthers, hasLength(11));
+    expect(await code(_p(1), 4), 'friend_duel.not_your_round');
+  });
+
+  test('the final does not exist before the table is complete', () async {
+    sheets.sheet = _sheet(locked: 2, settled: 2);
+
+    expect(await code(_p(19), 4), 'friend_duel.round_not_found');
+    expect(picks.reads, 0);
+  });
+
+  test('a failing reader is returned as it is', () async {
+    picks.failWith = const AppError.transient('db.down', 'down');
+
+    expect(await code(_p(1), 1), 'db.down');
+  });
+}
