@@ -1378,3 +1378,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - egr09_h2h_scores_pack: «تقليل Egress»: استعلام نقاط ورقة المواجهات يعيد صفاً لكل عضو بدل صف لكل جولة، والسلوك لا يتغيّر؛ التالي تشغيل egr09_verify.sql ثم الدفع ثم egr01a؛ لم يُدفع شيء | اختبار: postgres_h2h_adapters_test.dart | NKegr09
 
 - egr01a_absence_30m: «تقليل Egress»: مهمة غياب المواجهات تعمل كل 30 دقيقة بدل 5؛ التالي egr10 بعد الاعتماد؛ الدفع دفعة واحدة عند اكتمال الخطة | اختبار: h2h_absence_pace_test.dart | NKegr01a
+
+- egr10_totals_cache_10m: «تقليل Egress»: مجاميع الترتيب (الشهر والأسبوع) تُحفظ 10 دقائق وتُفرَّغ عند كتابة درجة أو نتيجة؛ التالي egr00c ثم egr02a؛ لم يُدفع شيء | اختبار: cached_leaderboard_readers_test.dart وcached_week_readers_test.dart (الربط في composition_root بلا اختبار) | NKegr10

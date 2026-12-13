@@ -3362,6 +3362,17 @@ final class CompositionRoot {
       sheets: h2hSheetSource,
       outcomes: h2hSheetSource,
     );
+    // egr10: the two board sums, held 10 minutes and dropped on a score, on
+    // a result and when the cache epoch moves; a suspended or hidden account
+    // leaves the boards within that time. One month cache for the month
+    // board, the live standing and the groups (audit L-43, script 201).
+    // Crownings read Postgres directly.
+    final fixtureTotals = CachedFixtureTotalsReader(
+      PostgresFixtureTotalsReader(connection),
+    );
+    final weekTotals = CachedWeekTotalsReader(
+      PostgresWeekTotalsReader(connection),
+    );
     final myFixtureScoreReader = CachedMyFixtureScoreReader(
       PostgresMyFixtureScoreReader(connection),
       ttl: holdUntilWritten,
@@ -3372,6 +3383,8 @@ final class CompositionRoot {
       onWritten: () {
         myFixtureScoreReader.forget();
         h2hSheets.forget();
+        fixtureTotals.forget();
+        weekTotals.forget();
       },
     );
 
@@ -3410,6 +3423,8 @@ final class CompositionRoot {
       onWritten: () {
         myFixtureScoreReader.forget();
         h2hSheets.forget();
+        fixtureTotals.forget();
+        weekTotals.forget();
       },
     );
 
@@ -3860,13 +3875,6 @@ final class CompositionRoot {
       connection,
     );
 
-    // One cache of the board sums for the month board, the live standing
-    // and the groups: three copies read the same sums three times
-    // (audit L-43, script 201).
-    final fixtureTotals = CachedFixtureTotalsReader(
-      PostgresFixtureTotalsReader(connection),
-    );
-
     final submitFixturePrediction = SubmitFixturePrediction(
       // Its writes drop the player's cached history (script 138).
       fixturePredictionRepository: predictionHistory,
@@ -4010,6 +4018,8 @@ final class CompositionRoot {
           fixtureScoreRepository.forget();
           myFixtureScoreReader.forget();
           h2hSheets.forget();
+          fixtureTotals.forget();
+          weekTotals.forget();
           teamRepository.invalidate();
         },
       ),
@@ -4364,9 +4374,7 @@ final class CompositionRoot {
           weekFixtureReader: CachedWeekFixtureReader(
             PostgresWeekFixtureReader(connection),
           ),
-          weekTotalsReader: CachedWeekTotalsReader(
-            PostgresWeekTotalsReader(connection),
-          ),
+          weekTotalsReader: weekTotals,
           participantReader: participantReader,
         ),
       ),

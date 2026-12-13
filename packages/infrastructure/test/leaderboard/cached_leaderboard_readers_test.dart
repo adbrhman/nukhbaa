@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
 import 'package:infrastructure/infrastructure.dart';
@@ -9,6 +11,7 @@ const _f2 = 'ffffffff-0000-0000-0000-000000000002';
 
 final class _CountingTotals implements FixtureTotalsReader {
   int calls = 0;
+  Completer<void>? gate;
   Result<List<ParticipantFixtureTotals>> next = const Result.ok(
     <ParticipantFixtureTotals>[],
   );
@@ -18,6 +21,10 @@ final class _CountingTotals implements FixtureTotalsReader {
     List<FixtureRef> fixtures,
   ) async {
     calls++;
+    final pending = gate;
+    if (pending != null) {
+      await pending.future;
+    }
     return next;
   }
 }
@@ -39,10 +46,40 @@ void main() {
     expect(inner.calls, 1);
   });
 
-  test('the cache expires after the ttl', () async {
+  test('the cache holds 10 minutes, then reads again (egr10)', () async {
     await reader.totalsFor(const [FixtureRef(_f1)]);
-    clock = clock.add(const Duration(seconds: 30));
+    clock = clock.add(const Duration(minutes: 9, seconds: 59));
     await reader.totalsFor(const [FixtureRef(_f1)]);
+    expect(inner.calls, 1);
+    clock = clock.add(const Duration(seconds: 1));
+    await reader.totalsFor(const [FixtureRef(_f1)]);
+    expect(inner.calls, 2);
+  });
+
+  test('forget drops the held sums', () async {
+    await reader.totalsFor(const [FixtureRef(_f1)]);
+    reader.forget();
+    await reader.totalsFor(const [FixtureRef(_f1)]);
+    expect(inner.calls, 2);
+  });
+
+  test('a load begun before forget is not kept', () async {
+    inner.gate = Completer<void>();
+    final before = reader.totalsFor(const [FixtureRef(_f1)]);
+    reader.forget();
+    inner.gate!.complete();
+    await before;
+    await reader.totalsFor(const [FixtureRef(_f1)]);
+    expect(inner.calls, 2);
+  });
+
+  test('a read after forget does not join the older load', () async {
+    inner.gate = Completer<void>();
+    final before = reader.totalsFor(const [FixtureRef(_f1)]);
+    reader.forget();
+    final after = reader.totalsFor(const [FixtureRef(_f1)]);
+    inner.gate!.complete();
+    await Future.wait([before, after]);
     expect(inner.calls, 2);
   });
 

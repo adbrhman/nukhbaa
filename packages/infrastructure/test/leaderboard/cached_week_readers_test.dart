@@ -173,9 +173,23 @@ void main() {
       );
     });
 
-    test('the cache expires after the ttl', () async {
+    test('the cache holds 10 minutes, then reads again (egr10)', () async {
       await reader.totalsByUser(const [FixtureRef(_f1)]);
-      clock = clock.add(const Duration(seconds: 30));
+      clock = clock.add(const Duration(minutes: 9, seconds: 59));
+      await reader.totalsByUser(const [FixtureRef(_f1)]);
+      expect(inner.calls, 1);
+      clock = clock.add(const Duration(seconds: 1));
+      await reader.totalsByUser(const [FixtureRef(_f1)]);
+
+      expect(inner.calls, 2);
+    });
+
+    test('forget drops the sums, the load still running too', () async {
+      inner.gate = Completer<void>();
+      final before = reader.totalsByUser(const [FixtureRef(_f1)]);
+      reader.forget();
+      inner.gate!.complete();
+      await before;
       await reader.totalsByUser(const [FixtureRef(_f1)]);
 
       expect(inner.calls, 2);
