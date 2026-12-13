@@ -8,9 +8,29 @@ import 'package:server/scheduler/single_flight.dart';
 import 'package:shared/shared.dart';
 
 /// How often the head-to-head jobs run. A round locks at its first kickoff,
-/// so the tick bounds how late a lock can come; outside those moments a run
-/// is a handful of cheap reads.
+/// so the tick bounds how late a lock can come. Outside those moments a run
+/// is a handful of cheap reads, except the absence job, which reads every
+/// group's sheet and so runs no more often than [h2hAbsenceEvery].
 const Duration h2hLeagueTick = Duration(minutes: 5);
+
+/// egr01a: the absence job runs once in each of these. Its swap window
+/// (`H2hAbsencePolicy.relegationLead`) is an hour, so a run falls inside it.
+const Duration h2hAbsenceEvery = Duration(minutes: 30);
+
+/// Which [h2hAbsenceEvery] slot the absence job last succeeded in. A run that
+/// failed leaves the slot due, so the next tick tries again.
+final class H2hAbsenceGate {
+  int? _done;
+
+  int _slot(DateTime now) =>
+      now.millisecondsSinceEpoch ~/ h2hAbsenceEvery.inMilliseconds;
+
+  /// Whether the job has not yet succeeded in the slot of [now].
+  bool due(DateTime now) => _done != _slot(now);
+
+  /// Records a run that succeeded at [now].
+  void done(DateTime now) => _done = _slot(now);
+}
 
 /// How long after boot the first run starts, so it never competes with the
 /// startup probe or the first requests.
@@ -24,7 +44,7 @@ const Duration h2hLeagueFirstRunDelay = Duration(minutes: 3);
 ///    has started.
 /// 2. `RunH2hAbsence` (NK183, 0189): warns an elite player after a second
 ///    consecutive absence, and swaps the seats of those with three, an hour
-///    before the next round.
+///    before the next round. At most once in [h2hAbsenceEvery].
 /// 3. `CloseH2hMonth`: judges a month once it has ended and its results are
 ///    in (a pilot month closes without a single event).
 /// 4. `DrawH2hMonth`: draws the month once it opened, after the previous
@@ -47,10 +67,23 @@ Timer startH2hLeagueScheduler(CompositionRoot root) {
 
 /// One run at a time: a tick that fires while the previous run is still
 /// going is skipped, not stacked (see single_flight.dart).
-final Future<void> Function(CompositionRoot) _tick = singleFlight(_runOnce);
+final Future<void> Function(CompositionRoot) _tick = singleFlight(
+  (root) => runH2hLeagueTick(
+    root,
+    now: DateTime.now().toUtc(),
+    absence: _absenceGate,
+  ),
+);
 
-Future<void> _runOnce(CompositionRoot root) async {
-  final now = DateTime.now().toUtc();
+/// The absence job's pace, kept for the life of the process.
+final H2hAbsenceGate _absenceGate = H2hAbsenceGate();
+
+/// One tick of the jobs above at [now]; [absence] paces the absence job.
+Future<void> runH2hLeagueTick(
+  CompositionRoot root, {
+  required DateTime now,
+  required H2hAbsenceGate absence,
+}) async {
   await _job(root, 'h2h-rounds', () async {
     final result = await root.runH2hRounds(now: now);
     return switch (result) {
@@ -64,18 +97,24 @@ Future<void> _runOnce(CompositionRoot root) async {
   });
   // NK183: relegation for absence (0189), after the rounds so a round
   // approved this tick is the next round it swaps before.
-  await _job(root, 'h2h-absence', () async {
-    final result = await root.runH2hAbsence(now: now);
-    return switch (result) {
-      Ok<H2hAbsenceRun>(:final value) => Result<String?>.ok(
-        value.warned + value.moved + value.unfilled == 0
-            ? null
-            : 'warned ${value.warned}, moved ${value.moved}, '
-                  'no substitute ${value.unfilled}',
-      ),
-      Err<H2hAbsenceRun>(:final error) => Result<String?>.err(error),
-    };
-  });
+  // egr01a: not on every tick (h2hAbsenceEvery).
+  if (absence.due(now)) {
+    await _job(root, 'h2h-absence', () async {
+      final result = await root.runH2hAbsence(now: now);
+      if (result is Ok<H2hAbsenceRun>) {
+        absence.done(now);
+      }
+      return switch (result) {
+        Ok<H2hAbsenceRun>(:final value) => Result<String?>.ok(
+          value.warned + value.moved + value.unfilled == 0
+              ? null
+              : 'warned ${value.warned}, moved ${value.moved}, '
+                    'no substitute ${value.unfilled}',
+        ),
+        Err<H2hAbsenceRun>(:final error) => Result<String?>.err(error),
+      };
+    });
+  }
   // NK388_07: new players, and players back from absence, into a group
   // that plays (0229), after the absence swaps; a new group plays at once.
   await _job(root, 'h2h-newcomers', () async {
