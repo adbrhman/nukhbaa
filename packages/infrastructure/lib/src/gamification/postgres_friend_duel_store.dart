@@ -4,6 +4,9 @@ import 'package:infrastructure/src/db/postgres_connection.dart';
 import 'package:postgres/postgres.dart' show ServerException;
 import 'package:shared/shared.dart';
 
+/// A champion team as the lists read it: its id and its name.
+typedef _ChampionTeam = ({FriendDuelTeamId id, String name});
+
 /// Postgres adapter for [FriendDuelStore] (fdl12; migrations 0235 and 0236).
 ///
 /// Every write that depends on the room's state is one transaction that
@@ -184,29 +187,38 @@ WHERE d.status IN ('running', 'final')
 ORDER BY d.approved_at, d.id
 ''';
 
-  /// Every room with its group's name and its number of players.
+  /// Every room with its group's name and its number of players, and the
+  /// name of its champion team (0242) in the same read.
   static const String listAllSql =
       '''
 SELECT $_columns, d.champion_id::text AS champion_id,
+       d.champion_team_id::text AS champion_team_id,
+       ct.name AS champion_team_name,
        g.name AS group_name,
        (SELECT count(*) FROM gamification.friend_duel_members m
         WHERE m.duel_id = d.id)::integer AS member_count
 FROM gamification.friend_duels d
 JOIN "group".groups g ON g.id = d.group_id
+LEFT JOIN gamification.friend_duel_teams ct
+  ON ct.id = d.champion_team_id AND ct.duel_id = d.id
 ORDER BY d.created_at DESC, d.id DESC
 ''';
 
-  /// The rooms of one group, with the count and the reader's seat, in one
-  /// query.
+  /// The rooms of one group, with the count and the reader's seat, and the
+  /// name of the champion team (0242), in one query.
   static const String listByGroupSql =
       '''
 SELECT $_columns, d.champion_id::text AS champion_id,
+       d.champion_team_id::text AS champion_team_id,
+       ct.name AS champion_team_name,
        count(m.user_id)::integer AS member_count,
        COALESCE(bool_or(m.user_id = @user_id::uuid), FALSE) AS viewer_seated
 FROM gamification.friend_duels d
 LEFT JOIN gamification.friend_duel_members m ON m.duel_id = d.id
+LEFT JOIN gamification.friend_duel_teams ct
+  ON ct.id = d.champion_team_id AND ct.duel_id = d.id
 WHERE d.group_id = @group_id::uuid
-GROUP BY d.id
+GROUP BY d.id, ct.id
 ORDER BY d.created_at DESC, d.id DESC
 ''';
 
@@ -636,18 +648,23 @@ ORDER BY d.created_at DESC, d.id DESC
       final groupName = row['group_name'];
       final count = _int(row['member_count']);
       final champion = _champion(row);
+      final championTeam = _championTeam(row);
       if (duel == null ||
           groupName is! String ||
           count == null ||
-          champion is Err<UserId?>) {
+          champion is Err<UserId?> ||
+          championTeam is Err<_ChampionTeam?>) {
         return const Result.err(_corrupt);
       }
+      final team = (championTeam as Ok<_ChampionTeam?>).value;
       rooms.add(
         FriendDuelOverview(
           duel: duel,
           groupName: groupName,
           memberCount: count,
           championId: (champion as Ok<UserId?>).value,
+          championTeamId: team?.id,
+          championTeamName: team?.name,
         ),
       );
     }
@@ -672,18 +689,23 @@ ORDER BY d.created_at DESC, d.id DESC
       final count = _int(row['member_count']);
       final seated = row['viewer_seated'];
       final winner = _champion(row);
+      final championTeam = _championTeam(row);
       if (duel == null ||
           count == null ||
           seated is! bool ||
-          winner is Err<UserId?>) {
+          winner is Err<UserId?> ||
+          championTeam is Err<_ChampionTeam?>) {
         return const Result.err(_corrupt);
       }
+      final team = (championTeam as Ok<_ChampionTeam?>).value;
       rooms.add(
         FriendDuelListing(
           duel: duel,
           memberCount: count,
           viewerSeated: seated,
           championId: (winner as Ok<UserId?>).value,
+          championTeamId: team?.id,
+          championTeamName: team?.name,
         ),
       );
     }
@@ -833,6 +855,22 @@ ORDER BY d.created_at DESC, d.id DESC
     return user is Err<UserId>
         ? const Result.err(_corrupt)
         : Result.ok((user as Ok<UserId>).value);
+  }
+
+  // NKtmd09d5
+  /// The champion team in [row]: null when the room has none; an error when
+  /// the stored id is not a team id or the read brought no name with it.
+  static Result<_ChampionTeam?> _championTeam(Map<String, dynamic> row) {
+    final raw = row['champion_team_id'];
+    if (raw == null) {
+      return const Result.ok(null);
+    }
+    final id = FriendDuelTeamId.tryParse(raw.toString());
+    final name = row['champion_team_name'];
+    if (id is Err<FriendDuelTeamId> || name is! String) {
+      return const Result.err(_corrupt);
+    }
+    return Result.ok((id: (id as Ok<FriendDuelTeamId>).value, name: name));
   }
 
   /// A room that is gone or suspended takes no player action.

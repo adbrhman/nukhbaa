@@ -55,6 +55,8 @@ FriendDuelDto friendDuelListingToDto(
   isMember: listing.viewerSeated,
   championId: listing.championId,
   profiles: profiles,
+  championTeamId: listing.championTeamId,
+  championTeamName: listing.championTeamName,
 );
 
 /// One row of the owner's list. The list does not say whether the owner sits
@@ -69,6 +71,8 @@ OwnerFriendDuelDto ownerFriendDuelToDto(
     isMember: false,
     championId: overview.championId,
     profiles: profiles,
+    championTeamId: overview.championTeamId,
+    championTeamName: overview.championTeamName,
   ),
   groupName: overview.groupName,
   deletedAt: overview.duel.deletedAt?.toUtc().toIso8601String(),

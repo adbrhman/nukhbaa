@@ -296,6 +296,8 @@ final class FriendDuelOverview {
     required this.groupName,
     required this.memberCount,
     this.championId,
+    this.championTeamId,
+    this.championTeamName,
   });
 
   /// The room as stored (deleted and suspended ones included).
@@ -309,6 +311,15 @@ final class FriendDuelOverview {
 
   /// The winner of a finished room; null for any other.
   final UserId? championId;
+
+  // NKtmd09d5
+  /// The champion team of a finished team room; null for any other. Set
+  /// together with [championTeamName].
+  final FriendDuelTeamId? championTeamId;
+
+  /// The champion team's name, read with the room; null with
+  /// [championTeamId].
+  final String? championTeamName;
 }
 
 /// A room as a group member's list reads it: the room, how many players hold
@@ -320,6 +331,8 @@ final class FriendDuelListing {
     required this.memberCount,
     required this.viewerSeated,
     this.championId,
+    this.championTeamId,
+    this.championTeamName,
   });
 
   /// The room as stored.
@@ -333,4 +346,12 @@ final class FriendDuelListing {
 
   /// The room's champion, once it is finished; null before.
   final UserId? championId;
+
+  /// The champion team of a finished team room; null for any other. Set
+  /// together with [championTeamName] ([FriendDuelOverview.championTeamId]).
+  final FriendDuelTeamId? championTeamId;
+
+  /// The champion team's name, read with the room; null with
+  /// [championTeamId].
+  final String? championTeamName;
 }

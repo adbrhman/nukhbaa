@@ -501,6 +501,73 @@ void main() {
     );
   });
 
+  // NKtmd09d5
+  test('the lists read the champion team that came with the room', () async {
+    const teamId = FriendDuelTeamId('e0000000-0000-4000-8000-000000000001');
+    final teamRoom = {
+      ..._row(status: 'finished', size: 12, mode: 'teams', teamSize: 6),
+      'champion_team_id': teamId.value,
+      'champion_team_name': 'Falcons',
+    };
+
+    final listed = await PostgresFriendDuelStore(
+      _FakeConnection([
+        [
+          {...teamRoom, 'member_count': 12, 'viewer_seated': true},
+        ],
+      ]),
+    ).listByGroup(groupId: _group, viewer: _creator);
+    final room = (listed as Ok<List<FriendDuelListing>>).value.single;
+    expect(room.championTeamId, teamId);
+    expect(room.championTeamName, 'Falcons');
+    expect(room.championId, isNull);
+
+    final all = await PostgresFriendDuelStore(
+      _FakeConnection([
+        [
+          {...teamRoom, 'group_name': 'Group', 'member_count': 12},
+        ],
+      ]),
+    ).listAll();
+    final overview = (all as Ok<List<FriendDuelOverview>>).value.single;
+    expect(overview.championTeamId, teamId);
+    expect(overview.championTeamName, 'Falcons');
+
+    // A room with no champion team has neither.
+    final plain = await PostgresFriendDuelStore(
+      _FakeConnection([
+        [
+          {..._row(), 'member_count': 4, 'viewer_seated': false},
+        ],
+      ]),
+    ).listByGroup(groupId: _group, viewer: _creator);
+    final solo = (plain as Ok<List<FriendDuelListing>>).value.single;
+    expect(solo.championTeamId, isNull);
+    expect(solo.championTeamName, isNull);
+
+    // An id with no name, or that is no team id, is a corrupt row.
+    for (final bad in [
+      {...teamRoom, 'champion_team_name': null},
+      {...teamRoom, 'champion_team_id': 'not-a-team'},
+    ]) {
+      final result = await PostgresFriendDuelStore(
+        _FakeConnection([
+          [
+            {...bad, 'member_count': 12, 'viewer_seated': true},
+          ],
+        ]),
+      ).listByGroup(groupId: _group, viewer: _creator);
+      expect(_code(result), 'friend_duel.row_corrupt');
+    }
+
+    // The name comes in the same read, and the grouped query stays valid.
+    expect(PostgresFriendDuelStore.listAllSql, contains('friend_duel_teams'));
+    expect(
+      PostgresFriendDuelStore.listByGroupSql,
+      allOf(contains('friend_duel_teams'), contains('GROUP BY d.id, ct.id')),
+    );
+  });
+
   test('each database refusal has its typed error', () {
     const codes = {
       'friend_duels_one_open_per_creator': 'friend_duel.creator_has_open_room',
