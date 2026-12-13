@@ -278,6 +278,45 @@ void main() {
     expect(_code(result), 'friend_duel.players_changed');
   });
 
+  // NKtmd08
+  test('finishTeamRoom writes the champion team in one update', () async {
+    final db = _FakeConnection([
+      [_room(status: 'final')],
+      [_team(1, 1), _team(2, 7)],
+      [_room(status: 'finished')],
+    ]);
+
+    final result = await PostgresFriendDuelTeamStore(
+      db,
+    ).finishTeamRoom(duelId: _duelId, champion: _teamId(2));
+
+    expect((result as Ok<FriendDuel>).value.status, FriendDuelStatus.finished);
+    expect(db.transactions, 1);
+    expect(db.sqls, [
+      PostgresFriendDuelStore.lockSql,
+      PostgresFriendDuelTeamStore.teamsSql,
+      PostgresFriendDuelStore.finishTeamSql,
+    ]);
+    expect(db.parameters.last['team_id'], _teamId(2).value);
+    expect(
+      PostgresFriendDuelStore.finishTeamSql,
+      contains('champion_team_id = @team_id::uuid'),
+    );
+  });
+
+  test('finishTeamRoom refuses a room not in its final', () async {
+    final db = _FakeConnection([
+      [_room(status: 'running')],
+    ]);
+
+    final result = await PostgresFriendDuelTeamStore(
+      db,
+    ).finishTeamRoom(duelId: _duelId, champion: _teamId(2));
+
+    expect(_code(result), 'friend_duel.not_in_final');
+    expect(db.sqls, hasLength(1));
+  });
+
   test('the database refusals are typed', () {
     String? code(String name) =>
         PostgresFriendDuelTeamStore.refusalOf(name)?.code;
@@ -285,6 +324,10 @@ void main() {
     expect(code('friend_duel_teams_name_uniq'), 'friend_duel.team_name_taken');
     expect(code('friend_duel_members_team_full'), 'friend_duel.team_full');
     expect(code('friend_duel_members_pkey'), 'friend_duel.already_member');
+    expect(
+      code('friend_duels_champion_is_team'),
+      'friend_duel.champion_not_team',
+    );
     expect(code('something_else'), isNull);
   });
 }

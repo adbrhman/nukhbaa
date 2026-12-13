@@ -94,6 +94,10 @@ WHERE duel_id = @id::uuid AND id = @team_id::uuid
       'Every team must be full',
     ),
     'friend_duels_creator_leads_team' => _organizerReserved,
+    'friend_duels_champion_is_team' => const AppError.invariant(
+      'friend_duel.champion_not_team',
+      'The champion is not a team of the room',
+    ),
     _ => PostgresFriendDuelStore.refusalOf(constraint),
   };
 
@@ -331,6 +335,37 @@ WHERE duel_id = @id::uuid AND id = @team_id::uuid
     }
     final logged = await _log(tx, duelId, 'approved', by, at);
     return logged == null ? approved : Result.err(logged);
+  });
+
+  // NKtmd08
+  @override
+  Future<Result<FriendDuel>> finishTeamRoom({
+    required FriendDuelId duelId,
+    required FriendDuelTeamId champion,
+  }) => _onLocked<FriendDuel>(duelId, (tx, duel) async {
+    final closed = _closed(duel);
+    if (closed != null) {
+      return Result.err(closed);
+    }
+    if (duel.mode != FriendDuelMode.teams) {
+      return const Result.err(_notTeamRoom);
+    }
+    if (duel.status != FriendDuelStatus.finalMatch) {
+      return const Result.err(
+        AppError.invariant(
+          'friend_duel.not_in_final',
+          'The room is not in its final',
+        ),
+      );
+    }
+    final team = await _team(tx, duelId, champion);
+    if (team is Err<FriendDuelTeam>) {
+      return Result.err(team.error);
+    }
+    return _returning(tx, PostgresFriendDuelStore.finishTeamSql, {
+      'id': duelId.value,
+      'team_id': champion.value,
+    });
   });
 
   /// Locks the room's row, then runs [write] on the room as read under the

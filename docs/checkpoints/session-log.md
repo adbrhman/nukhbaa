@@ -1350,3 +1350,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tmd05_friend_duel_team_actions: «غرف التحدّي»: منفذ الفرق وحالات فتح الفريق وإضافة اللاعب وإزالته؛ التالي tmd06؛ لم يُدفع شيء | اختبار: friend_duel_team_actions_test.dart | NKtmd05
 - tmd06_friend_duel_team_review: «غرف التحدّي»: قرعة الفرق عند موافقة المالك ورفض الانضمام والمغادرة المباشرين في غرفة الفرق؛ التالي tmd07؛ لم يُدفع شيء | اختبار: friend_duel_team_review_test.dart | NKtmd06
 - tmd07_friend_duel_team_store: «غرف التحدّي»: محوّل Postgres للفرق وربطه بموافقة المالك؛ التالي tmd08؛ لم يُدفع شيء | اختبار: postgres_friend_duel_team_store_test.dart | NKtmd07
+- tmd08_friend_duel_team_advance: «غرف التحدّي»: قارئ ورقة غرفة الفرق والانتقال إلى النهائي وتتويج الفريق؛ التالي tmd09؛ لم يُدفع شيء | اختبار: friend_duel_team_advance_test.dart و postgres_friend_duel_team_store_test.dart | NKtmd08
+

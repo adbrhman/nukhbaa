@@ -27,10 +27,14 @@ final class PostgresFriendDuelSheetReader implements FriendDuelSheetReader {
   final PostgresConnection _connection;
 
   /// The room, its counted fixtures (`room_fixtures`) and its rounds
-  /// (`room_rounds`).
+  /// (`room_rounds`). `room.size` is the seats of the circle: the players of
+  /// an individual room, the teams of a team room (tmd08).
   static const String roomRoundsCte = '''
 WITH room AS (
-  SELECT d.id, d.size::integer AS size, d.approved_at
+  SELECT d.id,
+         CASE WHEN d.mode = 'teams' THEN d.size / d.team_size
+              ELSE d.size END::integer AS size,
+         d.approved_at
   FROM gamification.friend_duels d
   WHERE d.id = @duel_id::uuid AND d.approved_at IS NOT NULL
 ),

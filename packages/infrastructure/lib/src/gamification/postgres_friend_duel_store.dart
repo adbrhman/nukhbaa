@@ -164,6 +164,15 @@ WHERE d.id = @id::uuid
 RETURNING $_columns
 ''';
 
+  /// Finishes a team room: status and champion team in one update (0242).
+  static const String finishTeamSql =
+      '''
+UPDATE gamification.friend_duels AS d
+SET status = 'finished', champion_team_id = @team_id::uuid
+WHERE d.id = @id::uuid
+RETURNING $_columns
+''';
+
   /// The rooms that may move on.
   static const String advanceSql =
       '''

@@ -55,6 +55,8 @@ final class FriendDuelSheet {
 
   /// The seats: every player of the room once, `slot` from `0` to
   /// `size - 1`, `joinedAt` the time the player took the seat in the room.
+  /// Empty for a team room (tmd08): its seats belong to the teams, read
+  /// through `FriendDuelTeamStore`.
   final List<H2hMember> members;
 
   /// The room's rounds that exist so far, `number` from `1` (the final is

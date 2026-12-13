@@ -176,6 +176,14 @@ void main() {
     }
   });
 
+  // NKtmd08
+  test('a team room plays on one circle seat per team', () {
+    expect(
+      PostgresFriendDuelSheetReader.roomRoundsCte,
+      contains("CASE WHEN d.mode = 'teams' THEN d.size / d.team_size"),
+    );
+  });
+
   test('a corrupt seat row is a transient error', () async {
     final db = _FakeConnection([
       [

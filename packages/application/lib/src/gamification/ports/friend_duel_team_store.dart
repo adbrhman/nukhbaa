@@ -92,4 +92,18 @@ abstract interface class FriendDuelTeamStore {
     required List<FriendDuelTeamSeat> seats,
     required List<int> turns,
   });
+
+  // NKtmd08
+  /// Finishes the team room [duelId] with its champion team [champion]: the
+  /// status `finished` and `champion_team_id` in one update, under the room's
+  /// lock. Returns the room as stored.
+  ///
+  /// The room is missing or deleted -> `friend_duel.not_found`; suspended ->
+  /// `friend_duel.suspended`; has no teams -> `friend_duel.not_team_room`; is
+  /// not in its final -> `friend_duel.not_in_final`; [champion] is not one of
+  /// its teams -> `friend_duel.team_not_found`.
+  Future<Result<FriendDuel>> finishTeamRoom({
+    required FriendDuelId duelId,
+    required FriendDuelTeamId champion,
+  });
 }

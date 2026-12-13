@@ -4510,6 +4510,8 @@ final class CompositionRoot {
         store: PostgresFriendDuelStore(connection),
         sheets: PostgresFriendDuelSheetReader(connection),
         switches: PostgresOwnerSwitches(connection),
+        // NKtmd08
+        teams: PostgresFriendDuelTeamStore(connection),
       ),
       // NKfdl17a
       // The players' side of the friend duel rooms: the routes arrive with
