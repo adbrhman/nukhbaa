@@ -30,6 +30,7 @@ export 'src/competition/postgres_fixture_schedule_repository.dart';
 export 'src/competition/postgres_fixture_visibility_store.dart';
 export 'src/competition/postgres_same_match_finder.dart';
 export 'src/competition/cached_fixture_schedule_repository.dart';
+export 'src/db/db_egress_tally.dart';
 export 'src/db/postgres_config.dart';
 export 'src/db/postgres_connection.dart';
 export 'src/football_data/football_data_org_provider.dart';

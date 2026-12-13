@@ -1380,3 +1380,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - egr01a_absence_30m: «تقليل Egress»: مهمة غياب المواجهات تعمل كل 30 دقيقة بدل 5؛ التالي egr10 بعد الاعتماد؛ الدفع دفعة واحدة عند اكتمال الخطة | اختبار: h2h_absence_pace_test.dart | NKegr01a
 
 - egr10_totals_cache_10m: «تقليل Egress»: مجاميع الترتيب (الشهر والأسبوع) تُحفظ 10 دقائق وتُفرَّغ عند كتابة درجة أو نتيجة؛ التالي egr00c ثم egr02a؛ لم يُدفع شيء | اختبار: cached_leaderboard_readers_test.dart وcached_week_readers_test.dart (الربط في composition_root بلا اختبار) | NKegr10
+
+- egr02a_egress_tally: «تقليل Egress»: مقدّر بايتات نتائج الاستعلامات ومجمّعها لكل (مفتاح، عبارة)، غير مربوط بعد؛ التالي egr02b؛ لم يُدفع شيء | اختبار: db_egress_tally_test.dart | NKegr02a
