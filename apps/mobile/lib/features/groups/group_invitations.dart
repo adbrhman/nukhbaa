@@ -110,6 +110,7 @@ class _GroupInvitationActionsState
               children: <Widget>[
                 FilledButton(
                   key: Key('groupInvite.accept.$id'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: _busy
                       ? null
                       : () => unawaited(_answer(invitation, true)),
@@ -118,6 +119,9 @@ class _GroupInvitationActionsState
                 const SizedBox(width: AppSpacing.sm),
                 OutlinedButton(
                   key: Key('groupInvite.decline.$id'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
                   onPressed: _busy
                       ? null
                       : () => unawaited(_answer(invitation, false)),

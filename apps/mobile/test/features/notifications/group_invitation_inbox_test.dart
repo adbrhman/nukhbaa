@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/notifications/notifications_screen.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
@@ -93,6 +94,7 @@ Future<void> _pump(WidgetTester tester, _Server server) async {
         locale: const Locale('ar'),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: AppTheme.dark,
         home: const NotificationsScreen(),
       ),
     ),

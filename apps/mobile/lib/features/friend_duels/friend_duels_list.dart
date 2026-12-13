@@ -237,6 +237,7 @@ class FriendDuelsList extends ConsumerWidget {
                 const SizedBox(width: AppSpacing.sm),
                 FilledButton(
                   key: Key('$keyPrefix.duels.create'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: create,
                   child: const Text(_createLabel),
                 ),

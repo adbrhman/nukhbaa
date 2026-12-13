@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/friend_duels/friend_duels_list.dart';
 import 'package:mobile/features/leaderboards/widgets/friends_league_board.dart';
 import 'package:mobile/l10n/app_localizations.dart';
@@ -146,6 +147,7 @@ Future<void> _pump(
           ).copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
+        theme: AppTheme.dark,
         home: Scaffold(body: body),
       ),
     ),
