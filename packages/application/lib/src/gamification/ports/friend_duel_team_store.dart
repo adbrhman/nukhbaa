@@ -93,6 +93,11 @@ abstract interface class FriendDuelTeamStore {
     required List<int> turns,
   });
 
+  // NKtmd09d3
+  /// The champion team stored for the room [duelId]; null while it has none
+  /// or when there is no such room.
+  Future<Result<FriendDuelTeamId?>> championTeamOf(FriendDuelId duelId);
+
   // NKtmd08
   /// Finishes the team room [duelId] with its champion team [champion]: the
   /// status `finished` and `champion_team_id` in one update, under the room's

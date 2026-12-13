@@ -59,11 +59,6 @@ final class AdvanceFriendDuels {
     'Team rooms cannot be moved on here',
   );
 
-  static const AppError _figuresMissing = AppError.invariant(
-    'friend_duel.final_figures_missing',
-    'The final has no figures for one of its players',
-  );
-
   static const AppError _inconsistent = AppError.invariant(
     'friend_duel.sheet_inconsistent',
     'The seats of the room are not a complete draw',
@@ -191,30 +186,19 @@ final class AdvanceFriendDuels {
       return stop(_inconsistent);
     }
 
-    bool isSettled(int round) =>
-        sheet.lockedRounds.contains(round) &&
-        sheet.settledRounds.contains(round);
-    final settled = <int>{
-      for (final round in sheet.rounds)
-        if (round.number >= 1 &&
-            round.number < count &&
-            isSettled(round.number))
-          round.number,
-    };
-    if (settled.length != count - 1) {
-      return stop();
-    }
-    final ranked = FriendDuelTeamScoring.table(
+    // NKtmd09d3
+    final ranked = friendDuelTeamTable(
+      sheet: sheet,
       teams: teams,
-      rosters: rosters,
-      settledRounds: settled,
-      scores: sheet.scores,
-      turns: sheet.turns,
+      playerTeams: rosters,
     );
-    if (ranked is Err<List<FriendDuelTeamStanding>>) {
+    if (ranked is Err<FriendDuelTeamTable>) {
       return stop(ranked.error);
     }
-    final table = (ranked as Ok<List<FriendDuelTeamStanding>>).value;
+    final (:placings, :complete) = (ranked as Ok<FriendDuelTeamTable>).value;
+    if (!complete) {
+      return stop();
+    }
     if (duel.status == FriendDuelStatus.running) {
       final moved = await _store.startFinal(duelId: duel.id);
       if (moved is Err<FriendDuel>) {
@@ -222,34 +206,16 @@ final class AdvanceFriendDuels {
       }
       startedFinal = true;
     }
-    if (!isSettled(count)) {
+    if (!sheet.lockedRounds.contains(count) ||
+        !sheet.settledRounds.contains(count)) {
       return stop();
     }
-    final first = table[0];
-    final second = table[1];
-    final finalists = <UserId>[
-      ...players[first.teamId] ?? const <UserId>[],
-      ...players[second.teamId] ?? const <UserId>[],
-    ];
-    final read = await _sheets.finalistsOf(duel: duel, players: finalists);
-    if (read is Err<List<FriendDuelFinalist>>) {
-      return stop(read.error);
-    }
-    final figures = (read as Ok<List<FriendDuelFinalist>>).value;
-    if (figures.length != finalists.length) {
-      return stop(_figuresMissing);
-    }
-    final decided = FriendDuelTeamScoring.decideFinal(
-      first: FriendDuelTeamScoring.finalistOf(
-        standing: first,
-        rosters: rosters,
-        figures: figures,
-      ),
-      second: FriendDuelTeamScoring.finalistOf(
-        standing: second,
-        rosters: rosters,
-        figures: figures,
-      ),
+    final decided = await decideFriendDuelTeamFinal(
+      sheets: _sheets,
+      duel: duel,
+      first: placings[0],
+      second: placings[1],
+      playerTeams: rosters,
     );
     if (decided is Err<FriendDuelTeamFinalDecision>) {
       return stop(decided.error);

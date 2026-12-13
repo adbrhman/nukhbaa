@@ -32,6 +32,13 @@ WHERE t.duel_id = @id::uuid
 ORDER BY t.created_at, t.id
 ''';
 
+  /// The stored champion team of one room (0242); null while it has none.
+  static const String championTeamSql = '''
+SELECT d.champion_team_id::text AS champion_team_id
+FROM gamification.friend_duels d
+WHERE d.id = @id::uuid
+''';
+
   /// Every player of one room who is in a team.
   static const String rostersSql = '''
 SELECT m.team_id::text AS team_id, m.user_id::text AS user_id
@@ -109,6 +116,27 @@ WHERE duel_id = @id::uuid AND id = @team_id::uuid
   Future<Result<Map<FriendDuelTeamId, List<UserId>>>> rostersOf(
     FriendDuelId duelId,
   ) => _rosters(_connection, duelId);
+
+  // NKtmd09d3
+  @override
+  Future<Result<FriendDuelTeamId?>> championTeamOf(FriendDuelId duelId) async {
+    final result = await _connection.query(
+      championTeamSql,
+      parameters: {'id': duelId.value},
+    );
+    if (result is Err<List<Map<String, dynamic>>>) {
+      return Result.err(result.error);
+    }
+    final rows = (result as Ok<List<Map<String, dynamic>>>).value;
+    final raw = rows.isEmpty ? null : rows.first['champion_team_id'];
+    if (raw == null) {
+      return const Result<FriendDuelTeamId?>.ok(null);
+    }
+    final team = FriendDuelTeamId.tryParse(raw.toString());
+    return team is Err<FriendDuelTeamId>
+        ? const Result.err(_corrupt)
+        : Result.ok((team as Ok<FriendDuelTeamId>).value);
+  }
 
   @override
   Future<Result<void>> openTeam(FriendDuelTeam team) =>

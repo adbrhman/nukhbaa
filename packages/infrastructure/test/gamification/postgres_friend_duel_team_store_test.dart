@@ -317,6 +317,49 @@ void main() {
     expect(db.sqls, hasLength(1));
   });
 
+  // NKtmd09d3
+  test('championTeamOf reads the stored champion team', () async {
+    final db = _FakeConnection([
+      [
+        {'champion_team_id': _teamId(2).value},
+      ],
+    ]);
+
+    final result = await PostgresFriendDuelTeamStore(
+      db,
+    ).championTeamOf(_duelId);
+
+    expect((result as Ok<FriendDuelTeamId?>).value, _teamId(2));
+    expect(db.sqls, [PostgresFriendDuelTeamStore.championTeamSql]);
+  });
+
+  test('championTeamOf is null without one, and refuses a bad id', () async {
+    final unset = _FakeConnection([
+      [
+        {'champion_team_id': null},
+      ],
+    ]);
+    final bad = _FakeConnection([
+      [
+        {'champion_team_id': 'x'},
+      ],
+    ]);
+
+    final none = await PostgresFriendDuelTeamStore(
+      unset,
+    ).championTeamOf(_duelId);
+    final missing = await PostgresFriendDuelTeamStore(
+      _FakeConnection(),
+    ).championTeamOf(_duelId);
+    final corrupt = await PostgresFriendDuelTeamStore(
+      bad,
+    ).championTeamOf(_duelId);
+
+    expect((none as Ok<FriendDuelTeamId?>).value, isNull);
+    expect((missing as Ok<FriendDuelTeamId?>).value, isNull);
+    expect(_code(corrupt), 'friend_duel.row_corrupt');
+  });
+
   test('the database refusals are typed', () {
     String? code(String name) =>
         PostgresFriendDuelTeamStore.refusalOf(name)?.code;
