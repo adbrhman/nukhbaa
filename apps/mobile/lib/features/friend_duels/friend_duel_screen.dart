@@ -16,6 +16,7 @@ import '../h2h/widgets/h2h_standings_table.dart';
 import 'friend_duel_actions.dart';
 import 'friend_duel_providers.dart';
 import 'friend_duel_round_screen.dart';
+import 'friend_duel_teams.dart';
 import 'friend_duel_texts.dart';
 
 // NKfdl27b
@@ -86,6 +87,11 @@ class FriendDuelScreen extends ConsumerWidget {
   List<Widget> _sections(BuildContext context, FriendDuelSheetDto data) {
     final AppTokens t = context.tokens;
     final FriendDuelDto duel = data.duel;
+    final bool isTeams = duel.mode == FriendDuelDto.modeTeams;
+    // A team room's final is numbered by its teams, not its seats.
+    final int finalRound = isTeams && (duel.teamSize ?? 0) > 0
+        ? duel.size ~/ duel.teamSize!
+        : duel.size;
     final FriendDuelFinalDto? last = data.finalMatch;
     final String? winner = last?.winnerUserId == last?.firstUserId
         ? last?.firstName
@@ -147,40 +153,45 @@ class FriendDuelScreen extends ConsumerWidget {
         // The server sends the oldest first; the newest is read first.
         for (final H2hRoundViewDto r in data.rounds.reversed) ...<Widget>[
           _OpenRound(
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => FriendDuelRoundScreen(
-                  groupId: groupId,
-                  duelId: duelId,
-                  round: r.round,
-                  isFinal: r.round == duel.size,
-                  opponentName: r.opponentName,
-                ),
-              ),
-            ),
+            // A team room's round has no page yet (tmd11d).
+            onTap: isTeams
+                ? null
+                : () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => FriendDuelRoundScreen(
+                        groupId: groupId,
+                        duelId: duelId,
+                        round: r.round,
+                        isFinal: r.round == finalRound,
+                        opponentName: r.opponentName,
+                      ),
+                    ),
+                  ),
 
             child: H2hRoundTile(
               round: r,
-              title: r.round == duel.size ? 'النهائي' : null,
+              title: r.round == finalRound ? 'النهائي' : null,
             ),
           ),
           gap,
         ],
       ],
       wide,
-      const H2hSectionTitle(text: 'الأعضاء'),
-      gap,
+      if (isTeams) FriendDuelTeams(sheet: data),
+      if (!isTeams) const H2hSectionTitle(text: 'الأعضاء'),
+      if (!isTeams) gap,
       for (final FriendDuelMemberDto m in data.members)
-        Padding(
-          key: Key('duel.member.${m.userId}'),
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: Text(
-            m.isCreator
-                ? '${h2hNameOf(m.displayName)} (صاحب الغرفة)'
-                : h2hNameOf(m.displayName),
-            style: context.text.bodyMedium?.copyWith(color: t.textPrimary),
+        if (!isTeams)
+          Padding(
+            key: Key('duel.member.${m.userId}'),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: Text(
+              m.isCreator
+                  ? '${h2hNameOf(m.displayName)} (صاحب الغرفة)'
+                  : h2hNameOf(m.displayName),
+              style: context.text.bodyMedium?.copyWith(color: t.textPrimary),
+            ),
           ),
-        ),
     ];
   }
 }
@@ -190,19 +201,21 @@ class FriendDuelScreen extends ConsumerWidget {
 class _OpenRound extends StatelessWidget {
   const _OpenRound({required this.onTap, required this.child});
 
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Semantics(
-      button: true,
-      hint: 'تفاصيل الجولة',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: child,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => onTap == null
+      ? child
+      : MergeSemantics(
+          child: Semantics(
+            button: true,
+            hint: 'تفاصيل الجولة',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: child,
+            ),
+          ),
+        );
 }

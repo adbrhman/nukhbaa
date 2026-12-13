@@ -23,6 +23,10 @@ const List<int> friendDuelSizes = <int>[10, 12, 14, 16, 18, 20];
 /// The longest room name the server accepts.
 const int friendDuelNameMaxLength = 80;
 
+// NKtmd11b texts
+/// The longest team name the server accepts.
+const int friendDuelTeamNameMaxLength = 40;
+
 // NKtmd11a texts
 /// The kinds of room, as the wire names them: the single players' room
 /// first, then the room of teams (`FriendDuelDto.mode`).
@@ -107,6 +111,13 @@ String friendDuelErrorMessage(AppError error) => switch (error.code) {
   // NKtmd11a errors
   'friend_duel.invalid_team_count' => 'عدد الفرق زوجي من 2 إلى 8.',
   'friend_duel.invalid_team_size' => 'حجم الفريق زوجي من 6 إلى 30.',
+  'friend_duel.team_name_empty' => 'اكتب اسم الفريق.',
+  'friend_duel.team_name_too_long' =>
+    'اسم الفريق $friendDuelTeamNameMaxLength حرفًا على الأكثر.',
+  'friend_duel.team_name_taken' => 'في الغرفة فريق بهذا الاسم.',
+  'friend_duel.already_leads_team' => 'أنت قائد فريق في هذه الغرفة.',
+  'friend_duel.teams_full' => 'فُتحت كل فرق الغرفة.',
+  'friend_duel.organizer_team_reserved' => 'آخر فريق محجوز لصاحب الغرفة.',
   'friend_duel.name_empty' => 'اكتب اسم الغرفة.',
   'friend_duel.name_too_long' =>
     'اسم الغرفة $friendDuelNameMaxLength حرفًا على الأكثر.',

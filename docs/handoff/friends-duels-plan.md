@@ -1,12 +1,12 @@
 # خطة: غرف التحدّي (مواجهات داخل «أصدقائي»)
 
-10 ديسمبر 2026 · الحالة: **الفردي مكتمل (fdl00 إلى fdl29)، وضع الفرق: tmd00 إلى tmd09d5 وtmd09d6a وtmd09d6b وtmd09d6c وtmd10 وtmd11a منفَّذة، التالي tmd11b** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
+10 ديسمبر 2026 · الحالة: **الفردي مكتمل (fdl00 إلى fdl29)، وضع الفرق: tmd00 إلى tmd09d5 وtmd09d6a وtmd09d6b وtmd09d6c وtmd10 وtmd11a وtmd11b منفَّذة، التالي tmd11c** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
 
 **جلسة جديدة؟ ابدأ من القسم 0.**
 
 ## 0) ابدأ من هنا (للجلسة الجديدة)
 
-آخر تحديث: 13 ديسمبر 2026 (tmd11a). **هذا القسم هو المرجع لنقطة التوقف.**
+آخر تحديث: 13 ديسمبر 2026 (tmd11b). **هذا القسم هو المرجع لنقطة التوقف.**
 
 **رسالة البدء** (يرفع المالك `nukhbaa-latest.zip` ويلصقها):
 
@@ -23,7 +23,9 @@
 - 0242 (الفرق) كُتبت ولم تُطبَّق على القاعدة الحيّة: يطبّقها المالك في SQL Editor قبل الدفع (`migration-drift.yml` يفشل إن غابت من القاعدة). **منذ tmd04b الخادم يقرأ `mode` و`team_size`: دفعٌ قبل تطبيقها يعطّل كل غرف التحدّي.**
 - الميزة مطفأة حتى يشغّل المالك المفتاح `friend_duels`.
 
-**التالي: tmd11b** — عرض غرفة الفرق في `friend_duel_screen.dart`: الفرق وقادتها ولاعبوها قبل الموافقة، وزر «افتح فريقي» (`openTeam`). الشاشة اليوم تعامل كل غرفة كفردية: أزرار الانضمام والمغادرة والإلغاء في `friend_duel_actions.dart` ترفضها الخادم لغرفة الفرق (`friend_duel.team_room`)، وقائمة الأعضاء تقرأ `members` وهي فارغة فيها، فتُقرأ الصفحة لتعرف الوضع والفرق (القسم 87). بعدها tmd11c (القائد يضيف لاعباً ويزيله، واللاعب يغادر فريقه)، وtmd11d (جولة الفرق بـ`teamRound` ولوحة الفرق: الجدول والنهائي والفريق البطل)، ثم tmd12.
+**نُفّذ tmd11b** (القسم 88). **التالي: tmd11c** (القائد يضيف لاعباً ويزيله، واللاعب يغادر فريقه)، ثم tmd11d.
+
+**وصف tmd11b كما كُتب قبل تنفيذه** — عرض غرفة الفرق في `friend_duel_screen.dart`: الفرق وقادتها ولاعبوها قبل الموافقة، وزر «افتح فريقي» (`openTeam`). الشاشة اليوم تعامل كل غرفة كفردية: أزرار الانضمام والمغادرة والإلغاء في `friend_duel_actions.dart` ترفضها الخادم لغرفة الفرق (`friend_duel.team_room`)، وقائمة الأعضاء تقرأ `members` وهي فارغة فيها، فتُقرأ الصفحة لتعرف الوضع والفرق (القسم 87). بعدها tmd11c (القائد يضيف لاعباً ويزيله، واللاعب يغادر فريقه)، وtmd11d (جولة الفرق بـ`teamRound` ولوحة الفرق: الجدول والنهائي والفريق البطل)، ثم tmd12.
 
 **قواعد العمل مع المالك**
 
@@ -182,7 +184,7 @@
 | tmd09d6c | جولة الفرق: الـDTO والمسار (`callAny`) + اختبارا `friend_duel_team_round_route_test.dart` و`friend_duel_team_round_dto_test.dart` | ✅ |
 | tmd10 | api_client للفرق: `create` بـ`mode` و`teamSize`، و`openTeam` و`addTeamMember` و`removeTeamMember` و`teamRound` + اختبار `friend_duels_api_test.dart` | ✅ |
 | tmd11a | شاشة الإنشاء: نوع الغرفة وعدد الفرق وحجم الفريق + اختبار `create_friend_duel_screen_test.dart` | ✅ |
-| tmd11b | شاشة الغرفة: الفرق ولاعبوها قبل الموافقة، وزر «افتح فريقي» + اختبار | ⬜ |
+| tmd11b | شاشة الغرفة: الفرق ولاعبوها قبل الموافقة، وزر «افتح فريقي» + اختبار | ✅ |
 | tmd11c | القائد يضيف لاعباً ويزيله، واللاعب يغادر فريقه + اختبار | ⬜ |
 | tmd11d | جولة الفرق ولوحتها (الجدول والنهائي والفريق البطل) + اختبار | ⬜ |
 | tmd12 | الإغلاق: الخطة و`project-context.md` | ⬜ |
@@ -874,6 +876,15 @@
 - الاختبار: سبعة اختبارات جديدة في `create_friend_duel_screen_test.dart` (الفردي بلا `team_size`، وتبدّل الاختيارات والتلميح، وجسم غرفة الفرق، والبداية بفريقين بستة، ونصا رفض الشكل، و360px مع نص x2). اختبارات الفردي القديمة لم تُعدَّل: مفاتيح المقاعد `createDuel.size.N` كما هي.
 - **لم يُتحقق:** Dart لم يُشغَّل في بيئة الكتابة (لا SDK)، فالتحليل والاختبار على الجهاز فقط. ما بعد الإنشاء (فتح الفريق) لا شاشة له بعد، فمن ينشئ غرفة فرق اليوم يعود إلى الورقة ولا يجد زراً لفتح فريقه حتى tmd11b؛ والمفتاح `friend_duels` مطفأ فلا يصل هذا لأحد.
 
+## 88) ما ثبّته tmd11b
+
+- `friend_duel_teams.dart` (جديد): فرق الغرفة (الأقدم أولاً) بقائدها ولاعبيها وعدّادها، وزر «افتح فريقي» باسم من 1 إلى 40، ثم تُقرأ الصفحة من جديد (بعد الرفض أيضاً).
+- يظهر الزر لمن ليس جالساً ولا قائداً، والغرفة متجمّعة وفيها متّسع. آخر فريق محجوز للمنظّم فيرى غيره سطراً لا زراً. الخادم يعيد الفحص.
+- غرفة الفرق بلا زري الانضمام والمغادرة، والمنظّم يلغيها ولو لم يجلس بعد.
+- **تصحيح للقسم 87:** `members` في غرفة الفرق ليست فارغة: فيها لاعبو الفرق بـ`team_id` (`playersSql` والقسم 79). فارغة فقط قبل فتح أول فريق.
+- الغرفة المعتمدة: جولات الفريق لا تُفتح بالضغط (كانت ستُقرأ كفردية)، ورقم النهائي عدد الفرق. صفحة الجولة واللوحة في tmd11d، ومنها نص `total` وبطل الفرق المخزَّن.
+- **لم يُتحقق:** Dart لم يُشغَّل في بيئة الكتابة (لا SDK)، ولا تجربة على هاتف.
+
 ## سجل التحقق
 
 سطر لكل سكربت: رقم السكربت | ما تحقق منه وكيف | ما لم يتحقق | علامة NK.
@@ -957,3 +968,4 @@
 - tmd09d6c | tmd09d6b على الجهاز: 43 ملاحظة تحليل (infos؛ الجديدة `use_null_aware_elements` في `get_friend_duel_round.dart:510`)، `import_lint` سليم، 21 اختباراً في application و14 في server، الالتزام `3865a471`. قُرئت من الشجرة: `get_friend_duel_round.dart` (`call` و`callTeam` وأنواع الفرق)، ومسار `rounds/[n].dart`، و`friend_duel_dto_mapper.dart` (`friendDuelRoundToDto` و`_pickToDto`)، و`friend_duel_dto.dart` (`FriendDuelRoundDto` و`FriendDuelTeamDto`)، واختبارا `friend_duel_round_route_test.dart` و`friend_duel_team_round_test.dart`، و`friend_duel_team_room_sheet_route_test.dart` (إعداد غرفة الفرق في اختبار مسار). لم يُشغَّل Dart في بيئة الكتابة (لا SDK). طُبّق الـpatch مرتين على نسخة من الشجرة (الثانية لم تغيّر شيئاً)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | `dart analyze` و`flutter test` و`import_lint` على الجهاز فقط؛ SQL لم يُشغَّل على Postgres | NKtmd09d6c
 - tmd10 | tmd09d6c على الجهاز: 42 ملاحظة تحليل (بلا جديد)، `import_lint` سليم، 39 اختباراً ناجحاً في contracts و24 في application و23 في server، الالتزام `6dcd9425`. قُرئت من الشجرة: `friend_duels_api.dart` واختباره، و`api_transport.dart` (`deleteObject`)، و`mock_transport.dart`، و`friend_duel_dto.dart` (`CreateFriendDuelRequestDto` و`FriendDuelTeamDto` و`FriendDuelTeamRoundDto` وثوابت `mode`)، ومسارات `teams/index.dart` و`teams/[teamId]/members/index.dart` و`teams/[teamId]/members/[userId]/index.dart` (الأجسام والردود)، و`create_friend_duel_screen.dart` (نداء `create`). طُبّق الـpatch مرتين على نسخة git من الشجرة (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين: النجاح، والإعادة، والفشل عند analyze وعند الاختبار، والحراس | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKtmd10
 - tmd11a | tmd10 على الجهاز: 42 ملاحظة تحليل (بلا جديد)، `import_lint` سليم، 27 اختباراً ناجحاً في api_client، الالتزام `fac4af95`. قُرئت من الشجرة: `create_friend_duel_screen.dart` واختباره، و`friend_duel_texts.dart`، و`friend_duel_providers.dart`، و`friend_duel_screen.dart` و`friend_duel_actions.dart` (لتقسيم tmd11)، و`friend_duels_api.dart`، و`friend_duel_dto.dart` (`CreateFriendDuelRequestDto` وثوابت `mode`)، و`friend_duel_team_policy.dart` (حدود عدد الفرق وحجم الفريق)، ومسار `duels/index.dart` واختبار `friend_duel_team_create_route_test.dart` (الأجسام والأكواد). طُبّق الـpatch مرتين على نسخة من الشجرة (الثانية تخطّت كل شيء)، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين على نسخة git | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKtmd11a
+- tmd11b | tmd11a على الجهاز: 42 ملاحظة تحليل، `import_lint` سليم، 30 اختباراً ناجحاً، الالتزام `891a8557`. قُرئت من الشجرة: `friend_duel_screen.dart` و`friend_duel_actions.dart` و`friend_duel_team_actions.dart` و`get_friend_duel.dart` | لم يُشغَّل Dart في بيئة الكتابة | NKtmd11b

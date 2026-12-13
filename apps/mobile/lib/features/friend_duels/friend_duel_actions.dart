@@ -86,14 +86,17 @@ class _FriendDuelActionsState extends ConsumerState<FriendDuelActions> {
     final bool open = gathering || duel.status == 'awaiting_approval';
     if (duel.suspended || !open) return const SizedBox.shrink();
 
-    final bool join = !duel.isMember && gathering;
+    // NKtmd11b: a team is joined through its leader, and the organizer may
+    // cancel before he is seated.
+    final bool teams = duel.mode == FriendDuelDto.modeTeams;
+    final bool join = !teams && !duel.isMember && gathering;
     String? me;
-    if (duel.isMember) {
+    if (duel.isMember || teams) {
       final SessionState? session = ref.watch(sessionControllerProvider).value;
       if (session is SessionAuthenticated) me = session.user.userId;
     }
     final bool cancel = me != null && me == duel.creatorId;
-    final bool leave = me != null && me != duel.creatorId;
+    final bool leave = !teams && me != null && me != duel.creatorId;
     if (!join && !cancel && !leave) return const SizedBox.shrink();
 
     return Padding(
