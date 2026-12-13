@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:application/src/common/clock.dart';
 import 'package:application/src/gamification/ports/friend_duel_store.dart';
+import 'package:application/src/gamification/ports/friend_duel_team_store.dart';
 import 'package:application/src/identity/authorization.dart';
 import 'package:application/src/notification/owner_inbox.dart';
 import 'package:domain/domain.dart';
@@ -43,6 +44,12 @@ enum FriendDuelReviewDecision {
 /// `friend_duel.players_changed`, and the owner approves again. The seats and
 /// the round order never come back in the result, which is the room alone.
 ///
+/// A team room is drawn between its teams (`FriendDuelTeamPolicy`): every
+/// team must be at the room's team size with its leader in it
+/// (`friend_duel.not_full`), and the team store writes the draw. Without that
+/// store it is refused (`friend_duel.teams_unavailable`). Rejecting is the
+/// same for both kinds of room.
+///
 /// Rejecting only moves the room to rejected; the creator's unfinished room
 /// is free again. No reason is kept: the creator hears it from the owner.
 ///
@@ -55,7 +62,9 @@ final class ReviewFriendDuel {
     required OwnerNotices owners,
     required Clock clock,
     Random? random,
-  }) : _store = store,
+    FriendDuelTeamStore? teams,
+  }) : _teams = teams,
+       _store = store,
        _owners = owners,
        _clock = clock,
        _random = random ?? Random.secure();
@@ -64,6 +73,17 @@ final class ReviewFriendDuel {
   final OwnerNotices _owners;
   final Clock _clock;
   final Random _random;
+  final FriendDuelTeamStore? _teams;
+
+  static const AppError _teamsUnavailable = AppError.invariant(
+    'friend_duel.teams_unavailable',
+    'Team rooms cannot be approved yet',
+  );
+
+  static const AppError _teamNotFull = AppError.invariant(
+    'friend_duel.not_full',
+    'Every team must be full before the draw',
+  );
 
   static const AppError _ownerOnly = AppError.invariant(
     'admin.owner_only',
@@ -153,6 +173,10 @@ final class ReviewFriendDuel {
     required UserId by,
     required DateTime at,
   }) async {
+    // NKtmd06
+    if (duel.mode == FriendDuelMode.teams) {
+      return _approveTeams(duel: duel, by: by, at: at);
+    }
     final playersResult = await _store.playersOf(duel.id);
     if (playersResult is Err<List<UserId>>) {
       return Result.err(playersResult.error);
@@ -176,6 +200,62 @@ final class ReviewFriendDuel {
     }
 
     return _store.approve(
+      duelId: duel.id,
+      by: by,
+      at: at,
+      seats: seats,
+      turns: turns,
+    );
+  }
+
+  Future<Result<FriendDuel>> _approveTeams({
+    required FriendDuel duel,
+    required UserId by,
+    required DateTime at,
+  }) async {
+    final store = _teams;
+    if (store == null) {
+      return const Result.err(_teamsUnavailable);
+    }
+    final teamsResult = await store.teamsOf(duel.id);
+    if (teamsResult is Err<List<FriendDuelTeam>>) {
+      return Result.err(teamsResult.error);
+    }
+    final teams = (teamsResult as Ok<List<FriendDuelTeam>>).value;
+
+    final rostersResult = await store.rostersOf(duel.id);
+    if (rostersResult is Err<Map<FriendDuelTeamId, List<UserId>>>) {
+      return Result.err(rostersResult.error);
+    }
+    final rosters =
+        (rostersResult as Ok<Map<FriendDuelTeamId, List<UserId>>>).value;
+    for (final team in teams) {
+      final roster = rosters[team.id] ?? const <UserId>[];
+      if (roster.length != duel.teamSize || !roster.contains(team.leaderId)) {
+        return const Result.err(_teamNotFull);
+      }
+    }
+
+    final seatsResult = FriendDuelTeamPolicy.drawSeats(
+      teams: [for (final team in teams) team.id],
+      teamCount: duel.teamCount ?? 0,
+      random: _random,
+    );
+    if (seatsResult is Err<List<FriendDuelTeamSeat>>) {
+      return Result.err(seatsResult.error);
+    }
+    final seats = (seatsResult as Ok<List<FriendDuelTeamSeat>>).value;
+    final turns = FriendDuelTeamPolicy.drawTurns(
+      teamCount: seats.length,
+      random: _random,
+    );
+
+    final schedule = FriendDuelTeamPolicy.schedule(seats: seats, turns: turns);
+    if (schedule is Err<List<FriendDuelTeamPairing>>) {
+      return Result.err(schedule.error);
+    }
+
+    return store.approveTeamRoom(
       duelId: duel.id,
       by: by,
       at: at,

@@ -68,4 +68,28 @@ abstract interface class FriendDuelTeamStore {
     required UserId userId,
     required DateTime at,
   });
+
+  // NKtmd06
+  /// The players of each team of the room [duelId], by team id; a team with
+  /// no player is absent.
+  Future<Result<Map<FriendDuelTeamId, List<UserId>>>> rostersOf(
+    FriendDuelId duelId,
+  );
+
+  /// Approves the full team room [duelId] for the owner [by] at [at] (UTC),
+  /// with the draw already made: [seats] (every team once) and [turns] (a
+  /// shuffle of `1` to the number of teams minus 1). One transaction that
+  /// locks the room's row first writes each team's seat, then the room's
+  /// `turns`, `status = 'running'`, `approved_by` and `approved_at`, then
+  /// `approved` to `friend_duel_actions`. Returns the room as stored.
+  ///
+  /// Refusals as `FriendDuelStore.approve`; `friend_duel.players_changed`
+  /// when the room's teams are not exactly the teams of [seats].
+  Future<Result<FriendDuel>> approveTeamRoom({
+    required FriendDuelId duelId,
+    required UserId by,
+    required DateTime at,
+    required List<FriendDuelTeamSeat> seats,
+    required List<int> turns,
+  });
 }

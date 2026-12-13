@@ -38,6 +38,11 @@ FriendDuel _room({FriendDuelMode mode = FriendDuelMode.teams}) {
 final class _Teams implements FriendDuelTeamStore {
   _Teams(this.rooms);
 
+  // NKtmd06: the draw's methods are tested in the team review test.
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+
   final InMemoryFriendDuelStore rooms;
   final List<FriendDuelTeam> teams = [];
 

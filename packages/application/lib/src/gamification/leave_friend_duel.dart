@@ -12,6 +12,10 @@ import 'package:shared/shared.dart';
 /// goes back to gathering, in the same transaction as the departure (the
 /// store's). Once the owner has approved it the seat stays for good.
 ///
+/// A team room is refused (`friend_duel.team_room`): a player leaves it
+/// through their team (`RemoveFriendDuelTeamMember`), which keeps the leader
+/// in it.
+///
 /// The player is the principal. Membership of the group is not asked: who
 /// left the group keeps his seat, and may still give it up. The creator
 /// cannot leave their own room (`friend_duel.creator_cannot_leave`): they
@@ -39,6 +43,11 @@ final class LeaveFriendDuel {
   static const AppError _suspended = AppError.invariant(
     'friend_duel.suspended',
     'The room is suspended',
+  );
+
+  static const AppError _teamRoom = AppError.invariant(
+    'friend_duel.team_room',
+    'A team room is joined and left through its teams',
   );
 
   static const AppError _creatorCannotLeave = AppError.invariant(
@@ -79,6 +88,10 @@ final class LeaveFriendDuel {
 
     if (duel.isSuspended) {
       return const Result.err(_suspended);
+    }
+    // NKtmd06: in a team room a player leaves through the team.
+    if (duel.mode == FriendDuelMode.teams) {
+      return const Result.err(_teamRoom);
     }
     if (duel.creatorId == principal.userId) {
       return const Result.err(_creatorCannotLeave);

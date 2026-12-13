@@ -24,6 +24,9 @@ import 'package:shared/shared.dart';
 /// it. A suspended room takes no players (`friend_duel.suspended`), nor does
 /// one that is no longer gathering (`friend_duel.not_gathering`).
 ///
+/// A team room is refused (`friend_duel.team_room`): its players are added
+/// by their team's leader (`AddFriendDuelTeamMember`).
+///
 /// Whether the seat is the last one is the store's to decide, in the same
 /// transaction as the seat: it moves a full room to
 /// [FriendDuelStatus.awaitingApproval] and the returned room shows it. A
@@ -59,6 +62,11 @@ final class JoinFriendDuel {
   static const AppError _suspended = AppError.invariant(
     'friend_duel.suspended',
     'The room is suspended',
+  );
+
+  static const AppError _teamRoom = AppError.invariant(
+    'friend_duel.team_room',
+    'A team room is joined and left through its teams',
   );
 
   static const AppError _notGathering = AppError.invariant(
@@ -105,6 +113,10 @@ final class JoinFriendDuel {
 
     if (duel.isSuspended) {
       return const Result.err(_suspended);
+    }
+    // NKtmd06: a team room seats its players through their leaders.
+    if (duel.mode == FriendDuelMode.teams) {
+      return const Result.err(_teamRoom);
     }
     if (duel.status != FriendDuelStatus.gathering) {
       return const Result.err(_notGathering);
