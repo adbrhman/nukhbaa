@@ -1384,3 +1384,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - egr02a_egress_tally: «تقليل Egress»: مقدّر بايتات نتائج الاستعلامات ومجمّعها لكل (مفتاح، عبارة)، غير مربوط بعد؛ التالي egr02b؛ لم يُدفع شيء | اختبار: db_egress_tally_test.dart | NKegr02a
 
 - egr02b_egress_wiring: «تقليل Egress»: كل استعلام ناجح يُقدَّر حجمه ويُضاف إلى مجمّع العملية تحت مفتاح الطلب (المسار)، ومطفأ افتراضياً فلا يتغيّر السطر البطيء؛ التالي egr02c بعد قرار d3؛ لم يُدفع شيء | اختبار: postgres_connection_egress_test.dart وslow_request_log_test.dart | NKegr02b
+
+- egr02c_egress_report: «تقليل Egress»: مع `NUKHBA_DB_EGRESS_LOG=1` يطبع الخادم كل 30 دقيقة أكبر 12 مفتاحاً (طلب أو مهمة، وبداية نص العبارة) بالبايت المقدَّرة ثم يصفّر، وكل مهمة مجدولة صار لها اسم؛ مطفأ افتراضياً؛ التالي egr04؛ لم يُدفع شيء | اختبار: egress_scheduler_test.dart وphased_timer_test.dart | NKegr02c

@@ -4,6 +4,7 @@ import 'package:dart_frog/dart_frog.dart';
 import 'package:server/composition/composition_root.dart';
 import 'package:server/scheduler/badge_evaluation_scheduler.dart';
 import 'package:server/scheduler/cache_epoch_scheduler.dart';
+import 'package:server/scheduler/egress_scheduler.dart';
 import 'package:server/scheduler/friend_duel_scheduler.dart';
 import 'package:server/scheduler/h2h_league_scheduler.dart';
 import 'package:server/scheduler/incomplete_day_scheduler.dart';
@@ -28,6 +29,15 @@ import 'package:server/scheduler/week_crown_scheduler.dart';
 /// request, so a misconfiguration surfaces immediately in the boot log, not
 /// as a 500 on whichever request happens to arrive first.
 Future<HttpServer> run(Handler handler, InternetAddress ip, int port) async {
+  // NK_EGR02C_5
+  // With NUKHBA_DB_EGRESS_LOG=1 the process adds up what every statement
+  // reads, by request or job and statement, and prints the 12 largest
+  // every 30 minutes (egr02c). Anything else leaves it off: nothing is
+  // sized and nothing is printed. It starts before the composition root
+  // so the reads of the boot are counted, and it runs with the schedulers
+  // off too.
+  startEgressScheduler(Platform.environment);
+
   final root = await CompositionRoot.instance();
 
   // Reads the cache epoch every minute and drops the read caches when a

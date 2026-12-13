@@ -3,6 +3,8 @@ library;
 
 import 'dart:async';
 
+import 'package:infrastructure/infrastructure.dart' show DbRequestTally;
+
 /// Every scheduler used to start its `Timer.periodic` at boot, all within the
 /// same millisecond. A 5, 10, 15 and 30 minute tick then meet at every
 /// half hour: on 2026-10-16 at 12:19:38 five jobs (h2h, badges, rescore,
@@ -69,6 +71,37 @@ const Duration weekCrownPhase = Duration(seconds: 10);
 /// See [providerLivePhase]. The friend duel rooms (fdl13b4).
 const Duration friendDuelPhase = Duration(seconds: 14);
 
+// NK_EGR02C_1
+/// See [providerLivePhase]. The egress report (egr02c).
+const Duration egressLogPhase = Duration(seconds: 18);
+
+// NK_EGR02C_2
+/// The name each in-process job is filed under in the egress report
+/// (egr02c), by the [phasedPeriodic] phase it starts at, in milliseconds.
+/// No two jobs share a phase (the scheduler test checks it), so a phase is
+/// a name. A job whose phase is not here is filed under `(no-request)`.
+final Map<int, String> _jobNames = <int, String>{
+  providerLivePhase.inMilliseconds: 'provider-live',
+  providerFixturesPhase.inMilliseconds: 'provider-fixtures',
+  notificationQueuePhase.inMilliseconds: 'notification-queue',
+  h2hLeaguePhase.inMilliseconds: 'h2h-league',
+  reminderPhase.inMilliseconds: 'reminder',
+  preMatchPhase.inMilliseconds: 'pre-match',
+  streakSaverPhase.inMilliseconds: 'streak-saver',
+  incompleteDayPhase.inMilliseconds: 'incomplete-day',
+  providerResultsPhase.inMilliseconds: 'provider-results',
+  badgeEvaluationPhase.inMilliseconds: 'badge-evaluation',
+  rescorePhase.inMilliseconds: 'rescore',
+  supportImagePhase.inMilliseconds: 'support-image',
+  cacheEpochPhase.inMilliseconds: 'cache-epoch',
+  matchDaySettlementPhase.inMilliseconds: 'match-day-settlement',
+  matchDetailsPhase.inMilliseconds: 'match-details',
+  monthlySeasonPhase.inMilliseconds: 'monthly-season',
+  monthCrownPhase.inMilliseconds: 'month-crown',
+  weekCrownPhase.inMilliseconds: 'week-crown',
+  friendDuelPhase.inMilliseconds: 'friend-duel',
+};
+
 /// Makes a one-shot timer; [Timer.new] in production.
 typedef OneShotTimerFactory =
     Timer Function(Duration duration, void Function() callback);
@@ -80,6 +113,10 @@ typedef PeriodicTimerFactory =
 /// Calls [run] every [tick], the first time at [phase] + [tick].
 ///
 /// The returned timer cancels both the wait for [phase] and the period.
+/// While the egress report is on (`DbRequestTally.egress`, egr02c) every run
+/// of a job whose phase is named above reads its statements under the key
+/// `job <name>`; off, [run] is called as it always was.
+///
 /// [once] and [every] exist for tests.
 Timer phasedPeriodic(
   Duration phase,
@@ -89,13 +126,30 @@ Timer phasedPeriodic(
   PeriodicTimerFactory every = Timer.periodic,
 }) {
   final PhasedTimer timer = PhasedTimer._();
+  // NK_EGR02C_3
+  final String? job = _jobNames[phase.inMilliseconds];
   timer._wait = once(phase, () {
     if (timer._cancelled) {
       return;
     }
-    timer._period = every(tick, run);
+    timer._period = every(
+      tick,
+      job == null ? run : (Timer fired) => _runAs(job, () => run(fired)),
+    );
   });
   return timer;
+}
+
+// NK_EGR02C_4
+/// Runs [body] as the job [job]: while the egress report is on, the
+/// statements it starts, awaited or not, are filed under `job <name>`
+/// instead of `(no-request)`. Off, it is [body] and nothing else.
+void _runAs(String job, void Function() body) {
+  if (DbRequestTally.egress == null) {
+    body();
+    return;
+  }
+  DbRequestTally(route: 'job $job').run(body);
 }
 
 /// The timer [phasedPeriodic] returns.

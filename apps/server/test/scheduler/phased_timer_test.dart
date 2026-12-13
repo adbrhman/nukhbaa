@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:infrastructure/infrastructure.dart'
+    show DbEgressTally, DbRequestTally;
 import 'package:server/scheduler/badge_evaluation_scheduler.dart';
+import 'package:server/scheduler/egress_scheduler.dart';
 import 'package:server/scheduler/friend_duel_scheduler.dart';
 import 'package:server/scheduler/h2h_league_scheduler.dart';
 import 'package:server/scheduler/incomplete_day_scheduler.dart';
@@ -114,6 +117,103 @@ void main() {
       timer.cancel();
       expect(made.last.cancelled, isTrue);
     });
+
+    // NK_EGR02C_6
+    group('egress report names (egr02c)', () {
+      tearDown(() => DbRequestTally.egress = null);
+
+      /// Runs one period of a job at [phase] and returns the tally it saw.
+      DbRequestTally? seenBy(Duration phase) {
+        DbRequestTally? seen = DbRequestTally();
+        phasedPeriodic(
+          phase,
+          const Duration(minutes: 1),
+          (_) => seen = DbRequestTally.current,
+          once: once,
+          every: every,
+        );
+        onceCallbacks.last();
+        periodCallbacks.last(made.last);
+        return seen;
+      }
+
+      test('a job runs under its own key while the tally is on', () {
+        DbRequestTally.egress = DbEgressTally();
+
+        expect(seenBy(h2hLeaguePhase)?.route, 'job h2h-league');
+      });
+
+      test('every scheduler has its own name', () {
+        DbRequestTally.egress = DbEgressTally();
+        final Map<Duration, String> names = <Duration, String>{
+          providerLivePhase: 'provider-live',
+          providerFixturesPhase: 'provider-fixtures',
+          providerResultsPhase: 'provider-results',
+          matchDetailsPhase: 'match-details',
+          notificationQueuePhase: 'notification-queue',
+          h2hLeaguePhase: 'h2h-league',
+          reminderPhase: 'reminder',
+          preMatchPhase: 'pre-match',
+          streakSaverPhase: 'streak-saver',
+          incompleteDayPhase: 'incomplete-day',
+          badgeEvaluationPhase: 'badge-evaluation',
+          rescorePhase: 'rescore',
+          supportImagePhase: 'support-image',
+          cacheEpochPhase: 'cache-epoch',
+          matchDaySettlementPhase: 'match-day-settlement',
+          monthlySeasonPhase: 'monthly-season',
+          monthCrownPhase: 'month-crown',
+          weekCrownPhase: 'week-crown',
+          friendDuelPhase: 'friend-duel',
+        };
+
+        for (final MapEntry<Duration, String> job in names.entries) {
+          expect(
+            seenBy(job.key)?.route,
+            'job ${job.value}',
+            reason: 'phase ${job.key}',
+          );
+        }
+      });
+
+      test('the key follows the job across awaits', () async {
+        DbRequestTally.egress = DbEgressTally();
+        final Completer<void> done = Completer<void>();
+        String? seen;
+        phasedPeriodic(
+          h2hLeaguePhase,
+          h2hLeagueTick,
+          (_) {
+            unawaited(() async {
+              await Future<void>.delayed(Duration.zero);
+              seen = DbRequestTally.current?.route;
+              done.complete();
+            }());
+          },
+          once: once,
+          every: every,
+        );
+        onceCallbacks.single();
+
+        periodCallbacks.single(made.last);
+        await done.future;
+
+        expect(seen, 'job h2h-league');
+      });
+
+      test('off, a job runs outside any request tally', () {
+        expect(DbRequestTally.egress, isNull);
+
+        expect(seenBy(h2hLeaguePhase), isNull);
+      });
+
+      test('a phase with no name runs outside any tally too', () {
+        DbRequestTally.egress = DbEgressTally();
+
+        expect(seenBy(egressLogPhase), isNull);
+        expect(seenBy(const Duration(seconds: 59)), isNull);
+      });
+    });
   });
 
   test('no two schedulers ever fire in the same second', () {
@@ -137,6 +237,7 @@ void main() {
       'month crown': (monthCrownPhase, monthCrownTick),
       'week crown': (weekCrownPhase, weekCrownTick),
       'friend duels': (friendDuelPhase, friendDuelTick),
+      'egress log': (egressLogPhase, egressLogTick),
     };
     int gcd(int a, int b) => b == 0 ? a : gcd(b, a % b);
     final names = jobs.keys.toList();
