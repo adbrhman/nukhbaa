@@ -3373,6 +3373,11 @@ final class CompositionRoot {
     final weekTotals = CachedWeekTotalsReader(
       PostgresWeekTotalsReader(connection),
     );
+    // egr04: the daily rank snapshot behind the movement arrows, held 30
+    // minutes. pg_cron writes it, not the server, so no write here drops it.
+    final rankSnapshots = CachedRankSnapshotReader(
+      PostgresRankSnapshotReader(connection),
+    );
     final myFixtureScoreReader = CachedMyFixtureScoreReader(
       PostgresMyFixtureScoreReader(connection),
       ttl: holdUntilWritten,
@@ -4020,6 +4025,7 @@ final class CompositionRoot {
           h2hSheets.forget();
           fixtureTotals.forget();
           weekTotals.forget();
+          rankSnapshots.forget();
           teamRepository.invalidate();
         },
       ),
@@ -5189,7 +5195,7 @@ final class CompositionRoot {
         fixtureTotalsReader: fixtureTotals,
         fixtureScheduleRepository: fixtureScheduleRepository,
         participantReader: participantReader, // already built (Ledger slice)
-        rankSnapshotReader: PostgresRankSnapshotReader(connection),
+        rankSnapshotReader: rankSnapshots,
       ),
       getFixtureScores: GetFixtureScores(
         competitionRepository: competitionRepository,
