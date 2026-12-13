@@ -168,6 +168,41 @@ void main() {
       },
     );
 
+    // NKtmd09a
+    test('a team room is born with its mode and team size', () async {
+      final h = _harness();
+      final result = await h.useCase.call(
+        principal: principalUser(userId: _creator),
+        groupId: const GroupId(_groupId),
+        name: 'Teams',
+        size: 24,
+        mode: FriendDuelMode.teams,
+        teamSize: 6,
+      );
+      final duel = (result as Ok<FriendDuel>).value;
+      expect(duel.mode, FriendDuelMode.teams);
+      expect(duel.teamSize, 6);
+      expect(duel.teamCount, 4);
+      expect(h.store.rooms.single.mode, FriendDuelMode.teams);
+    });
+
+    test('a team room of a bad shape stores nothing', () async {
+      for (final (size, teamSize) in [(12, null), (10, 5), (18, 6)]) {
+        final h = _harness();
+        final result = await h.useCase.call(
+          principal: principalUser(userId: _creator),
+          groupId: const GroupId(_groupId),
+          name: 'Teams',
+          size: size,
+          mode: FriendDuelMode.teams,
+          teamSize: teamSize,
+        );
+        final error = (result as Err<FriendDuel>).error;
+        expect(error.kind, ErrorKind.validation, reason: '$size/$teamSize');
+        expect(h.store.rooms, isEmpty);
+      }
+    });
+
     test('a store failure is returned as it came', () async {
       final h = _harness();
       h.store.failWith = const AppError.transient('db.down', 'Down');

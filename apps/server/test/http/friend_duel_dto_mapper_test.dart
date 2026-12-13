@@ -220,6 +220,42 @@ void main() {
     expect(dto.approvedAt, _at.toIso8601String());
   });
 
+  // NKtmd09a
+  test('a room is sent with its mode and team size', () {
+    final dto = friendDuelToDto(
+      FriendDuel.fromStored(
+        id: const FriendDuelId('d0000000-0000-4000-8000-000000000002'),
+        groupId: const GroupId('90000000-0000-4000-8000-000000000001'),
+        creatorId: _me,
+        name: 'Teams',
+        size: 12,
+        status: FriendDuelStatus.gathering,
+        approvedBy: null,
+        approvedAt: null,
+        suspendedAt: null,
+        deletedAt: null,
+        createdAt: _at,
+        mode: FriendDuelMode.teams,
+        teamSize: 6,
+      ),
+      memberCount: 0,
+      isMember: false,
+      profiles: _profiles,
+    );
+
+    expect(dto.mode, FriendDuelDto.modeTeams);
+    expect(dto.teamSize, 6);
+
+    final single = friendDuelToDto(
+      _room(FriendDuelStatus.gathering),
+      memberCount: 1,
+      isMember: true,
+      profiles: _profiles,
+    );
+    expect(single.mode, FriendDuelDto.modeIndividual);
+    expect(single.teamSize, isNull);
+  });
+
   test("an owner's row carries the group and the deletion", () {
     final dto = ownerFriendDuelToDto(
       FriendDuelOverview(

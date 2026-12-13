@@ -35,6 +35,8 @@ FriendDuelDto friendDuelToDto(
   isMember: isMember,
   championUserId: championId?.value,
   championName: championId == null ? null : _nameOf(championId, profiles),
+  mode: duel.mode.wireValue,
+  teamSize: duel.teamSize,
 );
 
 /// One row of a group member's list.

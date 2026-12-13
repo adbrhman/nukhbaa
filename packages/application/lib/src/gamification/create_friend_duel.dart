@@ -10,10 +10,12 @@ import 'package:shared/shared.dart';
 /// that group (docs/handoff/friends-duels-plan.md, fdl06).
 ///
 /// Any signed-in user ([PlatformRole.user] and above) who is a member of the
-/// group may open a room, with a name of 1 to 80 characters and an even size
-/// from 10 to 20. The creator is the principal, never a request field. The
-/// room is born `gathering`, with its creator already in it; the store writes
-/// both in one transaction.
+/// group may open a room, with a name of 1 to 80 characters. The size counts
+/// players: even, 10 to 20 in an individual room; in a team room, teams times
+/// [FriendDuel.teamSize]. The creator is the principal, never a request
+/// field. The room is born `gathering`; an individual room with its creator
+/// already in it, both written in one transaction. The organizer of a team
+/// room is seated when he opens his team.
 ///
 /// One unfinished room per creator is the database's rule (a unique index),
 /// so two requests racing cannot both pass: the store reports it as
@@ -39,12 +41,14 @@ final class CreateFriendDuel {
   final Clock _clock;
 
   /// Opens a room named [name] with [size] seats in [groupId], for
-  /// [principal].
+  /// [principal]. A team room also names its [teamSize].
   Future<Result<FriendDuel>> call({
     required AuthenticatedUser principal,
     required GroupId groupId,
     required String name,
     required int size,
+    FriendDuelMode mode = FriendDuelMode.individual,
+    int? teamSize,
   }) async {
     final auth = Authorization.requireRole(principal, PlatformRole.user);
     if (auth is Err<AuthenticatedUser>) {
@@ -64,6 +68,8 @@ final class CreateFriendDuel {
       name: name,
       size: size,
       createdAt: _clock.nowUtc(),
+      mode: mode,
+      teamSize: teamSize,
     );
     if (created is Err<FriendDuel>) {
       return Result.err(created.error);
