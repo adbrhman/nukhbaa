@@ -699,6 +699,246 @@ final class FriendDuelRoundDto {
   );
 }
 
+// NKtmd09d6c
+List<String> _idList(Object? raw) => [
+  for (final id in (raw as List<Object?>?) ?? const <Object?>[]) id! as String,
+];
+
+/// One pick of one player of a team room on one fixture
+/// ([FriendDuelTeamRoundFixtureDto.picks]).
+final class FriendDuelPlayerPickDto {
+  /// Creates a player's pick.
+  const FriendDuelPlayerPickDto({required this.userId, required this.pick});
+
+  /// Deserializes from a JSON map.
+  factory FriendDuelPlayerPickDto.fromJson(Map<String, Object?> json) =>
+      FriendDuelPlayerPickDto(
+        userId: json['user_id']! as String,
+        pick: H2hPickDto.fromJson(_map(json['pick'])),
+      );
+
+  /// The player who made the pick (UUID string).
+  final String userId;
+
+  /// The pick itself.
+  final H2hPickDto pick;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {'user_id': userId, 'pick': pick.toJson()};
+
+  @override
+  bool operator ==(Object other) =>
+      other is FriendDuelPlayerPickDto &&
+      jsonEncode(other.toJson()) == jsonEncode(toJson());
+
+  @override
+  int get hashCode => jsonEncode(toJson()).hashCode;
+}
+
+/// One fixture of a round of a team room. Its fields are those of the public
+/// league's [H2hRoundFixtureDto], except that the opponent's single pick
+/// ([H2hRoundFixtureDto.theirs]) becomes [picks]: the picks of the player's
+/// teammates and of the opposing team's players.
+///
+/// The server withholds [picks] until the fixture has kicked off: before it
+/// [picks] is empty and [picksHidden] is true. Only players the round named
+/// appear in it, and only those who made a pick.
+final class FriendDuelTeamRoundFixtureDto {
+  /// Creates a fixture line.
+  const FriendDuelTeamRoundFixtureDto({
+    required this.fixtureId,
+    required this.homeTeam,
+    required this.awayTeam,
+    required this.state,
+    required this.picksHidden,
+    this.homeTeamId,
+    this.awayTeamId,
+    this.kickoffAt,
+    this.homeGoals,
+    this.awayGoals,
+    this.mine,
+    this.picks = const <FriendDuelPlayerPickDto>[],
+  });
+
+  /// Deserializes from a JSON map, tolerating missing keys.
+  factory FriendDuelTeamRoundFixtureDto.fromJson(Map<String, Object?> json) {
+    final Object? mine = json['mine'];
+    return FriendDuelTeamRoundFixtureDto(
+      fixtureId: (json['fixture_id'] as String?) ?? '',
+      homeTeam: (json['home_team'] as String?) ?? '',
+      awayTeam: (json['away_team'] as String?) ?? '',
+      homeTeamId: json['home_team_id'] as String?,
+      awayTeamId: json['away_team_id'] as String?,
+      kickoffAt: json['kickoff_at'] as String?,
+      state: (json['state'] as String?) ?? 'not_started',
+      homeGoals: json['home_goals'] as int?,
+      awayGoals: json['away_goals'] as int?,
+      mine: mine == null ? null : H2hPickDto.fromJson(_map(mine)),
+      picks: [
+        for (final p in _maps(json['picks']))
+          FriendDuelPlayerPickDto.fromJson(p),
+      ],
+      picksHidden: (json['picks_hidden'] as bool?) ?? false,
+    );
+  }
+
+  /// The fixture (UUID string).
+  final String fixtureId;
+
+  /// The home team's name.
+  final String homeTeam;
+
+  /// The away team's name.
+  final String awayTeam;
+
+  /// The home team's catalogue id, when known.
+  final String? homeTeamId;
+
+  /// The away team's catalogue id, when known.
+  final String? awayTeamId;
+
+  /// The kickoff, ISO-8601 UTC, or null when none is registered.
+  final String? kickoffAt;
+
+  /// `not_started`, `live`, `finished`, or `void`.
+  final String state;
+
+  /// The final home goals, once a result is recorded.
+  final int? homeGoals;
+
+  /// The final away goals, once a result is recorded.
+  final int? awayGoals;
+
+  /// The caller's own pick, or null when they did not predict it.
+  final H2hPickDto? mine;
+
+  /// The picks of the caller's teammates and of the opposing team's players
+  /// who made one, teammates first; empty until the fixture has kicked off.
+  final List<FriendDuelPlayerPickDto> picks;
+
+  /// True while the others' picks are withheld because the fixture has not
+  /// kicked off.
+  final bool picksHidden;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'fixture_id': fixtureId,
+    'home_team': homeTeam,
+    'away_team': awayTeam,
+    'home_team_id': homeTeamId,
+    'away_team_id': awayTeamId,
+    'kickoff_at': kickoffAt,
+    'state': state,
+    'home_goals': homeGoals,
+    'away_goals': awayGoals,
+    'mine': mine?.toJson(),
+    'picks': [for (final p in picks) p.toJson()],
+    'picks_hidden': picksHidden,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FriendDuelTeamRoundFixtureDto &&
+      jsonEncode(other.toJson()) == jsonEncode(toJson());
+
+  @override
+  int get hashCode => jsonEncode(toJson()).hashCode;
+}
+
+/// One round of a team room as one of its players reads it, fixture by
+/// fixture (`GET /groups/{id}/duels/{duelId}/rounds/{n}` on a team room).
+///
+/// Teams and players are named by id only: the room's page names every team
+/// and every player ([FriendDuelTeamDto], [FriendDuelMemberDto.teamId]). While
+/// the opposing team is secret ([opponentHidden]) [opponentTeamId] is null,
+/// [opponentIds] is empty and no pick of theirs is sent. [teammateIds] leaves
+/// the reader out.
+final class FriendDuelTeamRoundDto {
+  /// Creates a round reading.
+  const FriendDuelTeamRoundDto({
+    required this.round,
+    required this.status,
+    required this.teamId,
+    required this.fixtures,
+    this.opponentTeamId,
+    this.opponentHidden = false,
+    this.teammateIds = const <String>[],
+    this.opponentIds = const <String>[],
+    this.schemaVersion = currentSchemaVersion,
+  });
+
+  /// Deserializes from a JSON map, defaulting [schemaVersion] for legacy
+  /// payloads that predate the field. A payload without `fixtures` has none.
+  factory FriendDuelTeamRoundDto.fromJson(Map<String, Object?> json) {
+    return FriendDuelTeamRoundDto(
+      schemaVersion: (json['schema_version'] as int?) ?? 1,
+      round: (json['round'] as int?) ?? 0,
+      status: (json['status'] as String?) ?? 'upcoming',
+      teamId: json['team_id']! as String,
+      opponentTeamId: json['opponent_team_id'] as String?,
+      opponentHidden: (json['opponent_hidden'] as bool?) ?? false,
+      teammateIds: _idList(json['teammate_ids']),
+      opponentIds: _idList(json['opponent_ids']),
+      fixtures: [
+        for (final f in _maps(json['fixtures']))
+          FriendDuelTeamRoundFixtureDto.fromJson(f),
+      ],
+    );
+  }
+
+  /// The current schema version for this DTO.
+  static const int currentSchemaVersion = 1;
+
+  /// The round's number inside the room; the final's is the number of teams.
+  final int round;
+
+  /// `upcoming`, `live` or `settled`.
+  final String status;
+
+  /// The reader's team (UUID string).
+  final String teamId;
+
+  /// The team faced, or null while it is secret ([opponentHidden]) and when
+  /// the team has none.
+  final String? opponentTeamId;
+
+  /// True while the opposing team is secret.
+  final bool opponentHidden;
+
+  /// The reader's teammates, without him (UUID strings).
+  final List<String> teammateIds;
+
+  /// The players of the opposing team; empty while it is not named.
+  final List<String> opponentIds;
+
+  /// The round's fixtures, by kickoff.
+  final List<FriendDuelTeamRoundFixtureDto> fixtures;
+
+  /// The schema version of this payload.
+  final int schemaVersion;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'schema_version': schemaVersion,
+    'round': round,
+    'status': status,
+    'team_id': teamId,
+    'opponent_team_id': opponentTeamId,
+    'opponent_hidden': opponentHidden,
+    'teammate_ids': teammateIds,
+    'opponent_ids': opponentIds,
+    'fixtures': [for (final f in fixtures) f.toJson()],
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FriendDuelTeamRoundDto &&
+      jsonEncode(other.toJson()) == jsonEncode(toJson());
+
+  @override
+  int get hashCode => jsonEncode(toJson()).hashCode;
+}
+
 /// The body of `POST /groups/{id}/duels`: a new room.
 final class CreateFriendDuelRequestDto {
   /// Creates a create-room request.

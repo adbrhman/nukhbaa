@@ -338,6 +338,59 @@ H2hPickDto _pickToDto(H2hFixturePick pick) => H2hPickDto(
   exact: pick.exact,
 );
 
+// NKtmd09d6c
+/// One round of a team room, fixture by fixture. What is withheld was
+/// withheld by `GetFriendDuelRound`; nothing is decided here. Teams and
+/// players go by id: the room's page names them.
+FriendDuelTeamRoundDto friendDuelTeamRoundToDto(
+  FriendDuelTeamRoundPicks picks,
+) {
+  final order = <UserId>[...picks.teammates, ...picks.opponents];
+  return FriendDuelTeamRoundDto(
+    round: picks.round,
+    status: picks.status.name,
+    teamId: picks.teamId.value,
+    opponentTeamId: picks.opponentTeamId?.value,
+    opponentHidden: picks.opponentHidden,
+    teammateIds: [for (final player in picks.teammates) player.value],
+    opponentIds: [for (final player in picks.opponents) player.value],
+    fixtures: [
+      for (final fixture in picks.fixtures)
+        _teamRoundFixtureToDto(fixture, order),
+    ],
+  );
+}
+
+FriendDuelTeamRoundFixtureDto _teamRoundFixtureToDto(
+  FriendDuelTeamRoundFixture fixture,
+  List<UserId> order,
+) {
+  final mine = fixture.mine;
+  final shown = <FriendDuelPlayerPickDto>[];
+  for (final player in order) {
+    final pick = fixture.picks[player];
+    if (pick != null) {
+      shown.add(
+        FriendDuelPlayerPickDto(userId: player.value, pick: _pickToDto(pick)),
+      );
+    }
+  }
+  return FriendDuelTeamRoundFixtureDto(
+    fixtureId: fixture.fixtureId,
+    homeTeam: fixture.homeTeam,
+    awayTeam: fixture.awayTeam,
+    homeTeamId: fixture.homeTeamId,
+    awayTeamId: fixture.awayTeamId,
+    kickoffAt: fixture.kickoffAt?.toUtc().toIso8601String(),
+    state: fixture.state.wireName,
+    homeGoals: fixture.homeGoals,
+    awayGoals: fixture.awayGoals,
+    mine: mine == null ? null : _pickToDto(mine),
+    picks: shown,
+    picksHidden: fixture.picksHidden,
+  );
+}
+
 String _nameOf(
   UserId userId,
   Map<UserId, WeeklyLeagueMemberProfile> profiles,

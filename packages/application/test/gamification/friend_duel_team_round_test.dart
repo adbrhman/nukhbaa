@@ -347,4 +347,68 @@ void main() {
 
     expect(await code(_p(1), 1), 'db.down');
   });
+
+  // NKtmd09d6c
+  GetFriendDuelRound useCase() {
+    final clock = FakeClock(now);
+    return GetFriendDuelRound(
+      room: GetFriendDuel(
+        store: store,
+        teams: _Teams(),
+        sheets: sheets,
+        groups: groups,
+        profiles: _Profiles(),
+        clock: clock,
+      ),
+      picks: picks,
+      clock: clock,
+    );
+  }
+
+  test('callAny reads a team room as callTeam does', () async {
+    final read = await useCase().callAny(
+      principal: principalUser(userId: _p(7)),
+      duelId: _duelId,
+      round: 1,
+    );
+
+    final found = (read as Ok<FriendDuelAnyRound>).value;
+    expect(found, isA<FriendDuelTeamsRound>());
+    final round = (found as FriendDuelTeamsRound).picks;
+    expect(round.teamId, _team(2));
+    expect(round.opponentTeamId, _opponentOf(2, 1));
+    expect(round.fixtures, hasLength(3));
+    expect(picks.reads, 1);
+  });
+
+  test('callAny sends an individual room down the individual path', () async {
+    store.rooms[0] = _room(mode: FriendDuelMode.individual);
+    store.players[_duelId] = <String>[_p(1), _p(2)];
+
+    final read = await useCase().callAny(
+      principal: principalUser(userId: _p(1)),
+      duelId: _duelId,
+      round: 0,
+    );
+
+    expect(
+      (read as Err<FriendDuelAnyRound>).error.code,
+      'friend_duel.round_invalid',
+    );
+    expect(picks.reads, 0);
+  });
+
+  test('callAny refuses what the room refuses', () async {
+    final read = await useCase().callAny(
+      principal: principalUser(userId: _groupOnly),
+      duelId: _duelId,
+      round: 1,
+    );
+
+    expect(
+      (read as Err<FriendDuelAnyRound>).error.code,
+      'friend_duel.not_a_player',
+    );
+    expect(picks.reads, 0);
+  });
 }

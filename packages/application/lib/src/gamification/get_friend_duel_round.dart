@@ -219,6 +219,33 @@ final class FriendDuelTeamRoundPicks {
   final List<FriendDuelTeamRoundFixture> fixtures;
 }
 
+// NKtmd09d6c
+/// A round of a room of either mode, as [GetFriendDuelRound.callAny] returns
+/// it: an individual room's [FriendDuelRoundPicks] or a team room's
+/// [FriendDuelTeamRoundPicks].
+sealed class FriendDuelAnyRound {
+  /// Creates a round of either mode.
+  const FriendDuelAnyRound();
+}
+
+/// A round of an individual room.
+final class FriendDuelSoloRound extends FriendDuelAnyRound {
+  /// Wraps the round's [picks].
+  const FriendDuelSoloRound(this.picks);
+
+  /// The round, as [GetFriendDuelRound.call] reads it.
+  final FriendDuelRoundPicks picks;
+}
+
+/// A round of a team room.
+final class FriendDuelTeamsRound extends FriendDuelAnyRound {
+  /// Wraps the round's [picks].
+  const FriendDuelTeamsRound(this.picks);
+
+  /// The round, as [GetFriendDuelRound.callTeam] reads it.
+  final FriendDuelTeamRoundPicks picks;
+}
+
 /// Use-case: reads the fixtures of one round of a friend duel room with the
 /// picks on them (docs/handoff/friends-duels-plan.md, fdl26b).
 ///
@@ -299,6 +326,50 @@ final class GetFriendDuelRound {
     required String duelId,
     required int round,
   }) async {
+    final read = await _readRoom(principal, duelId);
+    if (read is Err<FriendDuelReading>) {
+      return Result.err(read.error);
+    }
+    return _individual(principal, (read as Ok<FriendDuelReading>).value, round);
+  }
+
+  // NKtmd09d6c
+  /// Reads round [round] of the room [duelId] for [principal], whatever the
+  /// room's mode: an individual room by [call]'s rules, a team room by
+  /// [callTeam]'s. The room is read once and its mode picks the branch, so a
+  /// route that does not know the mode costs no second read.
+  Future<Result<FriendDuelAnyRound>> callAny({
+    required AuthenticatedUser principal,
+    required String duelId,
+    required int round,
+  }) async {
+    final read = await _readRoom(principal, duelId);
+    if (read is Err<FriendDuelReading>) {
+      return Result.err(read.error);
+    }
+    final reading = (read as Ok<FriendDuelReading>).value;
+    if (reading.duel.mode == FriendDuelMode.teams) {
+      final team = await _team(principal, reading, round);
+      if (team is Err<FriendDuelTeamRoundPicks>) {
+        return Result.err(team.error);
+      }
+      return Result.ok(
+        FriendDuelTeamsRound((team as Ok<FriendDuelTeamRoundPicks>).value),
+      );
+    }
+    final solo = await _individual(principal, reading, round);
+    if (solo is Err<FriendDuelRoundPicks>) {
+      return Result.err(solo.error);
+    }
+    return Result.ok(
+      FriendDuelSoloRound((solo as Ok<FriendDuelRoundPicks>).value),
+    );
+  }
+
+  Future<Result<FriendDuelReading>> _readRoom(
+    AuthenticatedUser principal,
+    String duelId,
+  ) async {
     final auth = Authorization.requireRole(principal, PlatformRole.user);
     if (auth is Err<AuthenticatedUser>) {
       return Result.err(auth.error);
@@ -308,7 +379,14 @@ final class GetFriendDuelRound {
     if (read is Err<FriendDuelReading>) {
       return Result.err(read.error);
     }
-    final reading = (read as Ok<FriendDuelReading>).value;
+    return Result.ok((read as Ok<FriendDuelReading>).value);
+  }
+
+  Future<Result<FriendDuelRoundPicks>> _individual(
+    AuthenticatedUser principal,
+    FriendDuelReading reading,
+    int round,
+  ) async {
     if (!reading.isMember) {
       return const Result.err(_notAPlayer);
     }
@@ -407,16 +485,18 @@ final class GetFriendDuelRound {
     required String duelId,
     required int round,
   }) async {
-    final auth = Authorization.requireRole(principal, PlatformRole.user);
-    if (auth is Err<AuthenticatedUser>) {
-      return Result.err(auth.error);
-    }
-
-    final read = await _room.call(principal: principal, duelId: duelId);
+    final read = await _readRoom(principal, duelId);
     if (read is Err<FriendDuelReading>) {
       return Result.err(read.error);
     }
-    final reading = (read as Ok<FriendDuelReading>).value;
+    return _team(principal, (read as Ok<FriendDuelReading>).value, round);
+  }
+
+  Future<Result<FriendDuelTeamRoundPicks>> _team(
+    AuthenticatedUser principal,
+    FriendDuelReading reading,
+    int round,
+  ) async {
     final duel = reading.duel;
     if (duel.mode != FriendDuelMode.teams) {
       return const Result.err(_notTeamRoom);
@@ -506,8 +586,7 @@ final class GetFriendDuelRound {
           picks:
               Map<UserId, H2hFixturePick>.unmodifiable(<UserId, H2hFixturePick>{
                 if (started)
-                  for (final player in others)
-                    if (fixture.others[player] case final pick?) player: pick,
+                  for (final player in others) player: ?fixture.others[player],
               }),
           picksHidden: !started,
         ),

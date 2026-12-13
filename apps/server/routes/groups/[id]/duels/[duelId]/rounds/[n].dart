@@ -17,6 +17,10 @@ import 'package:shared/shared.dart';
 /// the final. The opponent's pick of a fixture is sent once that fixture has
 /// kicked off by the server clock; nothing is computed on the client.
 ///
+/// A team room answers with a `FriendDuelTeamRoundDto` instead: the room is
+/// read once and its mode picks the reading (`GetFriendDuelRound.callAny`),
+/// so the same path serves both modes (tmd09d6c).
+///
 /// A room of another group than the one in the path is
 /// `friend_duel.not_found`, as its page is. While the owners' `friend_duels`
 /// switch is off the read is refused (`409` `friend_duels.paused`).
@@ -57,17 +61,26 @@ Future<Response> onRequest(
   }
 
   final principal = context.read<AuthenticatedUser>();
-  final read = await getRound(
+  final read = await getRound.callAny(
     principal: principal,
     duelId: duelId,
     round: round,
   );
-  if (read is Err<FriendDuelRoundPicks>) {
+  if (read is Err<FriendDuelAnyRound>) {
     return errorResponse(read.error);
   }
-  final picks = (read as Ok<FriendDuelRoundPicks>).value;
+  final (groupId, body) = switch ((read as Ok<FriendDuelAnyRound>).value) {
+    FriendDuelSoloRound(:final picks) => (
+      picks.groupId,
+      friendDuelRoundToDto(picks).toJson(),
+    ),
+    FriendDuelTeamsRound(:final picks) => (
+      picks.groupId,
+      friendDuelTeamRoundToDto(picks).toJson(),
+    ),
+  };
 
-  if (picks.groupId.value.toLowerCase() != id.toLowerCase()) {
+  if (groupId.value.toLowerCase() != id.toLowerCase()) {
     return errorResponse(
       const AppError.invariant(
         'friend_duel.not_found',
@@ -76,5 +89,5 @@ Future<Response> onRequest(
     );
   }
 
-  return Response.json(body: friendDuelRoundToDto(picks).toJson());
+  return Response.json(body: body);
 }
