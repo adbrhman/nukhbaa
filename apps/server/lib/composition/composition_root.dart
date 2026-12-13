@@ -266,6 +266,9 @@ final class CompositionRoot {
     this.reviewFriendDuel,
     this.moderateFriendDuel,
     this.getFriendDuelRound,
+    this.openFriendDuelTeam,
+    this.addFriendDuelTeamMember,
+    this.removeFriendDuelTeamMember,
   }) : _connection = connection,
        _jwksClient = jwksClient;
 
@@ -519,6 +522,9 @@ final class CompositionRoot {
     this.reviewFriendDuel,
     this.moderateFriendDuel,
     this.getFriendDuelRound,
+    this.openFriendDuelTeam,
+    this.addFriendDuelTeamMember,
+    this.removeFriendDuelTeamMember,
     RegisterDeviceToken? registerDeviceToken,
     SuspendUser? suspendUser,
     ReinstateUser? reinstateUser,
@@ -3023,6 +3029,19 @@ final class CompositionRoot {
   /// in tests that do not provide one.
   final ModerateFriendDuel? moderateFriendDuel;
 
+  // NKtmd09c1
+  /// A member of the group opens and leads a team of a team room (tmd09c1);
+  /// null in tests that do not provide one.
+  final OpenFriendDuelTeam? openFriendDuelTeam;
+
+  /// The leader of a team adds a member of the group to it (tmd09c1); null in
+  /// tests that do not provide one.
+  final AddFriendDuelTeamMember? addFriendDuelTeamMember;
+
+  /// The leader takes a player out of the team, or the player leaves it
+  /// (tmd09c1); null in tests that do not provide one.
+  final RemoveFriendDuelTeamMember? removeFriendDuelTeamMember;
+
   /// Crowns each week by itself once its last match is over (script 416,
   /// migration 0231); null in tests that do not provide one.
   final AutoCrownWeeks? autoCrownWeeks;
@@ -4602,6 +4621,39 @@ final class CompositionRoot {
           idGenerator: idGenerator,
           clock: clock,
         ),
+        clock: clock,
+      ),
+      // NKtmd09c1
+      // The team side of a team room: its routes arrive with tmd09c2 to
+      // tmd09c4, behind the owners' `friend_duels` switch.
+      openFriendDuelTeam: OpenFriendDuelTeam(
+        groups: groupRepository,
+        rooms: PostgresFriendDuelStore(connection),
+        teams: PostgresFriendDuelTeamStore(connection),
+        idGenerator: idGenerator,
+        clock: clock,
+      ),
+      addFriendDuelTeamMember: AddFriendDuelTeamMember(
+        groups: groupRepository,
+        rooms: PostgresFriendDuelStore(connection),
+        teams: PostgresFriendDuelTeamStore(connection),
+        clock: clock,
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+      ),
+      removeFriendDuelTeamMember: RemoveFriendDuelTeamMember(
+        groups: groupRepository,
+        rooms: PostgresFriendDuelStore(connection),
+        teams: PostgresFriendDuelTeamStore(connection),
         clock: clock,
       ),
       // NKfdl21a
