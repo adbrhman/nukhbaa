@@ -56,6 +56,10 @@ final class FriendDuelDto {
     this.isMember = false,
     this.championUserId,
     this.championName,
+    this.mode = modeIndividual,
+    this.teamSize,
+    this.championTeamId,
+    this.championTeamName,
     this.schemaVersion = currentSchemaVersion,
   });
 
@@ -78,11 +82,21 @@ final class FriendDuelDto {
       isMember: (json['is_member'] as bool?) ?? false,
       championUserId: json['champion_user_id'] as String?,
       championName: json['champion_name'] as String?,
+      mode: (json['mode'] as String?) ?? modeIndividual,
+      teamSize: json['team_size'] as int?,
+      championTeamId: json['champion_team_id'] as String?,
+      championTeamName: json['champion_team_name'] as String?,
     );
   }
 
   /// The current schema version for this DTO.
   static const int currentSchemaVersion = 1;
+
+  /// The [mode] of a room whose players meet one another.
+  static const String modeIndividual = 'individual';
+
+  /// The [mode] of a room whose teams meet one another (migration 0242).
+  static const String modeTeams = 'teams';
 
   /// The room id (UUID string).
   final String id;
@@ -93,7 +107,8 @@ final class FriendDuelDto {
   /// The room's name, 1 to 80 characters.
   final String name;
 
-  /// The seats: an even number from 10 to 20.
+  /// The seats, counted in players: an even number from 10 to 20, or teams
+  /// times [teamSize] in a team room.
   final int size;
 
   /// The room's stored status token (see the library notes).
@@ -126,6 +141,18 @@ final class FriendDuelDto {
   /// The champion's display name, or null with [championUserId].
   final String? championName;
 
+  /// [modeIndividual] or [modeTeams].
+  final String mode;
+
+  /// Players per team of a team room, the leader included; null otherwise.
+  final int? teamSize;
+
+  /// The champion team once a team room is finished, or null.
+  final String? championTeamId;
+
+  /// The champion team's name, or null with [championTeamId].
+  final String? championTeamName;
+
   /// The schema version of this payload.
   final int schemaVersion;
 
@@ -146,6 +173,10 @@ final class FriendDuelDto {
     'is_member': isMember,
     if (championUserId != null) 'champion_user_id': championUserId,
     if (championName != null) 'champion_name': championName,
+    'mode': mode,
+    if (teamSize != null) 'team_size': teamSize,
+    if (championTeamId != null) 'champion_team_id': championTeamId,
+    if (championTeamName != null) 'champion_team_name': championTeamName,
   };
 
   @override
@@ -165,6 +196,10 @@ final class FriendDuelDto {
       other.isMember == isMember &&
       other.championUserId == championUserId &&
       other.championName == championName &&
+      other.mode == mode &&
+      other.teamSize == teamSize &&
+      other.championTeamId == championTeamId &&
+      other.championTeamName == championTeamName &&
       other.schemaVersion == schemaVersion;
 
   @override
@@ -183,6 +218,10 @@ final class FriendDuelDto {
     isMember,
     championUserId,
     championName,
+    mode,
+    teamSize,
+    championTeamId,
+    championTeamName,
     schemaVersion,
   );
 }
@@ -195,6 +234,7 @@ final class FriendDuelMemberDto {
     required this.displayName,
     required this.isCreator,
     this.avatarUrl,
+    this.teamId,
     this.schemaVersion = currentSchemaVersion,
   });
 
@@ -207,6 +247,7 @@ final class FriendDuelMemberDto {
       displayName: (json['display_name'] as String?) ?? '',
       isCreator: (json['is_creator'] as bool?) ?? false,
       avatarUrl: json['avatar_url'] as String?,
+      teamId: json['team_id'] as String?,
     );
   }
 
@@ -225,6 +266,9 @@ final class FriendDuelMemberDto {
   /// The player's picture as a server-relative URL, or null.
   final String? avatarUrl;
 
+  /// The player's team in a team room (UUID string); null otherwise.
+  final String? teamId;
+
   /// The schema version of this payload.
   final int schemaVersion;
 
@@ -235,6 +279,7 @@ final class FriendDuelMemberDto {
     'display_name': displayName,
     'is_creator': isCreator,
     if (avatarUrl != null) 'avatar_url': avatarUrl,
+    if (teamId != null) 'team_id': teamId,
   };
 
   @override
@@ -244,11 +289,76 @@ final class FriendDuelMemberDto {
       other.displayName == displayName &&
       other.isCreator == isCreator &&
       other.avatarUrl == avatarUrl &&
+      other.teamId == teamId &&
       other.schemaVersion == schemaVersion;
 
   @override
-  int get hashCode =>
-      Object.hash(userId, displayName, isCreator, avatarUrl, schemaVersion);
+  int get hashCode => Object.hash(
+    userId,
+    displayName,
+    isCreator,
+    avatarUrl,
+    teamId,
+    schemaVersion,
+  );
+}
+
+// NKtmd04
+/// One team of a team room. Its players are the members whose
+/// [FriendDuelMemberDto.teamId] is [id].
+final class FriendDuelTeamDto {
+  /// Creates a team DTO.
+  const FriendDuelTeamDto({
+    required this.id,
+    required this.name,
+    required this.leaderId,
+    this.schemaVersion = currentSchemaVersion,
+  });
+
+  /// Deserializes from a JSON map, defaulting [schemaVersion] for legacy
+  /// payloads that predate the field.
+  factory FriendDuelTeamDto.fromJson(Map<String, Object?> json) {
+    return FriendDuelTeamDto(
+      schemaVersion: (json['schema_version'] as int?) ?? 1,
+      id: json['id']! as String,
+      name: json['name']! as String,
+      leaderId: json['leader_id']! as String,
+    );
+  }
+
+  /// The current schema version for this DTO.
+  static const int currentSchemaVersion = 1;
+
+  /// The team id (UUID string).
+  final String id;
+
+  /// The team's name, 1 to 40 characters.
+  final String name;
+
+  /// The member who opened and fills the team (UUID string).
+  final String leaderId;
+
+  /// The schema version of this payload.
+  final int schemaVersion;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'schema_version': schemaVersion,
+    'id': id,
+    'name': name,
+    'leader_id': leaderId,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FriendDuelTeamDto &&
+      other.id == id &&
+      other.name == name &&
+      other.leaderId == leaderId &&
+      other.schemaVersion == schemaVersion;
+
+  @override
+  int get hashCode => Object.hash(id, name, leaderId, schemaVersion);
 }
 
 /// The final of a room: the first of the table against the second.
@@ -346,6 +456,7 @@ final class FriendDuelSheetDto {
     this.standings = const [],
     this.rounds = const [],
     this.finalMatch,
+    this.teams = const [],
     this.schemaVersion = currentSchemaVersion,
   });
 
@@ -368,6 +479,9 @@ final class FriendDuelSheetDto {
       finalMatch: rawFinal == null
           ? null
           : FriendDuelFinalDto.fromJson(_map(rawFinal)),
+      teams: [
+        for (final t in _maps(json['teams'])) FriendDuelTeamDto.fromJson(t),
+      ],
     );
   }
 
@@ -392,6 +506,9 @@ final class FriendDuelSheetDto {
   /// `final`, which Dart reserves.
   final FriendDuelFinalDto? finalMatch;
 
+  /// The teams of a team room; empty for an individual one.
+  final List<FriendDuelTeamDto> teams;
+
   /// The schema version of this payload.
   final int schemaVersion;
 
@@ -403,6 +520,7 @@ final class FriendDuelSheetDto {
     'standings': [for (final s in standings) s.toJson()],
     'rounds': [for (final r in rounds) r.toJson()],
     if (finalMatch case final f?) 'final': f.toJson(),
+    'teams': [for (final t in teams) t.toJson()],
   };
 
   @override
@@ -419,6 +537,7 @@ final class FriendDuelSheetDto {
         [for (final r in rounds) r.toJson()],
       ) &&
       other.finalMatch == finalMatch &&
+      _sameList(other.teams, teams) &&
       other.schemaVersion == schemaVersion;
 
   @override
@@ -428,6 +547,7 @@ final class FriendDuelSheetDto {
     standings.length,
     rounds.length,
     finalMatch,
+    Object.hashAll(teams),
     schemaVersion,
   );
 }
@@ -575,6 +695,8 @@ final class CreateFriendDuelRequestDto {
   const CreateFriendDuelRequestDto({
     required this.name,
     required this.size,
+    this.mode = FriendDuelDto.modeIndividual,
+    this.teamSize,
     this.schemaVersion = currentSchemaVersion,
   });
 
@@ -585,6 +707,8 @@ final class CreateFriendDuelRequestDto {
       schemaVersion: (json['schema_version'] as int?) ?? 1,
       name: json['name']! as String,
       size: json['size']! as int,
+      mode: (json['mode'] as String?) ?? FriendDuelDto.modeIndividual,
+      teamSize: json['team_size'] as int?,
     );
   }
 
@@ -594,8 +718,15 @@ final class CreateFriendDuelRequestDto {
   /// The room's name, 1 to 80 characters.
   final String name;
 
-  /// The seats: an even number from 10 to 20.
+  /// The seats, counted in players: an even number from 10 to 20, or teams
+  /// times [teamSize] for a team room.
   final int size;
+
+  /// [FriendDuelDto.modeIndividual] or [FriendDuelDto.modeTeams].
+  final String mode;
+
+  /// Players per team of a team room; null otherwise.
+  final int? teamSize;
 
   /// The schema version of this payload.
   final int schemaVersion;
@@ -605,6 +736,8 @@ final class CreateFriendDuelRequestDto {
     'schema_version': schemaVersion,
     'name': name,
     'size': size,
+    'mode': mode,
+    if (teamSize != null) 'team_size': teamSize,
   };
 
   @override
@@ -612,10 +745,12 @@ final class CreateFriendDuelRequestDto {
       other is CreateFriendDuelRequestDto &&
       other.name == name &&
       other.size == size &&
+      other.mode == mode &&
+      other.teamSize == teamSize &&
       other.schemaVersion == schemaVersion;
 
   @override
-  int get hashCode => Object.hash(name, size, schemaVersion);
+  int get hashCode => Object.hash(name, size, mode, teamSize, schemaVersion);
 }
 
 /// A room as the owner's list shows it: any group's room, deleted ones too.

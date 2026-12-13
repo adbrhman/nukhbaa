@@ -379,6 +379,89 @@ void main() {
     });
   });
 
+  // NKtmd04
+  group('team mode', () {
+    const teamRoom = FriendDuelDto(
+      id: '77777777-7777-4777-8777-777777777777',
+      groupId: '22222222-2222-4222-8222-222222222222',
+      name: 'Cup',
+      size: 12,
+      status: 'finished',
+      memberCount: 12,
+      creatorId: '33333333-3333-4333-8333-333333333333',
+      creatorName: 'Creator',
+      createdAt: '2026-12-01T08:00:00.000Z',
+      mode: FriendDuelDto.modeTeams,
+      teamSize: 6,
+      championTeamId: '88888888-8888-4888-8888-888888888888',
+      championTeamName: 'Flame',
+    );
+    const team = FriendDuelTeamDto(
+      id: '88888888-8888-4888-8888-888888888888',
+      name: 'Flame',
+      leaderId: '33333333-3333-4333-8333-333333333333',
+    );
+    const player = FriendDuelMemberDto(
+      userId: '33333333-3333-4333-8333-333333333333',
+      displayName: 'Creator',
+      isCreator: true,
+      teamId: '88888888-8888-4888-8888-888888888888',
+    );
+    const sheet = FriendDuelSheetDto(
+      duel: teamRoom,
+      members: [player],
+      teams: [team],
+    );
+
+    test('the sheet carries the mode, the teams and each team player', () {
+      final back = FriendDuelSheetDto.fromJson(_wire(sheet.toJson()));
+      expect(back, sheet);
+      expect(back.duel.mode, 'teams');
+      expect(back.duel.teamSize, 6);
+      expect(back.duel.championTeamName, 'Flame');
+      expect(back.teams.single, team);
+      expect(back.members.single.teamId, team.id);
+      expect(team.toJson()['leader_id'], team.leaderId);
+    });
+
+    test('a payload without the new keys is an individual room', () {
+      final json = duel.toJson()..remove('mode');
+      final back = FriendDuelDto.fromJson(json);
+      expect(back.mode, FriendDuelDto.modeIndividual);
+      expect(back.teamSize, isNull);
+      expect(json.containsKey('team_size'), isFalse);
+      expect(members.first.toJson().containsKey('team_id'), isFalse);
+      expect(
+        FriendDuelSheetDto.fromJson({'duel': duel.toJson()}).teams,
+        isEmpty,
+      );
+    });
+
+    test('a create request names the mode and the team size', () {
+      const request = CreateFriendDuelRequestDto(
+        name: 'Cup',
+        size: 24,
+        mode: FriendDuelDto.modeTeams,
+        teamSize: 6,
+      );
+      final wire = _wire(request.toJson());
+      expect(wire['mode'], 'teams');
+      expect(wire['team_size'], 6);
+      expect(CreateFriendDuelRequestDto.fromJson(wire), request);
+      final old = CreateFriendDuelRequestDto.fromJson(const {
+        'name': 'Room one',
+        'size': 10,
+      });
+      expect(old.mode, FriendDuelDto.modeIndividual);
+      expect(old.teamSize, isNull);
+    });
+
+    test('equality tells the teams apart', () {
+      const other = FriendDuelSheetDto(duel: teamRoom, members: [player]);
+      expect(other, isNot(sheet));
+    });
+  });
+
   group('FriendDuelRoundDto', () {
     const mine = H2hPickDto(
       homeGoals: 2,

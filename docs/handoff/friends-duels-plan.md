@@ -1,29 +1,29 @@
 # خطة: غرف التحدّي (مواجهات داخل «أصدقائي»)
 
-10 ديسمبر 2026 · الحالة: **الفردي مكتمل (fdl00 إلى fdl29)، وضع الفرق: tmd00 منفَّذ وtmd01 (الهجرة 0242 وحدها)، التالي tmd02 بأمر المالك** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
+10 ديسمبر 2026 · الحالة: **الفردي مكتمل (fdl00 إلى fdl29)، وضع الفرق: tmd00 إلى tmd04 منفَّذة، التالي tmd04b** · المصدر: تقرير المواجهات + `nukhbaa-latest.zip`
 
 **جلسة جديدة؟ ابدأ من القسم 0.**
 
 ## 0) ابدأ من هنا (للجلسة الجديدة)
 
-آخر تحديث: 13 ديسمبر 2026 (tmd03). **هذا القسم هو المرجع لنقطة التوقف.**
+آخر تحديث: 13 ديسمبر 2026 (tmd04). **هذا القسم هو المرجع لنقطة التوقف.**
 
 **رسالة البدء** (يرفع المالك `nukhbaa-latest.zip` ويلصقها):
 
 ```
-اقرأ docs/agent-script-protocol.md ثم docs/project-context.md ثم docs/handoff/friends-duels-plan.md (القسم 0 ثم 16) والتزم بها، وابدأ tmd04.
+اقرأ docs/agent-script-protocol.md ثم docs/project-context.md ثم docs/handoff/friends-duels-plan.md (القسم 0 ثم 16) والتزم بها، وابدأ tmd04b.
 ```
 
 **أين وصلنا**
 
 - الفردي: fdl00 إلى fdl29 منفَّذة. fdl28b التزامه `d4327e55`، وfdl29 التزامه `2d4ec30f`.
-- الفرق: tmd00 (الخطة) التزامه `11ccf11b`. tmd00a إلى tmd00c توثيق (آخرها `52a1041a`)، وtmd01 كتب هجرة 0242 واختبارها (الالتزام `00ecb038`). tmd02 كتب `friend_duel_team.dart` وسياسة الفرق في domain (الالتزام `3135f4f8`). tmd03 كتب حساب نقاط الفرق (`friend_duel_team_scoring.dart`).
+- الفرق: tmd00 (الخطة) التزامه `11ccf11b`. tmd00a إلى tmd00c توثيق (آخرها `52a1041a`)، وtmd01 كتب هجرة 0242 واختبارها (الالتزام `00ecb038`). tmd02 كتب `friend_duel_team.dart` وسياسة الفرق في domain (الالتزام `3135f4f8`). tmd03 كتب حساب نقاط الفرق (`friend_duel_team_scoring.dart`، الالتزام `91978134`). tmd04 أضاف الوضع والفرق إلى عقود الغرف.
 - الدفع: السكربتات لا تدفع. للتحقق (قراءة فقط): `git log --oneline origin/main..HEAD`.
 - القاعدة الحيّة: 0235 و0236 و0240 و0241 مطبّقة (استعلام المالك 2026-12-12).
 - 0242 (الفرق) كُتبت ولم تُطبَّق على القاعدة الحيّة: يطبّقها المالك في SQL Editor قبل الدفع (`migration-drift.yml` يفشل إن غابت من القاعدة).
 - الميزة مطفأة حتى يشغّل المالك المفتاح `friend_duels`.
 
-**التالي: tmd04** — contracts: الوضع وفرق الغرفة في الـDTO واختباره. اقرأ القسم 16 والأقسام 63 إلى 65 قبل الكتابة.
+**التالي: tmd04b** — `friend_duel.dart`: `mode` و`teamSize`، ومحوّل Postgres يقرؤهما. اقرأ القسم 16 والأقسام 63 إلى 66 قبل الكتابة.
 
 **قواعد العمل مع المالك**
 
@@ -160,7 +160,7 @@
 | tmd01 | `0242_friend_duel_teams.sql` (الوضع، الفرق، `team_id`، قيد الحجم للوضع الجماعي) + اختبار SQL | ✅ |
 | tmd02 | `friend_duel_team.dart` + سياسة الفرق (الأعداد، القرعة، الجدول) + اختبار | ✅ |
 | tmd03 | `friend_duel_team_scoring.dart` (مجموع الجولة، الفوز والتعادل، كسر تعادل النهائي) + اختبار | ✅ |
-| tmd04 | contracts: الوضع وفرق الغرفة في الـDTO + اختبار | ⬜ |
+| tmd04 | contracts: الوضع وفرق الغرفة في الـDTO + اختبار | ✅ |
 | tmd04b | `friend_duel.dart`: `mode` و`teamSize` (الإنشاء وعدد الجولات) + محوّل Postgres يقرؤهما + اختبار | ⬜ |
 | tmd05 | application: إنشاء فريق وإضافة عضو وإزالته + المنفذ + اختبار | ⬜ |
 | tmd06 | application: انضمام الغرفة الجماعية ومراجعتها (قرعة الفرق) + اختبار | ⬜ |
@@ -662,6 +662,12 @@
 - **لـtmd08:** `roomRoundsCte` يرقّم الجولات على `room.size` (اللاعبين) و`membersSql` يشترط `slot`؛ الغرفة الجماعية تحتاج عدد الفرق و`team_id`.
 - أُضيف الصف tmd04b لـ`mode` و`teamSize` (القسم 64).
 
+## 66) ما ثبّته tmd04 (من قراءة الشجرة)
+
+- `friend_duel_dto.dart`: `FriendDuelDto` فيه `mode` (`individual` أو `teams` كقيم 0242) و`teamSize` و`championTeamId` و`championTeamName`. `FriendDuelMemberDto.teamId`. النوع `FriendDuelTeamDto` (المعرّف والاسم والقائد) وقائمة `FriendDuelSheetDto.teams`. `CreateFriendDuelRequestDto` فيه `mode` و`teamSize`.
+- إضافة فقط و`schema_version` باقٍ 1: غياب المفاتيح يعني غرفة فردية، فالخادم و`api_client` والتطبيق لا تتغيّر الآن.
+- **مفتوح قبل tmd08:** جدول الفرق وجولاتها ونهائيها بلا شكل على السلك (`standings` و`final` بمعرّفات لاعبين)، وطلبا إنشاء فريق وإضافة لاعب يُكتبان مع tmd09.
+
 ## سجل التحقق
 
 سطر لكل سكربت: رقم السكربت | ما تحقق منه وكيف | ما لم يتحقق | علامة NK.
@@ -723,3 +729,4 @@
 - tmd01 | قُرئت من الشجرة: `0235` و`0236` و`0240` و`0241` واختباراتها، و`db-tests.yml` و`supabase_stubs.sql`، و`postgres_friend_duel_store.dart` (أعمدته صريحة في `INSERT` و`SELECT`، فالأعمدة الجديدة لا تمسّه). كُتبت 0242 واختبارها وفُحصا ساكناً: كل اسم قيد تتوقعه اختبارات 0235 و0236 و0240 و0242 موجود في الهجرات، و`$$` والأقواس و`if`/`end if` متوازنة | لم يُشغَّل SQL على Postgres إطلاقاً (لا Postgres في بيئة الكتابة)، فالتحقق الفعلي عند `db-tests` بعد الدفع. لم تُطبَّق 0242 على القاعدة الحيّة. لا Dart | NKtmd01
 - tmd02 | قُرئت من الشجرة: `friend_duel.dart` و`friend_duel_id.dart` و`friend_duel_policy.dart` واختباره، و`h2h_league_policy.dart` (`turnOf` و`opponentSlot`)، و`0242`، و`ids.dart`، و`domain.dart`. كُتب `friend_duel_team.dart` و`friend_duel_team_policy.dart` و`friend_duel_team_test.dart`، وسطرا التصدير. طُبّق الـpatch مرتين على نسخة git، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKtmd02
 - tmd03 | tmd02 على الجهاز: 42 ملاحظة تحليل (بلا جديد)، `import_lint` سليم، 12 اختباراً ناجحاً، الالتزام `3135f4f8`. قُرئت من الشجرة: `friend_duel_final.dart`، و`h2h_league_policy.dart` (`table` و`order` و`H2hRoundScore`)، و`get_friend_duel.dart`، و`friend_duel_sheet_reader.dart` و`postgres_friend_duel_sheet_reader.dart`. كُتب `friend_duel_team_scoring.dart` واختباره وسطر التصدير. طُبّق الـpatch مرتين على نسخة git، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKtmd03
+- tmd04 | قُرئت من الشجرة: `friend_duel_dto.dart` واختباره، و`0242`، و`friend_duel_team.dart`، ومواضع بناء الـDTO في `apps` و`packages`. عُدّل الـDTO واختباره. طُبّق الـpatch مرتين على نسخة git، وجُرّب السكربت ببرنامجي `dart` و`flutter` وهميين | لم يُشغَّل Dart في بيئة الكتابة، فالتحليل والاختبار على الجهاز فقط | NKtmd04
