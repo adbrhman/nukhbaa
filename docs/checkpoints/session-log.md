@@ -1354,3 +1354,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tmd09a_friend_duel_team_create: «غرف التحدّي»: حالة الإنشاء تقبل وضع الفرق، والخادم يرسل mode وteam_size؛ التالي tmd09b؛ لم يُدفع شيء | اختبار: create_friend_duel_test.dart و friend_duel_dto_mapper_test.dart | NKtmd09a
 - tmd09b_friend_duel_team_create_route: «غرف التحدّي»: مسار الإنشاء يقبل `mode` و`team_size` ويردّ غرفة الفرق بلا لاعب مقعود؛ التالي tmd09c؛ لم يُدفع شيء | اختبار: friend_duel_team_create_route_test.dart | NKtmd09b
 - tmd09c1_friend_duel_team_wiring: «غرف التحدّي»: ربط حالات استخدام الفريق (فتح الفريق وإضافة اللاعب وإزالته) في الجذر وتقسيم tmd09c؛ التالي tmd09c2 بعد حسم شكل الردّ؛ لم يُدفع شيء | يغطيه التحليل لا اختبار | NKtmd09c1
+- tmd09c2_friend_duel_team_open_route: «غرف التحدّي»: مسار فتح الفريق `POST /groups/{id}/duels/{duelId}/teams` يردّ الفريق لا صفحة الغرفة (وشكل ردّ المسارات الثلاثة محسوم)؛ التالي tmd09c3؛ لم يُدفع شيء | اختبار: friend_duel_team_open_route_test.dart | NKtmd09c2
