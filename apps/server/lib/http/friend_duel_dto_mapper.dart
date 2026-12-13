@@ -14,12 +14,16 @@ import 'package:server/http/h2h_league_dto_mapper.dart';
 
 // NKfdl16c
 /// A room as the lists show it. [profiles] names its creator and champion.
+/// [championTeamId] and [championTeamName] are the champion team of a
+/// finished team room.
 FriendDuelDto friendDuelToDto(
   FriendDuel duel, {
   required int memberCount,
   required bool isMember,
   required Map<UserId, WeeklyLeagueMemberProfile> profiles,
   UserId? championId,
+  FriendDuelTeamId? championTeamId,
+  String? championTeamName,
 }) => FriendDuelDto(
   id: duel.id.value,
   groupId: duel.groupId.value,
@@ -37,6 +41,8 @@ FriendDuelDto friendDuelToDto(
   championName: championId == null ? null : _nameOf(championId, profiles),
   mode: duel.mode.wireValue,
   teamSize: duel.teamSize,
+  championTeamId: championTeamId?.value,
+  championTeamName: championTeamName,
 );
 
 /// One row of a group member's list.
@@ -73,11 +79,30 @@ OwnerFriendDuelDto ownerFriendDuelToDto(
 /// lists name; the final's winner is the decision as this reading computed it.
 ///
 /// A team room also sends its [FriendDuelReading.teams] and each player's
-/// team ([FriendDuelReading.playerTeams]); an individual room sends neither.
+/// team ([FriendDuelReading.playerTeams]). An approved one sends its table,
+/// rounds and final between TEAMS ([FriendDuelReading.teamPlacings],
+/// `teamRounds` and `teamFinal`) in the same wire shapes, carrying the team's
+/// id and name where a player's would be, and its stored champion team in
+/// `duel`. An individual room sends none of this.
 FriendDuelSheetDto friendDuelSheetToDto(FriendDuelReading reading) {
   final duel = reading.duel;
   final profiles = reading.profiles;
   final finalMatch = reading.finalMatch;
+  final isTeams = duel.mode == FriendDuelMode.teams;
+  final teamNames = <FriendDuelTeamId, String>{
+    for (final team in reading.teams) team.id: team.name,
+  };
+  final championTeam = reading.championTeamId;
+  final individualFinal = finalMatch == null
+      ? null
+      : FriendDuelFinalDto(
+          firstUserId: finalMatch.first.value,
+          firstName: _nameOf(finalMatch.first, profiles),
+          secondUserId: finalMatch.second.value,
+          secondName: _nameOf(finalMatch.second, profiles),
+          winnerUserId: finalMatch.decision?.winner.value,
+          outcome: finalMatch.decision?.outcome.name,
+        );
   return FriendDuelSheetDto(
     duel: friendDuelToDto(
       duel,
@@ -85,6 +110,10 @@ FriendDuelSheetDto friendDuelSheetToDto(FriendDuelReading reading) {
       isMember: reading.isMember,
       championId: reading.championId,
       profiles: profiles,
+      championTeamId: championTeam,
+      championTeamName: championTeam == null
+          ? null
+          : _teamNameOf(championTeam, teamNames),
     ),
     members: [
       for (final userId in reading.members)
@@ -96,20 +125,24 @@ FriendDuelSheetDto friendDuelSheetToDto(FriendDuelReading reading) {
           teamId: reading.playerTeams[userId]?.value,
         ),
     ],
-    standings: [
-      for (final placing in reading.placings) _standingToDto(placing, reading),
-    ],
-    rounds: [for (final view in reading.rounds) _roundToDto(view, profiles)],
-    finalMatch: finalMatch == null
-        ? null
-        : FriendDuelFinalDto(
-            firstUserId: finalMatch.first.value,
-            firstName: _nameOf(finalMatch.first, profiles),
-            secondUserId: finalMatch.second.value,
-            secondName: _nameOf(finalMatch.second, profiles),
-            winnerUserId: finalMatch.decision?.winner.value,
-            outcome: finalMatch.decision?.outcome.name,
-          ),
+    standings: isTeams
+        ? [
+            for (final placing in reading.teamPlacings)
+              _teamStandingToDto(placing, reading, teamNames),
+          ]
+        : [
+            for (final placing in reading.placings)
+              _standingToDto(placing, reading),
+          ],
+    rounds: isTeams
+        ? [
+            for (final view in reading.teamRounds)
+              _teamRoundToDto(view, teamNames),
+          ]
+        : [for (final view in reading.rounds) _roundToDto(view, profiles)],
+    finalMatch: isTeams
+        ? _teamFinalToDto(reading.teamFinal, teamNames)
+        : individualFinal,
     teams: [
       for (final team in reading.teams)
         FriendDuelTeamDto(
@@ -177,6 +210,88 @@ H2hRoundViewDto _roundToDto(
         !match.opponentPresent,
   );
 }
+
+// NKtmd09d4
+/// One line of a team room's table. `user_id` carries the TEAM's id and
+/// `display_name` its name, taken from [teamNames]: a team id is never turned
+/// into a [UserId], which would look its name up in the players' profiles and
+/// find none (docs/handoff/friends-duels-plan.md, section 78). `is_me` marks
+/// the reader's own team; a team has no picture.
+H2hStandingDto _teamStandingToDto(
+  FriendDuelTeamStanding standing,
+  FriendDuelReading reading,
+  Map<FriendDuelTeamId, String> teamNames,
+) {
+  final matches = [...standing.matches]
+    ..sort((a, b) => a.round.compareTo(b.round));
+  final recent = matches.length > h2hFormLength
+      ? matches.sublist(matches.length - h2hFormLength)
+      : matches;
+  return H2hStandingDto(
+    rank: standing.rank,
+    userId: standing.teamId.value,
+    displayName: _teamNameOf(standing.teamId, teamNames),
+    played: matches.length,
+    won: standing.won,
+    drawn: standing.drawn,
+    lost: standing.lost,
+    leaguePoints: standing.leaguePoints,
+    pointsFor: standing.pointsFor,
+    exactCount: standing.exactCount,
+    form: [for (final match in recent) match.result.wireName],
+    isMe: reading.playerTeams[reading.readerId] == standing.teamId,
+  );
+}
+
+/// One round of a team room as one of its players sees it. The opponent
+/// team, the figures and the result come from the match alone, which the
+/// reading withholds while the opponent is secret; the opponent is named by
+/// its team id and name. A team has no absentee: its missing players add
+/// zero.
+H2hRoundViewDto _teamRoundToDto(
+  FriendDuelTeamRoundView view,
+  Map<FriendDuelTeamId, String> teamNames,
+) {
+  final match = view.match;
+  final opponent = match?.opponentId;
+  return H2hRoundViewDto(
+    round: view.round,
+    day: isoDayOf(view.day),
+    status: view.status.name,
+    fixtureCount: view.fixtureCount,
+    opponentUserId: opponent?.value,
+    opponentName: opponent == null ? null : _teamNameOf(opponent, teamNames),
+    myPoints: match?.points ?? view.ownPoints,
+    opponentPoints: match?.opponentPoints.toDouble(),
+    result: match?.result.wireName,
+    firstKickoff: view.firstKickoff?.toUtc().toIso8601String(),
+    opponentHidden: view.opponentHidden,
+    revealsAt: view.revealsAt?.toUtc().toIso8601String(),
+  );
+}
+
+/// The final of a team room: the two finalists and the winner are teams.
+FriendDuelFinalDto? _teamFinalToDto(
+  FriendDuelTeamFinalView? finalMatch,
+  Map<FriendDuelTeamId, String> teamNames,
+) {
+  if (finalMatch == null) {
+    return null;
+  }
+  return FriendDuelFinalDto(
+    firstUserId: finalMatch.first.value,
+    firstName: _teamNameOf(finalMatch.first, teamNames),
+    secondUserId: finalMatch.second.value,
+    secondName: _teamNameOf(finalMatch.second, teamNames),
+    winnerUserId: finalMatch.decision?.winner.value,
+    outcome: finalMatch.decision?.outcome.name,
+  );
+}
+
+String _teamNameOf(
+  FriendDuelTeamId teamId,
+  Map<FriendDuelTeamId, String> names,
+) => names[teamId] ?? '';
 
 // NKfdl26b3c
 /// One round of a room, fixture by fixture. What is withheld was withheld by

@@ -391,23 +391,27 @@ final class FriendDuelFinalDto {
   /// The current schema version for this DTO.
   static const int currentSchemaVersion = 1;
 
-  /// The player who finished first in the room's table (UUID string).
+  /// The player who finished first in the room's table (UUID string); the
+  /// team's id in a team room.
   final String firstUserId;
 
   /// The first player's display name, or empty.
   final String firstName;
 
-  /// The player who finished second in the room's table (UUID string).
+  /// The player who finished second in the room's table (UUID string); the
+  /// team's id in a team room.
   final String secondUserId;
 
   /// The second player's display name, or empty.
   final String secondName;
 
-  /// The winner, or null while the final is undecided.
+  /// The winner (a team's id in a team room), or null while the final is
+  /// undecided.
   final String? winnerUserId;
 
   /// How the final was decided once it is: `walkover`, `points`, `correct`,
-  /// `monthly` or `table`; null while undecided.
+  /// `monthly` or `table`; null while undecided. A team room's final is
+  /// decided by `points`, `correct`, `total` or `table`.
   final String? outcome;
 
   /// The schema version of this payload.
@@ -494,16 +498,22 @@ final class FriendDuelSheetDto {
   /// The players sitting in the room.
   final List<FriendDuelMemberDto> members;
 
-  /// The room's table; empty before the owner approves the room.
+  /// The room's table; empty before the owner approves the room. In a team
+  /// room (`duel.mode` = `teams`) each line is a TEAM: [H2hStandingDto.userId]
+  /// is the team's id, `displayName` its name, and `avatarUrl` is null.
   final List<H2hStandingDto> standings;
 
   /// The caller's own rounds. Empty for a reader who is not a player, and
   /// before approval. A round's opponent stays hidden until its first
-  /// kickoff, as in the league ([H2hRoundViewDto.opponentHidden]).
+  /// kickoff, as in the league ([H2hRoundViewDto.opponentHidden]). In a team
+  /// room they are the caller's TEAM's rounds: `opponentUserId` and
+  /// `opponentName` are the opponent team's id and name, and `opponentAbsent`
+  /// is always false.
   final List<H2hRoundViewDto> rounds;
 
   /// The final, or null until the room reaches it. Sent under the key
-  /// `final`, which Dart reserves.
+  /// `final`, which Dart reserves. In a team room its two sides and its
+  /// winner are teams, named by team id.
   final FriendDuelFinalDto? finalMatch;
 
   /// The teams of a team room; empty for an individual one.
