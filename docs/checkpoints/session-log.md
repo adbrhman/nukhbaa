@@ -1357,3 +1357,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tmd09c2_friend_duel_team_open_route: «غرف التحدّي»: مسار فتح الفريق `POST /groups/{id}/duels/{duelId}/teams` يردّ الفريق لا صفحة الغرفة (وشكل ردّ المسارات الثلاثة محسوم)؛ التالي tmd09c3؛ لم يُدفع شيء | اختبار: friend_duel_team_open_route_test.dart | NKtmd09c2
 - tmd09c3_friend_duel_team_add_route: «غرف التحدّي»: مسار إضافة اللاعب `POST .../teams/{teamId}/members` يردّ `{"added": true}`؛ التالي tmd09c4؛ لم يُدفع شيء | اختبار: friend_duel_team_add_route_test.dart | NKtmd09c3
 - tmd09c4_friend_duel_team_remove_route: «غرف التحدّي»: مسار إزالة اللاعب `DELETE .../teams/{teamId}/members/{userId}` يردّ `{"removed": true}`؛ التالي tmd09d؛ لم يُدفع شيء | اختبار: friend_duel_team_remove_route_test.dart | NKtmd09c4
+- tmd09d1_friend_duel_team_room_read: «غرف التحدّي»: قراءة الغرفة غير المعتمدة تحمل الفرق وفريق كل لاعب، وتقسيم tmd09d؛ التالي tmd09d2؛ لم يُدفع شيء | اختبار: friend_duel_team_room_read_test.dart | NKtmd09d1

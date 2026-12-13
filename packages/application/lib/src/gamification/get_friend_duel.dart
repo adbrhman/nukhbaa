@@ -1,6 +1,7 @@
 import 'package:application/src/common/clock.dart';
 import 'package:application/src/gamification/ports/friend_duel_sheet_reader.dart';
 import 'package:application/src/gamification/ports/friend_duel_store.dart';
+import 'package:application/src/gamification/ports/friend_duel_team_store.dart';
 import 'package:application/src/gamification/ports/weekly_league_profile_reader.dart';
 import 'package:application/src/group/ports/group_repository.dart';
 import 'package:application/src/identity/authorization.dart';
@@ -133,6 +134,8 @@ final class FriendDuelReading {
     this.rounds = const <FriendDuelRoundView>[],
     this.finalMatch,
     this.championId,
+    this.teams = const <FriendDuelTeam>[],
+    this.playerTeams = const <UserId, FriendDuelTeamId>{},
   });
 
   /// The room as stored.
@@ -164,6 +167,14 @@ final class FriendDuelReading {
   /// The champion the server stored when it finished the room; null for a
   /// room that is not finished. The lists name the same one.
   final UserId? championId;
+
+  // NKtmd09d1
+  /// The teams of a team room, oldest first; empty for an individual room.
+  final List<FriendDuelTeam> teams;
+
+  /// The team of each seated player of a team room; empty for an individual
+  /// room.
+  final Map<UserId, FriendDuelTeamId> playerTeams;
 }
 
 /// Use-case: reads one friend duel room (docs/handoff/friends-duels-plan.md,
@@ -208,13 +219,16 @@ final class GetFriendDuel {
     required GroupRepository groups,
     required WeeklyLeagueProfileReader profiles,
     required Clock clock,
+    FriendDuelTeamStore? teams,
   }) : _store = store,
+       _teams = teams,
        _sheets = sheets,
        _groups = groups,
        _profiles = profiles,
        _clock = clock;
 
   final FriendDuelStore _store;
+  final FriendDuelTeamStore? _teams;
   final FriendDuelSheetReader _sheets;
   final GroupRepository _groups;
   final WeeklyLeagueProfileReader _profiles;
@@ -228,6 +242,11 @@ final class GetFriendDuel {
   static const AppError _inconsistent = AppError.invariant(
     'friend_duel.sheet_inconsistent',
     'The seats of the room are not a complete draw',
+  );
+
+  static const AppError _teamsUnavailable = AppError.invariant(
+    'friend_duel.teams_unavailable',
+    'Team rooms cannot be read yet',
   );
 
   /// Reads the room [duelId] for [principal].
@@ -281,6 +300,15 @@ final class GetFriendDuel {
         }
         seated = (players as Ok<List<UserId>>).value;
       }
+      var teams = const <FriendDuelTeam>[];
+      var playerTeams = const <UserId, FriendDuelTeamId>{};
+      if (duel.mode == FriendDuelMode.teams) {
+        final read = await _teamSeatsOf(id);
+        if (read is Err<_TeamSeats>) {
+          return Result.err(read.error);
+        }
+        (:teams, :playerTeams) = (read as Ok<_TeamSeats>).value;
+      }
       final profiles = await _profiles.profilesOf(seated);
       if (profiles is Err<Map<UserId, WeeklyLeagueMemberProfile>>) {
         return Result.err(profiles.error);
@@ -293,6 +321,8 @@ final class GetFriendDuel {
           isMember: seated.contains(reader),
           profiles:
               (profiles as Ok<Map<UserId, WeeklyLeagueMemberProfile>>).value,
+          teams: teams,
+          playerTeams: playerTeams,
         ),
       );
     }
@@ -452,7 +482,40 @@ final class GetFriendDuel {
       ),
     );
   }
+
+  /// The teams of the team room [id] and the team of each of its players.
+  Future<Result<_TeamSeats>> _teamSeatsOf(FriendDuelId id) async {
+    final store = _teams;
+    if (store == null) {
+      return const Result.err(_teamsUnavailable);
+    }
+    final teams = await store.teamsOf(id);
+    if (teams is Err<List<FriendDuelTeam>>) {
+      return Result.err(teams.error);
+    }
+    final rosters = await store.rostersOf(id);
+    if (rosters is Err<Map<FriendDuelTeamId, List<UserId>>>) {
+      return Result.err(rosters.error);
+    }
+    final byTeam = (rosters as Ok<Map<FriendDuelTeamId, List<UserId>>>).value;
+    return Result.ok((
+      teams: List<FriendDuelTeam>.unmodifiable(
+        (teams as Ok<List<FriendDuelTeam>>).value,
+      ),
+      playerTeams:
+          Map<UserId, FriendDuelTeamId>.unmodifiable(<UserId, FriendDuelTeamId>{
+            for (final MapEntry(key: team, value: players) in byTeam.entries)
+              for (final player in players) player: team,
+          }),
+    ));
+  }
 }
+
+/// What [GetFriendDuel] reads of a team room besides its players.
+typedef _TeamSeats = ({
+  List<FriendDuelTeam> teams,
+  Map<UserId, FriendDuelTeamId> playerTeams,
+});
 
 /// The result the screen shows for [view], or null when it shows none: the
 /// league's display rule (`h2hShownResultOf`). A live round compares the

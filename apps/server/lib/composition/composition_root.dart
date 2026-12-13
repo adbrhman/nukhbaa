@@ -4548,6 +4548,8 @@ final class CompositionRoot {
       ),
       getFriendDuel: GetFriendDuel(
         store: PostgresFriendDuelStore(connection),
+        // NKtmd09d1
+        teams: PostgresFriendDuelTeamStore(connection),
         sheets: PostgresFriendDuelSheetReader(connection),
         groups: groupRepository,
         profiles: PostgresWeeklyLeagueProfileReader(connection),
@@ -4556,6 +4558,7 @@ final class CompositionRoot {
       getFriendDuelRound: GetFriendDuelRound(
         room: GetFriendDuel(
           store: PostgresFriendDuelStore(connection),
+          teams: PostgresFriendDuelTeamStore(connection),
           sheets: PostgresFriendDuelSheetReader(connection),
           groups: groupRepository,
           profiles: PostgresWeeklyLeagueProfileReader(connection),
