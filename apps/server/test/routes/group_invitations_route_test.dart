@@ -233,6 +233,7 @@ void main() {
     expect(invitation['id'], _invitationId);
     expect(invitation['group_name'], 'The Circle');
     expect(invitation['status'], 'pending');
+    expect(invitation['system'], 'monthly');
 
     final accepted = await accept_route.onRequest(
       wireContext(root: root, principal: _invitee()),
@@ -245,6 +246,31 @@ void main() {
       const UserId(kTargetUserId),
     );
     expect((mine as Ok<GroupMembership?>).value, isNotNull);
+  });
+
+  test('the invitation tells the system of the league', () async {
+    invitations.rows.add(
+      GroupInvitation(
+        id: _invitationId,
+        groupId: const GroupId(kGroupId),
+        groupName: 'The Circle',
+        inviterUserId: const UserId(kUserId),
+        inviterName: 'Member',
+        inviteeUserId: const UserId(kTargetUserId),
+        status: GroupInvitationStatus.pending,
+        createdAt: DateTime.utc(2026, 10, 7, 12),
+        system: GroupSystem.duels,
+      ),
+    );
+
+    final listed = await list_route.onRequest(
+      wireContext(root: root, principal: _invitee(), method: HttpMethod.get),
+    );
+
+    final body = await decodeBody(listed);
+    final invitation =
+        (body['invitations']! as List<Object?>).single! as Map<String, Object?>;
+    expect(invitation['system'], 'duels');
   });
 
   test(

@@ -1123,12 +1123,14 @@ Group storedGroup({
   String name = 'The Circle',
   String inviteCode = kInviteCode,
   DateTime? createdAt,
+  GroupSystem system = GroupSystem.defaultSystem,
 }) => Group.fromStored(
   id: GroupId(id),
   ownerId: UserId(ownerId),
   name: name,
   inviteCode: (InviteCode.tryParse(inviteCode) as Ok<InviteCode>).value,
   createdAt: createdAt ?? DateTime.utc(2026, 7, 1),
+  system: system,
 );
 
 /// Builds a stored [GroupMembership].

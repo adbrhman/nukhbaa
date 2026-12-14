@@ -34,6 +34,7 @@ GroupDto groupToDto(Group group, {required int memberCount}) {
     // Always UTC (the domain Group.create enforces isUtc); ISO-8601.
     createdAt: group.createdAt.toUtc().toIso8601String(),
     memberCount: memberCount,
+    system: group.system.wireValue,
   );
 }
 
