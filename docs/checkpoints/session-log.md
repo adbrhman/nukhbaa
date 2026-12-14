@@ -1448,3 +1448,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg04cb: domain: رفع شرط الزوجية لعدد الفرق وحجم الفريق؛ التالي tlg05؛ لا دفع قبل tlg05 | اختبار: friend_duel_team_test.dart وadvance_friend_duel_knockout_test.dart | NKtlg04cb
 
 - tlg05a: infrastructure: محوّل Postgres للمواجهات والأرجل؛ التالي tlg05b؛ لم يُدفع شيء | اختبار: postgres_friend_duel_tie_store_test.dart | NKtlg05a
+
+- tlg05b: infrastructure: محوّل نقاط الشهر للترجيح؛ التالي tlg05c (ترقيم الجولات ثم التركيب)؛ لم يُدفع شيء | اختبار: postgres_friend_duel_month_reader_test.dart | NKtlg05b
