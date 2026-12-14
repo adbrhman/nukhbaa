@@ -407,6 +407,16 @@ String? _avatarUrlOf(
   return avatarUrlOf(userId: userId, updatedAt: updatedAt);
 }
 
+// NKtlg10e1
+/// How even the teams of a room are.
+FriendDuelBalanceDto friendDuelBalanceToDto(FriendDuelBalance balance) =>
+    FriendDuelBalanceDto(
+      percent: balance.percent,
+      unbalanced: balance.isUnbalanced,
+      weakestTeamId: balance.weakest.value,
+      strongestTeamId: balance.strongest.value,
+    );
+
 // NKtlg07b
 /// The knockout of a team room. The totals are the use-case's.
 FriendDuelTiesDto friendDuelTiesToDto(FriendDuelTiesReading reading) =>

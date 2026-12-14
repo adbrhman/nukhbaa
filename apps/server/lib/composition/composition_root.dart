@@ -268,6 +268,7 @@ final class CompositionRoot {
     this.moderateFriendDuel,
     this.getFriendDuelRound,
     this.getFriendDuelTies,
+    this.getFriendDuelBalance,
     this.openFriendDuelTeam,
     this.addFriendDuelTeamMember,
     this.removeFriendDuelTeamMember,
@@ -526,6 +527,7 @@ final class CompositionRoot {
     this.moderateFriendDuel,
     this.getFriendDuelRound,
     this.getFriendDuelTies,
+    this.getFriendDuelBalance,
     this.openFriendDuelTeam,
     this.addFriendDuelTeamMember,
     this.removeFriendDuelTeamMember,
@@ -3010,6 +3012,10 @@ final class CompositionRoot {
   /// provide one.
   final GetFriendDuelTies? getFriendDuelTies;
 
+  /// How even the teams of a team room are (tlg10e1); null in tests that do
+  /// not provide one.
+  final GetFriendDuelBalance? getFriendDuelBalance;
+
   /// Takes a seat in a friend duel room, and tells the owner when the last
   /// seat fills (fdl17a); null in tests that do not provide one.
   final JoinFriendDuel? joinFriendDuel;
@@ -4599,6 +4605,14 @@ final class CompositionRoot {
         store: PostgresFriendDuelStore(connection),
         groups: groupRepository,
         ties: PostgresFriendDuelTieStore(connection),
+      ),
+      // NKtlg10e1
+      getFriendDuelBalance: GetFriendDuelBalance(
+        store: PostgresFriendDuelStore(connection),
+        groups: groupRepository,
+        teams: PostgresFriendDuelTeamStore(connection),
+        strengths: PostgresFriendDuelStrengthReader(connection),
+        clock: clock,
       ),
       getFriendDuelRound: GetFriendDuelRound(
         room: GetFriendDuel(

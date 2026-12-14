@@ -39,7 +39,7 @@
 - SQL في `PostgresFriendDuelTieStore` و`PostgresFriendDuelMonthReader` و`PostgresFriendDuelStrengthReader` و`PostgresFriendDuelRosterStore` لم يُشغَّل على Postgres حقيقي (اختباراتها بقاعدة وهمية).
 - تعديل `roomRoundsCte` (tlg05c) لم يُشغَّل على Postgres حقيقي.
 - لا دفع قبل tlg11: الخادم صار يلعب غرف الفرق بخروج المغلوب (tlg05d) وشاشات القراءة ما زالت دائرية. وتركيب `composition_root` يتحقق منه التحليل وحده، بلا اختبار.
-- التوازن: حالة الاستخدام `GetFriendDuelBalance` من tlg10a ومحوّلها `PostgresFriendDuelStrengthReader` من tlg10b، ولم يُركَّب المحوّل في `composition_root` بعد؛ بلا مسار (tlg10e) بعد، و`checkStart` تستدعيه `StartFriendDuelTeamRoom` ولم تُركَّب بعد (tlg10e).
+- التوازن (NKtlg10e1): `GetFriendDuelBalance` ومحوّلها مركّبان ولهما المسار `GET .../balance`؛ `checkStart` تستدعيه `StartFriendDuelTeamRoom` ولم تُركَّب بعد (بقية tlg10e).
 - هجرات 0242 و0243 و0244 لم تُطبَّق على القاعدة الحيّة، ويطبّقها المالك بيده بالترتيب قبل أي دفع.
 - نص إشعار الدعوة في الخادم (`invite_to_group.dart`) ما زال «دعوة إلى دوري أصدقاء» ويحتاج سكربتاً للخادم (بقية sqd09).
 - تفاصيل الملاحظات الـ43 في `dart analyze` لم تُفحص (لا تُفشل السكربت، لكن لم يُعرف إن كانت بينها ملاحظات من tlg05a وtlg05b).
@@ -189,3 +189,4 @@
 | tlg10d3 | application وserver: حُذف إشعار الامتلاء من `AddFriendDuelTeamMember` (لم يعد يعمل؛ يُشعر المالك الآن عند بدء المنظّم) مع تركيبه واختباريه. اكتمل tlg10d، التالي tlg10e |
 | tlg10d4 | application: ملاحظة `use_null_aware_elements` في `MoveFriendDuelTeamPlayer` (من tlg10c2)، بلا تغيير في السلوك. التالي tlg10e |
 | tlg10e2 | application وinfrastructure: قفل الفرق بعد البدء (النقل والتوزيع التلقائي للغرفة التي تجمع فقط) مع اختباريه. بلا هجرة. التالي بقية مسارات tlg10e |
+| tlg10e1 | server: `GET /groups/{id}/duels/{duelId}/balance` (`GetFriendDuelBalance`) مع تركيبه ومحوّل الرد واختبار المسار. `{id}` يُفحص شكله فقط كما في `leave`. التالي بقية مسارات tlg10e (النقل، التوزيع، البدء) |
