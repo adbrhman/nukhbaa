@@ -1454,3 +1454,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg05p: القسم 0 «ابدأ من هنا» في خطة tlg؛ التالي tlg05c؛ لم يُدفع شيء | وثائق فقط | NKtlg05p
 
 - tlg05c: infrastructure: ترقيم جولات غرف الفرق بلا حد في `roomRoundsCte`؛ التالي tlg05d (التركيب في الخادم)؛ لم يُدفع شيء | اختبار: postgres_friend_duel_sheet_reader_test.dart | NKtlg05c
+
+- tlg05d: server: تركيب `AdvanceFriendDuelKnockout` في `composition_root`؛ التالي tlg05e (حذف البديل الدائري)؛ لا دفع قبل tlg11 | اختبار: friend_duel_scheduler_test.dart | NKtlg05d

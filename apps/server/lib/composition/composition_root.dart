@@ -4556,6 +4556,16 @@ final class CompositionRoot {
         switches: PostgresOwnerSwitches(connection),
         // NKtmd08
         teams: PostgresFriendDuelTeamStore(connection),
+        // NKtlg05d: a team room is played as a two-leg knockout.
+        knockout: AdvanceFriendDuelKnockout(
+          store: PostgresFriendDuelStore(connection),
+          sheets: PostgresFriendDuelSheetReader(connection),
+          teams: PostgresFriendDuelTeamStore(connection),
+          ties: PostgresFriendDuelTieStore(connection),
+          months: PostgresFriendDuelMonthReader(connection),
+          clock: clock,
+          ids: idGenerator,
+        ),
       ),
       // NKfdl17a
       // The players' side of the friend duel rooms: the routes arrive with
