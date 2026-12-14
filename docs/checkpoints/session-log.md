@@ -1452,3 +1452,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg05b: infrastructure: محوّل نقاط الشهر للترجيح؛ التالي tlg05c (ترقيم الجولات ثم التركيب)؛ لم يُدفع شيء | اختبار: postgres_friend_duel_month_reader_test.dart | NKtlg05b
 
 - tlg05p: القسم 0 «ابدأ من هنا» في خطة tlg؛ التالي tlg05c؛ لم يُدفع شيء | وثائق فقط | NKtlg05p
+
+- tlg05c: infrastructure: ترقيم جولات غرف الفرق بلا حد في `roomRoundsCte`؛ التالي tlg05d (التركيب في الخادم)؛ لم يُدفع شيء | اختبار: postgres_friend_duel_sheet_reader_test.dart | NKtlg05c
