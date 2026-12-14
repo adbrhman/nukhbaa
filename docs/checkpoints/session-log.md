@@ -1438,3 +1438,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg02: domain: `FriendDuelTiePolicy` (قرعة الدور والمستضيف، الـBye، المجموع، الوقت الإضافي، الترجيح) واختبارها. رفع شرط الزوجية في `FriendDuelTeamPolicy` لم يُمسّ ويُنفَّذ مع tlg04؛ التالي tlg03 (التوازن)؛ لم يُدفع شيء | اختبار: packages/domain/test/gamification/friend_duel_tie_policy_test.dart | NKtlg02
 
 - tlg03: domain: `FriendDuelBalancePolicy` (نسبة أضعف متوسط إلى أقوى متوسط، أقل من 80% يحتاج تأكيداً صريحاً) واختبارها؛ التالي tlg04 (application مع رفع شرط الزوجية)؛ لم يُدفع شيء | اختبار: packages/domain/test/gamification/friend_duel_balance_policy_test.dart | NKtlg03
+
+- tlg04a: domain `FriendDuelTieId`، وapplication: منفذ `FriendDuelTieStore` وتخطيط الدور (`planFriendDuelStage` و`friendDuelStageWinners`) مع الاختبار. القرار: من يؤكد البدء صاحب الغرفة (اختيار المساعد، قابل للتعديل)؛ التالي tlg04b؛ لم يُدفع شيء | اختبار: packages/application/test/gamification/friend_duel_stage_plan_test.dart | NKtlg04a
