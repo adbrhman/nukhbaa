@@ -1472,3 +1472,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - egr00e_published_status: «تقليل Egress»: وُثّق أن egr09 وegr01a وegr10 وegr02a وegr02b وegr02c وegr04 مدفوعة ومنشورة (13 ديسمبر، `2c7efafb`) وأن `NUKHBA_DB_EGRESS_LOG=1` مفعّل (14 ديسمبر)؛ التالي egr03 بعد 24 ساعة من أول تقرير وegr00c بعد 19:50 الرياض؛ لم يُدفع شيء | توثيق فقط | NKegr00e
 
 - egr_backup_pin: `db-backup.yml` يثبّت Supabase CLI على 3.6.0 بدل latest؛ يُدفع وحده بـ`git push origin refs/nk/backup_pin:main` (دون دفعات tlg) | CI وتوثيق | NKegrpin
+
+- tlg10a: application: `FriendDuelStrengthReader` و`GetFriendDuelBalance` (قراءة توازن الفرق قبل البدء)؛ المنظّم يوزّع ويبدأ (قرار المالك)؛ التالي tlg10b (محوّل Postgres)؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/get_friend_duel_balance_test.dart | NKtlg10a
