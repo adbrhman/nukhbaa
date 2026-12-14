@@ -17,6 +17,7 @@ import 'friend_duel_distribution_screen.dart';
 import 'friend_duel_providers.dart';
 import 'friend_duel_team_card.dart';
 import 'friend_duel_texts.dart';
+import 'friend_duel_ties_screen.dart';
 
 // NKtmd11b
 /// The teams of the team room [sheet].
@@ -112,6 +113,26 @@ class _FriendDuelTeamsState extends ConsumerState<FriendDuelTeams> {
               ),
             ),
             child: const Text(friendDuelDistributionTitle),
+          ),
+        ],
+        // NKtlg11
+        if (const <String>[
+          'running',
+          'final',
+          'finished',
+        ].contains(duel.status)) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          FilledButton.tonal(
+            key: const Key('duel.team.ties'),
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => FriendDuelTiesScreen(
+                  groupId: duel.groupId,
+                  duelId: duel.id,
+                ),
+              ),
+            ),
+            child: const Text(friendDuelTiesTitle),
           ),
         ],
         if (mayOpen && !reserved) ...<Widget>[

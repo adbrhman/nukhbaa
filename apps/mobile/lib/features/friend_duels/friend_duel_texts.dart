@@ -150,6 +150,18 @@ String friendDuelTieOutcomeLabel(String? decidedBy) => switch (decidedBy) {
   _ => '',
 };
 
+// NKtlg11
+/// Texts of the ties page (temporary until the owner's attachment).
+const String friendDuelTiesTitle = 'المواجهات';
+const String friendDuelTiesEmpty = 'لم تُسحب القرعة بعد.';
+const String friendDuelLegPending = 'لم تُحسم بعد';
+const String friendDuelQualified = 'تأهّل';
+
+/// `الذهاب: الجولة 1، يستضيفه <الفريق>`; the extra time has no host.
+String friendDuelLegHead(int legNo, int round, String? host) =>
+    '${friendDuelLegLabel(legNo)}: الجولة $round'
+    '${host == null ? '' : '، يستضيفه $host'}';
+
 /// A refused read or command in words; a code with no words of its own is
 /// left to [ErrorPresenter].
 String friendDuelErrorMessage(AppError error) => switch (error.code) {
