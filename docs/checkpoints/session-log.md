@@ -1468,3 +1468,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg08: api_client: `FriendDuelsApi.ties` لقراءة مواجهات غرفة الفرق؛ التالي tlg09 (نصوص الجوال)؛ لا دفع قبل tlg11 | اختبار: packages/api_client/test/friend_duels_api_test.dart | NKtlg08
 
 - tlg09: mobile: `friend_duel_texts.dart`: عدد الفرق وحجم الفريق بلا شرط الزوجية (القائمتان ونصا الخطأ)، وتسميات الدور والساق وحسم المواجهة؛ نص التوازن مؤجّل إلى tlg10؛ التالي tlg10 (شاشة التوزيع)؛ لا دفع قبل tlg11 | اختبار: apps/mobile/test/features/friend_duels/friend_duel_texts_test.dart وcreate_friend_duel_screen_test.dart | NKtlg09
+
+- egr00e_published_status: «تقليل Egress»: وُثّق أن egr09 وegr01a وegr10 وegr02a وegr02b وegr02c وegr04 مدفوعة ومنشورة (13 ديسمبر، `2c7efafb`) وأن `NUKHBA_DB_EGRESS_LOG=1` مفعّل (14 ديسمبر)؛ التالي egr03 بعد 24 ساعة من أول تقرير وegr00c بعد 19:50 الرياض؛ لم يُدفع شيء | توثيق فقط | NKegr00e
