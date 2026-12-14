@@ -1474,3 +1474,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - egr_backup_pin: `db-backup.yml` يثبّت Supabase CLI على 3.6.0 بدل latest؛ يُدفع وحده بـ`git push origin refs/nk/backup_pin:main` (دون دفعات tlg) | CI وتوثيق | NKegrpin
 
 - tlg10a: application: `FriendDuelStrengthReader` و`GetFriendDuelBalance` (قراءة توازن الفرق قبل البدء)؛ المنظّم يوزّع ويبدأ (قرار المالك)؛ التالي tlg10b (محوّل Postgres)؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/get_friend_duel_balance_test.dart | NKtlg10a
+
+- tlg10b: infrastructure: محوّل Postgres لـ`FriendDuelStrengthReader` (نقاط الشهر الجاري لتوازن الفرق) واختباره؛ التالي tlg10c (نقل المنظّم اللاعبين والتوزيع التلقائي)؛ لا دفع قبل tlg11 | اختبار: packages/infrastructure/test/gamification/postgres_friend_duel_strength_reader_test.dart | NKtlg10b
