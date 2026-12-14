@@ -49,10 +49,10 @@ final class InviteToGroup {
 
   /// The push body: who invited is in the inbox row.
   static const String pushBody =
-      'صديق يدعوك للمنافسة على ترتيب الشهر. افتح الإشعارات لتقبل أو ترفض.';
+      'صديق يدعوك للانضمام إلى شلة. افتح الإشعارات لتقبل أو ترفض.';
 
   /// The push title: the same for every league, whatever its name.
-  static const String pushTitle = 'دعوة إلى دوري أصدقاء';
+  static const String pushTitle = 'دعوة إلى شلة النخبة';
 
   /// [principal] invites [inviteeUserId] to the league [groupId].
   Future<Result<bool>> call({

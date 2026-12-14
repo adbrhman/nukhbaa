@@ -21,7 +21,10 @@ import 'package:shared/shared.dart';
 /// by someone else. The group id and the shareable invite code are
 /// server-generated (decision #2/#3), never client-supplied.
 ///
-/// Body: `{ "name": string }`. Returns the created [GroupDto] (`200`) with
+/// Body: `{ "name": string, "system"?: string }`. `system` is one of
+/// `monthly`, `weekly`, `daily`, `duels` and is `monthly` when absent; an
+/// unknown token is `400` `group.system_unknown`. Returns the created
+/// [GroupDto] (`200`) with
 /// `member_count` = 1 (the freshly-created group has exactly one member, its
 /// owner), or the uniform error envelope whose status is derived from the
 /// domain error kind (a malformed/oversized name → `400`; an astronomically
@@ -57,9 +60,24 @@ Future<Response> onRequest(RequestContext context) async {
     return errorResponse(name.error);
   }
 
+  final systemField = optionalString(body, 'system');
+  if (systemField is Err<String?>) {
+    return errorResponse(systemField.error);
+  }
+  var system = GroupSystem.defaultSystem;
+  final token = (systemField as Ok<String?>).value;
+  if (token != null) {
+    final parsed = GroupSystem.tryParse(token);
+    if (parsed is Err<GroupSystem>) {
+      return errorResponse(parsed.error);
+    }
+    system = (parsed as Ok<GroupSystem>).value;
+  }
+
   final result = await root.createGroup(
     principal: principal,
     name: (name as Ok<String>).value,
+    system: system,
   );
   if (result is Ok<Group>) {
     countPlayerReach(PlayerReach.groupCreate, principal);

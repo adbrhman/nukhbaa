@@ -185,7 +185,7 @@ class _FriendDuelTeamCardState extends ConsumerState<FriendDuelTeamCard> {
                   Expanded(
                     child: Text(
                       '${h2hNameOf(m.displayName)}'
-                      '${m.userId == team.leaderId ? ' (القائد)' : ''}'
+                      '${m.userId == team.leaderId ? ' (المدرب)' : ''}'
                       '${m.isCreator ? ' (صاحب الغرفة)' : ''}',
                       style: context.text.bodyMedium?.copyWith(
                         color: t.textPrimary,
@@ -250,7 +250,7 @@ class _PlayerPicker extends ConsumerWidget {
                 if (!taken.contains(m.userId)) m,
             ];
             if (free.isEmpty) {
-              return note('لا يوجد في الدوري لاعب متاح للإضافة.');
+              return note('لا يوجد في الشلة لاعب متاح للإضافة.');
             }
             return ListView.builder(
               shrinkWrap: true,

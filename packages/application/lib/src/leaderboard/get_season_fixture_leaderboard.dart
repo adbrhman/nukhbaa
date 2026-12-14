@@ -1,6 +1,7 @@
 import 'package:application/src/competition/ports/competition_repository.dart';
 import 'package:application/src/competition/ports/fixture_schedule_repository.dart';
 import 'package:application/src/identity/authorization.dart';
+import 'package:application/src/leaderboard/kickoff_window.dart';
 import 'package:application/src/leaderboard/ports/fixture_totals_reader.dart';
 import 'package:application/src/leaderboard/ports/rank_snapshot_reader.dart';
 import 'package:application/src/ledger/ports/participant_reader.dart';
@@ -72,7 +73,7 @@ final class GetSeasonFixtureLeaderboard {
       return Result.err(auth.error);
     }
 
-    final rangeError = _validateWindow(fromUtc, toUtc);
+    final rangeError = kickoffWindowError(fromUtc, toUtc);
     if (rangeError != null) {
       return Result.err(rangeError);
     }
@@ -110,20 +111,17 @@ final class GetSeasonFixtureLeaderboard {
     final seasonFixtures = (fixturesResult as Ok<List<FixtureRef>>).value;
 
     var fixtures = seasonFixtures;
-    if (fromUtc != null && toUtc != null && seasonFixtures.isNotEmpty) {
-      final schedulesResult = await _schedules.findByFixtures(seasonFixtures);
-      if (schedulesResult is Err<List<FixtureSchedule>>) {
-        return Result.err(schedulesResult.error);
+    if (fromUtc != null && toUtc != null) {
+      final inWindow = await fixturesInKickoffWindow(
+        schedules: _schedules,
+        fixtures: seasonFixtures,
+        fromUtc: fromUtc,
+        toUtc: toUtc,
+      );
+      if (inWindow is Err<List<FixtureRef>>) {
+        return Result.err(inWindow.error);
       }
-      final inWindow = <String>{
-        for (final schedule
-            in (schedulesResult as Ok<List<FixtureSchedule>>).value)
-          if (_inWindow(schedule.kickoffAt, fromUtc, toUtc))
-            schedule.fixture.value,
-      };
-      fixtures = seasonFixtures
-          .where((fixture) => inWindow.contains(fixture.value))
-          .toList(growable: false);
+      fixtures = (inWindow as Ok<List<FixtureRef>>).value;
     }
 
     final totalsResult = await _fixtureTotals.totalsFor(fixtures);
@@ -184,26 +182,5 @@ final class GetSeasonFixtureLeaderboard {
         for (final entry in avatars.entries) entry.key: entry.value.updatedAt,
       },
     );
-  }
-
-  static bool _inWindow(DateTime kickoff, DateTime from, DateTime to) {
-    final instant = kickoff.toUtc();
-    return !instant.isBefore(from.toUtc()) && instant.isBefore(to.toUtc());
-  }
-
-  static AppError? _validateWindow(DateTime? fromUtc, DateTime? toUtc) {
-    if ((fromUtc == null) != (toUtc == null)) {
-      return const AppError.validation(
-        'leaderboard.invalid_window',
-        'Both window boundaries are required',
-      );
-    }
-    if (fromUtc != null && toUtc != null && !toUtc.isAfter(fromUtc)) {
-      return const AppError.validation(
-        'leaderboard.invalid_window',
-        'The window must end after it starts',
-      );
-    }
-    return null;
   }
 }

@@ -42,6 +42,17 @@ class FriendDuelScreen extends ConsumerWidget {
     final AsyncValue<FriendDuelSheetDto> sheet = ref.watch(
       friendDuelProvider(key),
     );
+    // NKtlg11b3
+    final FriendDuelSheetDto? room = sheet.value;
+    final FriendDuelTiesDto? ties =
+        room != null &&
+            room.duel.mode == FriendDuelDto.modeTeams &&
+            room.rounds.isNotEmpty
+        ? ref.watch(friendDuelTiesProvider(key)).value
+        : null;
+    final FriendDuelRoundNames? names = ties == null
+        ? null
+        : friendDuelRoundNames(ties);
     return Scaffold(
       appBar: AppBar(title: Text(sheet.value?.duel.name ?? friendDuelsTitle)),
       body: sheet.when(
@@ -69,6 +80,7 @@ class FriendDuelScreen extends ConsumerWidget {
         data: (data) => RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(friendDuelProvider(key));
+            ref.invalidate(friendDuelTiesProvider(key));
             try {
               await ref.read(friendDuelProvider(key).future);
             } on Object {
@@ -78,21 +90,34 @@ class FriendDuelScreen extends ConsumerWidget {
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.md),
-            children: _sections(context, data),
+            children: _sections(context, data, names),
           ),
         ),
       ),
     );
   }
 
-  List<Widget> _sections(BuildContext context, FriendDuelSheetDto data) {
+  List<Widget> _sections(
+    BuildContext context,
+    FriendDuelSheetDto data,
+    FriendDuelRoundNames? names,
+  ) {
     final AppTokens t = context.tokens;
     final FriendDuelDto duel = data.duel;
     final bool isTeams = duel.mode == FriendDuelDto.modeTeams;
-    // A team room's final is numbered by its teams, not its seats.
-    final int finalRound = isTeams && (duel.teamSize ?? 0) > 0
-        ? duel.size ~/ duel.teamSize!
-        : duel.size;
+    // NKtlg11b3
+    // An individual room's final is numbered by its seats. A team room's
+    // rounds are the legs of its ties, so [names] says which are the final's
+    // and what each is called; without the ties none is claimed to be.
+    final int finalRound = duel.size;
+    bool isFinalRound(int round) => isTeams
+        ? names?.finalRounds.contains(round) ?? false
+        : round == finalRound;
+    String? titleOf(int round) => isTeams
+        ? names?.titles[round]
+        : round == finalRound
+        ? 'النهائي'
+        : null;
     final FriendDuelFinalDto? last = data.finalMatch;
     final String? winner = last?.winnerUserId == last?.firstUserId
         ? last?.firstName
@@ -161,7 +186,8 @@ class FriendDuelScreen extends ConsumerWidget {
                         groupId: groupId,
                         duelId: duelId,
                         round: r.round,
-                        isFinal: r.round == finalRound,
+                        isFinal: isFinalRound(r.round),
+                        title: titleOf(r.round),
                       )
                     : FriendDuelRoundScreen(
                         groupId: groupId,
@@ -172,10 +198,7 @@ class FriendDuelScreen extends ConsumerWidget {
                       ),
               ),
             ),
-            child: H2hRoundTile(
-              round: r,
-              title: r.round == finalRound ? 'النهائي' : null,
-            ),
+            child: H2hRoundTile(round: r, title: titleOf(r.round)),
           ),
           gap,
         ],

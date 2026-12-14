@@ -16,6 +16,7 @@ import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../core/design/app_typography.dart';
 import '../../core/providers.dart';
+import 'group_system_options.dart';
 import 'groups_providers.dart';
 
 /// `GET /groups/invitations`: the caller's own invitations, newest first.
@@ -66,7 +67,7 @@ class _GroupInvitationActionsState
           SnackBar(
             content: Text(
               accept
-                  ? 'انضممت إلى دوري «${invitation.groupName}».'
+                  ? 'انضممت إلى شلة «${invitation.groupName}».'
                   : 'رفضت الدعوة.',
             ),
           ),
@@ -97,19 +98,32 @@ class _GroupInvitationActionsState
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Text(
-            '${invitation.inviterName} يدعوك إلى دوري «${invitation.groupName}».',
+            '${invitation.inviterName} يدعوك إلى شلة «${invitation.groupName}».',
             key: Key('groupInvite.text.$id'),
             style: TextStyle(
               color: tokens.textPrimary,
               fontSize: AppFontSize.s13,
             ),
           ),
+          if (groupSystemLabel(invitation.system)
+              case final String systemLabel) ...<Widget>[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'النظام: $systemLabel',
+              key: Key('groupInvite.system.$id'),
+              style: TextStyle(
+                color: tokens.textSecondary,
+                fontSize: AppFontSize.s12,
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.xs),
           if (invitation.isPending)
             Row(
               children: <Widget>[
                 FilledButton(
                   key: Key('groupInvite.accept.$id'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: _busy
                       ? null
                       : () => unawaited(_answer(invitation, true)),
@@ -118,6 +132,9 @@ class _GroupInvitationActionsState
                 const SizedBox(width: AppSpacing.sm),
                 OutlinedButton(
                   key: Key('groupInvite.decline.$id'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
                   onPressed: _busy
                       ? null
                       : () => unawaited(_answer(invitation, false)),
@@ -128,7 +145,7 @@ class _GroupInvitationActionsState
           else
             Text(
               invitation.status == 'accepted'
-                  ? 'انضممت إلى الدوري.'
+                  ? 'انضممت إلى الشلة.'
                   : 'رفضت الدعوة.',
               key: Key('groupInvite.answer.$id'),
               style: TextStyle(

@@ -16,7 +16,8 @@ import 'package:shared/shared.dart';
 /// Never throws; binds every value through a `@named` parameter. The seats
 /// of the teams and the round order are written and never returned by the
 /// writes.
-final class PostgresFriendDuelTeamStore implements FriendDuelTeamStore {
+final class PostgresFriendDuelTeamStore
+    implements FriendDuelTeamStore, FriendDuelStartStore {
   /// Creates the store over [_connection].
   const PostgresFriendDuelTeamStore(this._connection);
 
@@ -216,22 +217,45 @@ WHERE duel_id = @id::uuid AND id = @team_id::uuid
       'at': at.toUtc(),
     });
     error ??= await _log(tx, duelId, 'joined', userId, at);
-    if (error != null) {
-      return Result.err(error);
+    // NKtlg10d2: a full team room gathers until its organizer starts it.
+    return error == null ? Result.ok(duel) : Result.err(error);
+  });
+
+  @override
+  Future<Result<FriendDuel>> startTeamRoom({
+    required FriendDuelId duelId,
+    required UserId by,
+    required DateTime at,
+  }) => _onLocked<FriendDuel>(duelId, (tx, duel) async {
+    final refused = _closed(duel) ?? _notOpen(duel);
+    if (refused != null) {
+      return Result.err(refused);
     }
-    final seated = rosters.values.fold<int>(0, (sum, r) => sum + r.length);
-    if (seated + 1 < duel.size) {
-      return Result.ok(duel);
+    final teams = await _teams(tx, duelId);
+    if (teams is Err<List<FriendDuelTeam>>) {
+      return Result.err(teams.error);
     }
-    final full = await _returning(tx, PostgresFriendDuelStore.statusSql, {
+    final read = await _rosters(tx, duelId);
+    if (read is Err<Map<FriendDuelTeamId, List<UserId>>>) {
+      return Result.err(read.error);
+    }
+    final rosters = (read as Ok<Map<FriendDuelTeamId, List<UserId>>>).value;
+    final full = (teams as Ok<List<FriendDuelTeam>>).value.where((team) {
+      final players = rosters[team.id] ?? const <UserId>[];
+      return players.length == duel.teamSize && players.contains(team.leaderId);
+    });
+    if (full.length != duel.teamCount) {
+      return const Result.err(_notFull);
+    }
+    final started = await _returning(tx, PostgresFriendDuelStore.statusSql, {
       'id': duelId.value,
       'status': FriendDuelStatus.awaitingApproval.wireValue,
     });
-    if (full is Err<FriendDuel>) {
-      return full;
+    if (started is Err<FriendDuel>) {
+      return started;
     }
-    final logged = await _log(tx, duelId, 'filled', userId, at);
-    return logged == null ? full : Result.err(logged);
+    final logged = await _log(tx, duelId, 'filled', by, at);
+    return logged == null ? started : Result.err(logged);
   });
 
   @override
@@ -600,6 +624,11 @@ WHERE duel_id = @id::uuid AND id = @team_id::uuid
   static const AppError _teamFull = AppError.invariant(
     'friend_duel.team_full',
     'The team is full',
+  );
+
+  static const AppError _notFull = AppError.invariant(
+    'friend_duel.not_full',
+    'Every team must be full before the start',
   );
 
   static const AppError _organizerReserved = AppError.invariant(

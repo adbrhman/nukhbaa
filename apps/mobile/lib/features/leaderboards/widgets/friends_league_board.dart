@@ -13,15 +13,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
+import '../../../core/time/riyadh_day_turnover.dart';
 import '../../friend_duels/create_friend_duel_screen.dart';
 import '../../friend_duels/friend_duel_screen.dart';
 import '../../friend_duels/friend_duels_list.dart';
 import '../../groups/create_group_screen.dart';
 import '../../groups/group_members_screen.dart';
+import '../../groups/group_system_options.dart';
 import '../../groups/groups_providers.dart';
 import '../../groups/join_group_screen.dart';
 import '../../groups/league_invite_sheet.dart';
+import '../week_keys.dart';
+import 'day_navigator.dart';
 import 'fixture_standings_board.dart';
+import 'week_standings_board.dart';
 
 /// The tab's body for the month contest [seasonId].
 class FriendsLeagueBoard extends ConsumerStatefulWidget {
@@ -30,6 +35,10 @@ class FriendsLeagueBoard extends ConsumerStatefulWidget {
     required this.seasonId,
     required this.keyPrefix,
     this.myDisplayName,
+    this.myUserId,
+    this.monthFirstDay,
+    this.monthLastDay,
+    this.now,
     super.key,
   });
 
@@ -42,6 +51,19 @@ class FriendsLeagueBoard extends ConsumerStatefulWidget {
   /// The viewer's name, the fallback to find their row.
   final String? myDisplayName;
 
+  /// The viewer's user id: how a week board finds their row.
+  final String? myUserId;
+
+  /// The month contest's first Riyadh day, a day key; the month of now when
+  /// null. With [monthLastDay] it bounds the days of a daily league.
+  final DateTime? monthFirstDay;
+
+  /// The month contest's last Riyadh day, a day key.
+  final DateTime? monthLastDay;
+
+  /// Replaces the clock in tests.
+  final DateTime Function()? now;
+
   @override
   ConsumerState<FriendsLeagueBoard> createState() => _FriendsLeagueBoardState();
 }
@@ -49,11 +71,105 @@ class FriendsLeagueBoard extends ConsumerStatefulWidget {
 class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   String? _groupId;
 
+  /// The week shown on a weekly league: null is the week of now.
+  String? _week;
+
+  /// The day shown on a daily league: null is the latest day.
+  DateTime? _day;
+
   Future<void> _open(Widget screen) async {
     await Navigator.of(
       context,
     ).push<Object?>(MaterialPageRoute<Object?>(builder: (_) => screen));
     if (mounted) ref.invalidate(myGroupsProvider);
+  }
+
+  /// The week bar and the members' board of a weekly league (sqd06). The bar
+  /// stops at the week the league was made and at the week of now; the server
+  /// owns every other rule about weeks.
+  List<Widget> _weeklyBoard(GroupDto group, String k) {
+    final String current = WeekKeys.mondayKeyOf(DateTime.now());
+    final String made = WeekKeys.mondayKeyOf(
+      DateTime.tryParse(group.createdAt) ?? DateTime.now(),
+    );
+    final String first = made.compareTo(current) > 0 ? current : made;
+    final String shown = _week ?? current;
+    return <Widget>[
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        child: WeekNavigator(
+          week: shown,
+          currentWeek: current,
+          firstWeek: first,
+          keyPrefix: '$k.week',
+          onSelected: (String week) => setState(() => _week = week),
+        ),
+      ),
+      Expanded(
+        child: WeekStandingsBoard(
+          key: ValueKey<String>('$k.weekBoard.${group.id}.$shown'),
+          week: shown,
+          groupId: group.id,
+          keyPrefix: k,
+          myUserId: widget.myUserId,
+          myDisplayName: widget.myDisplayName,
+          showHeader: true,
+        ),
+      ),
+    ];
+  }
+
+  /// The day bar and the members' board of a daily league (sqd07). The bar
+  /// walks the days of the month contest, as the "today" tab does, from the
+  /// day the league was made to today; the server sums the day.
+  List<Widget> _dailyBoard(GroupDto group, String k) {
+    final DateTime now = widget.now?.call() ?? DateTime.now();
+    final DateTime today = RiyadhDayTurnover.dayKeyOf(now);
+    final DateTime opens =
+        widget.monthFirstDay ?? DateTime(today.year, today.month);
+    final DateTime closes =
+        widget.monthLastDay ?? DateTime(today.year, today.month + 1, 0);
+    final DateTime made = RiyadhDayTurnover.dayKeyOf(
+      DateTime.tryParse(group.createdAt) ?? now,
+    );
+    final DateTime last = today.isAfter(closes) ? closes : today;
+    DateTime first = made.isAfter(opens) ? made : opens;
+    if (first.isAfter(last)) first = last;
+    DateTime shown = _day ?? last;
+    if (shown.isBefore(first)) shown = first;
+    if (shown.isAfter(last)) shown = last;
+    return <Widget>[
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        child: DayNavigator(
+          day: shown,
+          firstDay: first,
+          lastDay: last,
+          keyPrefix: '$k.day',
+          // The latest day is kept as null, so it follows the clock.
+          onSelected: (DateTime day) =>
+              setState(() => _day = day == last ? null : day),
+        ),
+      ),
+      Expanded(
+        child: FixtureStandingsBoard(
+          key: ValueKey<String>('$k.dayBoard.${group.id}.$shown'),
+          seasonId: widget.seasonId,
+          groupId: group.id,
+          day: shown,
+          keyPrefix: k,
+          myDisplayName: widget.myDisplayName,
+          showHeader: true,
+          emptyMessage: 'لم يسجّل أعضاء هذا الدوري نقاطاً في هذا اليوم بعد.',
+        ),
+      ),
+    ];
   }
 
   /// By the link, or by finding a player by name (decided 2026-10-07).
@@ -71,7 +187,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
             child: TextButton(
               key: Key('$k.retry'),
               onPressed: () => ref.invalidate(myGroupsProvider),
-              child: const Text('تعذّر تحميل دورياتك. أعد المحاولة.'),
+              child: const Text('تعذّر تحميل شلّاتك. أعد المحاولة.'),
             ),
           ),
           data: (mine) {
@@ -88,6 +204,12 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
               mine.groups.first,
             ].first;
             final GroupDto group = entry.group;
+            final String? systemLabel = group.system == GroupDto.defaultSystem
+                ? null
+                : groupSystemLabel(group.system);
+            final String systemSuffix = systemLabel == null
+                ? ''
+                : ' \u00b7 $systemLabel';
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
@@ -108,8 +230,11 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                               key: Key('$k.group.${e.group.id}'),
                               label: Text(e.group.name),
                               selected: e.group.id == group.id,
-                              onSelected: (_) =>
-                                  setState(() => _groupId = e.group.id),
+                              onSelected: (_) => setState(() {
+                                _groupId = e.group.id;
+                                _week = null;
+                                _day = null;
+                              }),
                             ),
                           ),
                       ],
@@ -124,7 +249,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          '${group.name} · ${group.memberCount} أعضاء',
+                          '${group.name} · ${group.memberCount} أعضاء$systemSuffix',
                           key: Key('$k.name'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -157,7 +282,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                       ),
                       IconButton(
                         key: Key('$k.create'),
-                        tooltip: 'دوري جديد',
+                        tooltip: 'شلة جديدة',
                         onPressed: () =>
                             unawaited(_open(const CreateGroupScreen())),
                         icon: const Icon(Icons.add_circle_outline_rounded),
@@ -176,18 +301,23 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                   groupId: group.id,
                   keyPrefix: k,
                 ),
-                Expanded(
-                  child: FixtureStandingsBoard(
-                    key: ValueKey<String>('$k.board.${group.id}'),
-                    seasonId: widget.seasonId,
-                    groupId: group.id,
-                    keyPrefix: k,
-                    myDisplayName: widget.myDisplayName,
-                    showHeader: true,
-                    emptyMessage:
-                        'لم يسجّل أعضاء هذا الدوري نقاطاً هذا الشهر بعد.',
+                if (group.system == weeklyGroupSystem)
+                  ..._weeklyBoard(group, k)
+                else if (group.system == dailyGroupSystem)
+                  ..._dailyBoard(group, k)
+                else
+                  Expanded(
+                    child: FixtureStandingsBoard(
+                      key: ValueKey<String>('$k.board.${group.id}'),
+                      seasonId: widget.seasonId,
+                      groupId: group.id,
+                      keyPrefix: k,
+                      myDisplayName: widget.myDisplayName,
+                      showHeader: true,
+                      emptyMessage:
+                          'لم يسجّل أعضاء هذه الشلة نقاطاً هذا الشهر بعد.',
+                    ),
                   ),
-                ),
               ],
             );
           },
@@ -226,7 +356,7 @@ class _StartLeague extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text(
-                'دوري أصدقائك',
+                'شلة النخبة',
                 style: text.titleMedium?.copyWith(
                   color: tokens.textPrimary,
                   fontWeight: FontWeight.w800,
@@ -234,21 +364,21 @@ class _StartLeague extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'ترتيب خاص بك وبمن تدعوهم، بنقاط الشهر نفسها. أنشئ دورياً '
-                'وأرسل رابطه، فينضم صديقك بضغطة.',
+                'ترتيب خاص بك وبمن تدعوهم، بنقاط الشهر نفسها. أنشئ شلة '
+                'وأرسل رابطها، فينضم صديقك بضغطة.',
                 style: text.bodyMedium?.copyWith(color: tokens.textSecondary),
               ),
               const SizedBox(height: AppSpacing.md),
               FilledButton(
                 key: Key('$keyPrefix.start.create'),
                 onPressed: onCreate,
-                child: const Text('أنشئ دورياً'),
+                child: const Text('أنشئ شلة'),
               ),
               const SizedBox(height: AppSpacing.xs),
               OutlinedButton(
                 key: Key('$keyPrefix.start.join'),
                 onPressed: onJoin,
-                child: const Text('عندي رمز دوري'),
+                child: const Text('عندي رمز شلة'),
               ),
             ],
           ),

@@ -35,6 +35,7 @@ RETURNING id
 SELECT i.id::text AS id,
        i.group_id::text AS group_id,
        g.name AS group_name,
+       g.system AS system,
        i.inviter_user_id::text AS inviter_user_id,
        coalesce(u.display_name, '') AS inviter_name,
        i.invitee_user_id::text AS invitee_user_id,
@@ -229,6 +230,10 @@ WHERE u.id = @user::uuid
         createdAt is! DateTime) {
       return Result.err(_corrupt('row', 'missing or mistyped column'));
     }
+    final system = GroupSystem.tryParse(row['system']?.toString());
+    if (system is Err<GroupSystem>) {
+      return Result.err(_corrupt('system', system.error.message));
+    }
     return Result.ok(
       GroupInvitation(
         id: id,
@@ -239,6 +244,7 @@ WHERE u.id = @user::uuid
         inviteeUserId: (invitee as Ok<UserId>).value,
         status: status,
         createdAt: createdAt.toUtc(),
+        system: (system as Ok<GroupSystem>).value,
       ),
     );
   }

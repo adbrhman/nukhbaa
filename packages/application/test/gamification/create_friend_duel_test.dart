@@ -186,8 +186,31 @@ void main() {
       expect(h.store.rooms.single.mode, FriendDuelMode.teams);
     });
 
+    // NKtlg11b3a: since tlg04cb an odd number of teams is a valid shape.
+    test('an odd number of teams is accepted', () async {
+      final h = _harness();
+      final result = await h.useCase.call(
+        principal: principalUser(userId: _creator),
+        groupId: const GroupId(_groupId),
+        name: 'Teams',
+        size: 18,
+        mode: FriendDuelMode.teams,
+        teamSize: 6,
+      );
+      expect((result as Ok<FriendDuel>).value.teamCount, 3);
+      expect(h.store.rooms, hasLength(1));
+    });
+
     test('a team room of a bad shape stores nothing', () async {
-      for (final (size, teamSize) in [(12, null), (10, 5), (18, 6)]) {
+      const badSize = 'friend_duel.invalid_team_size';
+      const badCount = 'friend_duel.invalid_team_count';
+      for (final (size, teamSize, code) in [
+        (12, null, badSize),
+        (10, 5, badSize),
+        (20, 6, badCount),
+        (6, 6, badCount),
+        (54, 6, badCount),
+      ]) {
         final h = _harness();
         final result = await h.useCase.call(
           principal: principalUser(userId: _creator),
@@ -198,6 +221,7 @@ void main() {
           teamSize: teamSize,
         );
         final error = (result as Err<FriendDuel>).error;
+        expect(error.code, code, reason: '$size/$teamSize');
         expect(error.kind, ErrorKind.validation, reason: '$size/$teamSize');
         expect(h.store.rooms, isEmpty);
       }

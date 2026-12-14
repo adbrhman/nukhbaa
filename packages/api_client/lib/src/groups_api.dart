@@ -1,4 +1,5 @@
 import 'package:api_client/src/api_transport.dart';
+import 'package:api_client/src/window_query.dart';
 import 'package:contracts/contracts.dart';
 import 'package:shared/shared.dart';
 
@@ -32,10 +33,17 @@ final class GroupsApi {
   final ApiTransport _transport;
 
   /// `POST /groups` — creates a new private group owned by the caller.
-  Future<Result<GroupDto>> createGroup(String name) {
+  ///
+  /// [system] is the ranking the group competes in (a `GroupSystem` wire
+  /// token): the server reads an absent one as `monthly` and refuses an
+  /// unknown one with `group.system_unknown`.
+  Future<Result<GroupDto>> createGroup(
+    String name, {
+    String system = GroupDto.defaultSystem,
+  }) {
     return _transport.postObject<GroupDto>(
       '/groups',
-      body: {'name': name},
+      body: {'name': name, 'system': system},
       parse: GroupDto.fromJson,
     );
   }
@@ -93,13 +101,35 @@ final class GroupsApi {
   /// league: the month's board of the group's members, ranked among them,
   /// in the month board's own shape. `Err(authorization, code:
   /// group.not_a_member)` for anyone outside the group.
+  ///
+  /// With [fromUtc] (inclusive) and [toUtc] (exclusive) it is the group's day
+  /// board (sqd07): only the matches kicking off between them are summed. One
+  /// bound alone, or an end not after the start, is refused
+  /// `leaderboard.invalid_window`.
   Future<Result<FixtureLeaderboardDto>> monthBoard(
     String groupId,
-    String seasonId,
-  ) {
+    String seasonId, {
+    DateTime? fromUtc,
+    DateTime? toUtc,
+  }) {
     return _transport.getObject<FixtureLeaderboardDto>(
       '/groups/$groupId/seasons/$seasonId/month-board',
+      query: kickoffWindowParams(fromUtc, toUtc),
       parse: FixtureLeaderboardDto.fromJson,
+    );
+  }
+
+  /// `GET /groups/{id}/week-board/{week}` -- the friends' league of a week:
+  /// the week board of the group's members, ranked among them, in the week
+  /// board's own shape. [week] is the week's Monday (`YYYY-MM-DD`) or
+  /// [LeaderboardsApi.currentWeek]. `Err(authorization, code:
+  /// group.not_a_member)` for anyone outside the group; a malformed, a
+  /// non-Monday and a not-yet-started week are refused with
+  /// `week.start_malformed`, `week.not_monday` and `week.not_started`.
+  Future<Result<WeekBoardDto>> weekBoard(String groupId, String week) {
+    return _transport.getObject<WeekBoardDto>(
+      '/groups/$groupId/week-board/${Uri.encodeComponent(week)}',
+      parse: WeekBoardDto.fromJson,
     );
   }
 

@@ -2623,6 +2623,10 @@ Additive only; no new dependency, no new internal package, no migration.
   repo: never committed). Secrets `SUPABASE_DB_URL` (session pooler) and
   `BACKUP_PASSPHRASE`. Fails -- and emails -- when the database reaches
   400 MB of the Free plan's 500 MB.
+  The Supabase CLI is pinned to 3.6.0: `latest` asks the GitHub API
+  (rate-limited) and can change under the backup. 3.x deprecates
+  `--db-url` (removed in v4): move to `--remote=<url>` before raising
+  the pin to 4.
 
 ### Unattended operation (2026-09-16)
 

@@ -1390,3 +1390,137 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - egr04_rank_snapshot_cache: «تقليل Egress»: لقطة الترتيب (أسهم الحركة) محفوظة 30 دقيقة لكل موسم وتُدمج قراءاتها، وتُفرَّغ عند تحرك `cache_epoch`؛ التالي الدفع بإذن المالك (بعد فحص الهجرات) ثم egr03؛ لم يُدفع شيء | اختبار: cached_rank_snapshot_reader_test.dart | NKegr04
 
 - egr00c_report: «تقليل Egress»: سُجّل تقرير ما قبل الدفع (أكبر المصادر تقديراً: ورقة المواجهات ثم `my_fixture_scores` ثم المجاميع)؛ التالي الدفع بإذن المالك بعد فحص الهجرات؛ لم يُدفع شيء | توثيق فقط | NKegr00c
+
+- fdl30: زر «غرفة جديدة» وزرّا «قبول/رفض» كانت تختفي لأن ثيم الأزرار بعرض كامل داخل Row؛ لم يُدفع شيء | اختبار: friend_duels_list_test.dart وgroup_invitation_inbox_test.dart | NKfdl30
+
+- tlg00: خطة غرف الفرق بالذهاب والإياب ومسار شلة النخبة (docs/handoff/two-leg-duels-plan.md): اعتماد النظام المرفق، حجم الفريق الافتراضي 6، الرابط بلا انتهاء، تسلسل tlg01..tlg12 وsqd01..sqd09؛ لم يُدفع شيء | توثيق فقط، بلا كود | NKtlg00
+
+- sqd01: هجرة 0243 (عمود system في المجموعة، monthly افتراضي، فحص القيم الأربع) واختبار SQL؛ لم تُطبَّق على القاعدة الحيّة ولم يُدفع شيء | اختبار: supabase/tests/0243_group_system_test.sql (يشغّله db-tests.yml، لم يُشغَّل على الجهاز) | NKsqd01
+
+- sqd02: `GroupSystem` في domain (الرموز الأربعة monthly وweekly وdaily وduels، الافتراضي monthly، تحليل صارم برمز group.system_unknown) واختباره؛ لم يُدفع شيء | اختبار: packages/domain/test/group/group_system_test.dart | NKsqd02
+
+- sqd03: حقل `system` في GroupDto وGroupInvitationDto في contracts (نص، الافتراضي monthly، حمولة قديمة تُقرأ monthly) واختبارهما؛ لم يُدفع شيء | اختبار: packages/contracts/test/group_dto_test.dart وgroup_invitation_dto_test.dart | NKsqd03
+
+- sqd04a: `Group.system` في domain (create وfromStored بافتراضي monthly، rename وregenerateInvite والمساواة تحمله) واختباره، خطوة إضافية قبل sqd04 لأن الكيان لم يكن يحمل النظام؛ لم يُدفع شيء | اختبار: packages/domain/test/group/group_test.dart | NKsqd04a
+
+- sqd04b: application: CreateGroup يأخذ system (افتراضي monthly) ويمرّره إلى Group.create، وGroupInvitation يحمل system (افتراضي monthly) واختباراتهما؛ لم يُدفع شيء | اختبار: packages/application/test/group/create_group_test.dart وgroup_invitation_system_test.dart | NKsqd04b
+
+- sqd04c: infrastructure: `PostgresGroupRepository` يكتب `system` عند الإنشاء ويقرأه في findGroup وfindByInviteCode وlistGroupsForUser، وقيمة غائبة أو مجهولة تعطي `group.row_corrupt`؛ `updateGroup` لا يتغيّر؛ تحتاج هجرة 0243 على القاعدة الحيّة قبل الدفع؛ لم يُدفع شيء | اختبار: packages/infrastructure/test/group/postgres_group_repository_test.dart | NKsqd04c
+
+- sqd04d: infrastructure: `PostgresGroupInvitationRepository` يختار `g.system` ويمرّره إلى `GroupInvitation` في findForInvitee وlistForInvitee، وقيمة غائبة أو مجهولة تعطي `group.row_corrupt`؛ لم يُدفع شيء | اختبار: packages/infrastructure/test/group/postgres_group_invitation_repository_test.dart | NKsqd04d
+
+- sqd04e: الخادم: `POST /groups` يقبل `system` اختيارياً (الافتراضي monthly، ومجهول = 400 `group.system_unknown`، وغير نص = 400 `request.field_type`)، و`GroupDto` و`GroupInvitationDto` يحملان النظام على السلك؛ التالي sqd05 (الجوال)؛ لم يُدفع شيء | اختبار: apps/server/test/routes/group_routes_test.dart وgroup_invitations_route_test.dart | NKsqd04e
+
+- sqd05: الجوال: منتقي النظام في شاشة إنشاء الشلة (الأربعة ظاهرة، غير الشهري معطّل بكلمة «قريباً»)، ويُرسل المختار في `POST /groups` ويظهر في شاشة النجاح، والدعوة الواردة تعرض «النظام: ...» تحت من دعاك واسم الدوري؛ لم يُدفع شيء | اختبار: packages/api_client/test/group_create_api_test.dart وapps/mobile/test/features/groups/create_group_system_test.dart وgroup_invitation_system_test.dart | NKsqd05
+
+- sqd06a: application: `GetGroupWeekBoard` يرتّب أعضاء الشلة بنقاط الأسبوع نفسها التي في لوحة الأسبوع العامة (القارئان نفساهما، التصفية في الذاكرة، العضوية بقراءة واحدة)؛ لا تغيير في المنفذ ولا infrastructure؛ لم يُدفع شيء | اختبار: packages/application/test/group/get_group_week_board_test.dart | NKsqd06a
+
+- sqd06b: الخادم: مسار `GET /groups/{id}/week-board/{week}` وتركيب `GetGroupWeekBoard` على قارئي الأسبوع المخزّنين نفسيهما؛ لم يُدفع شيء | اختبار: apps/server/test/routes/group_week_board_route_test.dart | NKsqd06b
+
+- sqd06c: api_client: `GroupsApi.weekBoard` لمسار لوحة أسبوع الشلة؛ لم يُدفع شيء | اختبار: packages/api_client/test/group_week_board_api_test.dart | NKsqd06c
+
+- sqd06d: الجوال: لوحة أسبوع الشلة في تبويب الأصدقاء للشلة الأسبوعية مع شريط الأسبوع، وفتح `weekly` في منتقي الإنشاء؛ يكتمل sqd06؛ لم يُدفع شيء | اختبار: apps/mobile/test/features/leaderboards/friends_league_weekly_test.dart وapps/mobile/test/features/groups/create_group_system_test.dart | NKsqd06d
+
+- sqd07a: application: `GetGroupMonthBoard` يقبل نافذة يوم (`fromUtc` و`toUtc`) فيصير ترتيب يوم الشلة، وقاعدة النافذة مشتركة مع تبويب «اليوم» في `kickoff_window.dart`؛ التالي sqd07b (الخادم)؛ لم يُدفع شيء | اختبار: packages/application/test/group/get_group_day_board_test.dart | NKsqd07a
+
+- sqd07b: الخادم: مسار month-board للشلة يقبل `from` و`to` (ترتيب يوم الشلة)، وقراءة النافذة مشتركة مع مسار «اليوم» في `kickoff_window_query.dart`؛ التالي sqd07c (api_client)؛ لم يُدفع شيء | اختبار: apps/server/test/routes/group_day_board_route_test.dart | NKsqd07b
+
+- sqd07c: api_client: `GroupsApi.monthBoard` يقبل `fromUtc` و`toUtc` (ترتيب يوم الشلة)، وبناء النافذة مشترك مع نداء «اليوم» في `window_query.dart`؛ التالي sqd07d (الجوال)؛ لم يُدفع شيء | اختبار: packages/api_client/test/group_day_board_api_test.dart | NKsqd07c
+
+- sqd07d: الجوال: لوحة يوم الشلة في تبويب الأصدقاء مع شريط اليوم داخل الشهر الجاري، وفتح `daily` في منتقي الإنشاء؛ يكتمل sqd07؛ لم يُدفع شيء | اختبار: apps/mobile/test/features/leaderboards/friends_league_daily_test.dart وapps/mobile/test/features/groups/create_group_system_test.dart | NKsqd07d
+
+- sqd09: الاسم «شلة» بدل «دوري» في نصوص مجموعة الأصدقاء بالجوال (تبويب الأصدقاء، الدعوات، الأعضاء، غرف التحدّي، الإشعار والبلاغ)؛ نص إشعار الدعوة في الخادم لم يتغير؛ لم يُدفع شيء | اختبارات: group_invitation_inbox_test وgroup_members_screen_test وgroup_report_test | NKsqd09
+
+- tlg01a: هجرة 0244 (المواجهات والأرجل والمستضيف ورفع شرط الزوجية) وتعديل تأكيد واحد في اختبار 0242 (رفض عدد الفرق الفردي صار مقبولاً)؛ لم تُطبَّق على القاعدة الحيّة ولم تُشغَّل على الجهاز؛ التالي tlg01b (اختبار 0244)
+
+- tlg01b: اختبار SQL لهجرة 0244 (`0244_friend_duel_ties_test.sql`) وإرجاع سطري tlg01a في الخطة والسجل؛ لم يُشغَّل على الجهاز؛ التالي tlg02 (سياسة المواجهة في domain)؛ لم يُدفع شيء | اختبار: supabase/tests/0244_friend_duel_ties_test.sql (يشغّله db-tests.yml) | NKtlg01b
+
+- tlg02: domain: `FriendDuelTiePolicy` (قرعة الدور والمستضيف، الـBye، المجموع، الوقت الإضافي، الترجيح) واختبارها. رفع شرط الزوجية في `FriendDuelTeamPolicy` لم يُمسّ ويُنفَّذ مع tlg04؛ التالي tlg03 (التوازن)؛ لم يُدفع شيء | اختبار: packages/domain/test/gamification/friend_duel_tie_policy_test.dart | NKtlg02
+
+- tlg03: domain: `FriendDuelBalancePolicy` (نسبة أضعف متوسط إلى أقوى متوسط، أقل من 80% يحتاج تأكيداً صريحاً) واختبارها؛ التالي tlg04 (application مع رفع شرط الزوجية)؛ لم يُدفع شيء | اختبار: packages/domain/test/gamification/friend_duel_balance_policy_test.dart | NKtlg03
+
+- tlg04a: domain `FriendDuelTieId`، وapplication: منفذ `FriendDuelTieStore` وتخطيط الدور (`planFriendDuelStage` و`friendDuelStageWinners`) مع الاختبار. القرار: من يؤكد البدء صاحب الغرفة (اختيار المساعد، قابل للتعديل)؛ التالي tlg04b؛ لم يُدفع شيء | اختبار: packages/application/test/gamification/friend_duel_stage_plan_test.dart | NKtlg04a
+
+- tlg04b: application: `AdvanceFriendDuelKnockout` (سحب الدور الأول، نقاط الأرجل، الحسم بالمجموع والوقت الإضافي والترجيح، الدور التالي من أول جولة لم تُقفل، تتويج الفريق) ومنفذ القراءة `FriendDuelMonthReader` مع الاختبار؛ لم تُربط بعد بـ`AdvanceFriendDuels`؛ التالي tlg04c (الربط ورفع شرط الزوجية)؛ لم يُدفع شيء | اختبار: packages/application/test/gamification/advance_friend_duel_knockout_test.dart | NKtlg04b
+
+- tlg04ca: application: ربط `AdvanceFriendDuelKnockout` بـ`AdvanceFriendDuels` (معامل اختياري، ويُركَّب في الخادم مع tlg05)؛ التالي tlg04cb؛ لم يُدفع شيء | اختبار: advance_friend_duel_knockout_test.dart | NKtlg04ca
+
+- tlg04cb: domain: رفع شرط الزوجية لعدد الفرق وحجم الفريق؛ التالي tlg05؛ لا دفع قبل tlg05 | اختبار: friend_duel_team_test.dart وadvance_friend_duel_knockout_test.dart | NKtlg04cb
+
+- tlg05a: infrastructure: محوّل Postgres للمواجهات والأرجل؛ التالي tlg05b؛ لم يُدفع شيء | اختبار: postgres_friend_duel_tie_store_test.dart | NKtlg05a
+
+- tlg05b: infrastructure: محوّل نقاط الشهر للترجيح؛ التالي tlg05c (ترقيم الجولات ثم التركيب)؛ لم يُدفع شيء | اختبار: postgres_friend_duel_month_reader_test.dart | NKtlg05b
+
+- tlg05p: القسم 0 «ابدأ من هنا» في خطة tlg؛ التالي tlg05c؛ لم يُدفع شيء | وثائق فقط | NKtlg05p
+
+- tlg05c: infrastructure: ترقيم جولات غرف الفرق بلا حد في `roomRoundsCte`؛ التالي tlg05d (التركيب في الخادم)؛ لم يُدفع شيء | اختبار: postgres_friend_duel_sheet_reader_test.dart | NKtlg05c
+
+- tlg05d: server: تركيب `AdvanceFriendDuelKnockout` في `composition_root`؛ التالي tlg05e (حذف البديل الدائري)؛ لا دفع قبل tlg11 | اختبار: friend_duel_scheduler_test.dart | NKtlg05d
+
+- tlg05e: application: حذف البديل الدائري لغرف الفرق من `AdvanceFriendDuels`؛ التالي tlg06 (contracts)؛ لا دفع قبل tlg11 | اختبارات: advance_friend_duels_test وadvance_friend_duel_knockout_test وfriend_duel_scheduler_test | NKtlg05e
+
+- tlg06: contracts: DTO المواجهة والتوازن (إضافة فقط)؛ التالي tlg07 (بعد موافقة المالك على المسار)؛ لا دفع قبل tlg11 | اختبار: packages/contracts/test/friend_duel_tie_dto_test.dart | NKtlg06
+
+- tlg07a: application: `GetFriendDuelTies` لقراءة المواجهات؛ التالي tlg07b (المسار، موافق عليه)؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/get_friend_duel_ties_test.dart | NKtlg07a
+
+- tlg07b: server: مسار مواجهات غرفة الفرق `GET /groups/{id}/duels/{duelId}/ties`؛ التالي tlg08 (api_client)؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_ties_route_test.dart | NKtlg07b
+
+- tlg08: api_client: `FriendDuelsApi.ties` لقراءة مواجهات غرفة الفرق؛ التالي tlg09 (نصوص الجوال)؛ لا دفع قبل tlg11 | اختبار: packages/api_client/test/friend_duels_api_test.dart | NKtlg08
+
+- tlg09: mobile: `friend_duel_texts.dart`: عدد الفرق وحجم الفريق بلا شرط الزوجية (القائمتان ونصا الخطأ)، وتسميات الدور والساق وحسم المواجهة؛ نص التوازن مؤجّل إلى tlg10؛ التالي tlg10 (شاشة التوزيع)؛ لا دفع قبل tlg11 | اختبار: apps/mobile/test/features/friend_duels/friend_duel_texts_test.dart وcreate_friend_duel_screen_test.dart | NKtlg09
+
+- egr00e_published_status: «تقليل Egress»: وُثّق أن egr09 وegr01a وegr10 وegr02a وegr02b وegr02c وegr04 مدفوعة ومنشورة (13 ديسمبر، `2c7efafb`) وأن `NUKHBA_DB_EGRESS_LOG=1` مفعّل (14 ديسمبر)؛ التالي egr03 بعد 24 ساعة من أول تقرير وegr00c بعد 19:50 الرياض؛ لم يُدفع شيء | توثيق فقط | NKegr00e
+
+- egr_backup_pin: `db-backup.yml` يثبّت Supabase CLI على 3.6.0 بدل latest؛ يُدفع وحده بـ`git push origin refs/nk/backup_pin:main` (دون دفعات tlg) | CI وتوثيق | NKegrpin
+
+- tlg10a: application: `FriendDuelStrengthReader` و`GetFriendDuelBalance` (قراءة توازن الفرق قبل البدء)؛ المنظّم يوزّع ويبدأ (قرار المالك)؛ التالي tlg10b (محوّل Postgres)؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/get_friend_duel_balance_test.dart | NKtlg10a
+
+- tlg10b: infrastructure: محوّل Postgres لـ`FriendDuelStrengthReader` (نقاط الشهر الجاري لتوازن الفرق) واختباره؛ التالي tlg10c (نقل المنظّم اللاعبين والتوزيع التلقائي)؛ لا دفع قبل tlg11 | اختبار: packages/infrastructure/test/gamification/postgres_friend_duel_strength_reader_test.dart | NKtlg10b
+
+- tlg10c1: domain: `FriendDuelDistributionPolicy` (التوزيع التلقائي للاعبين على الفرق) واختباره؛ التالي tlg10c2 (application)؛ لا دفع قبل tlg11 | اختبار: packages/domain/test/gamification/friend_duel_distribution_policy_test.dart | NKtlg10c1
+
+- tlg10c2: application: `FriendDuelRosterStore` و`MoveFriendDuelTeamPlayer` و`DistributeFriendDuelTeams` (المنظّم ينقل ويوزّع)؛ التالي tlg10c3 (محوّل Postgres)؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/friend_duel_roster_actions_test.dart | NKtlg10c2
+
+- tlg10c3: infrastructure: `PostgresFriendDuelRosterStore` (نقل اللاعبين بين الفرق في معاملة واحدة) واختباره؛ اكتمل tlg10c، التالي tlg10d؛ لا دفع قبل tlg11 | اختبار: packages/infrastructure/test/gamification/postgres_friend_duel_roster_store_test.dart | NKtlg10c3
+
+- tlg10d1: application: `StartFriendDuelTeamRoom` ومنفذ `FriendDuelStartStore`؛ التالي tlg10d2؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/friend_duel_start_test.dart | NKtlg10d1
+
+- tlg10d2: infrastructure: `startTeamRoom`، وغرفة الفرق المكتملة تبقى تجمع حتى يبدأ المنظّم؛ التالي tlg10d3؛ لا دفع قبل tlg11 | اختبار: packages/infrastructure/test/gamification/postgres_friend_duel_team_store_test.dart | NKtlg10d2
+
+- tlg10d3: application وserver: حذف إشعار الامتلاء الميت من `AddFriendDuelTeamMember`؛ اكتمل tlg10d، التالي tlg10e؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_team_add_route_test.dart | NKtlg10d3
+
+- tlg10d4: application: إصلاح ملاحظة analyze في `friend_duel_roster_actions.dart`؛ التالي tlg10e؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/friend_duel_roster_actions_test.dart | NKtlg10d4
+
+- tlg10e2: application وinfrastructure: قفل الفرق بعد بدء المنظّم (لا نقل ولا توزيع أثناء انتظار الموافقة)؛ التالي بقية مسارات tlg10e؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/friend_duel_roster_actions_test.dart | NKtlg10e2
+
+- tlg10e1: server: مسار `GET .../duels/{duelId}/balance` مع تركيبه واختباره؛ التالي مسارات النقل والتوزيع والبدء؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_balance_route_test.dart | NKtlg10e1
+
+- tlg10e3: server: مسارا نقل لاعب (`PUT .../members/{userId}`) والتوزيع التلقائي (`POST .../distribute`) مع تركيبهما واختبارهما؛ التالي tlg10e4 (البدء)؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_roster_route_test.dart | NKtlg10e3
+
+- tlg10e4: server: مسار `POST .../duels/{duelId}/start` مع تركيبه واختباره؛ اكتمل tlg10e، التالي tlg10f؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_start_route_test.dart | NKtlg10e4
+
+- tlg10f: api_client: التوازن ونقل لاعب والتوزيع التلقائي والبدء؛ التالي tlg10g (شاشة التوزيع)؛ لا دفع قبل tlg11 | اختبار: packages/api_client/test/friend_duel_distribution_api_test.dart | NKtlg10f
+
+- tlg10g: mobile: شاشة التوزيع ومدخلها؛ نصوصها مؤقتة حتى يصل المرفق؛ التالي tlg11؛ لا دفع قبل tlg11 | اختبار: apps/mobile/test/features/friend_duels/friend_duel_distribution_screen_test.dart | NKtlg10g
+
+- tlg11: mobile: شاشة المواجهة ومدخلها؛ نصوصها مؤقتة؛ التالي tlg11b (قراءة الخادم من المواجهات)؛ لا دفع قبله | اختبار: apps/mobile/test/features/friend_duels/friend_duel_ties_screen_test.dart | NKtlg11
+- tlg11b1: application: قراءة غرفة الفرق من المواجهات (بلا تركيب)؛ التالي tlg11b2 | اختبار: packages/application/test/gamification/friend_duel_knockout_read_test.dart | NKtlg11b1
+
+- tlg11b2: صفحة جولة الفريق من المواجهات والتركيب في الخادم؛ التالي tlg11b3 | اختبار: packages/application/test/gamification/friend_duel_knockout_round_test.dart | NKtlg11b2
+
+- tlg11b3: mobile: تسمية أرجل غرفة الفرق ونهائيها من المواجهات؛ التالي tlg11b4 | اختبار: apps/mobile/test/features/friend_duels/friend_duel_knockout_titles_test.dart | NKtlg11b3
+
+
+- tlg11b3a: إصلاح اختبار شكل غرفة الفرق القديم؛ التالي إعادة tlg11b4a | اختبار: packages/application/test/gamification/create_friend_duel_test.dart | NKtlg11b3a
+
+- tlg11b4a: application: حذف الجدول الدائري من قراءة غرفة الفرق وجولتها؛ التالي tlg11b4b (اختبارا مسارات الخادم)؛ لا دفع قبله | اختبار: packages/application/test/gamification/friend_duel_knockout_read_test.dart | NKtlg11b4a
+
+- tlg11b4b1: server: اختبار صفحة غرفة الفرق (`GET .../duels/{duelId}`) صار على المواجهات بدل الجدول الدائري؛ التالي tlg11b4b2 (مسار الجولة) | اختبار: apps/server/test/routes/friend_duel_team_room_sheet_route_test.dart | NKtlg11b4b1
+
+- tlg11b4b2: server: اختبار مسار الجولة (`GET .../duels/{duelId}/rounds/{n}`) صار على المواجهات بدل الجدول الدائري؛ اكتمل tlg11b4؛ التالي tlg12 | اختبار: apps/server/test/routes/friend_duel_team_round_route_test.dart | NKtlg11b4b2
+
+- tlg12a: mobile: اسما «فرق النخبة» و«مدرب» في نصوص غرف الفرق (النوع، الأخطاء، الإنشاء، بطاقة الفريق)؛ بقي بند (ز) ويحتاج قرار المالك | اختبار: apps/mobile/test/features/friend_duels | NKtlg12a
+
+- sqd09b: application: نص إشعار دعوة الشلة المدفوع «دعوة إلى شلة النخبة» ولا يذكر ترتيب الشهر؛ بقيت رسائل خطأ تقول «الدوري» في remove_group_member وleave_group وjoin_group_by_invite؛ لم يُدفع شيء | اختبار: packages/application/test/group/group_invitations_test.dart | NKsqd09b
+
+- tlg01c: migration 0244: الـ`case` داخل شرطي `if` في `check_friend_duel_tie_update` بين قوسين بعد فشل db-tests و`Migrations (clean database)` بخطأ 42601؛ لم يُدفع شيء بعد | اختبار: يشغّله db-tests في CI | NKtlg01c

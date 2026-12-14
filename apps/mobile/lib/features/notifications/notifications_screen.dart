@@ -358,7 +358,7 @@ class _NotificationRow extends ConsumerWidget {
       'reaction_received' => l10n.notificationReactionReceived,
       'admin_announcement' => l10n.notificationAdminAnnouncement,
       'prediction_reaction' => _reactionTitle(notification.actorName, blocked),
-      'group_invited' => 'دعوة إلى دوري أصدقاء.',
+      'group_invited' => 'دعوة إلى شلة النخبة.',
       // Migration 0172: a hidden match's double is free again.
       'double_released' =>
         'أُوقفت مباراتك المضاعفة فتحرّرت مضاعفة يومها. ضعها على مباراة '

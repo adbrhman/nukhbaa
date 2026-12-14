@@ -25,6 +25,7 @@ class FriendDuelTeamRoundScreen extends ConsumerWidget {
     required this.duelId,
     required this.round,
     this.isFinal = false,
+    this.title,
     super.key,
   });
 
@@ -39,6 +40,11 @@ class FriendDuelTeamRoundScreen extends ConsumerWidget {
 
   /// Whether this round is the room's final.
   final bool isFinal;
+
+  // NKtlg11b3
+  /// The page's title when the room's ties name the round; else it is
+  /// the final's or the round's number.
+  final String? title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -65,7 +71,9 @@ class FriendDuelTeamRoundScreen extends ConsumerWidget {
     );
     const Widget gap = SizedBox(height: AppSpacing.sm);
     return Scaffold(
-      appBar: AppBar(title: Text(isFinal ? 'النهائي' : 'الجولة $round')),
+      appBar: AppBar(
+        title: Text(title ?? (isFinal ? 'النهائي' : 'الجولة $round')),
+      ),
       body: ref
           .watch(friendDuelTeamRoundProvider(key))
           .when(

@@ -14,6 +14,7 @@ GroupInvitationsDto groupInvitationsToDto(List<GroupInvitation> invitations) =>
             inviterName: i.inviterName,
             status: i.status.wireValue,
             createdAt: i.createdAt.toUtc().toIso8601String(),
+            system: i.system.wireValue,
           ),
       ],
     );

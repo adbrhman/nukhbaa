@@ -52,8 +52,8 @@ final class PostgresGroupRepository
   // --------------------------------------------------------------------------
 
   static const String _insertGroupSql = '''
-INSERT INTO "group".groups (id, owner_id, name, invite_code)
-VALUES (@id, @owner_id, @name, @invite_code)
+INSERT INTO "group".groups (id, owner_id, name, invite_code, system)
+VALUES (@id, @owner_id, @name, @invite_code, @system)
 ''';
 
   static const String _insertMembershipSql = '''
@@ -74,6 +74,7 @@ VALUES (@id, @group_id, @user_id, @role, @joined_at)
           'owner_id': group.ownerId.value,
           'name': group.name,
           'invite_code': group.inviteCode.value,
+          'system': group.system.wireValue,
         },
       );
       if (insertedGroup is Err<List<Map<String, dynamic>>>) {
@@ -103,13 +104,13 @@ VALUES (@id, @group_id, @user_id, @role, @joined_at)
   // --------------------------------------------------------------------------
 
   static const String _selectGroupByIdSql = '''
-SELECT id, owner_id, name, invite_code, created_at
+SELECT id, owner_id, name, invite_code, created_at, system
 FROM "group".groups
 WHERE id = @id
 ''';
 
   static const String _selectGroupByInviteSql = '''
-SELECT id, owner_id, name, invite_code, created_at
+SELECT id, owner_id, name, invite_code, created_at, system
 FROM "group".groups
 WHERE invite_code = @invite_code
 ''';
@@ -217,7 +218,7 @@ ORDER BY joined_at ASC, id ASC
   // discovery surface that would sort by name/activity).
   static const String _listGroupsForUserSql = '''
 SELECT
-  g.id, g.owner_id, g.name, g.invite_code, g.created_at,
+  g.id, g.owner_id, g.name, g.invite_code, g.created_at, g.system,
   gm.role::text AS my_role, gm.joined_at AS my_joined_at,
   (
     SELECT COUNT(*) FROM "group".group_memberships gm2
@@ -445,6 +446,7 @@ WHERE p.season_id = @season_id
     final name = row['name'];
     final inviteResult = InviteCode.tryParse(row['invite_code']?.toString());
     final createdAt = _readUtcTimestamp(row['created_at']);
+    final systemResult = GroupSystem.tryParse(row['system']?.toString());
 
     if (idResult is Err<GroupId>) {
       return Result.err(_corrupt('groups', 'id', idResult.error.message));
@@ -465,6 +467,11 @@ WHERE p.season_id = @season_id
     if (createdAt == null) {
       return Result.err(_corrupt('groups', 'created_at', 'not a timestamp'));
     }
+    if (systemResult is Err<GroupSystem>) {
+      return Result.err(
+        _corrupt('groups', 'system', systemResult.error.message),
+      );
+    }
 
     return Result.ok(
       Group.fromStored(
@@ -473,6 +480,7 @@ WHERE p.season_id = @season_id
         name: name,
         inviteCode: (inviteResult as Ok<InviteCode>).value,
         createdAt: createdAt,
+        system: (systemResult as Ok<GroupSystem>).value,
       ),
     );
   }
@@ -490,6 +498,7 @@ WHERE p.season_id = @season_id
       final roleResult = GroupRole.tryParse(row['my_role']?.toString());
       final myJoinedAt = _readUtcTimestamp(row['my_joined_at']);
       final memberCount = _readInt(row['member_count']);
+      final systemResult = GroupSystem.tryParse(row['system']?.toString());
 
       if (idResult is Err<GroupId>) {
         return Result.err(_corrupt('groups', 'id', idResult.error.message));
@@ -509,6 +518,11 @@ WHERE p.season_id = @season_id
       }
       if (createdAt == null) {
         return Result.err(_corrupt('groups', 'created_at', 'not a timestamp'));
+      }
+      if (systemResult is Err<GroupSystem>) {
+        return Result.err(
+          _corrupt('groups', 'system', systemResult.error.message),
+        );
       }
       if (roleResult is Err<GroupRole>) {
         return Result.err(
@@ -534,6 +548,7 @@ WHERE p.season_id = @season_id
             name: name,
             inviteCode: (inviteResult as Ok<InviteCode>).value,
             createdAt: createdAt,
+            system: (systemResult as Ok<GroupSystem>).value,
           ),
           role: (roleResult as Ok<GroupRole>).value,
           joinedAt: myJoinedAt,

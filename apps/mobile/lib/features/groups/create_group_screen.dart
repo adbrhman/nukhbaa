@@ -13,6 +13,7 @@ import '../../core/design/app_tokens.dart';
 import '../../core/error/error_presenter.dart';
 import '../../core/ui/app_card.dart';
 import '../../l10n/app_localizations.dart';
+import 'group_system_options.dart';
 import 'groups_providers.dart';
 import 'league_invite_sheet.dart';
 
@@ -28,8 +29,71 @@ class CreateGroupScreen extends ConsumerStatefulWidget implements NamedScreen {
   ConsumerState<CreateGroupScreen> createState() => _CreateGroupScreenState();
 }
 
+/// The system chooser of the creation form: one chip per system. A system
+/// whose ranking is not built yet shows "soon" and cannot be chosen, so no
+/// group is created with a ranking it does not have.
+class _GroupSystemPicker extends StatelessWidget {
+  const _GroupSystemPicker({
+    required this.selected,
+    required this.enabled,
+    required this.onSelected,
+  });
+
+  final String selected;
+  final bool enabled;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppTokens tokens = context.tokens;
+    final GroupSystemOption? chosen = groupSystemOption(selected);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'نظام الشلة',
+          key: const Key('createGroup.systemTitle'),
+          style: TextStyle(
+            color: tokens.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: <Widget>[
+            for (final GroupSystemOption option in groupSystemOptions)
+              ChoiceChip(
+                key: Key('createGroup.system.${option.token}'),
+                label: Text(
+                  option.available ? option.label : '${option.label} · قريباً',
+                ),
+                selected: option.token == selected,
+                onSelected: enabled && option.available
+                    ? (bool _) => onSelected(option.token)
+                    : null,
+              ),
+          ],
+        ),
+        if (chosen != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            chosen.hint,
+            key: const Key('createGroup.systemHint'),
+            style: TextStyle(color: tokens.textSecondary),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
   final TextEditingController _nameController = TextEditingController();
+
+  /// The system the new group competes in: monthly until another is chosen.
+  String _system = GroupDto.defaultSystem;
 
   @override
   void dispose() {
@@ -57,6 +121,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
 
     if (state is AsyncData<GroupDto>) {
       final GroupDto group = state.value;
+      final String? systemLabel = groupSystemLabel(group.system);
       return Scaffold(
         appBar: AppBar(title: Text(l10n.groupCreatedTitle)),
         // Scrolls: with the share button, large text no longer fits a
@@ -72,6 +137,15 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                 style: Theme.of(context).textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
+              if (systemLabel != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'النظام: $systemLabel',
+                  key: const Key('createGroup.successSystem'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: tokens.textSecondary),
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               Text(
                 l10n.groupInviteCodeHint,
@@ -132,7 +206,9 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
       appBar: AppBar(
         title: Text(l10n.createGroupTitle, key: const Key('createGroup.title')),
       ),
-      body: Padding(
+      // Scrolls: with the system chooser, large text no longer fits a small
+      // phone.
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -145,6 +221,12 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                 border: const OutlineInputBorder(),
               ),
               enabled: !inFlight,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _GroupSystemPicker(
+              selected: _system,
+              enabled: !inFlight,
+              onSelected: (String token) => setState(() => _system = token),
             ),
             const SizedBox(height: AppSpacing.lg),
             if (state is AsyncError<GroupDto>)
@@ -165,7 +247,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                       if (name.isEmpty) return;
                       ref
                           .read(createGroupControllerProvider.notifier)
-                          .create(name);
+                          .create(name, system: _system);
                     },
               child: inFlight
                   ? SizedBox(

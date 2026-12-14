@@ -103,6 +103,7 @@ final class _Invitations implements GroupInvitationRepository {
 
 final class _Sender implements PushSender {
   final List<String> titles = <String>[];
+  final List<String> bodies = <String>[];
   final List<String?> links = <String?>[];
 
   @override
@@ -113,6 +114,7 @@ final class _Sender implements PushSender {
     String? link,
   }) async {
     titles.add(title);
+    bodies.add(body);
     links.add(link);
     return const Result.ok(<String>[]);
   }
@@ -196,6 +198,8 @@ void main() {
       // The owner's free text never reaches the lock screen (M-20).
       expect(sender.titles.single, InviteToGroup.pushTitle);
       expect(sender.titles.single, isNot(contains('The Circle')));
+      expect(sender.titles.single, 'دعوة إلى شلة النخبة');
+      expect(sender.bodies.single, isNot(contains('ترتيب الشهر')));
       expect(sender.links.single, PushLink.inbox);
 
       expect(await ownerInvites(_friend), const Result<bool>.ok(false));

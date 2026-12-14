@@ -44,9 +44,13 @@ final class CreateGroup {
   final Clock _clock;
 
   /// Creates a group named [name], owned by [principal].
+  ///
+  /// [system] is the system the members will compete in; a creator who names
+  /// none gets [GroupSystem.defaultSystem] (monthly).
   Future<Result<Group>> call({
     required AuthenticatedUser principal,
     required String name,
+    GroupSystem system = GroupSystem.defaultSystem,
   }) async {
     // Layer 1: platform authority — any signed-in user.
     final auth = Authorization.requireRole(principal, PlatformRole.user);
@@ -67,6 +71,7 @@ final class CreateGroup {
       name: name,
       inviteCode: _inviteCodeGenerator.newCode(),
       createdAt: now,
+      system: system,
     );
     if (groupResult is Err<Group>) {
       return Result.err(groupResult.error);

@@ -59,6 +59,28 @@ final friendDuelRoundProvider = FutureProvider.autoDispose
       };
     }, retry: (_, _) => null);
 
+// NKtlg10g
+/// `GET .../duels/{duelId}/balance` -- how even the teams are, or null.
+final friendDuelBalanceProvider = FutureProvider.autoDispose
+    .family<FriendDuelBalanceDto?, FriendDuelKey>((ref, key) async {
+      final FriendDuelsApi api = ref.watch(friendDuelsApiProvider);
+      return switch (await api.balance(key.groupId, key.duelId)) {
+        Ok<FriendDuelBalanceDto?>(:final value) => value,
+        Err<FriendDuelBalanceDto?>(:final error) => throw error,
+      };
+    }, retry: (_, _) => null);
+
+// NKtlg11
+/// `GET .../duels/{duelId}/ties` -- the room's two-leg knockout.
+final friendDuelTiesProvider = FutureProvider.autoDispose
+    .family<FriendDuelTiesDto, FriendDuelKey>((ref, key) async {
+      final FriendDuelsApi api = ref.watch(friendDuelsApiProvider);
+      return switch (await api.ties(key.groupId, key.duelId)) {
+        Ok<FriendDuelTiesDto>(:final value) => value,
+        Err<FriendDuelTiesDto>(:final error) => throw error,
+      };
+    }, retry: (_, _) => null);
+
 // NKtmd11d
 /// One round of a **team** room, as its player reads it (`teamRound`).
 final friendDuelTeamRoundProvider = FutureProvider.autoDispose

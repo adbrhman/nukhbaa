@@ -103,7 +103,7 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
     final String name = member.displayName ?? 'هذا العضو';
     if (!await _confirm(
       'إخراج $name؟',
-      'سيخرج من الدوري ولن يظهر في ترتيبه. يستطيع الانضمام مجدداً إن بقي '
+      'سيخرج من الشلة ولن يظهر في ترتيبها. يستطيع الانضمام مجدداً إن بقي '
           'معه الرمز، فغيّر الرمز إن لم ترد ذلك.',
       'أخرِجه',
     )) {
@@ -111,7 +111,7 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
     }
     await _run(
       (api) => api.removeMember(widget.group.id, member.userId),
-      done: 'أُخرج $name من الدوري.',
+      done: 'أُخرج $name من الشلة.',
       leave: false,
     );
   }
@@ -119,7 +119,7 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
   Future<void> _leave() async {
     if (!await _confirm(
       'مغادرة «${widget.group.name}»؟',
-      'لن يظهر اسمك في ترتيب الدوري ولا تصلك إشعاراته. نقاطك في المسابقة '
+      'لن يظهر اسمك في ترتيب الشلة ولا تصلك إشعاراتها. نقاطك في المسابقة '
           'لا تتغير.',
       'غادِر',
     )) {
@@ -135,7 +135,7 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
   Future<void> _delete() async {
     if (!await _confirm(
       'حذف «${widget.group.name}»؟',
-      'يُحذف الدوري لكل أعضائه ولا يمكن التراجع. نقاط الأعضاء في المسابقة '
+      'تُحذف الشلة لكل أعضائها ولا يمكن التراجع. نقاط الأعضاء في المسابقة '
           'لا تتغير.',
       'احذفه',
     )) {
@@ -182,7 +182,7 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
           if (!widget.isOwner)
             IconButton(
               key: const Key('groupMembers.report'),
-              tooltip: 'الإبلاغ عن اسم الدوري',
+              tooltip: 'الإبلاغ عن اسم الشلة',
               icon: const Icon(Icons.flag_outlined),
               onPressed: () => unawaited(
                 showGroupReport(
@@ -200,7 +200,7 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
           Expanded(
             child: AsyncListView<GroupMembershipDto>(
               value: members.whenData((dto) => dto.members),
-              emptyMessage: 'لا أعضاء في هذا الدوري.',
+              emptyMessage: 'لا أعضاء في هذه الشلة.',
               onRetry: () =>
                   ref.invalidate(groupMembersProvider(widget.group.id)),
               itemBuilder: (context, member) {
@@ -238,7 +238,7 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
                       if (widget.isOwner && !owner)
                         IconButton(
                           key: Key('groupMembers.remove.${member.userId}'),
-                          tooltip: 'أخرِجه من الدوري',
+                          tooltip: 'أخرِجه من الشلة',
                           icon: Icon(
                             Icons.person_remove_alt_1_rounded,
                             color: tokens.error,
@@ -266,7 +266,7 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
                         color: tokens.error,
                       ),
                       label: Text(
-                        'حذف الدوري',
+                        'حذف الشلة',
                         style: TextStyle(color: tokens.errorText),
                       ),
                     )
@@ -275,7 +275,7 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
                       onPressed: _busy ? null : () => unawaited(_leave()),
                       icon: Icon(Icons.logout_rounded, color: tokens.error),
                       label: Text(
-                        'مغادرة الدوري',
+                        'مغادرة الشلة',
                         style: TextStyle(color: tokens.errorText),
                       ),
                     ),

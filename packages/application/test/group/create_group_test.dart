@@ -107,6 +107,30 @@ void main() {
       },
     );
 
+    test(
+      'a new group is monthly unless the creator chooses a system',
+      () async {
+        final h = _harness();
+        final result = await h.useCase.call(
+          principal: principalUser(userId: _owner),
+          name: 'Mine',
+        );
+        expect((result as Ok<Group>).value.system, GroupSystem.monthly);
+      },
+    );
+
+    test('the chosen system is kept on the group and in storage', () async {
+      final h = _harness();
+      final result = await h.useCase.call(
+        principal: principalUser(userId: _owner),
+        name: 'Mine',
+        system: GroupSystem.weekly,
+      );
+      expect((result as Ok<Group>).value.system, GroupSystem.weekly);
+      final stored = await h.repo.findGroup(const GroupId(_groupId));
+      expect((stored as Ok<Group?>).value!.system, GroupSystem.weekly);
+    });
+
     test('propagates a transient storage failure', () async {
       final h = _harness();
       h.repo.failNextWith(const AppError.transient('db.down', 'x'));

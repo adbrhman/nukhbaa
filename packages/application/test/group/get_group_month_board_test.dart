@@ -6,6 +6,7 @@ import 'package:test/test.dart';
 import '../competition/fake_competition_repository.dart';
 import '../competition/fakes.dart' show userPrincipal;
 import '../prediction/fake_fixture_prediction_repository.dart';
+import '../prediction/fake_fixture_schedule_repository.dart';
 import '../scoring/fakes.dart' show scoringParticipant;
 import 'fakes.dart' show InMemoryGroupRepository;
 
@@ -103,6 +104,7 @@ GetGroupMonthBoard _useCase({bool oneRead = false}) {
         ),
       totals: _Totals(),
       participants: _Participants(),
+      schedules: FakeFixtureScheduleRepository(),
       roster: groups,
     );
   }
@@ -130,6 +132,7 @@ GetGroupMonthBoard _useCase({bool oneRead = false}) {
     fixturePredictions: predictions,
     totals: _Totals(),
     participants: _Participants(),
+    schedules: FakeFixtureScheduleRepository(),
   );
 }
 

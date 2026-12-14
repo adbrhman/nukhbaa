@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:api_client/src/api_transport.dart';
+import 'package:api_client/src/window_query.dart';
 import 'package:contracts/contracts.dart';
 import 'package:shared/shared.dart';
 
@@ -79,13 +80,9 @@ final class LeaderboardsApi {
     DateTime? fromUtc,
     DateTime? toUtc,
   }) {
-    final query = <String, String>{
-      if (fromUtc != null) 'from': fromUtc.toUtc().toIso8601String(),
-      if (toUtc != null) 'to': toUtc.toUtc().toIso8601String(),
-    };
     return _transport.getObject<FixtureLeaderboardDto>(
       '/seasons/$seasonId/fixture-leaderboard',
-      query: query.isEmpty ? null : query,
+      query: kickoffWindowParams(fromUtc, toUtc),
       parse: FixtureLeaderboardDto.fromJson,
     );
   }

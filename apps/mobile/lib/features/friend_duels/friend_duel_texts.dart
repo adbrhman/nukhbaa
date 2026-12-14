@@ -5,6 +5,7 @@
 /// as an error.
 library;
 
+import 'package:contracts/contracts.dart';
 import 'package:shared/shared.dart';
 
 import '../../core/error/error_presenter.dart';
@@ -27,39 +28,52 @@ const int friendDuelNameMaxLength = 80;
 /// The longest team name the server accepts.
 const int friendDuelTeamNameMaxLength = 40;
 
+// NKtlg10g
+/// Texts of the distribution page.
+const String friendDuelDistributionTitle = 'توزيع اللاعبين';
+const String friendDuelDragHint =
+    'اسحب لاعبًا مطوّلًا، أو اضغط لاعبًا ثم بديله أو اسم الفريق.';
+const String friendDuelAutoButton = 'توزيع تلقائي';
+const String friendDuelBalanceTitle = 'توازن الفرق';
+const String friendDuelBalanceWarning = 'الفرق غير متوازنة.';
+const String friendDuelStartButton = 'ابدأ المنافسة';
+const String friendDuelStartNote = 'تُقفل الفرق وتُرسل الغرفة للموافقة.';
+const String friendDuelStartUnbalanced =
+    'الفرق غير متوازنة. هل تبدأ رغم ذلك؟ تُقفل الفرق بعد البدء.';
+const String friendDuelStartNeedsFull = 'يبدأ بعد اكتمال كل الفرق.';
+const String friendDuelStarted = 'أُرسلت الغرفة للموافقة.';
+const String friendDuelNotDone = 'لم يتم. أعد المحاولة.';
+const String friendDuelTeamsLocked = 'قُفلت الفرق.';
+const String friendDuelPickToSwap = 'الفريق مكتمل: اختر لاعبًا للتبديل.';
+
 // NKtmd11a texts
 /// The kinds of room, as the wire names them: the single players' room
 /// first, then the room of teams (`FriendDuelDto.mode`).
 const List<String> friendDuelModes = <String>['individual', 'teams'];
 
+// NKtlg09 counts
 /// The numbers of teams a team room may have, as `FriendDuelTeamPolicy`
-/// allows them: even, 2 to 8. The server checks the choice again.
-const List<int> friendDuelTeamCounts = <int>[2, 4, 6, 8];
+/// allows them: any number from 2 to 8 (migration 0244 lifted the parity
+/// rule; an odd count gives the extra team a bye). The server checks the
+/// choice again.
+const List<int> friendDuelTeamCounts = <int>[2, 3, 4, 5, 6, 7, 8];
 
+// NKtlg09 sizes
 /// The players a team may hold, its leader included, as
-/// `FriendDuelTeamPolicy` allows them: even, 6 to 30. Every team of a room
-/// has the same size. The server checks the choice again.
-const List<int> friendDuelTeamSizes = <int>[
-  6,
-  8,
-  10,
-  12,
-  14,
-  16,
-  18,
-  20,
-  22,
-  24,
-  26,
-  28,
-  30,
-];
+/// `FriendDuelTeamPolicy` allows them: any number from 6 to 30 (migration
+/// 0244 lifted the parity rule). Every team of a room has the same size. The
+/// server checks the choice again.
+final List<int> friendDuelTeamSizes = List<int>.generate(
+  25,
+  (int i) => 6 + i,
+  growable: false,
+);
 
 /// A kind of room in words; a wire value this build does not know is a
 /// dash.
 String friendDuelModeLabel(String mode) => switch (mode) {
   'individual' => 'فردي',
-  'teams' => 'فرق',
+  'teams' => 'فرق النخبة',
   _ => '-',
 };
 
@@ -103,29 +117,104 @@ String friendDuelOutcomeLabel(String? outcome) => switch (outcome) {
   _ => '',
 };
 
+// NKtlg09 texts
+/// A stage of the knockout by its place from the end: the last is
+/// `النهائي`, the one before it `نصف النهائي`, the one before that `ربع النهائي`.
+/// Stages count from 1 up to [stageCount] (from the ties' read); a stage
+/// outside that is a dash.
+String friendDuelStageLabel(int stage, int stageCount) {
+  if (stage < 1 || stage > stageCount) return '-';
+  return switch (stageCount - stage) {
+    0 => 'النهائي',
+    1 => 'نصف النهائي',
+    2 => 'ربع النهائي',
+    _ => 'الدور $stage',
+  };
+}
+
+/// A leg of a tie: 1 and 2, and 3 for the extra time; any other number is a
+/// dash.
+String friendDuelLegLabel(int legNo) => switch (legNo) {
+  1 => 'الذهاب',
+  2 => 'الإياب',
+  3 => 'الوقت الإضافي',
+  _ => '-',
+};
+
+// NKtlg11b3
+/// What the rounds of a team room are, read from its ties
+/// (`friendDuelTiesProvider`): a round is a leg of a tie, so its number alone
+/// says nothing about the stage it belongs to.
+typedef FriendDuelRoundNames = ({
+  Map<int, String> titles,
+  Set<int> finalRounds,
+});
+
+/// The title of each round that is a leg of a tie (`<stage> \u00b7 <leg>`),
+/// and the numbers of the rounds that are legs of the final.
+FriendDuelRoundNames friendDuelRoundNames(FriendDuelTiesDto ties) {
+  final Map<int, String> titles = <int, String>{};
+  final Set<int> finalRounds = <int>{};
+  for (final FriendDuelTieDto tie in ties.ties) {
+    final String stage = friendDuelStageLabel(tie.stage, ties.stageCount);
+    for (final FriendDuelTieLegDto leg in tie.legs) {
+      titles.putIfAbsent(
+        leg.round,
+        () => '$stage \u00b7 ${friendDuelLegLabel(leg.legNo)}',
+      );
+      if (tie.stage == ties.stageCount) {
+        finalRounds.add(leg.round);
+      }
+    }
+  }
+  return (titles: titles, finalRounds: finalRounds);
+}
+
+/// How a tie was decided (`FriendDuelTieDto.decidedBy`); empty while it is
+/// undecided or unknown.
+String friendDuelTieOutcomeLabel(String? decidedBy) => switch (decidedBy) {
+  'aggregate' => 'حُسمت بمجموع الذهاب والإياب',
+  'extra_time' => 'حُسمت بالوقت الإضافي',
+  'tiebreak' => 'حُسمت بالترجيح',
+  'bye' => 'تأهّل مباشرة',
+  _ => '',
+};
+
+// NKtlg11
+/// Texts of the ties page (temporary until the owner's attachment).
+const String friendDuelTiesTitle = 'المواجهات';
+const String friendDuelTiesEmpty = 'لم تُسحب القرعة بعد.';
+const String friendDuelLegPending = 'لم تُحسم بعد';
+const String friendDuelQualified = 'تأهّل';
+
+/// `الذهاب: الجولة 1، يستضيفه <الفريق>`; the extra time has no host.
+String friendDuelLegHead(int legNo, int round, String? host) =>
+    '${friendDuelLegLabel(legNo)}: الجولة $round'
+    '${host == null ? '' : '، يستضيفه $host'}';
+
 /// A refused read or command in words; a code with no words of its own is
 /// left to [ErrorPresenter].
 String friendDuelErrorMessage(AppError error) => switch (error.code) {
   'friend_duels.paused' => 'غرف التحدّي متوقفة حاليًا.',
   'group.not_a_member' ||
-  'friend_duel.not_group_member' => 'هذه الغرف لأعضاء الدوري فقط.',
+  'friend_duel.not_group_member' => 'هذه الغرف لأعضاء الشلة فقط.',
   'friend_duel.invalid_size' => 'العدد زوجي من 10 إلى 20.',
   // NKtmd11a errors
-  'friend_duel.invalid_team_count' => 'عدد الفرق زوجي من 2 إلى 8.',
-  'friend_duel.invalid_team_size' => 'حجم الفريق زوجي من 6 إلى 30.',
+  'friend_duel.invalid_team_count' => 'عدد الفرق من 2 إلى 8.',
+  'friend_duel.invalid_team_size' => 'حجم الفريق من 6 إلى 30.',
   'friend_duel.team_name_empty' => 'اكتب اسم الفريق.',
   'friend_duel.team_name_too_long' =>
     'اسم الفريق $friendDuelTeamNameMaxLength حرفًا على الأكثر.',
   'friend_duel.team_name_taken' => 'في الغرفة فريق بهذا الاسم.',
-  'friend_duel.already_leads_team' => 'أنت قائد فريق في هذه الغرفة.',
+  'friend_duel.already_leads_team' => 'أنت مدرب فريق في هذه الغرفة.',
   'friend_duel.teams_full' => 'فُتحت كل فرق الغرفة.',
   'friend_duel.organizer_team_reserved' => 'آخر فريق محجوز لصاحب الغرفة.',
   // NKtmd11c errors
   'friend_duel.team_full' => 'اكتمل عدد الفريق.',
   'friend_duel.team_not_found' => 'الفريق غير موجود.',
-  'friend_duel.not_team_leader' => 'هذا لقائد الفريق فقط.',
-  'friend_duel.leader_cannot_leave' => 'القائد لا يغادر فريقه.',
-  'friend_duel.organizer_leads_own_team' => 'صاحب الغرفة يقود فريقه بنفسه.',
+  'friend_duel.not_team_leader' => 'هذا للمدرب فقط.',
+  'friend_duel.leader_cannot_leave' => 'المدرب لا يغادر فريقه.',
+  'friend_duel.organizer_leads_own_team' => 'صاحب الغرفة مدرب فريقه بنفسه.',
   'friend_duel.name_empty' => 'اكتب اسم الغرفة.',
   'friend_duel.name_too_long' =>
     'اسم الغرفة $friendDuelNameMaxLength حرفًا على الأكثر.',
@@ -151,5 +240,10 @@ String friendDuelErrorMessage(AppError error) => switch (error.code) {
   'friend_duel.not_your_round' => 'النهائي للمتأهلَين إليه فقط.',
   'friend_duel.round_invalid' => 'رقم الجولة غير صحيح.',
   'friend_duel.round_not_found' => 'هذه الجولة لم تأتِ بعد.',
+  'friend_duel.not_organizer' => 'هذا لصاحب الغرفة فقط.',
+  'friend_duel.teams_locked' => friendDuelTeamsLocked,
+  'friend_duel.unbalanced_not_confirmed' =>
+    'الفرق غير متوازنة: أكّد البدء من جديد.',
+  'friend_duel.month_missing' => 'لا توجد نقاط للشهر الحالي بعد.',
   _ => ErrorPresenter.message(error),
 };

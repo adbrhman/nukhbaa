@@ -67,7 +67,7 @@ class FixtureStandingsBoard extends ConsumerWidget {
   final Widget? header;
 
   /// A friends' league: the board of the group's members only, ranked
-  /// among them by the server ([day] is not read then).
+  /// among them by the server: the month's, or with [day] that day's.
   final String? groupId;
 
   @override
@@ -75,7 +75,16 @@ class FixtureStandingsBoard extends ConsumerWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final DateTime? selectedDay = day;
     final String? league = groupId;
-    final AsyncValue<FixtureLeaderboardDto> standings = league != null
+    final AsyncValue<FixtureLeaderboardDto> standings =
+        league != null && selectedDay != null
+        ? ref.watch(
+            groupDayBoardProvider((
+              groupId: league,
+              seasonId: seasonId,
+              day: selectedDay,
+            )),
+          )
+        : league != null
         ? ref.watch(
             groupMonthBoardProvider((groupId: league, seasonId: seasonId)),
           )
@@ -88,7 +97,15 @@ class FixtureStandingsBoard extends ConsumerWidget {
             )),
           );
     void reload() {
-      if (league != null) {
+      if (league != null && selectedDay != null) {
+        ref.invalidate(
+          groupDayBoardProvider((
+            groupId: league,
+            seasonId: seasonId,
+            day: selectedDay,
+          )),
+        );
+      } else if (league != null) {
         ref.invalidate(
           groupMonthBoardProvider((groupId: league, seasonId: seasonId)),
         );
@@ -103,7 +120,15 @@ class FixtureStandingsBoard extends ConsumerWidget {
 
     Future<void> refresh() async {
       try {
-        if (league != null) {
+        if (league != null && selectedDay != null) {
+          final GroupDayBoardKey key = (
+            groupId: league,
+            seasonId: seasonId,
+            day: selectedDay,
+          );
+          ref.invalidate(groupDayBoardProvider(key));
+          await ref.read(groupDayBoardProvider(key).future);
+        } else if (league != null) {
           final GroupMonthBoardKey key = (groupId: league, seasonId: seasonId);
           ref.invalidate(groupMonthBoardProvider(key));
           await ref.read(groupMonthBoardProvider(key).future);

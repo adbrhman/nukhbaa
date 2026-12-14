@@ -13,7 +13,7 @@ import 'package:test/test.dart';
 import '../../routes/groups/[id]/duels/[duelId]/rounds/[n].dart' as route;
 import 'competition_route_harness.dart';
 
-// NKtmd09d6c
+// NKtlg11b4b2
 const _duelId = '33333333-3333-3333-3333-333333333333';
 const _otherGroupId = '77777777-7777-7777-7777-777777777777';
 
@@ -69,49 +69,42 @@ FriendDuel _running() {
 
 DateTime _kickoff(int round) => DateTime.utc(2026, 12, 5 + round, 18);
 
-/// Rounds 1 .. 3 of the round-robin and the final (4). Every player of team
-/// `t` scores `t` points in each locked round.
-FriendDuelSheet _sheet({required int locked, required int settled}) =>
-    FriendDuelSheet(
-      members: const <H2hMember>[],
-      rounds: [
-        for (var n = 1; n <= 4; n++)
-          H2hRoundRef(number: n, day: DateTime.utc(2026, 12, 5 + n)),
-      ],
-      lockedRounds: {for (var n = 1; n <= locked; n++) n},
-      settledRounds: {for (var n = 1; n <= settled; n++) n},
-      scores: [
-        for (var n = 1; n <= locked; n++)
-          for (var i = 1; i <= 24; i++)
-            H2hRoundScore(
-              userId: UserId(_player(i)),
-              round: n,
-              points: (i - 1) ~/ 6 + 1,
-              exactCount: 0,
-              predictedCount: 1,
-            ),
-      ],
-      turns: const <int>[1, 2, 3],
-      firstKickoffs: {for (var n = 1; n <= locked; n++) n: _kickoff(n)},
-      fixtureCounts: {for (var n = 1; n <= 4; n++) n: 3},
-    );
+/// Five rounds, the first [locked] of them started and settled.
+FriendDuelSheet _sheet({required int locked}) => FriendDuelSheet(
+  members: const <H2hMember>[],
+  rounds: [
+    for (var n = 1; n <= 5; n++)
+      H2hRoundRef(number: n, day: DateTime.utc(2026, 12, 5 + n)),
+  ],
+  lockedRounds: {for (var n = 1; n <= locked; n++) n},
+  settledRounds: {for (var n = 1; n <= locked; n++) n},
+  scores: const <H2hRoundScore>[],
+  turns: const <int>[1, 2, 3],
+  firstKickoffs: {for (var n = 1; n <= locked; n++) n: _kickoff(n)},
+  fixtureCounts: {for (var n = 1; n <= 5; n++) n: 3},
+);
 
-/// The team that meets team [t] in [round] under the drawn seats.
-FriendDuelTeamId _opponentOf(int t, int round) {
-  final scheduled = FriendDuelTeamPolicy.schedule(
-    seats: [
-      for (var n = 1; n <= 4; n++)
-        FriendDuelTeamSeat(teamId: _team(n), slot: n - 1),
-    ],
-    turns: const <int>[1, 2, 3],
-  );
-  final pairing = (scheduled as Ok<List<FriendDuelTeamPairing>>).value
-      .singleWhere(
-        (p) =>
-            p.round == round && (p.first == _team(t) || p.second == _team(t)),
-      );
-  return pairing.first == _team(t) ? pairing.second : pairing.first;
-}
+FriendDuelTie _tie({
+  required int stage,
+  required int place,
+  required int first,
+  required int second,
+  required List<int> rounds,
+}) => FriendDuelTie(
+  id: FriendDuelTieId('99999999-0000-0000-0000-0000000000$stage$place'),
+  stage: stage,
+  place: place,
+  firstTeamId: _team(first),
+  secondTeamId: _team(second),
+  legs: [
+    for (final (index, round) in rounds.indexed)
+      FriendDuelTieLeg(
+        legNo: index + 1,
+        roundNo: round,
+        hostTeamId: _team(first),
+      ),
+  ],
+);
 
 /// The reads of an approved room the page and the rounds make.
 final class _Store implements FriendDuelStore {
@@ -129,7 +122,7 @@ final class _Store implements FriendDuelStore {
 }
 
 final class _Sheets implements FriendDuelSheetReader {
-  FriendDuelSheet sheet = _sheet(locked: 1, settled: 0);
+  FriendDuelSheet sheet = _sheet(locked: 1);
 
   @override
   Future<Result<FriendDuelSheet>> sheetOf(FriendDuel duel) async =>
@@ -139,7 +132,29 @@ final class _Sheets implements FriendDuelSheetReader {
   Future<Result<List<FriendDuelFinalist>>> finalistsOf({
     required FriendDuel duel,
     required List<UserId> players,
-  }) async => const Result.ok(<FriendDuelFinalist>[]);
+  }) => throw StateError('a knockout has no round-robin final');
+}
+
+/// Semi-finals in rounds 1 and 2, the final (teams 2 and 4) in 4 and 5.
+final class _Ties implements FriendDuelTieStore {
+  AppError? failWith;
+
+  @override
+  Future<Result<List<FriendDuelTie>>> tiesOf(FriendDuelId duelId) async {
+    final failure = failWith;
+    if (failure != null) {
+      return Result.err(failure);
+    }
+    return Result.ok([
+      _tie(stage: 1, place: 0, first: 1, second: 2, rounds: [1, 2]),
+      _tie(stage: 1, place: 1, first: 3, second: 4, rounds: [1, 2]),
+      _tie(stage: 2, place: 0, first: 2, second: 4, rounds: [4, 5]),
+    ]);
+  }
+
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw StateError('unexpected: ${invocation.memberName}');
 }
 
 final class _Teams implements FriendDuelTeamStore {
@@ -224,10 +239,12 @@ final class _Picks implements FriendDuelPickReader {
 }
 
 /// GET `/groups/{id}/duels/{duelId}/rounds/{n}` over an approved team room of
-/// four teams of six, through the real use-cases and the wire mapper.
+/// four teams of six, read from its knockout ties, through the real
+/// use-cases and the wire mapper.
 void main() {
   late InMemoryGroupRepository groups;
   late _Sheets sheets;
+  late _Ties ties;
   late _Picks picks;
   late DateTime now;
 
@@ -238,6 +255,7 @@ void main() {
         storedMembership(id: kMemberMembershipId, userId: kMemberUserId),
       );
     sheets = _Sheets();
+    ties = _Ties();
     picks = _Picks();
     now = _kickoff(1);
     picks.kickoffs = [now, now.add(const Duration(minutes: 1)), null];
@@ -254,6 +272,7 @@ void main() {
         room: GetFriendDuel(
           store: _Store(),
           teams: _Teams(),
+          ties: ties,
           sheets: sheets,
           groups: groups,
           profiles: _Profiles(),
@@ -281,7 +300,8 @@ void main() {
     expect((await decodeBody(response))['code'], code);
   }
 
-  test('before the first kickoff the opponent team is secret', () async {
+  test('a leg not started names the opponent and hides the picks', () async {
+    sheets.sheet = _sheet(locked: 0);
     now = _kickoff(1).subtract(const Duration(hours: 1));
     picks.kickoffs = [_kickoff(1)];
 
@@ -290,9 +310,11 @@ void main() {
     final dto = await dtoOf(response);
     expect(dto.round, 1);
     expect(dto.teamId, _team(1).value);
-    expect(dto.opponentHidden, isTrue);
-    expect(dto.opponentTeamId, isNull);
-    expect(dto.opponentIds, isEmpty);
+    expect(dto.opponentHidden, isFalse);
+    expect(dto.opponentTeamId, _team(2).value);
+    expect(dto.opponentIds, [
+      for (final player in _playersOfTeam(2)) player.value,
+    ]);
     expect(dto.teammateIds, [
       for (final player in _playersOfTeam(1).sublist(1)) player.value,
     ]);
@@ -305,16 +327,15 @@ void main() {
   test('after a kickoff the picks of both teams are sent, by player', () async {
     final response = await read(principal: _principal(7));
 
-    final facing = _opponentOf(2, 1);
     final dto = await dtoOf(response);
     expect(dto.teamId, _team(2).value);
     expect(dto.opponentHidden, isFalse);
-    expect(dto.opponentTeamId, facing.value);
+    expect(dto.opponentTeamId, _team(1).value);
     final mates = [
       for (final player in _playersOfTeam(2))
         if (player != UserId(_player(7))) player.value,
     ];
-    final rivals = [for (final player in _rosters[facing]!) player.value];
+    final rivals = [for (final player in _playersOfTeam(1)) player.value];
     expect(dto.teammateIds, mates);
     expect(dto.opponentIds, rivals);
 
@@ -355,25 +376,40 @@ void main() {
     expect(fixture.containsKey('picks_hidden'), isTrue);
   });
 
-  test('only the two finalist teams read the final', () async {
-    sheets.sheet = _sheet(locked: 3, settled: 3);
+  test('a leg of the final is read against the other finalist', () async {
+    sheets.sheet = _sheet(locked: 5);
+    now = _kickoff(5);
 
-    final dto = await dtoOf(await read(principal: _principal(19), round: '4'));
+    final dto = await dtoOf(await read(principal: _principal(19), round: '5'));
 
-    expect(dto.round, 4);
+    expect(dto.round, 5);
     expect(dto.teamId, _team(4).value);
-    expect(dto.opponentTeamId, _team(3).value);
+    expect(dto.opponentTeamId, _team(2).value);
     expect(dto.opponentIds, [
-      for (final player in _playersOfTeam(3)) player.value,
+      for (final player in _playersOfTeam(2)) player.value,
     ]);
-    final reads = picks.reads;
+  });
+
+  test('a team reads only the legs of its own ties', () async {
+    sheets.sheet = _sheet(locked: 5);
+    now = _kickoff(5);
 
     await expectRefusal(
       await read(principal: _principal(1), round: '4'),
-      HttpStatus.unauthorized,
-      'friend_duel.not_your_round',
+      HttpStatus.conflict,
+      'friend_duel.round_not_found',
     );
-    expect(picks.reads, reads);
+    await expectRefusal(
+      await read(principal: _principal(1), round: '3'),
+      HttpStatus.conflict,
+      'friend_duel.round_not_found',
+    );
+    await expectRefusal(
+      await read(principal: _principal(19), round: '9'),
+      HttpStatus.conflict,
+      'friend_duel.round_not_found',
+    );
+    expect(picks.reads, 0);
   });
 
   test('a member who holds no seat reads no round', () async {
@@ -385,25 +421,14 @@ void main() {
     expect(picks.reads, 0);
   });
 
-  test('a round outside 1 .. teams is a bad request', () async {
-    for (final round in ['0', '5']) {
+  test('a round that is not a number from 1 is a bad request', () async {
+    for (final round in ['0', '-1', 'x']) {
       await expectRefusal(
         await read(principal: _principal(1), round: round),
         HttpStatus.badRequest,
         'friend_duel.round_invalid',
       );
     }
-    expect(picks.reads, 0);
-  });
-
-  test('the final does not exist before the table is complete', () async {
-    sheets.sheet = _sheet(locked: 2, settled: 2);
-
-    await expectRefusal(
-      await read(principal: _principal(19), round: '4'),
-      HttpStatus.conflict,
-      'friend_duel.round_not_found',
-    );
     expect(picks.reads, 0);
   });
 
@@ -423,5 +448,16 @@ void main() {
       HttpStatus.serviceUnavailable,
       'db.down',
     );
+  });
+
+  test('a failed tie read is answered as it is', () async {
+    ties.failWith = const AppError.transient('db.down', 'down');
+
+    await expectRefusal(
+      await read(principal: _principal(1)),
+      HttpStatus.serviceUnavailable,
+      'db.down',
+    );
+    expect(picks.reads, 0);
   });
 }

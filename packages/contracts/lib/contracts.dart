@@ -37,6 +37,7 @@ export 'src/fixture_social_dto.dart';
 export 'src/football_data_dto.dart';
 export 'src/frame_report_dto.dart';
 export 'src/friend_duel_dto.dart';
+export 'src/friend_duel_tie_dto.dart';
 export 'src/group_dto.dart';
 export 'src/group_invitation_dto.dart';
 export 'src/h2h_absence_dto.dart';

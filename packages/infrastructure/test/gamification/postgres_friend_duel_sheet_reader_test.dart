@@ -184,6 +184,17 @@ void main() {
     );
   });
 
+  // NKtlg05c
+  test('a team room numbers every round, for the knockout', () {
+    const sql = PostgresFriendDuelSheetReader.roomRoundsCte;
+    expect(sql, contains("d.mode = 'teams' AS knockout"));
+    expect(sql, contains('WHERE room.knockout OR n.round_no < room.size'));
+    expect(
+      sql,
+      contains('WHERE NOT room.knockout AND n.round_no >= room.size'),
+    );
+  });
+
   test('a corrupt seat row is a transient error', () async {
     final db = _FakeConnection([
       [

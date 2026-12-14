@@ -257,7 +257,7 @@ H2hRoundViewDto _teamRoundToDto(
   Map<FriendDuelTeamId, String> teamNames,
 ) {
   final match = view.match;
-  final opponent = match?.opponentId;
+  final opponent = view.opponentId ?? match?.opponentId;
   return H2hRoundViewDto(
     round: view.round,
     day: isoDayOf(view.day),
@@ -287,7 +287,7 @@ FriendDuelFinalDto? _teamFinalToDto(
     firstName: _teamNameOf(finalMatch.first, teamNames),
     secondUserId: finalMatch.second.value,
     secondName: _teamNameOf(finalMatch.second, teamNames),
-    winnerUserId: finalMatch.decision?.winner.value,
+    winnerUserId: (finalMatch.decision?.winner ?? finalMatch.winner)?.value,
     outcome: finalMatch.decision?.outcome.name,
   );
 }
@@ -406,3 +406,44 @@ String? _avatarUrlOf(
   }
   return avatarUrlOf(userId: userId, updatedAt: updatedAt);
 }
+
+// NKtlg10e1
+/// How even the teams of a room are.
+FriendDuelBalanceDto friendDuelBalanceToDto(FriendDuelBalance balance) =>
+    FriendDuelBalanceDto(
+      percent: balance.percent,
+      unbalanced: balance.isUnbalanced,
+      weakestTeamId: balance.weakest.value,
+      strongestTeamId: balance.strongest.value,
+    );
+
+// NKtlg07b
+/// The knockout of a team room. The totals are the use-case's.
+FriendDuelTiesDto friendDuelTiesToDto(FriendDuelTiesReading reading) =>
+    FriendDuelTiesDto(
+      stageCount: reading.stageCount,
+      ties: [
+        for (final view in reading.ties)
+          FriendDuelTieDto(
+            id: view.tie.id.value,
+            stage: view.tie.stage,
+            place: view.tie.place,
+            firstTeamId: view.tie.firstTeamId.value,
+            secondTeamId: view.tie.secondTeamId?.value,
+            firstTotal: view.firstTotal,
+            secondTotal: view.secondTotal,
+            winnerTeamId: view.tie.winnerTeamId?.value,
+            decidedBy: view.tie.decidedBy?.code,
+            legs: [
+              for (final leg in view.tie.legs)
+                FriendDuelTieLegDto(
+                  legNo: leg.legNo,
+                  round: leg.roundNo,
+                  hostTeamId: leg.hostTeamId?.value,
+                  firstPoints: leg.firstPoints,
+                  secondPoints: leg.secondPoints,
+                ),
+            ],
+          ),
+      ],
+    );

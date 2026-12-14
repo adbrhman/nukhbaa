@@ -106,6 +106,79 @@ final class FriendDuelsApi {
     );
   }
 
+  // NKtlg08
+  /// `GET /groups/{groupId}/duels/{duelId}/ties` -- the two-leg knockout of a
+  /// **team** room: every tie by stage then place, with its legs and totals.
+  ///
+  /// Who may read it is what [sheet] asks. Teams come by id (the room's page
+  /// names them), and every total is the server's; nothing is summed here. A
+  /// room with no draw yet answers with no tie.
+  Future<Result<FriendDuelTiesDto>> ties(String groupId, String duelId) {
+    return _transport.getObject<FriendDuelTiesDto>(
+      '${_room(groupId, duelId)}/ties',
+      parse: FriendDuelTiesDto.fromJson,
+    );
+  }
+
+  // NKtlg10f
+  /// `GET /groups/{groupId}/duels/{duelId}/balance` -- how even the teams of
+  /// a **team** room are, or null when there is nothing to compare.
+  Future<Result<FriendDuelBalanceDto?>> balance(String groupId, String duelId) {
+    return _transport.getObject<FriendDuelBalanceDto?>(
+      '${_room(groupId, duelId)}/balance',
+      parse: (json) => switch (json['balance']) {
+        final Map<String, Object?> balance => FriendDuelBalanceDto.fromJson(
+          balance,
+        ),
+        null when json.containsKey('balance') => null,
+        _ => throw const FormatException('balance'),
+      },
+    );
+  }
+
+  /// `PUT /groups/{groupId}/duels/{duelId}/teams/{teamId}/members/{userId}`
+  /// -- the organizer moves [userId] to the team [teamId]; into a full team,
+  /// [swapWith] is its player who goes the other way. The answer is
+  /// `{"moved": true}` and not the room's page: read it again with [sheet].
+  Future<Result<bool>> moveTeamMember(
+    String groupId,
+    String duelId,
+    String teamId,
+    String userId, {
+    String? swapWith,
+  }) {
+    return _transport.putObject<bool>(
+      '${_teamMembers(groupId, duelId, teamId)}/${Uri.encodeComponent(userId)}',
+      body: <String, Object?>{'swap_with': ?swapWith},
+      parse: (json) => json['moved'] == true,
+    );
+  }
+
+  /// `POST /groups/{groupId}/duels/{duelId}/distribute` -- the organizer has
+  /// the players distributed by their points of the month.
+  Future<Result<bool>> distribute(String groupId, String duelId) {
+    return _transport.postObject<bool>(
+      '${_room(groupId, duelId)}/distribute',
+      body: const <String, Object?>{},
+      parse: (json) => json['distributed'] == true,
+    );
+  }
+
+  /// `POST /groups/{groupId}/duels/{duelId}/start` -- the organizer starts a
+  /// full team room, which sends it to the owner's review. An unbalanced room
+  /// is refused (`friend_duel.unbalanced_not_confirmed`) unless [confirmed].
+  Future<Result<bool>> start(
+    String groupId,
+    String duelId, {
+    bool confirmed = false,
+  }) {
+    return _transport.postObject<bool>(
+      '${_room(groupId, duelId)}/start',
+      body: <String, Object?>{'confirmed': confirmed},
+      parse: (json) => json['started'] == true,
+    );
+  }
+
   // NKtmd10 teams
   /// `GET /groups/{groupId}/duels/{duelId}/rounds/{number}` of a **team**
   /// room: one round, fixture by fixture, as the caller plays it. It is the

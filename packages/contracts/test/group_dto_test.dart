@@ -37,6 +37,41 @@ void main() {
       expect(GroupDto.fromJson(legacy).schemaVersion, 1);
     });
 
+    test('system defaults to monthly and travels on the wire', () {
+      expect(GroupDto.defaultSystem, 'monthly');
+      expect(dto.system, 'monthly');
+      expect(dto.toJson()['system'], 'monthly');
+    });
+
+    test('a weekly group round-trips and differs from a monthly one', () {
+      const weekly = GroupDto(
+        id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        name: 'The Lads',
+        ownerId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+        inviteCode: 'ABCDEFGHJK',
+        createdAt: '2026-07-11T10:00:00.000Z',
+        memberCount: 3,
+        system: 'weekly',
+      );
+      expect(weekly.toJson()['system'], 'weekly');
+      expect(GroupDto.fromJson(weekly.toJson()), weekly);
+      expect(weekly == dto, isFalse);
+      expect(weekly.hashCode == dto.hashCode, isFalse);
+
+      const entry = MyGroupEntryDto(
+        group: weekly,
+        role: 'owner',
+        joinedAt: '2026-07-11T10:00:00.000Z',
+      );
+      expect(MyGroupEntryDto.fromJson(entry.toJson()).group.system, 'weekly');
+    });
+
+    test('a legacy payload without system reads as monthly', () {
+      final legacy = dto.toJson()..remove('system');
+      expect(GroupDto.fromJson(legacy).system, 'monthly');
+      expect(GroupDto.fromJson(legacy), dto);
+    });
+
     test('carries no competition/season reference', () {
       expect(dto.toJson().keys, isNot(contains('season_id')));
       expect(dto.toJson().keys, isNot(contains('competition_id')));

@@ -83,6 +83,7 @@ void main() {
         fixturePredictions: predictions,
         totals: _Totals(),
         participants: participants,
+        schedules: InMemoryFixtureScheduleRepository(),
       ),
     );
   }

@@ -6,6 +6,8 @@
 /// nothing.
 library;
 
+import 'package:contracts/src/group_dto.dart';
+
 /// One invitation, as the invited player sees it.
 final class GroupInvitationDto {
   /// Creates the DTO.
@@ -16,6 +18,7 @@ final class GroupInvitationDto {
     required this.inviterName,
     required this.status,
     required this.createdAt,
+    this.system = GroupDto.defaultSystem,
   });
 
   /// Deserializes from a JSON map.
@@ -27,6 +30,7 @@ final class GroupInvitationDto {
         inviterName: (json['inviter_name'] as String?) ?? '',
         status: (json['status'] as String?) ?? 'pending',
         createdAt: (json['created_at'] as String?) ?? '',
+        system: (json['system'] as String?) ?? GroupDto.defaultSystem,
       );
 
   /// The invitation (UUID string).
@@ -47,6 +51,11 @@ final class GroupInvitationDto {
   /// When it was sent, ISO-8601 UTC.
   final String createdAt;
 
+  /// The system the league competes in (a domain `GroupSystem` wire token:
+  /// `monthly`, `weekly`, `daily` or `duels`); an invitation from a server
+  /// that predates the field reads as `monthly`.
+  final String system;
+
   /// Whether the player has not answered yet.
   bool get isPending => status == 'pending';
 
@@ -58,6 +67,7 @@ final class GroupInvitationDto {
     'inviter_name': inviterName,
     'status': status,
     'created_at': createdAt,
+    'system': system,
   };
 }
 

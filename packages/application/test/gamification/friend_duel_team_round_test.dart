@@ -7,6 +7,7 @@ import '../group/fakes.dart';
 import 'friend_duel_fakes.dart';
 
 // NKtmd09d6b
+// NKtlg11b4
 const _groupId = '11111111-1111-1111-1111-111111111111';
 const _duelId = '33333333-3333-3333-3333-333333333333';
 const _groupOnly = 'dddddddd-0000-0000-0000-000000000001';
@@ -118,6 +119,43 @@ final class _Teams implements FriendDuelTeamStore {
       throw StateError('unexpected: ${invocation.memberName}');
 }
 
+FriendDuelTie _tie({
+  required int stage,
+  required int place,
+  required int first,
+  required int second,
+  required List<int> rounds,
+}) => FriendDuelTie(
+  id: FriendDuelTieId('99999999-0000-0000-0000-0000000000$stage$place'),
+  stage: stage,
+  place: place,
+  firstTeamId: _team(first),
+  secondTeamId: _team(second),
+  winnerTeamId: null,
+  legs: [
+    for (final (index, round) in rounds.indexed)
+      FriendDuelTieLeg(
+        legNo: index + 1,
+        roundNo: round,
+        hostTeamId: _team(first),
+      ),
+  ],
+);
+
+/// Semi-finals in rounds 1 and 2: team 1 against team 2, team 3 against 4.
+final class _Ties implements FriendDuelTieStore {
+  @override
+  Future<Result<List<FriendDuelTie>>> tiesOf(FriendDuelId duelId) async =>
+      Result.ok([
+        _tie(stage: 1, place: 0, first: 1, second: 2, rounds: [1, 2]),
+        _tie(stage: 1, place: 1, first: 3, second: 4, rounds: [1, 2]),
+      ]);
+
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw StateError('unexpected: ${invocation.memberName}');
+}
+
 final class _Profiles implements WeeklyLeagueProfileReader {
   @override
   Future<Result<Map<UserId, WeeklyLeagueMemberProfile>>> profilesOf(
@@ -186,23 +224,6 @@ final class _Picks implements FriendDuelPickReader {
   }
 }
 
-/// The team that meets team [t] in [round] under the drawn seats.
-FriendDuelTeamId _opponentOf(int t, int round) {
-  final scheduled = FriendDuelTeamPolicy.schedule(
-    seats: [
-      for (var n = 1; n <= 4; n++)
-        FriendDuelTeamSeat(teamId: _team(n), slot: n - 1),
-    ],
-    turns: const <int>[1, 2, 3],
-  );
-  final pairing = (scheduled as Ok<List<FriendDuelTeamPairing>>).value
-      .singleWhere(
-        (p) =>
-            p.round == round && (p.first == _team(t) || p.second == _team(t)),
-      );
-  return pairing.first == _team(t) ? pairing.second : pairing.first;
-}
-
 void main() {
   late InMemoryFriendDuelStore store;
   late InMemoryGroupRepository groups;
@@ -233,6 +254,7 @@ void main() {
       room: GetFriendDuel(
         store: store,
         teams: _Teams(),
+        ties: _Ties(),
         sheets: sheets,
         groups: groups,
         profiles: _Profiles(),
@@ -266,10 +288,13 @@ void main() {
     expect(picks.reads, 0);
   });
 
-  test('a round outside 1 .. teams is refused', () async {
-    for (final round in [0, 5]) {
-      expect(await code(_p(1), round), 'friend_duel.round_invalid');
-    }
+  test('a round below 1 is refused', () async {
+    expect(await code(_p(1), 0), 'friend_duel.round_invalid');
+    expect(picks.reads, 0);
+  });
+
+  test('a round the ties of the team do not hold is not found', () async {
+    expect(await code(_p(1), 5), 'friend_duel.round_not_found');
     expect(picks.reads, 0);
   });
 
@@ -280,27 +305,29 @@ void main() {
     expect(picks.reads, 0);
   });
 
-  test('before the first kickoff only teammates are asked for', () async {
-    now = _kickoff(1).subtract(const Duration(hours: 1));
-    picks.kickoffs = [_kickoff(1)];
+  test(
+    'before the first kickoff the draw is named, no pick is shown',
+    () async {
+      now = _kickoff(1).subtract(const Duration(hours: 1));
+      picks.kickoffs = [_kickoff(1)];
 
-    final round = await ok(_p(1), 1);
+      final round = await ok(_p(1), 1);
 
-    expect(round.opponentHidden, isTrue);
-    expect(round.opponentTeamId, isNull);
-    expect(round.opponents, isEmpty);
-    expect(round.teammates, _playersOfTeam(1).sublist(1));
-    expect(picks.lastOthers, _playersOfTeam(1).sublist(1));
-    final line = round.fixtures.single;
-    expect(line.mine, _pick);
-    expect(line.picks, isEmpty);
-    expect(line.picksHidden, isTrue);
-  });
+      expect(round.opponentHidden, isFalse);
+      expect(round.opponentTeamId, _team(2));
+      expect(round.opponents, _playersOfTeam(2));
+      expect(round.teammates, _playersOfTeam(1).sublist(1));
+      final line = round.fixtures.single;
+      expect(line.mine, _pick);
+      expect(line.picks, isEmpty);
+      expect(line.picksHidden, isTrue);
+    },
+  );
 
   test('the others are shown per fixture, once it kicked off', () async {
     final round = await ok(_p(7), 1);
 
-    final facing = _opponentOf(2, 1);
+    final facing = _team(1);
     final asked = <UserId>[
       for (final player in _playersOfTeam(2))
         if (player != UserId(_p(7))) player,
@@ -323,23 +350,13 @@ void main() {
     expect(round.teams, hasLength(4));
   });
 
-  test('only the two finalist teams read the final', () async {
-    sheets.sheet = _sheet(locked: 3, settled: 3);
+  test('each team reads the legs of its own tie', () async {
+    final round = await ok(_p(19), 2);
 
-    final round = await ok(_p(19), 4);
-
-    expect(round.status, FriendDuelRoundStatus.upcoming);
+    expect(round.teamId, _team(4));
     expect(round.opponentTeamId, _team(3));
     expect(round.opponents, _playersOfTeam(3));
     expect(picks.lastOthers, hasLength(11));
-    expect(await code(_p(1), 4), 'friend_duel.not_your_round');
-  });
-
-  test('the final does not exist before the table is complete', () async {
-    sheets.sheet = _sheet(locked: 2, settled: 2);
-
-    expect(await code(_p(19), 4), 'friend_duel.round_not_found');
-    expect(picks.reads, 0);
   });
 
   test('a failing reader is returned as it is', () async {
@@ -355,6 +372,7 @@ void main() {
       room: GetFriendDuel(
         store: store,
         teams: _Teams(),
+        ties: _Ties(),
         sheets: sheets,
         groups: groups,
         profiles: _Profiles(),
@@ -376,7 +394,7 @@ void main() {
     expect(found, isA<FriendDuelTeamsRound>());
     final round = (found as FriendDuelTeamsRound).picks;
     expect(round.teamId, _team(2));
-    expect(round.opponentTeamId, _opponentOf(2, 1));
+    expect(round.opponentTeamId, _team(1));
     expect(round.fixtures, hasLength(3));
     expect(picks.reads, 1);
   });

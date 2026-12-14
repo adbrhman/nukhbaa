@@ -142,7 +142,7 @@ class _LeagueInviteSheetState extends ConsumerState<LeagueInviteSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              'ادعُ إلى دوري «${widget.group.name}»',
+              'ادعُ إلى شلة «${widget.group.name}»',
               textAlign: TextAlign.center,
               style: context.text.titleMedium?.copyWith(
                 color: tokens.textPrimary,
@@ -235,7 +235,7 @@ class _PlayerRow extends StatelessWidget {
         ),
       ),
       _Invite.member => Text(
-        'في الدوري',
+        'في الشلة',
         key: Key('leagueInvite.member.$id'),
         style: TextStyle(
           color: tokens.textSecondary,

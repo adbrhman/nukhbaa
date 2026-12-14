@@ -105,6 +105,62 @@ void main() {
     });
   });
 
+  group('Group system', () {
+    Group weeklyGroup() {
+      final result = Group.create(
+        id: const GroupId(_groupId),
+        ownerId: const UserId(_ownerId),
+        name: 'The Lads',
+        inviteCode: _code(),
+        createdAt: DateTime.utc(2026, 7, 11, 10),
+        system: GroupSystem.weekly,
+      );
+      return (result as Ok<Group>).value;
+    }
+
+    test('a new group is monthly unless a system is chosen', () {
+      expect(_group().system, GroupSystem.monthly);
+    });
+
+    test('create keeps the chosen system', () {
+      expect(weeklyGroup().system, GroupSystem.weekly);
+    });
+
+    test('fromStored defaults to monthly and keeps a stored system', () {
+      final monthly = Group.fromStored(
+        id: const GroupId(_groupId),
+        ownerId: const UserId(_ownerId),
+        name: 'The Lads',
+        inviteCode: _code(),
+        createdAt: DateTime.utc(2026, 7, 11, 10),
+      );
+      final duels = Group.fromStored(
+        id: const GroupId(_groupId),
+        ownerId: const UserId(_ownerId),
+        name: 'The Lads',
+        inviteCode: _code(),
+        createdAt: DateTime.utc(2026, 7, 11, 10),
+        system: GroupSystem.duels,
+      );
+      expect(monthly.system, GroupSystem.monthly);
+      expect(duels.system, GroupSystem.duels);
+    });
+
+    test('rename and regenerateInvite keep the system', () {
+      final renamed = (weeklyGroup().rename('New Name') as Ok<Group>).value;
+      final rotated = weeklyGroup().regenerateInvite(_code('MNPQRSTUVW'));
+      expect(renamed.system, GroupSystem.weekly);
+      expect(rotated.system, GroupSystem.weekly);
+    });
+
+    test('equality and hashCode include the system', () {
+      expect(weeklyGroup(), weeklyGroup());
+      expect(weeklyGroup().hashCode, weeklyGroup().hashCode);
+      expect(weeklyGroup() == _group(), isFalse);
+      expect(weeklyGroup().hashCode == _group().hashCode, isFalse);
+    });
+  });
+
   group('Group equality', () {
     test('value equality over all fields', () {
       expect(_group(), _group());

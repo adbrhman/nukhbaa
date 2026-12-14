@@ -102,6 +102,48 @@ const FriendDuelTeamDto _team = FriendDuelTeamDto(
   leaderId: 'u-1',
 );
 
+// NKtlg08 data
+const FriendDuelTiesDto _ties = FriendDuelTiesDto(
+  stageCount: 2,
+  ties: [
+    FriendDuelTieDto(
+      id: 'tie-1',
+      stage: 1,
+      place: 0,
+      firstTeamId: 't-1',
+      secondTeamId: 't-2',
+      firstTotal: 12,
+      secondTotal: 16,
+      winnerTeamId: 't-2',
+      decidedBy: 'aggregate',
+      legs: [
+        FriendDuelTieLegDto(
+          legNo: 1,
+          round: 1,
+          hostTeamId: 't-1',
+          firstPoints: 8,
+          secondPoints: 9,
+        ),
+        FriendDuelTieLegDto(
+          legNo: 2,
+          round: 2,
+          hostTeamId: 't-2',
+          firstPoints: 4,
+          secondPoints: 7,
+        ),
+      ],
+    ),
+    FriendDuelTieDto(
+      id: 'tie-2',
+      stage: 1,
+      place: 1,
+      firstTeamId: 't-3',
+      winnerTeamId: 't-3',
+      decidedBy: 'bye',
+    ),
+  ],
+);
+
 void main() {
   test('list reads GET /groups/{id}/duels', () async {
     final ctx = buildTransport(
@@ -496,6 +538,60 @@ void main() {
     ]);
     expect(ctx.captured.first.url.hasQuery, isFalse);
     expect(ctx.captured.last.url.hasQuery, isFalse);
+  });
+
+  // NKtlg08 tests
+  test('ties reads GET /groups/{id}/duels/{duelId}/ties', () async {
+    final ctx = buildTransport(
+      (_) async => okJson(_ties.toJson()),
+      token: 'jwt-abc',
+    );
+
+    final result = await FriendDuelsApi(ctx.transport).ties('g-1', 'd-1');
+
+    expect((result as Ok<FriendDuelTiesDto>).value, _ties);
+    final req = ctx.captured.single;
+    expect(req.method, 'GET');
+    expect(req.url.path, '/groups/g-1/duels/d-1/ties');
+    expect(req.headers['authorization'], 'Bearer jwt-abc');
+  });
+
+  test('ties of a room with no draw yet are empty', () async {
+    final ctx = buildTransport(
+      (_) async => okJson(const FriendDuelTiesDto(stageCount: 0).toJson()),
+    );
+
+    final result = await FriendDuelsApi(ctx.transport).ties('g-1', 'd-1');
+
+    expect((result as Ok<FriendDuelTiesDto>).value.ties, isEmpty);
+  });
+
+  test('ties ids stay one path segment each', () async {
+    final ctx = buildTransport((_) async => okJson(_ties.toJson()));
+
+    await FriendDuelsApi(ctx.transport).ties('g/1', 'd?2');
+
+    expect(ctx.captured.single.url.pathSegments, [
+      'groups',
+      'g/1',
+      'duels',
+      'd?2',
+      'ties',
+    ]);
+    expect(ctx.captured.single.url.hasQuery, isFalse);
+  });
+
+  test('a refused ties read keeps the server code', () async {
+    final ctx = buildTransport(
+      (_) async => errorEnvelope(409, 'friend_duels.paused', 'Paused'),
+    );
+
+    final result = await FriendDuelsApi(ctx.transport).ties('g-1', 'd-1');
+
+    expect(
+      (result as Err<FriendDuelTiesDto>).error.code,
+      'friend_duels.paused',
+    );
   });
 
   test('a refused team action keeps the server code', () async {

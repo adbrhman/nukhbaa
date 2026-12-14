@@ -213,6 +213,7 @@ final class CompositionRoot {
     this.listWeekChampions,
     this.listWeekPodium,
     this.getWeekBoard,
+    this.getGroupWeekBoard,
     // NK418c2_02
     this.readWeekChampionPhoto,
     required this.registerDeviceToken,
@@ -266,8 +267,13 @@ final class CompositionRoot {
     this.reviewFriendDuel,
     this.moderateFriendDuel,
     this.getFriendDuelRound,
+    this.getFriendDuelTies,
+    this.getFriendDuelBalance,
+    this.moveFriendDuelTeamPlayer,
+    this.distributeFriendDuelTeams,
     this.openFriendDuelTeam,
     this.addFriendDuelTeamMember,
+    this.startFriendDuelTeamRoom,
     this.removeFriendDuelTeamMember,
   }) : _connection = connection,
        _jwksClient = jwksClient;
@@ -492,6 +498,7 @@ final class CompositionRoot {
     this.listWeekChampions,
     this.listWeekPodium,
     this.getWeekBoard,
+    this.getGroupWeekBoard,
     // NK418c2_03
     this.readWeekChampionPhoto,
     this.deleteMyAccount,
@@ -522,8 +529,13 @@ final class CompositionRoot {
     this.reviewFriendDuel,
     this.moderateFriendDuel,
     this.getFriendDuelRound,
+    this.getFriendDuelTies,
+    this.getFriendDuelBalance,
+    this.moveFriendDuelTeamPlayer,
+    this.distributeFriendDuelTeams,
     this.openFriendDuelTeam,
     this.addFriendDuelTeamMember,
+    this.startFriendDuelTeamRoom,
     this.removeFriendDuelTeamMember,
     RegisterDeviceToken? registerDeviceToken,
     SuspendUser? suspendUser,
@@ -1523,6 +1535,7 @@ final class CompositionRoot {
     groups: _unwiredGroupRepository,
     competition: _unwiredCompetitionRepository,
     fixturePredictions: _unwiredFixturePredictionRepository,
+    schedules: _unwiredFixtureScheduleRepository,
     totals: _UnwiredFixtureTotalsReader(),
     participants: _unwiredParticipantReader,
   );
@@ -3001,6 +3014,26 @@ final class CompositionRoot {
   /// tests that do not provide one.
   final GetFriendDuelRound? getFriendDuelRound;
 
+  /// The knockout ties of a team room (tlg07b); null in tests that do not
+  /// provide one.
+  final GetFriendDuelTies? getFriendDuelTies;
+
+  /// How even the teams of a team room are (tlg10e1); null in tests that do
+  /// not provide one.
+  final GetFriendDuelBalance? getFriendDuelBalance;
+
+  /// The organizer moves a player to another team (tlg10e3); null in tests
+  /// that do not provide one.
+  final MoveFriendDuelTeamPlayer? moveFriendDuelTeamPlayer;
+
+  /// The organizer has the players distributed (tlg10e3); null in tests that
+  /// do not provide one.
+  final DistributeFriendDuelTeams? distributeFriendDuelTeams;
+
+  /// The organizer starts a full team room (tlg10e4); null in tests that do
+  /// not provide one.
+  final StartFriendDuelTeamRoom? startFriendDuelTeamRoom;
+
   /// Takes a seat in a friend duel room, and tells the owner when the last
   /// seat fills (fdl17a); null in tests that do not provide one.
   final JoinFriendDuel? joinFriendDuel;
@@ -3064,6 +3097,11 @@ final class CompositionRoot {
   /// A week's board as the players read it (`GET /weeks/{week}`). Null in
   /// tests that do not provide one.
   final GetWeekBoard? getWeekBoard;
+
+  /// A group's week board, the week board narrowed to its members
+  /// (`GET /groups/{id}/week-board/{week}`, sqd06). Null in tests that do not
+  /// provide one.
+  final GetGroupWeekBoard? getGroupWeekBoard;
 
   /// The celebration picture of a player crowned or placed in a week, as
   /// bytes (`GET /weeks/{week}/photos/{user}`, script 418c2). Null in tests
@@ -3372,6 +3410,11 @@ final class CompositionRoot {
     );
     final weekTotals = CachedWeekTotalsReader(
       PostgresWeekTotalsReader(connection),
+    );
+    // sqd06: the week board and the groups' week boards share the span's
+    // fixtures, held a minute; a crowning reads Postgres directly.
+    final weekFixtures = CachedWeekFixtureReader(
+      PostgresWeekFixtureReader(connection),
     );
     // egr04: the daily rank snapshot behind the movement arrows, held 30
     // minutes. pg_cron writes it, not the server, so no write here drops it.
@@ -4377,9 +4420,7 @@ final class CompositionRoot {
       ),
       getWeekBoard: GetWeekBoard(
         weekFinalBoard: WeekFinalBoard(
-          weekFixtureReader: CachedWeekFixtureReader(
-            PostgresWeekFixtureReader(connection),
-          ),
+          weekFixtureReader: weekFixtures,
           weekTotalsReader: weekTotals,
           participantReader: participantReader,
         ),
@@ -4543,8 +4584,16 @@ final class CompositionRoot {
         store: PostgresFriendDuelStore(connection),
         sheets: PostgresFriendDuelSheetReader(connection),
         switches: PostgresOwnerSwitches(connection),
-        // NKtmd08
-        teams: PostgresFriendDuelTeamStore(connection),
+        // NKtlg05d: a team room is played as a two-leg knockout.
+        knockout: AdvanceFriendDuelKnockout(
+          store: PostgresFriendDuelStore(connection),
+          sheets: PostgresFriendDuelSheetReader(connection),
+          teams: PostgresFriendDuelTeamStore(connection),
+          ties: PostgresFriendDuelTieStore(connection),
+          months: PostgresFriendDuelMonthReader(connection),
+          clock: clock,
+          ids: idGenerator,
+        ),
       ),
       // NKfdl17a
       // The players' side of the friend duel rooms: the routes arrive with
@@ -4564,15 +4613,69 @@ final class CompositionRoot {
         store: PostgresFriendDuelStore(connection),
         // NKtmd09d1
         teams: PostgresFriendDuelTeamStore(connection),
+        // NKtlg11b2 page
+        ties: PostgresFriendDuelTieStore(connection),
         sheets: PostgresFriendDuelSheetReader(connection),
         groups: groupRepository,
         profiles: PostgresWeeklyLeagueProfileReader(connection),
         clock: clock,
       ),
+      // NKtlg07b
+      getFriendDuelTies: GetFriendDuelTies(
+        store: PostgresFriendDuelStore(connection),
+        groups: groupRepository,
+        ties: PostgresFriendDuelTieStore(connection),
+      ),
+      // NKtlg10e1
+      getFriendDuelBalance: GetFriendDuelBalance(
+        store: PostgresFriendDuelStore(connection),
+        groups: groupRepository,
+        teams: PostgresFriendDuelTeamStore(connection),
+        strengths: PostgresFriendDuelStrengthReader(connection),
+        clock: clock,
+      ),
+      // NKtlg10e3
+      moveFriendDuelTeamPlayer: MoveFriendDuelTeamPlayer(
+        rooms: PostgresFriendDuelStore(connection),
+        groups: groupRepository,
+        teams: PostgresFriendDuelTeamStore(connection),
+        roster: PostgresFriendDuelRosterStore(connection),
+        clock: clock,
+      ),
+      distributeFriendDuelTeams: DistributeFriendDuelTeams(
+        rooms: PostgresFriendDuelStore(connection),
+        groups: groupRepository,
+        teams: PostgresFriendDuelTeamStore(connection),
+        roster: PostgresFriendDuelRosterStore(connection),
+        strengths: PostgresFriendDuelStrengthReader(connection),
+        clock: clock,
+      ),
+      // NKtlg10e4
+      startFriendDuelTeamRoom: StartFriendDuelTeamRoom(
+        rooms: PostgresFriendDuelStore(connection),
+        groups: groupRepository,
+        teams: PostgresFriendDuelTeamStore(connection),
+        strengths: PostgresFriendDuelStrengthReader(connection),
+        starter: PostgresFriendDuelTeamStore(connection),
+        clock: clock,
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+      ),
       getFriendDuelRound: GetFriendDuelRound(
         room: GetFriendDuel(
           store: PostgresFriendDuelStore(connection),
           teams: PostgresFriendDuelTeamStore(connection),
+          // NKtlg11b2 round
+          ties: PostgresFriendDuelTieStore(connection),
           sheets: PostgresFriendDuelSheetReader(connection),
           groups: groupRepository,
           profiles: PostgresWeeklyLeagueProfileReader(connection),
@@ -4655,17 +4758,6 @@ final class CompositionRoot {
         rooms: PostgresFriendDuelStore(connection),
         teams: PostgresFriendDuelTeamStore(connection),
         clock: clock,
-        owners: OwnerInbox(
-          owners: PostgresOwnerRegistry(connection),
-          announcements: announcementRepository,
-          notify: CreateNotification(
-            notifications: notificationRepository,
-            idGenerator: idGenerator,
-            clock: clock,
-          ),
-          idGenerator: idGenerator,
-          clock: clock,
-        ),
       ),
       removeFriendDuelTeamMember: RemoveFriendDuelTeamMember(
         groups: groupRepository,
@@ -5397,8 +5489,18 @@ final class CompositionRoot {
         fixturePredictions: fixturePredictionReads,
         totals: fixtureTotals,
         participants: participantReader,
+        // sqd07: a day's window reads the kickoffs.
+        schedules: fixtureScheduleRepository,
         // One read for the members' participants (audit L-40).
         roster: groupRepository,
+      ),
+      // sqd06: the same cached week readers as the week board, so a
+      // group's board reads no new query and never disagrees with it.
+      getGroupWeekBoard: GetGroupWeekBoard(
+        groups: groupRepository,
+        weekFixtureReader: weekFixtures,
+        weekTotalsReader: weekTotals,
+        participantReader: participantReader,
       ),
       reactToRound: ReactToRound(
         reactions: reactionRepository,

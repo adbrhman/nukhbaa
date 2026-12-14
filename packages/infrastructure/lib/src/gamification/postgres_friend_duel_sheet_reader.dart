@@ -10,8 +10,10 @@ import 'package:shared/shared.dart';
 /// head-to-head rounds (`h2h_rounds`) by day, whose first fixture kicked off
 /// after the room's approval while the room was not suspended. A locked round
 /// keeps its number even when all its fixtures are cancelled later (owner,
-/// 2026-12-12): it gives no one a point. The first `size - 1` of them are the
-/// round-robin; the final is the next one that still has a fixture.
+/// 2026-12-12): it gives no one a point. In an individual room the first
+/// `size - 1` of them are the round-robin and the final is the next one that
+/// still has a fixture. A team room numbers every one of them with no limit,
+/// because its knockout plays its legs on them (tlg05c).
 ///
 /// **A round's fixtures** are those the head-to-head league counts
 /// (`PostgresH2hSheetReader`): a locked round's frozen list less the hidden,
@@ -28,12 +30,14 @@ final class PostgresFriendDuelSheetReader implements FriendDuelSheetReader {
 
   /// The room, its counted fixtures (`room_fixtures`) and its rounds
   /// (`room_rounds`). `room.size` is the seats of the circle: the players of
-  /// an individual room, the teams of a team room (tmd08).
+  /// an individual room, the teams of a team room (tmd08). `room.knockout`
+  /// marks a team room, whose rounds have no limit (NKtlg05c).
   static const String roomRoundsCte = '''
 WITH room AS (
   SELECT d.id,
          CASE WHEN d.mode = 'teams' THEN d.size / d.team_size
               ELSE d.size END::integer AS size,
+         d.mode = 'teams' AS knockout,
          d.approved_at
   FROM gamification.friend_duels d
   WHERE d.id = @duel_id::uuid AND d.approved_at IS NOT NULL
@@ -121,12 +125,12 @@ room_rounds AS (
   SELECT n.round_id, n.round_no, n.day, n.locked, n.first_kickoff
   FROM numbered n
   CROSS JOIN room
-  WHERE n.round_no < room.size
+  WHERE room.knockout OR n.round_no < room.size
   UNION ALL
   (SELECT n.round_id, room.size, n.day, n.locked, n.first_kickoff
    FROM numbered n
    CROSS JOIN room
-   WHERE n.round_no >= room.size AND n.playable
+   WHERE NOT room.knockout AND n.round_no >= room.size AND n.playable
    ORDER BY n.day
    LIMIT 1)
 ),

@@ -42,9 +42,9 @@ abstract interface class FriendDuelTeamStore {
   Future<Result<void>> openTeam(FriendDuelTeam team);
 
   /// Seats [userId] in the team [teamId] at [at] (UTC) and logs `joined`, in
-  /// one transaction that locks the room's row first. When he takes the last
-  /// seat of the room, the same transaction moves it to `awaiting_approval`
-  /// and logs `filled`. Returns the room as stored after the seat.
+  /// one transaction that locks the room's row first. A full room stays
+  /// `gathering` until its organizer starts it (`FriendDuelStartStore`).
+  /// Returns the room as stored after the seat.
   ///
   /// Refusals as [openTeam], and: the team is at its size ->
   /// `friend_duel.team_full`.

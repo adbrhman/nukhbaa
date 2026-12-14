@@ -36,6 +36,7 @@ final class GroupInvitation {
     required this.inviteeUserId,
     required this.status,
     required this.createdAt,
+    this.system = GroupSystem.defaultSystem,
   });
 
   /// The invitation (UUID string).
@@ -61,6 +62,10 @@ final class GroupInvitation {
 
   /// When it was sent.
   final DateTime createdAt;
+
+  /// The system the league competes in (migration 0243); an invitation built
+  /// without one is to a monthly league, the only kind there was before.
+  final GroupSystem system;
 }
 
 /// Where to reach a player's phones, and their clock.

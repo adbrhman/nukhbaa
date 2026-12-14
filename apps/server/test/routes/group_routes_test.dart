@@ -125,6 +125,74 @@ void main() {
       },
     );
 
+    test('a create that names no system is a monthly group', () async {
+      final setup = rootFor();
+
+      final response = await create_route.onRequest(
+        wireContext(
+          root: setup.root,
+          principal: ownerPrincipal(),
+          body: {'name': 'The Circle'},
+          method: HttpMethod.post,
+        ),
+      );
+
+      expect(response.statusCode, HttpStatus.ok);
+      expect((await decodeBody(response))['system'], 'monthly');
+      expect(setup.groups.groups[kGroupId]!.system, GroupSystem.monthly);
+    });
+
+    test('a create names the system: it is stored and echoed', () async {
+      final setup = rootFor();
+
+      final response = await create_route.onRequest(
+        wireContext(
+          root: setup.root,
+          principal: ownerPrincipal(),
+          body: {'name': 'The Circle', 'system': 'weekly'},
+          method: HttpMethod.post,
+        ),
+      );
+
+      expect(response.statusCode, HttpStatus.ok);
+      expect((await decodeBody(response))['system'], 'weekly');
+      expect(setup.groups.groups[kGroupId]!.system, GroupSystem.weekly);
+    });
+
+    test('an unknown system is 400 group.system_unknown', () async {
+      final setup = rootFor();
+
+      final response = await create_route.onRequest(
+        wireContext(
+          root: setup.root,
+          principal: ownerPrincipal(),
+          body: {'name': 'The Circle', 'system': 'yearly'},
+          method: HttpMethod.post,
+        ),
+      );
+
+      expect(response.statusCode, HttpStatus.badRequest);
+      expect((await decodeBody(response))['code'], 'group.system_unknown');
+      expect(setup.groups.groups, isEmpty);
+    });
+
+    test('a system that is not text is 400 request.field_type', () async {
+      final setup = rootFor();
+
+      final response = await create_route.onRequest(
+        wireContext(
+          root: setup.root,
+          principal: ownerPrincipal(),
+          body: {'name': 'The Circle', 'system': 3},
+          method: HttpMethod.post,
+        ),
+      );
+
+      expect(response.statusCode, HttpStatus.badRequest);
+      expect((await decodeBody(response))['code'], 'request.field_type');
+      expect(setup.groups.groups, isEmpty);
+    });
+
     test('a malformed/empty name is 400 (validation)', () async {
       final setup = rootFor();
 
@@ -327,6 +395,32 @@ void main() {
       expect(body['member_count'], 2);
       // The invite code is surfaced to a member (it is a capability they hold).
       expect(body['invite_code'], kInviteCode);
+    });
+
+    test('a member reads the system the group competes in', () async {
+      final setup = rootFor();
+      setup.groups
+        ..seedGroup(storedGroup(system: GroupSystem.daily))
+        ..seedMembership(
+          storedMembership(
+            id: kOwnerMembershipId,
+            userId: kOwnerUserId,
+            role: GroupRole.owner,
+            joinedAt: DateTime.utc(2026, 7, 1),
+          ),
+        );
+
+      final response = await group_route.onRequest(
+        wireContext(
+          root: setup.root,
+          principal: ownerPrincipal(),
+          method: HttpMethod.get,
+        ),
+        kGroupId,
+      );
+
+      expect(response.statusCode, HttpStatus.ok);
+      expect((await decodeBody(response))['system'], 'daily');
     });
 
     test(
