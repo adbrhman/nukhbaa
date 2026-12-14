@@ -1396,3 +1396,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg00: خطة غرف الفرق بالذهاب والإياب ومسار شلة النخبة (docs/handoff/two-leg-duels-plan.md): اعتماد النظام المرفق، حجم الفريق الافتراضي 6، الرابط بلا انتهاء، تسلسل tlg01..tlg12 وsqd01..sqd09؛ لم يُدفع شيء | توثيق فقط، بلا كود | NKtlg00
 
 - sqd01: هجرة 0243 (عمود system في المجموعة، monthly افتراضي، فحص القيم الأربع) واختبار SQL؛ لم تُطبَّق على القاعدة الحيّة ولم يُدفع شيء | اختبار: supabase/tests/0243_group_system_test.sql (يشغّله db-tests.yml، لم يُشغَّل على الجهاز) | NKsqd01
+
+- sqd02: `GroupSystem` في domain (الرموز الأربعة monthly وweekly وdaily وduels، الافتراضي monthly، تحليل صارم برمز group.system_unknown) واختباره؛ لم يُدفع شيء | اختبار: packages/domain/test/group/group_system_test.dart | NKsqd02
