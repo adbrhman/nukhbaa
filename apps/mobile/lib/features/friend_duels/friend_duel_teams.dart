@@ -13,6 +13,7 @@ import '../../core/design/app_tokens.dart';
 import '../auth/session_controller.dart';
 import '../auth/session_state.dart';
 import '../h2h/widgets/h2h_parts.dart' show H2hSectionTitle;
+import 'friend_duel_distribution_screen.dart';
 import 'friend_duel_providers.dart';
 import 'friend_duel_team_card.dart';
 import 'friend_duel_texts.dart';
@@ -95,6 +96,24 @@ class _FriendDuelTeamsState extends ConsumerState<FriendDuelTeams> {
         const H2hSectionTitle(text: 'الفرق'),
         const SizedBox(height: AppSpacing.sm),
         Text('الفرق المفتوحة: ${teams.length} من $wanted', style: soft),
+        // NKtlg10g
+        if (me == duel.creatorId &&
+            duel.status == 'gathering' &&
+            !duel.suspended) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          FilledButton.tonal(
+            key: const Key('duel.team.distribute'),
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => FriendDuelDistributionScreen(
+                  groupId: duel.groupId,
+                  duelId: duel.id,
+                ),
+              ),
+            ),
+            child: const Text(friendDuelDistributionTitle),
+          ),
+        ],
         if (mayOpen && !reserved) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
           FilledButton(

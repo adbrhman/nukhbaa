@@ -1500,3 +1500,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg10e4: server: مسار `POST .../duels/{duelId}/start` مع تركيبه واختباره؛ اكتمل tlg10e، التالي tlg10f؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_start_route_test.dart | NKtlg10e4
 
 - tlg10f: api_client: التوازن ونقل لاعب والتوزيع التلقائي والبدء؛ التالي tlg10g (شاشة التوزيع)؛ لا دفع قبل tlg11 | اختبار: packages/api_client/test/friend_duel_distribution_api_test.dart | NKtlg10f
+
+- tlg10g: mobile: شاشة التوزيع ومدخلها؛ نصوصها مؤقتة حتى يصل المرفق؛ التالي tlg11؛ لا دفع قبل tlg11 | اختبار: apps/mobile/test/features/friend_duels/friend_duel_distribution_screen_test.dart | NKtlg10g

@@ -27,6 +27,24 @@ const int friendDuelNameMaxLength = 80;
 /// The longest team name the server accepts.
 const int friendDuelTeamNameMaxLength = 40;
 
+// NKtlg10g
+/// Texts of the distribution page.
+const String friendDuelDistributionTitle = 'توزيع اللاعبين';
+const String friendDuelDragHint =
+    'اسحب لاعبًا مطوّلًا، أو اضغط لاعبًا ثم بديله أو اسم الفريق.';
+const String friendDuelAutoButton = 'توزيع تلقائي';
+const String friendDuelBalanceTitle = 'توازن الفرق';
+const String friendDuelBalanceWarning = 'الفرق غير متوازنة.';
+const String friendDuelStartButton = 'ابدأ المنافسة';
+const String friendDuelStartNote = 'تُقفل الفرق وتُرسل الغرفة للموافقة.';
+const String friendDuelStartUnbalanced =
+    'الفرق غير متوازنة. هل تبدأ رغم ذلك؟ تُقفل الفرق بعد البدء.';
+const String friendDuelStartNeedsFull = 'يبدأ بعد اكتمال كل الفرق.';
+const String friendDuelStarted = 'أُرسلت الغرفة للموافقة.';
+const String friendDuelNotDone = 'لم يتم. أعد المحاولة.';
+const String friendDuelTeamsLocked = 'قُفلت الفرق.';
+const String friendDuelPickToSwap = 'الفريق مكتمل: اختر لاعبًا للتبديل.';
+
 // NKtmd11a texts
 /// The kinds of room, as the wire names them: the single players' room
 /// first, then the room of teams (`FriendDuelDto.mode`).
@@ -180,5 +198,10 @@ String friendDuelErrorMessage(AppError error) => switch (error.code) {
   'friend_duel.not_your_round' => 'النهائي للمتأهلَين إليه فقط.',
   'friend_duel.round_invalid' => 'رقم الجولة غير صحيح.',
   'friend_duel.round_not_found' => 'هذه الجولة لم تأتِ بعد.',
+  'friend_duel.not_organizer' => 'هذا لصاحب الغرفة فقط.',
+  'friend_duel.teams_locked' => friendDuelTeamsLocked,
+  'friend_duel.unbalanced_not_confirmed' =>
+    'الفرق غير متوازنة: أكّد البدء من جديد.',
+  'friend_duel.month_missing' => 'لا توجد نقاط للشهر الحالي بعد.',
   _ => ErrorPresenter.message(error),
 };
