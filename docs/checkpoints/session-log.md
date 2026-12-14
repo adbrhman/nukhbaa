@@ -1450,3 +1450,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg05a: infrastructure: محوّل Postgres للمواجهات والأرجل؛ التالي tlg05b؛ لم يُدفع شيء | اختبار: postgres_friend_duel_tie_store_test.dart | NKtlg05a
 
 - tlg05b: infrastructure: محوّل نقاط الشهر للترجيح؛ التالي tlg05c (ترقيم الجولات ثم التركيب)؛ لم يُدفع شيء | اختبار: postgres_friend_duel_month_reader_test.dart | NKtlg05b
+
+- tlg05p: القسم 0 «ابدأ من هنا» في خطة tlg؛ التالي tlg05c؛ لم يُدفع شيء | وثائق فقط | NKtlg05p
