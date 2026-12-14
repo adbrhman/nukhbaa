@@ -106,6 +106,20 @@ final class FriendDuelsApi {
     );
   }
 
+  // NKtlg08
+  /// `GET /groups/{groupId}/duels/{duelId}/ties` -- the two-leg knockout of a
+  /// **team** room: every tie by stage then place, with its legs and totals.
+  ///
+  /// Who may read it is what [sheet] asks. Teams come by id (the room's page
+  /// names them), and every total is the server's; nothing is summed here. A
+  /// room with no draw yet answers with no tie.
+  Future<Result<FriendDuelTiesDto>> ties(String groupId, String duelId) {
+    return _transport.getObject<FriendDuelTiesDto>(
+      '${_room(groupId, duelId)}/ties',
+      parse: FriendDuelTiesDto.fromJson,
+    );
+  }
+
   // NKtmd10 teams
   /// `GET /groups/{groupId}/duels/{duelId}/rounds/{number}` of a **team**
   /// room: one round, fixture by fixture, as the caller plays it. It is the

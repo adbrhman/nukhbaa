@@ -1464,3 +1464,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg07a: application: `GetFriendDuelTies` لقراءة المواجهات؛ التالي tlg07b (المسار، موافق عليه)؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/get_friend_duel_ties_test.dart | NKtlg07a
 
 - tlg07b: server: مسار مواجهات غرفة الفرق `GET /groups/{id}/duels/{duelId}/ties`؛ التالي tlg08 (api_client)؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_ties_route_test.dart | NKtlg07b
+
+- tlg08: api_client: `FriendDuelsApi.ties` لقراءة مواجهات غرفة الفرق؛ التالي tlg09 (نصوص الجوال)؛ لا دفع قبل tlg11 | اختبار: packages/api_client/test/friend_duels_api_test.dart | NKtlg08
