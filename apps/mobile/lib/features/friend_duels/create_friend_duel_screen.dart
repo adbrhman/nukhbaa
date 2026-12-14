@@ -45,11 +45,11 @@ const String _modeLabel = 'نوع الغرفة';
 const String _teamCountLabel = 'عدد الفرق';
 
 /// Above the choice of a team's players, its leader included.
-const String _teamSizeLabel = 'حجم الفريق مع قائده';
+const String _teamSizeLabel = 'حجم الفريق مع مدربه';
 
 /// What happens after a room of teams is made.
 const String _teamsHint =
-    'بعد الإنشاء يفتح كل قائد فريقه ويسمّيه ويضيف إليه لاعبين من أعضاء '
+    'بعد الإنشاء يفتح كل مدرب فريقه ويسمّيه ويضيف إليه لاعبين من أعضاء '
     'شلتك حتى يكتمل حجمه. آخر فريق محجوز لك. وحين تكتمل الفرق كلها '
     'يراجع مالك التطبيق الغرفة قبل أن تبدأ المواجهات.';
 

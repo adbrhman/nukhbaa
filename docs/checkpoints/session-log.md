@@ -1518,3 +1518,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg11b4b1: server: اختبار صفحة غرفة الفرق (`GET .../duels/{duelId}`) صار على المواجهات بدل الجدول الدائري؛ التالي tlg11b4b2 (مسار الجولة) | اختبار: apps/server/test/routes/friend_duel_team_room_sheet_route_test.dart | NKtlg11b4b1
 
 - tlg11b4b2: server: اختبار مسار الجولة (`GET .../duels/{duelId}/rounds/{n}`) صار على المواجهات بدل الجدول الدائري؛ اكتمل tlg11b4؛ التالي tlg12 | اختبار: apps/server/test/routes/friend_duel_team_round_route_test.dart | NKtlg11b4b2
+
+- tlg12a: mobile: اسما «فرق النخبة» و«مدرب» في نصوص غرف الفرق (النوع، الأخطاء، الإنشاء، بطاقة الفريق)؛ بقي بند (ز) ويحتاج قرار المالك | اختبار: apps/mobile/test/features/friend_duels | NKtlg12a

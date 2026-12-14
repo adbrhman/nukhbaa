@@ -73,7 +73,7 @@ final List<int> friendDuelTeamSizes = List<int>.generate(
 /// dash.
 String friendDuelModeLabel(String mode) => switch (mode) {
   'individual' => 'فردي',
-  'teams' => 'فرق',
+  'teams' => 'فرق النخبة',
   _ => '-',
 };
 
@@ -206,15 +206,15 @@ String friendDuelErrorMessage(AppError error) => switch (error.code) {
   'friend_duel.team_name_too_long' =>
     'اسم الفريق $friendDuelTeamNameMaxLength حرفًا على الأكثر.',
   'friend_duel.team_name_taken' => 'في الغرفة فريق بهذا الاسم.',
-  'friend_duel.already_leads_team' => 'أنت قائد فريق في هذه الغرفة.',
+  'friend_duel.already_leads_team' => 'أنت مدرب فريق في هذه الغرفة.',
   'friend_duel.teams_full' => 'فُتحت كل فرق الغرفة.',
   'friend_duel.organizer_team_reserved' => 'آخر فريق محجوز لصاحب الغرفة.',
   // NKtmd11c errors
   'friend_duel.team_full' => 'اكتمل عدد الفريق.',
   'friend_duel.team_not_found' => 'الفريق غير موجود.',
-  'friend_duel.not_team_leader' => 'هذا لقائد الفريق فقط.',
-  'friend_duel.leader_cannot_leave' => 'القائد لا يغادر فريقه.',
-  'friend_duel.organizer_leads_own_team' => 'صاحب الغرفة يقود فريقه بنفسه.',
+  'friend_duel.not_team_leader' => 'هذا للمدرب فقط.',
+  'friend_duel.leader_cannot_leave' => 'المدرب لا يغادر فريقه.',
+  'friend_duel.organizer_leads_own_team' => 'صاحب الغرفة مدرب فريقه بنفسه.',
   'friend_duel.name_empty' => 'اكتب اسم الغرفة.',
   'friend_duel.name_too_long' =>
     'اسم الغرفة $friendDuelNameMaxLength حرفًا على الأكثر.',

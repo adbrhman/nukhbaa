@@ -185,7 +185,7 @@ class _FriendDuelTeamCardState extends ConsumerState<FriendDuelTeamCard> {
                   Expanded(
                     child: Text(
                       '${h2hNameOf(m.displayName)}'
-                      '${m.userId == team.leaderId ? ' (القائد)' : ''}'
+                      '${m.userId == team.leaderId ? ' (المدرب)' : ''}'
                       '${m.isCreator ? ' (صاحب الغرفة)' : ''}',
                       style: context.text.bodyMedium?.copyWith(
                         color: t.textPrimary,
