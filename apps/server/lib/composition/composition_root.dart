@@ -1525,6 +1525,7 @@ final class CompositionRoot {
     groups: _unwiredGroupRepository,
     competition: _unwiredCompetitionRepository,
     fixturePredictions: _unwiredFixturePredictionRepository,
+    schedules: _unwiredFixtureScheduleRepository,
     totals: _UnwiredFixtureTotalsReader(),
     participants: _unwiredParticipantReader,
   );
@@ -5407,6 +5408,8 @@ final class CompositionRoot {
         fixturePredictions: fixturePredictionReads,
         totals: fixtureTotals,
         participants: participantReader,
+        // sqd07: a day's window reads the kickoffs.
+        schedules: fixtureScheduleRepository,
         // One read for the members' participants (audit L-40).
         roster: groupRepository,
       ),

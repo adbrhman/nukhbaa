@@ -1,7 +1,9 @@
 import 'package:application/src/competition/ports/competition_repository.dart';
+import 'package:application/src/competition/ports/fixture_schedule_repository.dart';
 import 'package:application/src/group/ports/group_repository.dart';
 import 'package:application/src/group/ports/group_roster_store.dart';
 import 'package:application/src/identity/authorization.dart';
+import 'package:application/src/leaderboard/kickoff_window.dart';
 import 'package:application/src/leaderboard/ports/fixture_totals_reader.dart';
 import 'package:application/src/ledger/ports/participant_reader.dart';
 import 'package:application/src/prediction/ports/fixture_prediction_repository.dart';
@@ -20,6 +22,13 @@ import 'package:shared/shared.dart';
 /// on it, as on the month's board. No movement arrows: the daily rank
 /// snapshot is the whole month's.
 ///
+/// With a kickoff window (`fromUtc` inclusive, `toUtc` exclusive) it is the
+/// group's day board (sqd07): only the season's fixtures kicking off inside
+/// it are summed, by the same rule as the season's "today" board
+/// (`kickoff_window.dart`), so the two never disagree on a day either. A
+/// half window or one that does not end after it starts is refused
+/// `leaderboard.invalid_window`.
+///
 /// With a [GroupRosterStore] the members' participant ids come in one read
 /// (audit L-40); without one, one read per member, as before.
 ///
@@ -32,12 +41,14 @@ final class GetGroupMonthBoard {
     required FixturePredictionRepository fixturePredictions,
     required FixtureTotalsReader totals,
     required ParticipantReader participants,
+    required FixtureScheduleRepository schedules,
     GroupRosterStore? roster,
   }) : _groups = groups,
        _competition = competition,
        _fixturePredictions = fixturePredictions,
        _totals = totals,
        _participants = participants,
+       _schedules = schedules,
        _roster = roster;
 
   final GroupRosterStore? _roster;
@@ -46,16 +57,24 @@ final class GetGroupMonthBoard {
   final FixturePredictionRepository _fixturePredictions;
   final FixtureTotalsReader _totals;
   final ParticipantReader _participants;
+  final FixtureScheduleRepository _schedules;
 
-  /// [groupId]'s board for the month contest [seasonId].
+  /// [groupId]'s board for the month contest [seasonId], narrowed to the
+  /// fixtures kicking off from [fromUtc] to [toUtc] when both are given.
   Future<Result<FixtureLeaderboard>> call({
     required AuthenticatedUser principal,
     required String groupId,
     required String seasonId,
+    DateTime? fromUtc,
+    DateTime? toUtc,
   }) async {
     final auth = Authorization.requireRole(principal, PlatformRole.user);
     if (auth is Err<AuthenticatedUser>) {
       return Result.err(auth.error);
+    }
+    final rangeError = kickoffWindowError(fromUtc, toUtc);
+    if (rangeError != null) {
+      return Result.err(rangeError);
     }
     final groupResult = GroupId.tryParse(groupId);
     if (groupResult is Err<GroupId>) {
@@ -87,13 +106,24 @@ final class GetGroupMonthBoard {
     }
     final Set<String> inGroup = (inGroupResult as Ok<Set<String>>).value;
 
-    final fixtures = await _fixturePredictions.listSeasonFixtures(season);
-    if (fixtures is Err<List<FixtureRef>>) {
-      return Result.err(fixtures.error);
+    final listed = await _fixturePredictions.listSeasonFixtures(season);
+    if (listed is Err<List<FixtureRef>>) {
+      return Result.err(listed.error);
     }
-    final totalsResult = await _totals.totalsFor(
-      (fixtures as Ok<List<FixtureRef>>).value,
-    );
+    var fixtures = (listed as Ok<List<FixtureRef>>).value;
+    if (fromUtc != null && toUtc != null) {
+      final inWindow = await fixturesInKickoffWindow(
+        schedules: _schedules,
+        fixtures: fixtures,
+        fromUtc: fromUtc,
+        toUtc: toUtc,
+      );
+      if (inWindow is Err<List<FixtureRef>>) {
+        return Result.err(inWindow.error);
+      }
+      fixtures = (inWindow as Ok<List<FixtureRef>>).value;
+    }
+    final totalsResult = await _totals.totalsFor(fixtures);
     if (totalsResult is Err<List<ParticipantFixtureTotals>>) {
       return Result.err(totalsResult.error);
     }
