@@ -15,10 +15,9 @@ typedef _Move = ({String player, String team, DateTime joinedAt});
 /// One transaction that locks the room's row first and re-checks under that
 /// lock. The database never changes a player's team (0242), so every moved
 /// player is deleted and inserted again with the same join time; all leave
-/// before any joins, so a swap between two full teams fits. A player joins
-/// only a gathering room, so a room waiting for the owner is reopened and
-/// closed again inside the same transaction. `at` is not written: the move
-/// adds no action row and keeps the join time.
+/// before any joins, so a swap between two full teams fits. Only a gathering
+/// room is changed: once started, its teams are locked. `at` is not written:
+/// the move adds no action row and keeps the join time.
 ///
 /// Never throws; binds every value through a `@named` parameter.
 final class PostgresFriendDuelRosterStore implements FriendDuelRosterStore {
@@ -152,13 +151,6 @@ WHERE duel_id = @id::uuid AND user_id = @user_id::uuid
       );
     }
 
-    final reviewed = duel.status == FriendDuelStatus.awaitingApproval;
-    if (reviewed) {
-      final reopened = await _status(tx, duelId, FriendDuelStatus.gathering);
-      if (reopened is Err<FriendDuel>) {
-        return reopened;
-      }
-    }
     for (final move in moves) {
       final left = await tx.query(
         leaveSql,
@@ -182,19 +174,8 @@ WHERE duel_id = @id::uuid AND user_id = @user_id::uuid
         return Result.err(joined.error);
       }
     }
-    return reviewed
-        ? _status(tx, duelId, FriendDuelStatus.awaitingApproval)
-        : Result.ok(duel);
+    return Result.ok(duel);
   }
-
-  static Future<Result<FriendDuel>> _status(
-    DbExecutor tx,
-    FriendDuelId duelId,
-    FriendDuelStatus status,
-  ) => _room(tx, PostgresFriendDuelStore.statusSql, {
-    'id': duelId.value,
-    'status': status.wireValue,
-  });
 
   static Future<Result<FriendDuel>> _room(
     DbExecutor tx,
@@ -230,8 +211,8 @@ WHERE duel_id = @id::uuid AND user_id = @user_id::uuid
         'The room has no teams',
       );
     }
-    if (duel.status != FriendDuelStatus.gathering &&
-        duel.status != FriendDuelStatus.awaitingApproval) {
+    // NKtlg10e2
+    if (duel.status != FriendDuelStatus.gathering) {
       return const AppError.invariant(
         'friend_duel.teams_locked',
         'The teams can no longer be changed',

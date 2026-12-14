@@ -211,6 +211,18 @@ void main() {
     expect(roster.writes, isEmpty);
   });
 
+  // NKtlg10e2
+  test('a started room is locked, even before its approval', () async {
+    final started = (_room().markFull() as Ok<FriendDuel>).value;
+    store.rooms
+      ..clear()
+      ..add(started);
+
+    expect(code(await move(2, _two, swapWith: 8)), 'friend_duel.teams_locked');
+    expect(code(await distribute()), 'friend_duel.teams_locked');
+    expect(roster.writes, isEmpty);
+  });
+
   test('distributing writes only who changes team', () async {
     expect(await distribute(), isA<Ok<FriendDuel>>());
     expect(roster.writes, [

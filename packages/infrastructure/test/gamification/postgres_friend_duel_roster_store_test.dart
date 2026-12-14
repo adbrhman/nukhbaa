@@ -104,48 +104,45 @@ Future<Result<FriendDuel>> _place(
 ).placePlayers(duelId: _duelId, placements: placements, at: _at);
 
 void main() {
-  test('a swap in a full room: reopen, all leave, all join, close', () async {
-    final db = _FakeConnection([
-      _room('awaiting_approval'),
-      _teams,
-      _members(),
-      _room(),
-      [],
-      [],
-      [],
-      [],
-      _room('awaiting_approval'),
-    ]);
+  // NKtlg10e2
+  test('a swap in a full room: all leave, then all join', () async {
+    final db = _FakeConnection([_room(), _teams, _members()]);
 
     final result = await _place(db, {
       _user(2): _teamId(2),
       _user(8): _teamId(1),
     });
 
-    expect(
-      (result as Ok<FriendDuel>).value.status,
-      FriendDuelStatus.awaitingApproval,
-    );
+    expect((result as Ok<FriendDuel>).value.status, FriendDuelStatus.gathering);
     expect(db.transactions, 1);
     expect(db.sqls, [
       PostgresFriendDuelStore.lockSql,
       PostgresFriendDuelTeamStore.teamsSql,
       PostgresFriendDuelRosterStore.membersSql,
-      PostgresFriendDuelStore.statusSql,
       PostgresFriendDuelRosterStore.leaveSql,
       PostgresFriendDuelRosterStore.leaveSql,
       PostgresFriendDuelTeamStore.joinSql,
       PostgresFriendDuelTeamStore.joinSql,
-      PostgresFriendDuelStore.statusSql,
     ]);
-    expect(db.parameters[3]['status'], 'gathering');
-    expect(db.parameters[6], {
+    expect(db.parameters[5], {
       'id': _duelId.value,
       'user_id': _user(2).value,
       'team_id': _teamId(2).value,
       'at': _joined(2),
     });
-    expect(db.parameters[8]['status'], 'awaiting_approval');
+  });
+
+  test('a room waiting for the owner is locked', () async {
+    final db = _FakeConnection([
+      _room('awaiting_approval'),
+      _teams,
+      _members(),
+    ]);
+
+    final result = await _place(db, {_user(2): _teamId(2)});
+
+    expect((result as Err<FriendDuel>).error.code, 'friend_duel.teams_locked');
+    expect(db.sqls, [PostgresFriendDuelStore.lockSql]);
   });
 
   test('a gathering room keeps its status', () async {

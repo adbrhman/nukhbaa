@@ -19,13 +19,12 @@ abstract interface class FriendDuelRosterStore {
   /// room's row first. Returns the room as stored.
   ///
   /// The database never changes a player's team (0242): each one leaves and
-  /// joins again, keeping the join time. A room that was `awaiting_approval`
-  /// is `gathering` only inside the transaction and ends as it was. No row
-  /// of `friend_duel_actions` is written.
+  /// joins again, keeping the join time. Only a gathering room is changed: a
+  /// started one is locked. No row of `friend_duel_actions` is written.
   ///
   /// The adapter re-checks under the lock: the room is missing or deleted ->
   /// `friend_duel.not_found`; suspended -> `friend_duel.suspended`; has no
-  /// teams -> `friend_duel.not_team_room`; is past its review ->
+  /// teams -> `friend_duel.not_team_room`; is no longer gathering ->
   /// `friend_duel.teams_locked`; a player is not seated in the room ->
   /// `friend_duel.not_member`; leads a team ->
   /// `friend_duel.leader_cannot_leave`; a team is not of the room ->

@@ -23,14 +23,15 @@ typedef _Squads = ({
   Map<FriendDuelTeamId, List<UserId>> rosters,
 });
 
-/// The squads of the room [duelId], for its organizer only and only before
-/// the room is past its review.
+/// The squads of the room [duelId], for its organizer only and only while
+/// the room is gathering; a started room answers [offGathering].
 Future<Result<_Squads>> _squadsOf({
   required FriendDuelStore rooms,
   required GroupRepository groups,
   required FriendDuelTeamStore teams,
   required AuthenticatedUser principal,
   required String duelId,
+  required AppError offGathering,
 }) async {
   final auth = Authorization.requireRole(principal, PlatformRole.user);
   if (auth is Err<AuthenticatedUser>) {
@@ -76,14 +77,9 @@ Future<Result<_Squads>> _squadsOf({
       ),
     );
   }
-  if (duel.status != FriendDuelStatus.gathering &&
-      duel.status != FriendDuelStatus.awaitingApproval) {
-    return const Result.err(
-      AppError.invariant(
-        'friend_duel.teams_locked',
-        'The teams can no longer be changed',
-      ),
-    );
+  // NKtlg10e2
+  if (duel.status != FriendDuelStatus.gathering) {
+    return Result.err(offGathering);
   }
   final listed = await teams.teamsOf(duel.id);
   if (listed is Err<List<FriendDuelTeam>>) {
@@ -99,6 +95,11 @@ Future<Result<_Squads>> _squadsOf({
     rosters: (rostered as Ok<Map<FriendDuelTeamId, List<UserId>>>).value,
   ));
 }
+
+const AppError _teamsLocked = AppError.invariant(
+  'friend_duel.teams_locked',
+  'The teams can no longer be changed',
+);
 
 /// Use-case: the organizer of a team room moves one player to another team
 /// (owner's decision of 2026-12-14, docs/handoff/two-leg-duels-plan.md).
@@ -162,6 +163,7 @@ final class MoveFriendDuelTeamPlayer {
       teams: _teams,
       principal: principal,
       duelId: duelId,
+      offGathering: _teamsLocked,
     );
     if (read is Err<_Squads>) {
       return Result.err(read.error);
@@ -266,6 +268,7 @@ final class DistributeFriendDuelTeams {
       teams: _teams,
       principal: principal,
       duelId: duelId,
+      offGathering: _teamsLocked,
     );
     if (read is Err<_Squads>) {
       return Result.err(read.error);
@@ -367,19 +370,15 @@ final class StartFriendDuelTeamRoom {
       teams: _teams,
       principal: principal,
       duelId: duelId,
+      offGathering: const AppError.invariant(
+        'friend_duel.not_gathering',
+        'The room is not gathering players',
+      ),
     );
     if (read is Err<_Squads>) {
       return Result.err(read.error);
     }
     final squads = (read as Ok<_Squads>).value;
-    if (squads.duel.status != FriendDuelStatus.gathering) {
-      return const Result.err(
-        AppError.invariant(
-          'friend_duel.not_gathering',
-          'The room is not gathering players',
-        ),
-      );
-    }
 
     final manned = <FriendDuelTeamId, List<UserId>>{
       for (final team in squads.teams)

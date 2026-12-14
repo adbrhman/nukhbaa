@@ -1490,3 +1490,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg10d3: application وserver: حذف إشعار الامتلاء الميت من `AddFriendDuelTeamMember`؛ اكتمل tlg10d، التالي tlg10e؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_team_add_route_test.dart | NKtlg10d3
 
 - tlg10d4: application: إصلاح ملاحظة analyze في `friend_duel_roster_actions.dart`؛ التالي tlg10e؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/friend_duel_roster_actions_test.dart | NKtlg10d4
+
+- tlg10e2: application وinfrastructure: قفل الفرق بعد بدء المنظّم (لا نقل ولا توزيع أثناء انتظار الموافقة)؛ التالي بقية مسارات tlg10e؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/friend_duel_roster_actions_test.dart | NKtlg10e2
