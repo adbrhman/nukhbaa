@@ -1398,3 +1398,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - sqd01: هجرة 0243 (عمود system في المجموعة، monthly افتراضي، فحص القيم الأربع) واختبار SQL؛ لم تُطبَّق على القاعدة الحيّة ولم يُدفع شيء | اختبار: supabase/tests/0243_group_system_test.sql (يشغّله db-tests.yml، لم يُشغَّل على الجهاز) | NKsqd01
 
 - sqd02: `GroupSystem` في domain (الرموز الأربعة monthly وweekly وdaily وduels، الافتراضي monthly، تحليل صارم برمز group.system_unknown) واختباره؛ لم يُدفع شيء | اختبار: packages/domain/test/group/group_system_test.dart | NKsqd02
+
+- sqd03: حقل `system` في GroupDto وGroupInvitationDto في contracts (نص، الافتراضي monthly، حمولة قديمة تُقرأ monthly) واختبارهما؛ لم يُدفع شيء | اختبار: packages/contracts/test/group_dto_test.dart وgroup_invitation_dto_test.dart | NKsqd03

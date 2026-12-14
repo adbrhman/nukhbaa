@@ -26,6 +26,7 @@ final class GroupDto {
     required this.inviteCode,
     required this.createdAt,
     required this.memberCount,
+    this.system = defaultSystem,
     this.schemaVersion = currentSchemaVersion,
   });
 
@@ -40,11 +41,17 @@ final class GroupDto {
       inviteCode: json['invite_code']! as String,
       createdAt: json['created_at']! as String,
       memberCount: json['member_count']! as int,
+      system: (json['system'] as String?) ?? defaultSystem,
     );
   }
 
   /// The current schema version for this DTO.
   static const int currentSchemaVersion = 1;
+
+  /// The system of a group whose payload names none: `monthly`, the ranking a
+  /// group had before migration 0243 (and the wire token of the domain
+  /// `GroupSystem.defaultSystem`).
+  static const String defaultSystem = 'monthly';
 
   /// The group id (UUID string).
   final String id;
@@ -65,6 +72,11 @@ final class GroupDto {
   /// How many members the group currently has (server-produced convenience).
   final int memberCount;
 
+  /// The system the members compete in, as a domain `GroupSystem` wire token
+  /// (`monthly`, `weekly`, `daily` or `duels`). A payload from a server that
+  /// predates the field reads as [defaultSystem].
+  final String system;
+
   /// The schema version of this payload.
   final int schemaVersion;
 
@@ -77,6 +89,7 @@ final class GroupDto {
     'invite_code': inviteCode,
     'created_at': createdAt,
     'member_count': memberCount,
+    'system': system,
   };
 
   @override
@@ -88,6 +101,7 @@ final class GroupDto {
       other.inviteCode == inviteCode &&
       other.createdAt == createdAt &&
       other.memberCount == memberCount &&
+      other.system == system &&
       other.schemaVersion == schemaVersion;
 
   @override
@@ -98,6 +112,7 @@ final class GroupDto {
     inviteCode,
     createdAt,
     memberCount,
+    system,
     schemaVersion,
   );
 }
