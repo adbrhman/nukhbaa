@@ -122,6 +122,7 @@ export 'src/gamification/friend_duel_stage_plan.dart';
 export 'src/gamification/friend_duel_team_actions.dart';
 export 'src/gamification/get_friend_duel.dart';
 export 'src/gamification/get_friend_duel_round.dart';
+export 'src/gamification/get_friend_duel_ties.dart';
 export 'src/gamification/get_h2h_cup_board.dart' hide H2hCupBoardBuilder;
 export 'src/gamification/get_h2h_elite_tables.dart';
 export 'src/gamification/get_my_badges.dart';

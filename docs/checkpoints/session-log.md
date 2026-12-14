@@ -1460,3 +1460,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg05e: application: حذف البديل الدائري لغرف الفرق من `AdvanceFriendDuels`؛ التالي tlg06 (contracts)؛ لا دفع قبل tlg11 | اختبارات: advance_friend_duels_test وadvance_friend_duel_knockout_test وfriend_duel_scheduler_test | NKtlg05e
 
 - tlg06: contracts: DTO المواجهة والتوازن (إضافة فقط)؛ التالي tlg07 (بعد موافقة المالك على المسار)؛ لا دفع قبل tlg11 | اختبار: packages/contracts/test/friend_duel_tie_dto_test.dart | NKtlg06
+
+- tlg07a: application: `GetFriendDuelTies` لقراءة المواجهات؛ التالي tlg07b (المسار، موافق عليه)؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/get_friend_duel_ties_test.dart | NKtlg07a
