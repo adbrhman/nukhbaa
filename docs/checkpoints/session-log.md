@@ -1504,3 +1504,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg10g: mobile: شاشة التوزيع ومدخلها؛ نصوصها مؤقتة حتى يصل المرفق؛ التالي tlg11؛ لا دفع قبل tlg11 | اختبار: apps/mobile/test/features/friend_duels/friend_duel_distribution_screen_test.dart | NKtlg10g
 
 - tlg11: mobile: شاشة المواجهة ومدخلها؛ نصوصها مؤقتة؛ التالي tlg11b (قراءة الخادم من المواجهات)؛ لا دفع قبله | اختبار: apps/mobile/test/features/friend_duels/friend_duel_ties_screen_test.dart | NKtlg11
+- tlg11b1: application: قراءة غرفة الفرق من المواجهات (بلا تركيب)؛ التالي tlg11b2 | اختبار: packages/application/test/gamification/friend_duel_knockout_read_test.dart | NKtlg11b1
+

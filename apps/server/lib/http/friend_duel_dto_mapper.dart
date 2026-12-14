@@ -257,7 +257,7 @@ H2hRoundViewDto _teamRoundToDto(
   Map<FriendDuelTeamId, String> teamNames,
 ) {
   final match = view.match;
-  final opponent = match?.opponentId;
+  final opponent = view.opponentId ?? match?.opponentId;
   return H2hRoundViewDto(
     round: view.round,
     day: isoDayOf(view.day),
@@ -287,7 +287,7 @@ FriendDuelFinalDto? _teamFinalToDto(
     firstName: _teamNameOf(finalMatch.first, teamNames),
     secondUserId: finalMatch.second.value,
     secondName: _teamNameOf(finalMatch.second, teamNames),
-    winnerUserId: finalMatch.decision?.winner.value,
+    winnerUserId: (finalMatch.decision?.winner ?? finalMatch.winner)?.value,
     outcome: finalMatch.decision?.outcome.name,
   );
 }
