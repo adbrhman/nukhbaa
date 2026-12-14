@@ -5,10 +5,13 @@
 /// `weekly`, `daily`, `duels`), which the mobile app cannot import
 /// (`mobile -> {api_client, contracts, shared}`), so they are kept in step with
 /// it by hand; the server refuses an unknown one with `group.system_unknown`.
-/// A system is [GroupSystemOption.available] once its ranking exists: the weekly
-/// one arrives with sqd06, the daily one with sqd07 and the duels one with
-/// sqd08, and each of those scripts flips its own flag.
+/// A system is [GroupSystemOption.available] once its ranking exists: the
+/// monthly and the weekly ones do; the daily one arrives with sqd07 and the
+/// duels one with sqd08, and each of those scripts flips its own flag.
 library;
+
+/// The wire token of the weekly system.
+const String weeklyGroupSystem = 'weekly';
 
 /// One system as the creation form and the incoming invitation show it.
 final class GroupSystemOption {
@@ -42,10 +45,10 @@ const List<GroupSystemOption> groupSystemOptions = <GroupSystemOption>[
     available: true,
   ),
   GroupSystemOption(
-    token: 'weekly',
+    token: weeklyGroupSystem,
     label: 'أسبوعي',
     hint: 'الترتيب بنقاط الأسبوع، من الاثنين إلى الأحد.',
-    available: false,
+    available: true,
   ),
   GroupSystemOption(
     token: 'daily',

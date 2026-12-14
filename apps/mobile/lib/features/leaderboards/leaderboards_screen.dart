@@ -470,6 +470,7 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
         seasonId: widget.season.seasonId,
         keyPrefix: 'leaderboards.friends',
         myDisplayName: widget.userDisplayName,
+        myUserId: widget.userId,
       ),
       LeaderboardScope.season => SportingSeasonStandingsBoard(
         key: const ValueKey<String>('leaderboards.board.season'),

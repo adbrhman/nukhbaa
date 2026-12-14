@@ -1,6 +1,6 @@
 /// The group creation form through the real [CreateGroupScreen], its
 /// controller and the real `GroupsApi`: the four systems are listed, only the
-/// ones whose ranking exists can be chosen, the choice travels in
+/// ones whose ranking exists can be chosen (monthly and weekly), the choice travels in
 /// `POST /groups`, and the success screen names it.
 library;
 
@@ -76,7 +76,7 @@ ChoiceChip _chip(WidgetTester tester, String token) =>
     tester.widget<ChoiceChip>(find.byKey(Key('createGroup.system.$token')));
 
 void main() {
-  testWidgets('four systems are listed; only monthly can be chosen', (
+  testWidgets('four systems are listed; monthly and weekly can be chosen', (
     tester,
   ) async {
     await _pump(tester);
@@ -86,24 +86,27 @@ void main() {
     }
     expect(_chip(tester, 'monthly').selected, isTrue);
     expect(_chip(tester, 'monthly').onSelected, isNotNull);
-    for (final String token in <String>['weekly', 'daily', 'duels']) {
+    expect(_chip(tester, 'weekly').selected, isFalse);
+    expect(_chip(tester, 'weekly').onSelected, isNotNull);
+    for (final String token in <String>['daily', 'duels']) {
       expect(_chip(tester, token).selected, isFalse);
       expect(_chip(tester, token).onSelected, isNull);
     }
-    expect(find.text('أسبوعي · قريباً'), findsOneWidget);
+    expect(find.text('شهري'), findsOneWidget);
+    expect(find.text('أسبوعي'), findsOneWidget);
     expect(find.text('يومي · قريباً'), findsOneWidget);
     expect(find.text('مواجهات · قريباً'), findsOneWidget);
-    expect(find.text('شهري'), findsOneWidget);
   });
 
-  testWidgets('monthly travels in the create call and the success names it', (
+  testWidgets('untouched, monthly travels and the success names it', (
     tester,
   ) async {
     final List<http.Request> creates = await _pump(tester);
 
-    await tester.tap(find.byKey(const Key('createGroup.system.weekly')));
+    await tester.tap(find.byKey(const Key('createGroup.system.daily')));
     await tester.pump();
-    expect(_chip(tester, 'weekly').selected, isFalse);
+    expect(_chip(tester, 'daily').selected, isFalse);
+    expect(_chip(tester, 'monthly').selected, isTrue);
 
     await tester.enterText(
       find.byKey(const Key('createGroup.nameField')),
@@ -120,6 +123,38 @@ void main() {
           .widget<Text>(find.byKey(const Key('createGroup.successSystem')))
           .data,
       'النظام: شهري',
+    );
+  });
+
+  testWidgets('weekly, once chosen, travels and the success names it', (
+    tester,
+  ) async {
+    final List<http.Request> creates = await _pump(tester);
+
+    await tester.tap(find.byKey(const Key('createGroup.system.weekly')));
+    await tester.pump();
+    expect(_chip(tester, 'weekly').selected, isTrue);
+    expect(_chip(tester, 'monthly').selected, isFalse);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('createGroup.systemHint'))).data,
+      contains('الأسبوع'),
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('createGroup.nameField')),
+      'Office',
+    );
+    await tester.tap(find.byKey(const Key('createGroup.submit')));
+    await tester.pumpAndSettle();
+
+    final Map<String, Object?> body =
+        jsonDecode(creates.single.body) as Map<String, Object?>;
+    expect(body, <String, Object?>{'name': 'Office', 'system': 'weekly'});
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('createGroup.successSystem')))
+          .data,
+      'النظام: أسبوعي',
     );
   });
 

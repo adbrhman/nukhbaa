@@ -25,6 +25,23 @@ final groupMonthBoardProvider = FutureProvider.autoDispose
       };
     }, retry: (_, _) => null);
 
+/// A group's board for one week.
+typedef GroupWeekBoardKey = ({String groupId, String week});
+
+/// `GET /groups/{id}/week-board/{week}`: the week's board of the group's
+/// members, ranked among them by the server (sqd06). [GroupWeekBoardKey.week]
+/// is the week's Monday (`YYYY-MM-DD`). A failed read shows its error on the
+/// board rather than retrying behind it.
+final groupWeekBoardProvider = FutureProvider.autoDispose
+    .family<WeekBoardDto, GroupWeekBoardKey>((ref, key) async {
+      final api = ref.watch(groupsApiProvider);
+      final result = await api.weekBoard(key.groupId, key.week);
+      return switch (result) {
+        Ok<WeekBoardDto>(:final value) => value,
+        Err<WeekBoardDto>(:final error) => throw error,
+      };
+    }, retry: (_, _) => null);
+
 /// The link that opens the app on the invitation to [inviteCode]'s league.
 String leagueLinkFor(String inviteCode) => '$inviteWebBase?league=$inviteCode';
 

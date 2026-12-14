@@ -18,10 +18,13 @@ import '../../friend_duels/friend_duel_screen.dart';
 import '../../friend_duels/friend_duels_list.dart';
 import '../../groups/create_group_screen.dart';
 import '../../groups/group_members_screen.dart';
+import '../../groups/group_system_options.dart';
 import '../../groups/groups_providers.dart';
 import '../../groups/join_group_screen.dart';
 import '../../groups/league_invite_sheet.dart';
+import '../week_keys.dart';
 import 'fixture_standings_board.dart';
+import 'week_standings_board.dart';
 
 /// The tab's body for the month contest [seasonId].
 class FriendsLeagueBoard extends ConsumerStatefulWidget {
@@ -30,6 +33,7 @@ class FriendsLeagueBoard extends ConsumerStatefulWidget {
     required this.seasonId,
     required this.keyPrefix,
     this.myDisplayName,
+    this.myUserId,
     super.key,
   });
 
@@ -42,6 +46,9 @@ class FriendsLeagueBoard extends ConsumerStatefulWidget {
   /// The viewer's name, the fallback to find their row.
   final String? myDisplayName;
 
+  /// The viewer's user id: how a week board finds their row.
+  final String? myUserId;
+
   @override
   ConsumerState<FriendsLeagueBoard> createState() => _FriendsLeagueBoardState();
 }
@@ -49,11 +56,52 @@ class FriendsLeagueBoard extends ConsumerStatefulWidget {
 class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   String? _groupId;
 
+  /// The week shown on a weekly league: null is the week of now.
+  String? _week;
+
   Future<void> _open(Widget screen) async {
     await Navigator.of(
       context,
     ).push<Object?>(MaterialPageRoute<Object?>(builder: (_) => screen));
     if (mounted) ref.invalidate(myGroupsProvider);
+  }
+
+  /// The week bar and the members' board of a weekly league (sqd06). The bar
+  /// stops at the week the league was made and at the week of now; the server
+  /// owns every other rule about weeks.
+  List<Widget> _weeklyBoard(GroupDto group, String k) {
+    final String current = WeekKeys.mondayKeyOf(DateTime.now());
+    final String made = WeekKeys.mondayKeyOf(
+      DateTime.tryParse(group.createdAt) ?? DateTime.now(),
+    );
+    final String first = made.compareTo(current) > 0 ? current : made;
+    final String shown = _week ?? current;
+    return <Widget>[
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        child: WeekNavigator(
+          week: shown,
+          currentWeek: current,
+          firstWeek: first,
+          keyPrefix: '$k.week',
+          onSelected: (String week) => setState(() => _week = week),
+        ),
+      ),
+      Expanded(
+        child: WeekStandingsBoard(
+          key: ValueKey<String>('$k.weekBoard.${group.id}.$shown'),
+          week: shown,
+          groupId: group.id,
+          keyPrefix: k,
+          myUserId: widget.myUserId,
+          myDisplayName: widget.myDisplayName,
+          showHeader: true,
+        ),
+      ),
+    ];
   }
 
   /// By the link, or by finding a player by name (decided 2026-10-07).
@@ -88,6 +136,12 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
               mine.groups.first,
             ].first;
             final GroupDto group = entry.group;
+            final String? systemLabel = group.system == GroupDto.defaultSystem
+                ? null
+                : groupSystemLabel(group.system);
+            final String systemSuffix = systemLabel == null
+                ? ''
+                : ' \u00b7 $systemLabel';
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
@@ -108,8 +162,10 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                               key: Key('$k.group.${e.group.id}'),
                               label: Text(e.group.name),
                               selected: e.group.id == group.id,
-                              onSelected: (_) =>
-                                  setState(() => _groupId = e.group.id),
+                              onSelected: (_) => setState(() {
+                                _groupId = e.group.id;
+                                _week = null;
+                              }),
                             ),
                           ),
                       ],
@@ -124,7 +180,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          '${group.name} · ${group.memberCount} أعضاء',
+                          '${group.name} · ${group.memberCount} أعضاء$systemSuffix',
                           key: Key('$k.name'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -176,18 +232,21 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                   groupId: group.id,
                   keyPrefix: k,
                 ),
-                Expanded(
-                  child: FixtureStandingsBoard(
-                    key: ValueKey<String>('$k.board.${group.id}'),
-                    seasonId: widget.seasonId,
-                    groupId: group.id,
-                    keyPrefix: k,
-                    myDisplayName: widget.myDisplayName,
-                    showHeader: true,
-                    emptyMessage:
-                        'لم يسجّل أعضاء هذا الدوري نقاطاً هذا الشهر بعد.',
+                if (group.system == weeklyGroupSystem)
+                  ..._weeklyBoard(group, k)
+                else
+                  Expanded(
+                    child: FixtureStandingsBoard(
+                      key: ValueKey<String>('$k.board.${group.id}'),
+                      seasonId: widget.seasonId,
+                      groupId: group.id,
+                      keyPrefix: k,
+                      myDisplayName: widget.myDisplayName,
+                      showHeader: true,
+                      emptyMessage:
+                          'لم يسجّل أعضاء هذا الدوري نقاطاً هذا الشهر بعد.',
+                    ),
                   ),
-                ),
               ],
             );
           },

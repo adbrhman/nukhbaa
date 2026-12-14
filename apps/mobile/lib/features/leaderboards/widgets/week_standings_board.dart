@@ -20,6 +20,7 @@ import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../competition/widgets/async_list_view.dart';
+import '../../groups/league_invite.dart';
 import '../champions_providers.dart';
 import '../leaderboards_providers.dart';
 import '../week_champions_providers.dart';
@@ -40,6 +41,7 @@ class WeekStandingsBoard extends ConsumerWidget {
     this.myDisplayName,
     this.showHeader = false,
     this.header,
+    this.groupId,
     super.key,
   });
 
@@ -62,23 +64,48 @@ class WeekStandingsBoard extends ConsumerWidget {
   /// the empty message of a week nobody has scored in.
   final Widget? header;
 
+  /// The friends' league whose members the board is narrowed to, or null
+  /// for the board of everyone (`GET /groups/{id}/week-board/{week}`).
+  final String? groupId;
+
+  /// Drops the board shown so the next build reads it again.
+  void _reload(WidgetRef ref) {
+    final String? group = groupId;
+    if (group == null) {
+      ref.invalidate(weekBoardProvider(week));
+    } else {
+      ref.invalidate(groupWeekBoardProvider((groupId: group, week: week)));
+    }
+  }
+
+  Future<WeekBoardDto> _load(WidgetRef ref) {
+    final String? group = groupId;
+    return group == null
+        ? ref.read(weekBoardProvider(week).future)
+        : ref.read(groupWeekBoardProvider((groupId: group, week: week)).future);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final AsyncValue<WeekBoardDto> standings = ref.watch(
-      weekBoardProvider(week),
-    );
-    final Set<String> champions = ref.watch(championUserIdsProvider);
+    final String? group = groupId;
+    final AsyncValue<WeekBoardDto> standings = group == null
+        ? ref.watch(weekBoardProvider(week))
+        : ref.watch(groupWeekBoardProvider((groupId: group, week: week)));
+    // A friends' board is the friends' own: no crown of the weeks' champions.
+    final Set<String> champions = group == null
+        ? ref.watch(championUserIdsProvider)
+        : const <String>{};
     return AsyncListView<WeekBoardEntryDto>(
       value: standings.whenData((board) => board.entries),
       emptyMessage: l10n.leaderboardWeekEmpty,
       header: header,
-      onRetry: () => ref.invalidate(weekBoardProvider(week)),
+      onRetry: () => _reload(ref),
       onRefresh: () async {
-        ref.invalidate(weekBoardProvider(week));
-        ref.invalidate(weekChampionsProvider);
+        _reload(ref);
+        if (group == null) ref.invalidate(weekChampionsProvider);
         try {
-          await ref.read(weekBoardProvider(week).future);
+          await _load(ref);
         } on Object {
           // A failed reload shows its error through the board itself.
         }
