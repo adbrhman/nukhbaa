@@ -273,6 +273,7 @@ final class CompositionRoot {
     this.distributeFriendDuelTeams,
     this.openFriendDuelTeam,
     this.addFriendDuelTeamMember,
+    this.startFriendDuelTeamRoom,
     this.removeFriendDuelTeamMember,
   }) : _connection = connection,
        _jwksClient = jwksClient;
@@ -534,6 +535,7 @@ final class CompositionRoot {
     this.distributeFriendDuelTeams,
     this.openFriendDuelTeam,
     this.addFriendDuelTeamMember,
+    this.startFriendDuelTeamRoom,
     this.removeFriendDuelTeamMember,
     RegisterDeviceToken? registerDeviceToken,
     SuspendUser? suspendUser,
@@ -3028,6 +3030,10 @@ final class CompositionRoot {
   /// do not provide one.
   final DistributeFriendDuelTeams? distributeFriendDuelTeams;
 
+  /// The organizer starts a full team room (tlg10e4); null in tests that do
+  /// not provide one.
+  final StartFriendDuelTeamRoom? startFriendDuelTeamRoom;
+
   /// Takes a seat in a friend duel room, and tells the owner when the last
   /// seat fills (fdl17a); null in tests that do not provide one.
   final JoinFriendDuel? joinFriendDuel;
@@ -4641,6 +4647,26 @@ final class CompositionRoot {
         roster: PostgresFriendDuelRosterStore(connection),
         strengths: PostgresFriendDuelStrengthReader(connection),
         clock: clock,
+      ),
+      // NKtlg10e4
+      startFriendDuelTeamRoom: StartFriendDuelTeamRoom(
+        rooms: PostgresFriendDuelStore(connection),
+        groups: groupRepository,
+        teams: PostgresFriendDuelTeamStore(connection),
+        strengths: PostgresFriendDuelStrengthReader(connection),
+        starter: PostgresFriendDuelTeamStore(connection),
+        clock: clock,
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
       ),
       getFriendDuelRound: GetFriendDuelRound(
         room: GetFriendDuel(
