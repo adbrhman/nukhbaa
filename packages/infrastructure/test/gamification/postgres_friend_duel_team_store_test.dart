@@ -156,14 +156,12 @@ void main() {
     expect(db.sqls, hasLength(2));
   });
 
-  test('the last player moves the room to the review', () async {
+  // NKtlg10d2
+  test('the last player leaves the room gathering', () async {
     final db = _FakeConnection([
       [_room()],
       [_team(1, 1), _team(2, 7)],
       _rosters(6, 5),
-      [],
-      [],
-      [_room(status: 'awaiting_approval')],
     ]);
 
     final result = await PostgresFriendDuelTeamStore(db).addTeamPlayer(
@@ -173,11 +171,59 @@ void main() {
       at: _at,
     );
 
+    expect((result as Ok<FriendDuel>).value.status, FriendDuelStatus.gathering);
+    expect(db.sqls, isNot(contains(PostgresFriendDuelStore.statusSql)));
+    expect(db.parameters.last['action'], 'joined');
+  });
+
+  test('startTeamRoom sends a full room to the review', () async {
+    final db = _FakeConnection([
+      [_room()],
+      [_team(1, 1), _team(2, 7)],
+      _rosters(6, 6),
+      [_room(status: 'awaiting_approval')],
+    ]);
+
+    final result = await PostgresFriendDuelTeamStore(
+      db,
+    ).startTeamRoom(duelId: _duelId, by: _user(1), at: _at);
+
     expect(
       (result as Ok<FriendDuel>).value.status,
       FriendDuelStatus.awaitingApproval,
     );
+    expect(db.transactions, 1);
+    expect(db.sqls, [
+      PostgresFriendDuelStore.lockSql,
+      PostgresFriendDuelTeamStore.teamsSql,
+      PostgresFriendDuelTeamStore.rostersSql,
+      PostgresFriendDuelStore.statusSql,
+      PostgresFriendDuelStore.logSql,
+    ]);
     expect(db.parameters.last['action'], 'filled');
+    expect(db.parameters.last['user_id'], _user(1).value);
+  });
+
+  test('startTeamRoom refuses a room not full or already started', () async {
+    final short = _FakeConnection([
+      [_room()],
+      [_team(1, 1), _team(2, 7)],
+      _rosters(6, 5),
+    ]);
+    final notFull = await PostgresFriendDuelTeamStore(
+      short,
+    ).startTeamRoom(duelId: _duelId, by: _user(1), at: _at);
+    expect(_code(notFull), 'friend_duel.not_full');
+    expect(short.sqls, hasLength(3));
+
+    final waiting = _FakeConnection([
+      [_room(status: 'awaiting_approval')],
+    ]);
+    final again = await PostgresFriendDuelTeamStore(
+      waiting,
+    ).startTeamRoom(duelId: _duelId, by: _user(1), at: _at);
+    expect(_code(again), 'friend_duel.not_gathering');
+    expect(waiting.sqls, hasLength(1));
   });
 
   test('a full team takes no player', () async {

@@ -4,7 +4,7 @@
 
 ## 0) ابدأ من هنا (للجلسة الجديدة)
 
-آخر تحديث: 14 ديسمبر 2026 (tlg10d1). **هذا القسم هو المرجع لنقطة التوقف.** هذه الخطة قائمة بنفسها ولا تحتاج غيرها.
+آخر تحديث: 14 ديسمبر 2026 (tlg10d2). **هذا القسم هو المرجع لنقطة التوقف.** هذه الخطة قائمة بنفسها ولا تحتاج غيرها.
 
 **اقرأ أولاً، بالترتيب:** `docs/agent-script-protocol.md` (ملزم)، `docs/project-context.md`، ثم هذا الملف كاملاً.
 
@@ -18,7 +18,7 @@
 
 - **tlg10** (شاشة التوزيع) مقسومة (d11)، وtlg10a وtlg10b وtlg10c منفَّذة. قرار المالك 2026-12-14: المنظّم يوزّع اللاعبين (سحب وإفلات وتوزيع تلقائي) ويبدأ المنافسة بتأكيد التوازن.
   - tlg10b (منفَّذة): infrastructure: محوّل `FriendDuelStrengthReader` لنقاط الشهر الجاري + اختبار، على ثلاثة أجزاء: tlg10b1 المحوّل، tlg10b2 الاختبار، tlg10b3 الوثائق.
-  - **tlg10c** (منفَّذة): نقل المنظّم اللاعبين والتوزيع التلقائي: c1 سياسة domain، c2 منفذ وحالتا استخدام، c3 محوّل Postgres. المدرب لا يُنقل. لم يُركَّب بعد (يأتي مع tlg10e). **التالي tlg10d2**.
+  - **tlg10c** (منفَّذة): نقل المنظّم اللاعبين والتوزيع التلقائي: c1 سياسة domain، c2 منفذ وحالتا استخدام، c3 محوّل Postgres. المدرب لا يُنقل. لم يُركَّب بعد (يأتي مع tlg10e). **التالي tlg10d3**.
   - tlg10d: بدء المنافسة من المنظّم مع `checkStart`، وتغيير «امتلأت ← مراجعة المالك» إلى «المنظّم يبدأ». قراءتي (تعدّلها قبل tlg10d): بدء المنظّم ينقل الغرفة إلى مراجعة المالك، فتبقى موافقته.
   - tlg10e: server: المسارات. tlg10f: api_client. tlg10g: الجوال.
 - ثم tlg11 (شاشة المواجهة).
@@ -37,7 +37,7 @@
 - SQL في `PostgresFriendDuelTieStore` و`PostgresFriendDuelMonthReader` و`PostgresFriendDuelStrengthReader` و`PostgresFriendDuelRosterStore` لم يُشغَّل على Postgres حقيقي (اختباراتها بقاعدة وهمية).
 - تعديل `roomRoundsCte` (tlg05c) لم يُشغَّل على Postgres حقيقي.
 - لا دفع قبل tlg11: الخادم صار يلعب غرف الفرق بخروج المغلوب (tlg05d) وشاشات القراءة ما زالت دائرية. وتركيب `composition_root` يتحقق منه التحليل وحده، بلا اختبار.
-- التوازن: حالة الاستخدام `GetFriendDuelBalance` من tlg10a ومحوّلها `PostgresFriendDuelStrengthReader` من tlg10b، ولم يُركَّب المحوّل في `composition_root` بعد؛ بلا مسار (tlg10e) بعد، ولا يستدعي أحد `checkStart` (tlg10d).
+- التوازن: حالة الاستخدام `GetFriendDuelBalance` من tlg10a ومحوّلها `PostgresFriendDuelStrengthReader` من tlg10b، ولم يُركَّب المحوّل في `composition_root` بعد؛ بلا مسار (tlg10e) بعد، و`checkStart` تستدعيه `StartFriendDuelTeamRoom` ولم تُركَّب بعد (tlg10e).
 - هجرات 0242 و0243 و0244 لم تُطبَّق على القاعدة الحيّة، ويطبّقها المالك بيده بالترتيب قبل أي دفع.
 - نص إشعار الدعوة في الخادم (`invite_to_group.dart`) ما زال «دعوة إلى دوري أصدقاء» ويحتاج سكربتاً للخادم (بقية sqd09).
 - تفاصيل الملاحظات الـ43 في `dart analyze` لم تُفحص (لا تُفشل السكربت، لكن لم يُعرف إن كانت بينها ملاحظات من tlg05a وtlg05b).
@@ -183,3 +183,4 @@
 | tlg10c2 | application: منفذ `FriendDuelRosterStore` وحالتا `MoveFriendDuelTeamPlayer` و`DistributeFriendDuelTeams` مع اختبارهما. للمنظّم وحده، والغرفة تجمع أو تنتظر المراجعة. لاعب غادر الشلة لا يُنقل (`friend_duel.not_group_member` من المحوّل). بلا تركيب ولا مسار بعد. التالي tlg10c3 |
 | tlg10c3 | infrastructure: `PostgresFriendDuelRosterStore` مع اختباره. المنقولون يُحذفون ثم يُدرجون بوقت انضمامهم نفسه، والغرفة المنتظرة تُفتح ثم تُغلق داخل المعاملة. الاختبار بقاعدة وهمية؛ التوافق مع حراس 0242 لم يُجرَّب على Postgres. بلا تركيب في `composition_root`. التالي tlg10d |
 | tlg10d1 | application: منفذ `FriendDuelStartStore` وحالة `StartFriendDuelTeamRoom` (المنظّم يبدأ غرفة مكتملة بـ`checkStart` فتنتقل إلى مراجعة المالك) مع اختبارها. التالي tlg10d2: المحوّل، وإيقاف الانتقال التلقائي عند امتلاء غرفة الفرق |
+| tlg10d2 | infrastructure: `PostgresFriendDuelTeamStore` ينفّذ `startTeamRoom` ولم يعد ينقل غرفة الفرق المكتملة تلقائياً إلى المراجعة، مع اختباره. التالي tlg10d3: حذف إشعار الامتلاء الذي لم يعد يعمل من `AddFriendDuelTeamMember` |

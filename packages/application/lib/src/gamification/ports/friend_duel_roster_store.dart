@@ -41,8 +41,8 @@ abstract interface class FriendDuelRosterStore {
 
 // NKtlg10d1
 /// Sends a full team room to the owner's review when its organizer starts it
-/// (docs/handoff/two-leg-duels-plan.md, tlg10d). The Postgres adapter comes
-/// with tlg10d2.
+/// (docs/handoff/two-leg-duels-plan.md, tlg10d). The Postgres adapter is
+/// `PostgresFriendDuelTeamStore`.
 abstract interface class FriendDuelStartStore {
   /// Moves the gathering team room [duelId] to `awaiting_approval` and logs
   /// `filled` for [by] at [at] (UTC), in one transaction that locks the
