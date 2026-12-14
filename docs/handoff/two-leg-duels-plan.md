@@ -185,3 +185,4 @@
 | tlg10d1 | application: منفذ `FriendDuelStartStore` وحالة `StartFriendDuelTeamRoom` (المنظّم يبدأ غرفة مكتملة بـ`checkStart` فتنتقل إلى مراجعة المالك) مع اختبارها. التالي tlg10d2: المحوّل، وإيقاف الانتقال التلقائي عند امتلاء غرفة الفرق |
 | tlg10d2 | infrastructure: `PostgresFriendDuelTeamStore` ينفّذ `startTeamRoom` ولم يعد ينقل غرفة الفرق المكتملة تلقائياً إلى المراجعة، مع اختباره. التالي tlg10d3: حذف إشعار الامتلاء الذي لم يعد يعمل من `AddFriendDuelTeamMember` |
 | tlg10d3 | application وserver: حُذف إشعار الامتلاء من `AddFriendDuelTeamMember` (لم يعد يعمل؛ يُشعر المالك الآن عند بدء المنظّم) مع تركيبه واختباريه. اكتمل tlg10d، التالي tlg10e |
+| tlg10d4 | application: ملاحظة `use_null_aware_elements` في `MoveFriendDuelTeamPlayer` (من tlg10c2)، بلا تغيير في السلوك. التالي tlg10e |

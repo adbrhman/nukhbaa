@@ -208,7 +208,7 @@ final class MoveFriendDuelTeamPlayer {
 
     return _roster.placePlayers(
       duelId: squads.duel.id,
-      placements: {player: target, if (other != null) other: from},
+      placements: {player: target, ?other: from},
       at: _clock.nowUtc(),
     );
   }
