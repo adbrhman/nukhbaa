@@ -1520,3 +1520,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg11b4b2: server: اختبار مسار الجولة (`GET .../duels/{duelId}/rounds/{n}`) صار على المواجهات بدل الجدول الدائري؛ اكتمل tlg11b4؛ التالي tlg12 | اختبار: apps/server/test/routes/friend_duel_team_round_route_test.dart | NKtlg11b4b2
 
 - tlg12a: mobile: اسما «فرق النخبة» و«مدرب» في نصوص غرف الفرق (النوع، الأخطاء، الإنشاء، بطاقة الفريق)؛ بقي بند (ز) ويحتاج قرار المالك | اختبار: apps/mobile/test/features/friend_duels | NKtlg12a
+
+- sqd09b: application: نص إشعار دعوة الشلة المدفوع «دعوة إلى شلة النخبة» ولا يذكر ترتيب الشهر؛ بقيت رسائل خطأ تقول «الدوري» في remove_group_member وleave_group وjoin_group_by_invite؛ لم يُدفع شيء | اختبار: packages/application/test/group/group_invitations_test.dart | NKsqd09b
