@@ -102,6 +102,7 @@ export 'src/gamification/postgres_badge_progress_reader.dart';
 export 'src/gamification/postgres_daily_challenge_repository.dart';
 export 'src/gamification/postgres_experiment_repository.dart';
 export 'src/gamification/postgres_friend_duel_month_reader.dart';
+export 'src/gamification/postgres_friend_duel_strength_reader.dart';
 export 'src/gamification/postgres_friend_duel_pick_reader.dart';
 export 'src/gamification/postgres_friend_duel_sheet_reader.dart';
 export 'src/gamification/postgres_friend_duel_store.dart';
