@@ -270,12 +270,11 @@ final class FriendDuelTeamsRound extends FriendDuelAnyRound {
 ///
 /// **A team room is read by [callTeam]** (the plan's section 83): the player
 /// sees his own pick, and for each fixture already kicked off the picks of his
-/// teammates and of the opposing team. The opposing team is read from
-/// [GetFriendDuel]'s team rounds and team final, so no player of it is asked
-/// for while it is secret. A round's number runs `1 .. teams`, and [call]
-/// stays the individual room's. In a knockout room
-/// ([FriendDuelReading.knockout]) the rounds are the legs of his team's ties
-/// instead, with no upper bound here.
+/// teammates and of the opposing team. The rounds are the legs of his team's
+/// ties, read from [GetFriendDuel]'s team rounds (a knockout room,
+/// [FriendDuelReading.knockout]), with no upper bound here; the draw is
+/// public, so the opposing team is named from the first leg. [call] stays the
+/// individual room's.
 ///
 /// Refusals, in order: a room that is missing, deleted or not the reader's to
 /// see, `friend_duel.not_found`; a round outside `1 .. size`,
@@ -508,40 +507,23 @@ final class GetFriendDuelRound {
     if (!reading.isMember || mine == null) {
       return const Result.err(_notAPlayer);
     }
-    final count = duel.teamCount ?? 0;
-    // NKtlg11b2
-    if (round < 1 || (!reading.knockout && round > count)) {
+    // NKtlg11b4
+    if (round < 1) {
       return const Result.err(_roundInvalid);
     }
 
-    FriendDuelTeamId? opponent;
-    var hidden = false;
-    final FriendDuelRoundStatus status;
-    if (!reading.knockout && round == count) {
-      final decider = reading.teamFinal;
-      final finalStatus = decider?.status;
-      if (decider == null || finalStatus == null) {
-        return const Result.err(_roundNotFound);
+    FriendDuelTeamRoundView? view;
+    for (final candidate in reading.teamRounds) {
+      if (candidate.round == round) {
+        view = candidate;
       }
-      if (mine != decider.first && mine != decider.second) {
-        return const Result.err(_notYourRound);
-      }
-      opponent = mine == decider.first ? decider.second : decider.first;
-      status = finalStatus;
-    } else {
-      FriendDuelTeamRoundView? view;
-      for (final candidate in reading.teamRounds) {
-        if (candidate.round == round) {
-          view = candidate;
-        }
-      }
-      if (view == null) {
-        return const Result.err(_roundNotFound);
-      }
-      opponent = view.opponentId ?? view.match?.opponentId;
-      hidden = view.opponentHidden;
-      status = view.status;
     }
+    if (view == null) {
+      return const Result.err(_roundNotFound);
+    }
+    final opponent = view.opponentId ?? view.match?.opponentId;
+    final hidden = view.opponentHidden;
+    final status = view.status;
 
     List<UserId> playersOf(FriendDuelTeamId team) => <UserId>[
       for (final player in reading.members)

@@ -7,6 +7,7 @@ import '../group/fakes.dart';
 import 'friend_duel_fakes.dart';
 
 // NKtlg11b1
+// NKtlg11b4
 const _groupId = '11111111-1111-1111-1111-111111111111';
 const _duelId = '33333333-3333-3333-3333-333333333333';
 
@@ -134,6 +135,16 @@ final class _Ties implements FriendDuelTieStore {
 }
 
 final class _Teams implements FriendDuelTeamStore {
+  Map<FriendDuelTeamId, List<UserId>> rosters = _rosters;
+  FriendDuelTeamId? champion;
+  AppError? failChampion;
+
+  @override
+  Future<Result<FriendDuelTeamId?>> championTeamOf(FriendDuelId duelId) async {
+    final failure = failChampion;
+    return failure != null ? Result.err(failure) : Result.ok(champion);
+  }
+
   @override
   Future<Result<List<FriendDuelTeam>>> teamsOf(FriendDuelId duelId) async =>
       Result.ok(_teamList);
@@ -141,7 +152,7 @@ final class _Teams implements FriendDuelTeamStore {
   @override
   Future<Result<Map<FriendDuelTeamId, List<UserId>>>> rostersOf(
     FriendDuelId duelId,
-  ) async => Result.ok(_rosters);
+  ) async => Result.ok(rosters);
 
   @override
   Object? noSuchMethod(Invocation invocation) =>
@@ -162,11 +173,13 @@ void main() {
   late InMemoryFriendDuelStore store;
   late _Sheets sheets;
   late _Ties ties;
+  late _Teams teams;
 
   setUp(() {
     store = InMemoryFriendDuelStore()..rooms.add(_running());
     store.players[_duelId] = <String>[for (var i = 1; i <= 24; i++) _p(i)];
     sheets = _Sheets();
+    teams = _Teams();
     ties = _Ties()
       ..ties = [
         _tie(stage: 1, place: 0, first: 1, second: 2, rounds: [1, 2]),
@@ -177,7 +190,7 @@ void main() {
   Future<Result<FriendDuelReading>> read(int player) =>
       GetFriendDuel(
         store: store,
-        teams: _Teams(),
+        teams: teams,
         ties: ties,
         sheets: sheets,
         groups: InMemoryGroupRepository(),
@@ -261,5 +274,60 @@ void main() {
     final failed = await read(1);
 
     expect((failed as Err<FriendDuelReading>).error.code, 'db.down');
+  });
+
+  test('a team short of a player is refused', () async {
+    teams.rosters = {..._rosters, _team(4): _rosters[_team(4)]!.sublist(1)};
+
+    final failed = await read(1);
+
+    expect(
+      (failed as Err<FriendDuelReading>).error.code,
+      'friend_duel.sheet_inconsistent',
+    );
+  });
+
+  test('a team room without a tie store cannot be read', () async {
+    final failed =
+        await GetFriendDuel(
+          store: store,
+          teams: teams,
+          sheets: sheets,
+          groups: InMemoryGroupRepository(),
+          profiles: _Profiles(),
+          clock: FakeClock(DateTime.utc(2026, 12, 7)),
+        ).call(
+          principal: principalUser(userId: _p(1)),
+          duelId: _duelId,
+        );
+
+    expect(
+      (failed as Err<FriendDuelReading>).error.code,
+      'friend_duel.teams_unavailable',
+    );
+  });
+
+  group('a finished room', () {
+    setUp(() {
+      final inFinal = store.rooms.single.startFinal();
+      final finished = (inFinal as Ok<FriendDuel>).value.finish();
+      store.rooms[0] = (finished as Ok<FriendDuel>).value;
+    });
+
+    test('carries the stored champion team', () async {
+      teams.champion = _team(2);
+
+      final reading = await ok(1);
+
+      expect(reading.championTeamId, _team(2));
+    });
+
+    test('passes a failed read of the champion through', () async {
+      teams.failChampion = const AppError.transient('db.down', 'down');
+
+      final failed = await read(1);
+
+      expect((failed as Err<FriendDuelReading>).error.code, 'db.down');
+    });
   });
 }

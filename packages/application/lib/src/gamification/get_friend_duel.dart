@@ -321,11 +321,13 @@ final class FriendDuelReading {
 /// It is not recomputed: a result corrected after the crowning changes the
 /// decision of the final, never the champion.
 ///
-/// **An approved team room** (section 16 of the plan) is read by the same
-/// rules between TEAMS: [FriendDuelReading.teamPlacings], `teamRounds`,
-/// `teamFinal` and `championTeamId`; the individual fields stay empty. A
-/// round's figures are the stored points of each team's players, added up
-/// (`FriendDuelTeamScoring`).
+/// **An approved team room** is read from its knockout ties
+/// ([FriendDuelTieStore]): `teamRounds` are the legs of the reader's team,
+/// `teamFinal` the tie of the last stage and `championTeamId` the stored
+/// champion; there is no table, and the individual fields stay empty. A
+/// leg's figures are the stored points of each team's players, added up
+/// (`FriendDuelTeamScoring`). Without a tie store a team room cannot be read
+/// (`friend_duel.teams_unavailable`).
 ///
 /// Never throws; returns a typed [Result].
 final class GetFriendDuel {
@@ -624,143 +626,19 @@ final class GetFriendDuel {
       }
       members = (players as Ok<List<UserId>>).value;
     }
+    // NKtlg11b4
     final tieStore = _ties;
-    if (tieStore != null) {
-      return _readKnockoutRoom(
-        duel: duel,
-        sheet: sheet,
-        reader: reader,
-        members: members,
-        teams: teams,
-        playerTeams: playerTeams,
-        store: tieStore,
-      );
+    if (tieStore == null) {
+      return const Result.err(_teamsUnavailable);
     }
-    final ranked = friendDuelTeamTable(
+    return _readKnockoutRoom(
+      duel: duel,
       sheet: sheet,
+      reader: reader,
+      members: members,
       teams: teams,
       playerTeams: playerTeams,
-    );
-    if (ranked is Err<FriendDuelTeamTable>) {
-      return Result.err(ranked.error);
-    }
-    final (:placings, :complete) = (ranked as Ok<FriendDuelTeamTable>).value;
-
-    final mine = playerTeams[reader];
-    final views = <FriendDuelTeamRoundView>[];
-    if (mine != null) {
-      final robin = <H2hRoundRef>[
-        for (final round in sheet.rounds)
-          if (round.number >= 1 && round.number < count) round,
-      ]..sort((a, b) => a.number.compareTo(b.number));
-      // The team's matches over every started round, live ones included.
-      final played = FriendDuelTeamScoring.table(
-        teams: teams,
-        rosters: playerTeams,
-        settledRounds: <int>{
-          for (final round in robin)
-            if (_roundStatus(sheet, round.number) !=
-                FriendDuelRoundStatus.upcoming)
-              round.number,
-        },
-        scores: sheet.scores,
-        turns: sheet.turns,
-      );
-      if (played is Err<List<FriendDuelTeamStanding>>) {
-        return Result.err(played.error);
-      }
-      final matches = <int, FriendDuelTeamMatch>{
-        for (final standing
-            in (played as Ok<List<FriendDuelTeamStanding>>).value)
-          if (standing.teamId == mine)
-            for (final match in standing.matches) match.round: match,
-      };
-      final now = _clock.nowUtc().toUtc();
-      for (final round in robin) {
-        final status = _roundStatus(sheet, round.number);
-        final firstKickoff = sheet.firstKickoffs[round.number];
-        final match = matches[round.number];
-        final secret = friendDuelOpponentSecret(
-          status: status,
-          firstKickoff: firstKickoff,
-          now: now,
-        );
-        views.add(
-          FriendDuelTeamRoundView(
-            round: round.number,
-            day: round.day,
-            status: status,
-            fixtureCount: sheet.fixtureCounts[round.number] ?? 0,
-            firstKickoff: firstKickoff,
-            match: secret ? null : match,
-            opponentHidden: secret,
-            revealsAt: secret && status == FriendDuelRoundStatus.live
-                ? firstKickoff
-                : null,
-            ownPoints: secret ? match?.points : null,
-          ),
-        );
-      }
-    }
-
-    FriendDuelTeamFinalView? finalView;
-    if (complete && placings.length >= 2) {
-      final finalRound = sheet.rounds.where((r) => r.number == count);
-      final finalStatus = finalRound.isEmpty
-          ? null
-          : _roundStatus(sheet, count);
-      FriendDuelTeamFinalDecision? decision;
-      if (finalStatus == FriendDuelRoundStatus.settled) {
-        final decided = await decideFriendDuelTeamFinal(
-          sheets: _sheets,
-          duel: duel,
-          first: placings[0],
-          second: placings[1],
-          playerTeams: playerTeams,
-        );
-        if (decided is Err<FriendDuelTeamFinalDecision>) {
-          return Result.err(decided.error);
-        }
-        decision = (decided as Ok<FriendDuelTeamFinalDecision>).value;
-      }
-      finalView = FriendDuelTeamFinalView(
-        round: count,
-        first: placings[0].teamId,
-        second: placings[1].teamId,
-        status: finalStatus,
-        decision: decision,
-      );
-    }
-
-    FriendDuelTeamId? champion;
-    final teamStore = _teams;
-    if (duel.status == FriendDuelStatus.finished && teamStore != null) {
-      final stored = await teamStore.championTeamOf(duel.id);
-      if (stored is Err<FriendDuelTeamId?>) {
-        return Result.err(stored.error);
-      }
-      champion = (stored as Ok<FriendDuelTeamId?>).value;
-    }
-
-    final profiles = await _profiles.profilesOf(members);
-    if (profiles is Err<Map<UserId, WeeklyLeagueMemberProfile>>) {
-      return Result.err(profiles.error);
-    }
-    return Result.ok(
-      FriendDuelReading(
-        duel: duel,
-        readerId: reader,
-        members: List<UserId>.unmodifiable(members),
-        isMember: mine != null,
-        profiles:
-            (profiles as Ok<Map<UserId, WeeklyLeagueMemberProfile>>).value,
-        teams: teams,
-        playerTeams: playerTeams,
-        teamPlacings: placings,
-        teamRounds: List<FriendDuelTeamRoundView>.unmodifiable(views),
-        teamFinal: finalView,
-        championTeamId: champion,
-      ),
+      store: tieStore,
     );
   }
 
@@ -1025,84 +903,6 @@ FriendDuelRoundStatus _roundStatus(FriendDuelSheet sheet, int number) {
   return sheet.settledRounds.contains(number)
       ? FriendDuelRoundStatus.settled
       : FriendDuelRoundStatus.live;
-}
-
-/// A team room's table and whether all its round-robin rounds are settled.
-typedef FriendDuelTeamTable = ({
-  List<FriendDuelTeamStanding> placings,
-  bool complete,
-});
-
-/// The table of a team room over its settled round-robin rounds
-/// (`1 .. teams - 1`). The final never enters it. Shared by [GetFriendDuel]
-/// and `AdvanceFriendDuels`, so both see the same finalists.
-Result<FriendDuelTeamTable> friendDuelTeamTable({
-  required FriendDuelSheet sheet,
-  required List<FriendDuelTeam> teams,
-  required Map<UserId, FriendDuelTeamId> playerTeams,
-}) {
-  final settled = <int>{
-    for (final round in sheet.rounds)
-      if (round.number >= 1 &&
-          round.number < teams.length &&
-          _roundStatus(sheet, round.number) == FriendDuelRoundStatus.settled)
-        round.number,
-  };
-  final ranked = FriendDuelTeamScoring.table(
-    teams: teams,
-    rosters: playerTeams,
-    settledRounds: settled,
-    scores: sheet.scores,
-    turns: sheet.turns,
-  );
-  if (ranked is Err<List<FriendDuelTeamStanding>>) {
-    return Result.err(ranked.error);
-  }
-  return Result.ok((
-    placings: (ranked as Ok<List<FriendDuelTeamStanding>>).value,
-    complete: settled.length == teams.length - 1,
-  ));
-}
-
-/// Reads the figures of the two finalist teams' players and decides the final
-/// of the team room [duel].
-Future<Result<FriendDuelTeamFinalDecision>> decideFriendDuelTeamFinal({
-  required FriendDuelSheetReader sheets,
-  required FriendDuel duel,
-  required FriendDuelTeamStanding first,
-  required FriendDuelTeamStanding second,
-  required Map<UserId, FriendDuelTeamId> playerTeams,
-}) async {
-  final finalists = <UserId>[
-    for (final team in <FriendDuelTeamId>[first.teamId, second.teamId])
-      for (final entry in playerTeams.entries)
-        if (entry.value == team) entry.key,
-  ];
-  final read = await sheets.finalistsOf(duel: duel, players: finalists);
-  if (read is Err<List<FriendDuelFinalist>>) {
-    return Result.err(read.error);
-  }
-  final figures = (read as Ok<List<FriendDuelFinalist>>).value;
-  if (figures.length != finalists.length) {
-    return const Result.err(
-      AppError.invariant(
-        'friend_duel.final_figures_missing',
-        'The final has no figures for one of its players',
-      ),
-    );
-  }
-  return FriendDuelTeamScoring.decideFinal(
-    first: FriendDuelTeamScoring.finalistOf(
-      standing: first,
-      rosters: playerTeams,
-      figures: figures,
-    ),
-    second: FriendDuelTeamScoring.finalistOf(
-      standing: second,
-      rosters: playerTeams,
-      figures: figures,
-    ),
-  );
 }
 
 /// Whether [sheet] holds each seat `0 .. size - 1` once, and each player once.
