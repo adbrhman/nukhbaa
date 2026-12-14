@@ -1462,3 +1462,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg06: contracts: DTO المواجهة والتوازن (إضافة فقط)؛ التالي tlg07 (بعد موافقة المالك على المسار)؛ لا دفع قبل tlg11 | اختبار: packages/contracts/test/friend_duel_tie_dto_test.dart | NKtlg06
 
 - tlg07a: application: `GetFriendDuelTies` لقراءة المواجهات؛ التالي tlg07b (المسار، موافق عليه)؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/get_friend_duel_ties_test.dart | NKtlg07a
+
+- tlg07b: server: مسار مواجهات غرفة الفرق `GET /groups/{id}/duels/{duelId}/ties`؛ التالي tlg08 (api_client)؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_ties_route_test.dart | NKtlg07b

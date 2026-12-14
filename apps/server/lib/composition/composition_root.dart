@@ -267,6 +267,7 @@ final class CompositionRoot {
     this.reviewFriendDuel,
     this.moderateFriendDuel,
     this.getFriendDuelRound,
+    this.getFriendDuelTies,
     this.openFriendDuelTeam,
     this.addFriendDuelTeamMember,
     this.removeFriendDuelTeamMember,
@@ -524,6 +525,7 @@ final class CompositionRoot {
     this.reviewFriendDuel,
     this.moderateFriendDuel,
     this.getFriendDuelRound,
+    this.getFriendDuelTies,
     this.openFriendDuelTeam,
     this.addFriendDuelTeamMember,
     this.removeFriendDuelTeamMember,
@@ -3004,6 +3006,10 @@ final class CompositionRoot {
   /// tests that do not provide one.
   final GetFriendDuelRound? getFriendDuelRound;
 
+  /// The knockout ties of a team room (tlg07b); null in tests that do not
+  /// provide one.
+  final GetFriendDuelTies? getFriendDuelTies;
+
   /// Takes a seat in a friend duel room, and tells the owner when the last
   /// seat fills (fdl17a); null in tests that do not provide one.
   final JoinFriendDuel? joinFriendDuel;
@@ -4587,6 +4593,12 @@ final class CompositionRoot {
         groups: groupRepository,
         profiles: PostgresWeeklyLeagueProfileReader(connection),
         clock: clock,
+      ),
+      // NKtlg07b
+      getFriendDuelTies: GetFriendDuelTies(
+        store: PostgresFriendDuelStore(connection),
+        groups: groupRepository,
+        ties: PostgresFriendDuelTieStore(connection),
       ),
       getFriendDuelRound: GetFriendDuelRound(
         room: GetFriendDuel(

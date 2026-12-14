@@ -406,3 +406,34 @@ String? _avatarUrlOf(
   }
   return avatarUrlOf(userId: userId, updatedAt: updatedAt);
 }
+
+// NKtlg07b
+/// The knockout of a team room. The totals are the use-case's.
+FriendDuelTiesDto friendDuelTiesToDto(FriendDuelTiesReading reading) =>
+    FriendDuelTiesDto(
+      stageCount: reading.stageCount,
+      ties: [
+        for (final view in reading.ties)
+          FriendDuelTieDto(
+            id: view.tie.id.value,
+            stage: view.tie.stage,
+            place: view.tie.place,
+            firstTeamId: view.tie.firstTeamId.value,
+            secondTeamId: view.tie.secondTeamId?.value,
+            firstTotal: view.firstTotal,
+            secondTotal: view.secondTotal,
+            winnerTeamId: view.tie.winnerTeamId?.value,
+            decidedBy: view.tie.decidedBy?.code,
+            legs: [
+              for (final leg in view.tie.legs)
+                FriendDuelTieLegDto(
+                  legNo: leg.legNo,
+                  round: leg.roundNo,
+                  hostTeamId: leg.hostTeamId?.value,
+                  firstPoints: leg.firstPoints,
+                  secondPoints: leg.secondPoints,
+                ),
+            ],
+          ),
+      ],
+    );
