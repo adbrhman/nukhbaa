@@ -38,3 +38,23 @@ abstract interface class FriendDuelRosterStore {
     required DateTime at,
   });
 }
+
+// NKtlg10d1
+/// Sends a full team room to the owner's review when its organizer starts it
+/// (docs/handoff/two-leg-duels-plan.md, tlg10d). The Postgres adapter comes
+/// with tlg10d2.
+abstract interface class FriendDuelStartStore {
+  /// Moves the gathering team room [duelId] to `awaiting_approval` and logs
+  /// `filled` for [by] at [at] (UTC), in one transaction that locks the
+  /// room's row first. Returns the room as stored.
+  ///
+  /// The room is missing or deleted -> `friend_duel.not_found`; suspended ->
+  /// `friend_duel.suspended`; no longer gathering ->
+  /// `friend_duel.not_gathering`; a team is not full ->
+  /// `friend_duel.not_full`.
+  Future<Result<FriendDuel>> startTeamRoom({
+    required FriendDuelId duelId,
+    required UserId by,
+    required DateTime at,
+  });
+}

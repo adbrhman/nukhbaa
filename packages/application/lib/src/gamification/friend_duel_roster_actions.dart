@@ -1,10 +1,12 @@
 import 'package:application/src/common/clock.dart';
+import 'package:application/src/gamification/join_friend_duel.dart';
 import 'package:application/src/gamification/ports/friend_duel_roster_store.dart';
 import 'package:application/src/gamification/ports/friend_duel_store.dart';
 import 'package:application/src/gamification/ports/friend_duel_strength_reader.dart';
 import 'package:application/src/gamification/ports/friend_duel_team_store.dart';
 import 'package:application/src/group/ports/group_repository.dart';
 import 'package:application/src/identity/authorization.dart';
+import 'package:application/src/notification/owner_inbox.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
 
@@ -313,5 +315,121 @@ final class DistributeFriendDuelTeams {
       placements: placements,
       at: now,
     );
+  }
+}
+
+// NKtlg10d1
+/// Use-case: the organizer of a full team room starts the competition, which
+/// sends the room to the owner's review (owner's decision of 2026-12-14,
+/// docs/handoff/two-leg-duels-plan.md).
+///
+/// Every team must be at its size with its leader in it. An unbalanced room
+/// ([FriendDuelBalancePolicy]) starts only when [call] is given `confirmed`.
+/// The owners are told once the room moved; a notice that fails never fails
+/// the start.
+///
+/// Never throws; returns a typed [Result].
+final class StartFriendDuelTeamRoom {
+  /// Creates the use-case over its collaborators.
+  const StartFriendDuelTeamRoom({
+    required FriendDuelStore rooms,
+    required GroupRepository groups,
+    required FriendDuelTeamStore teams,
+    required FriendDuelStrengthReader strengths,
+    required FriendDuelStartStore starter,
+    required Clock clock,
+    required OwnerNotices owners,
+  }) : _rooms = rooms,
+       _groups = groups,
+       _teams = teams,
+       _strengths = strengths,
+       _starter = starter,
+       _clock = clock,
+       _owners = owners;
+
+  final FriendDuelStore _rooms;
+  final GroupRepository _groups;
+  final FriendDuelTeamStore _teams;
+  final FriendDuelStrengthReader _strengths;
+  final FriendDuelStartStore _starter;
+  final Clock _clock;
+  final OwnerNotices _owners;
+
+  /// Starts the room [duelId]; returns the room.
+  Future<Result<FriendDuel>> call({
+    required AuthenticatedUser principal,
+    required String duelId,
+    bool confirmed = false,
+  }) async {
+    final read = await _squadsOf(
+      rooms: _rooms,
+      groups: _groups,
+      teams: _teams,
+      principal: principal,
+      duelId: duelId,
+    );
+    if (read is Err<_Squads>) {
+      return Result.err(read.error);
+    }
+    final squads = (read as Ok<_Squads>).value;
+    if (squads.duel.status != FriendDuelStatus.gathering) {
+      return const Result.err(
+        AppError.invariant(
+          'friend_duel.not_gathering',
+          'The room is not gathering players',
+        ),
+      );
+    }
+
+    final manned = <FriendDuelTeamId, List<UserId>>{
+      for (final team in squads.teams)
+        if (squads.rosters[team.id] case final List<UserId> players
+            when players.length == squads.duel.teamSize &&
+                players.contains(team.leaderId))
+          team.id: players,
+    };
+    if (manned.length != squads.duel.teamCount) {
+      return const Result.err(
+        AppError.invariant(
+          'friend_duel.not_full',
+          'Every team must be full before the start',
+        ),
+      );
+    }
+
+    final now = _clock.nowUtc();
+    final points = await _strengths.currentPointsOf(
+      players: [for (final players in manned.values) ...players],
+      at: now,
+    );
+    if (points is Err<Map<UserId, int>>) {
+      return Result.err(points.error);
+    }
+    final scores = (points as Ok<Map<UserId, int>>).value;
+    final balance = FriendDuelBalancePolicy.assess({
+      for (final MapEntry(:key, :value) in manned.entries)
+        key: [for (final player in value) scores[player] ?? 0],
+    });
+    if (balance is Err<FriendDuelBalance>) {
+      return Result.err(balance.error);
+    }
+    final allowed = FriendDuelBalancePolicy.checkStart(
+      balance: (balance as Ok<FriendDuelBalance>).value,
+      confirmed: confirmed,
+    );
+    if (allowed is Err<void>) {
+      return Result.err(allowed.error);
+    }
+
+    final started = await _starter.startTeamRoom(
+      duelId: squads.duel.id,
+      by: principal.userId,
+      at: now,
+    );
+    if (started is Ok<FriendDuel>) {
+      final text = friendDuelFullText(started.value);
+      await _owners.tell(title: text.title, body: text.body);
+    }
+    return started;
   }
 }
