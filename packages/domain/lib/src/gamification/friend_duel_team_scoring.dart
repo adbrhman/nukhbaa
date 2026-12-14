@@ -206,20 +206,22 @@ abstract final class FriendDuelTeamScoring {
     required List<H2hRoundScore> scores,
     List<int> turns = const <int>[],
   }) {
-    final scheduled = FriendDuelTeamPolicy.schedule(
-      seats: [
-        for (final team in teams)
-          if (team.slot case final int slot)
-            FriendDuelTeamSeat(teamId: team.id, slot: slot),
-      ],
-      turns: turns,
-    );
+    final seats = [
+      for (final team in teams)
+        if (team.slot case final int slot)
+          FriendDuelTeamSeat(teamId: team.id, slot: slot),
+    ];
+    final scheduled = FriendDuelTeamPolicy.schedule(seats: seats, turns: turns);
     if (scheduled is Err<List<FriendDuelTeamPairing>>) {
       return Result.err(scheduled.error);
     }
     final pairings = (scheduled as Ok<List<FriendDuelTeamPairing>>).value;
     // A team with no seat is left out of the schedule, not of the room.
-    if (pairings.length != teams.length * (teams.length - 1) ~/ 2) {
+    // NKtlg04cb: an odd room has no pairings, only its teams.
+    final expected = teams.length.isEven
+        ? teams.length * (teams.length - 1) ~/ 2
+        : 0;
+    if (seats.length != teams.length || pairings.length != expected) {
       return const Result.err(
         AppError.invariant(
           'friend_duel.invalid_seats',

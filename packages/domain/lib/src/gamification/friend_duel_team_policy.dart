@@ -56,14 +56,14 @@ final class FriendDuelTeamPolicy {
   /// The largest team, its leader included.
   static const int maxTeamSize = 30;
 
-  /// Whether a room may have [count] teams: even, [minTeams] to [maxTeams].
+  /// Whether a room may have [count] teams: [minTeams] to [maxTeams].
   static bool isValidTeamCount(int count) =>
-      count >= minTeams && count <= maxTeams && count.isEven;
+      count >= minTeams && count <= maxTeams;
 
-  /// Whether a team may hold [size] players: even, [minTeamSize] to
+  /// Whether a team may hold [size] players: [minTeamSize] to
   /// [maxTeamSize]. Every team of a room has the same size.
   static bool isValidTeamSize(int size) =>
-      size >= minTeamSize && size <= maxTeamSize && size.isEven;
+      size >= minTeamSize && size <= maxTeamSize;
 
   /// [raw] as a number of teams.
   static Result<int> parseTeamCount(int? raw) {
@@ -79,7 +79,7 @@ final class FriendDuelTeamPolicy {
       return const Result.err(
         AppError.validation(
           'friend_duel.invalid_team_size',
-          'A team has an even number of players, from 6 to 30.',
+          'A team has from 6 to 30 players.',
         ),
       );
     }
@@ -173,6 +173,11 @@ final class FriendDuelTeamPolicy {
         ),
       );
     }
+    // NKtlg04cb: an odd number of teams has no round-robin; the two-leg
+    // knockout gives the extra team a bye instead.
+    if (count.isOdd) {
+      return const Result.ok(<FriendDuelTeamPairing>[]);
+    }
     final pairings = <FriendDuelTeamPairing>[];
     for (var round = 1; round <= rounds; round++) {
       final turn = H2hLeaguePolicy.turnOf(round: round, turns: turns);
@@ -198,6 +203,6 @@ final class FriendDuelTeamPolicy {
 
   static const AppError _invalidTeamCount = AppError.validation(
     'friend_duel.invalid_team_count',
-    'A room has an even number of teams, from 2 to 8.',
+    'A room has from 2 to 8 teams.',
   );
 }

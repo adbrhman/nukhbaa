@@ -1444,3 +1444,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg04b: application: `AdvanceFriendDuelKnockout` (سحب الدور الأول، نقاط الأرجل، الحسم بالمجموع والوقت الإضافي والترجيح، الدور التالي من أول جولة لم تُقفل، تتويج الفريق) ومنفذ القراءة `FriendDuelMonthReader` مع الاختبار؛ لم تُربط بعد بـ`AdvanceFriendDuels`؛ التالي tlg04c (الربط ورفع شرط الزوجية)؛ لم يُدفع شيء | اختبار: packages/application/test/gamification/advance_friend_duel_knockout_test.dart | NKtlg04b
 
 - tlg04ca: application: ربط `AdvanceFriendDuelKnockout` بـ`AdvanceFriendDuels` (معامل اختياري، ويُركَّب في الخادم مع tlg05)؛ التالي tlg04cb؛ لم يُدفع شيء | اختبار: advance_friend_duel_knockout_test.dart | NKtlg04ca
+
+- tlg04cb: domain: رفع شرط الزوجية لعدد الفرق وحجم الفريق؛ التالي tlg05؛ لا دفع قبل tlg05 | اختبار: friend_duel_team_test.dart وadvance_friend_duel_knockout_test.dart | NKtlg04cb

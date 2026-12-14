@@ -364,6 +364,38 @@ Future<FriendDuelAdvanceRun> _job(AdvanceFriendDuels job) async =>
     ((await job()) as Ok<FriendDuelAdvanceRun>).value;
 
 void main() {
+  // NKtlg04cb
+  test('three teams: one tie and one bye', () async {
+    final h = _harness(3);
+
+    final step = await _go(h);
+
+    expect(step.stagesDrawn, 1);
+    expect(h.ties.stored, hasLength(2));
+    expect(
+      h.ties.stored.where((tie) => tie.secondTeamId == null),
+      hasLength(1),
+    );
+  });
+
+  test('three teams without the knockout are reported, never crowned by the '
+      'round-robin', () async {
+    final h = _harness(3);
+    h.sheets.sheet = _sheet(3, settled: 3);
+    final job = AdvanceFriendDuels(
+      store: h.rooms,
+      sheets: h.sheets,
+      switches: _Switches(),
+      teams: h.teams,
+    );
+
+    final run = await _job(job);
+
+    expect(run.failures[_duelId]?.code, 'friend_duel.teams_unavailable');
+    expect(h.rooms.rooms.single.status, FriendDuelStatus.running);
+    expect(h.teams.champion, isNull);
+  });
+
   // NKtlg04ca
   test('the job moves a team room through the knockout when it has '
       'one', () async {

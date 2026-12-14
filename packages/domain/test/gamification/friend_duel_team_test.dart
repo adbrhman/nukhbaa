@@ -71,14 +71,14 @@ void main() {
   });
 
   group('shape', () {
-    test('teams are even, from 2 to 8', () {
+    test('teams are from 2 to 8', () {
       final valid = [
         for (var count = 0; count <= 12; count++)
           if (FriendDuelTeamPolicy.isValidTeamCount(count)) count,
       ];
-      expect(valid, [2, 4, 6, 8]);
+      expect(valid, [2, 3, 4, 5, 6, 7, 8]);
       expect(_ok(FriendDuelTeamPolicy.parseTeamCount(4)), 4);
-      for (final raw in [null, 0, 3, 10]) {
+      for (final raw in [null, 0, 1, 9]) {
         expect(
           _code(FriendDuelTeamPolicy.parseTeamCount(raw)),
           'friend_duel.invalid_team_count',
@@ -86,13 +86,13 @@ void main() {
       }
     });
 
-    test('a team is even, from 6 to 30', () {
+    test('a team is from 6 to 30', () {
       final valid = [
         for (var size = 0; size <= 40; size++)
           if (FriendDuelTeamPolicy.isValidTeamSize(size)) size,
       ];
-      expect(valid, [for (var size = 6; size <= 30; size += 2) size]);
-      for (final raw in [null, 4, 7, 32]) {
+      expect(valid, [for (var size = 6; size <= 30; size++) size]);
+      for (final raw in [null, 4, 5, 31]) {
         expect(
           _code(FriendDuelTeamPolicy.parseTeamSize(raw)),
           'friend_duel.invalid_team_size',
@@ -133,7 +133,7 @@ void main() {
         'friend_duel.duplicate_team',
       );
       expect(
-        _code(draw(_teams(3), count: 3)),
+        _code(draw(_teams(9), count: 9)),
         'friend_duel.invalid_team_count',
       );
     });
@@ -151,6 +151,21 @@ void main() {
   });
 
   group('schedule', () {
+    test('an odd room has no round-robin pairings', () {
+      for (final count in [3, 5, 7]) {
+        final turns = FriendDuelTeamPolicy.drawTurns(
+          teamCount: count,
+          random: Random(2),
+        );
+        expect(
+          _ok(
+            FriendDuelTeamPolicy.schedule(seats: _seats(count), turns: turns),
+          ),
+          isEmpty,
+        );
+      }
+    });
+
     test('every count: each pair meets once, each team once a round', () {
       for (var count = 2; count <= 8; count += 2) {
         final pairings = _ok(

@@ -189,8 +189,8 @@ void main() {
         _create(size: size, mode: FriendDuelMode.teams, teamSize: teamSize),
       );
       expect(refused(12, null), 'friend_duel.invalid_team_size');
-      expect(refused(14, 7), 'friend_duel.invalid_team_size');
-      for (final size in [18, 20, 108]) {
+      expect(refused(10, 5), 'friend_duel.invalid_team_size');
+      for (final size in [20, 6, 54]) {
         expect(refused(size, 6), 'friend_duel.invalid_team_count');
       }
       expect(_code(_create(teamSize: 6)), 'friend_duel.unexpected_team_size');
