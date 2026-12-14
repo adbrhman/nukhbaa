@@ -1404,3 +1404,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - sqd04a: `Group.system` في domain (create وfromStored بافتراضي monthly، rename وregenerateInvite والمساواة تحمله) واختباره، خطوة إضافية قبل sqd04 لأن الكيان لم يكن يحمل النظام؛ لم يُدفع شيء | اختبار: packages/domain/test/group/group_test.dart | NKsqd04a
 
 - sqd04b: application: CreateGroup يأخذ system (افتراضي monthly) ويمرّره إلى Group.create، وGroupInvitation يحمل system (افتراضي monthly) واختباراتهما؛ لم يُدفع شيء | اختبار: packages/application/test/group/create_group_test.dart وgroup_invitation_system_test.dart | NKsqd04b
+
+- sqd04c: infrastructure: `PostgresGroupRepository` يكتب `system` عند الإنشاء ويقرأه في findGroup وfindByInviteCode وlistGroupsForUser، وقيمة غائبة أو مجهولة تعطي `group.row_corrupt`؛ `updateGroup` لا يتغيّر؛ تحتاج هجرة 0243 على القاعدة الحيّة قبل الدفع؛ لم يُدفع شيء | اختبار: packages/infrastructure/test/group/postgres_group_repository_test.dart | NKsqd04c

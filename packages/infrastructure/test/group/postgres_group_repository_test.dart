@@ -101,12 +101,13 @@ SeasonId get _sId => (SeasonId.tryParse(_seasonId) as Ok<SeasonId>).value;
 InviteCode get _code =>
     (InviteCode.tryParse(_inviteCode) as Ok<InviteCode>).value;
 
-Group _group() => Group.fromStored(
+Group _group({GroupSystem system = GroupSystem.monthly}) => Group.fromStored(
   id: _gId,
   ownerId: _uOwner,
   name: 'The Lads',
   inviteCode: _code,
   createdAt: DateTime.utc(2026, 7, 1),
+  system: system,
 );
 
 GroupMembership _ownerMembership() =>
@@ -141,12 +142,21 @@ Map<String, dynamic> _groupRow({
   Object? name = 'The Lads',
   String invite = _inviteCode,
   Object createdAt = '2026-07-01T00:00:00.000Z',
+  Object? system = 'monthly',
 }) => {
   'id': id,
   'owner_id': ownerId,
   'name': name,
   'invite_code': invite,
   'created_at': createdAt,
+  'system': system,
+};
+
+Map<String, dynamic> _myGroupRow({Object? system = 'monthly'}) => {
+  ..._groupRow(system: system),
+  'my_role': 'owner',
+  'my_joined_at': '2026-07-01T00:00:00.000Z',
+  'member_count': 3,
 };
 
 Map<String, dynamic> _membershipRow({
@@ -205,6 +215,7 @@ void main() {
           'owner_id': _ownerId,
           'name': 'The Lads',
           'invite_code': _inviteCode,
+          'system': 'monthly',
         });
         // Owner membership binding (role owner, UTC joined_at).
         expect(conn.parameters[1]['id'], _membershipId);
@@ -215,6 +226,21 @@ void main() {
         expect((conn.parameters[1]['joined_at']! as DateTime).isUtc, isTrue);
       },
     );
+
+    test('binds a non-default system as its wire token', () async {
+      final conn = _FakeConnection([const Result.ok([]), const Result.ok([])]);
+      final repo = PostgresGroupRepository(conn);
+
+      final result = await repo.createGroupWithOwner(
+        _group(system: GroupSystem.weekly),
+        _ownerMembership(),
+      );
+
+      expect(result, isA<Ok<void>>());
+      expect(conn.sqls[0], contains('invite_code, system)'));
+      expect(conn.sqls[0], contains('@invite_code, @system)'));
+      expect(conn.parameters[0]['system'], 'weekly');
+    });
 
     test(
       'a failed group insert short-circuits before the membership insert',
@@ -369,6 +395,36 @@ void main() {
       expect((result as Err<Group?>).error.code, 'group.row_corrupt');
     });
 
+    test('maps the system column and selects it', () async {
+      final conn = _rows([_groupRow(system: 'duels')]);
+      final repo = PostgresGroupRepository(conn);
+
+      final result = await repo.findGroup(_gId);
+
+      expect((result as Ok<Group?>).value!.system, GroupSystem.duels);
+      expect(conn.sqls.single, contains('created_at, system'));
+    });
+
+    test('maps an unknown system to a transient row_corrupt', () async {
+      final repo = PostgresGroupRepository(
+        _rows([_groupRow(system: 'yearly')]),
+      );
+
+      final result = await repo.findGroup(_gId);
+
+      final error = (result as Err<Group?>).error;
+      expect(error.kind, ErrorKind.transient);
+      expect(error.code, 'group.row_corrupt');
+    });
+
+    test('maps an absent system to a transient row_corrupt', () async {
+      final repo = PostgresGroupRepository(_rows([_groupRow(system: null)]));
+
+      final result = await repo.findGroup(_gId);
+
+      expect((result as Err<Group?>).error.code, 'group.row_corrupt');
+    });
+
     test('maps an absent created_at to a transient row_corrupt', () async {
       final conn = _rows([_groupRow()..['created_at'] = 42]);
       final repo = PostgresGroupRepository(conn);
@@ -376,6 +432,33 @@ void main() {
       final result = await repo.findGroup(_gId);
 
       expect((result as Err<Group?>).error.code, 'group.row_corrupt');
+    });
+  });
+
+  group('PostgresGroupRepository.listGroupsForUser', () {
+    test('maps the system of each group and selects g.system', () async {
+      final conn = _rows([_myGroupRow(system: 'daily')]);
+      final repo = PostgresGroupRepository(conn);
+
+      final result = await repo.listGroupsForUser(_uOwner);
+
+      final summary = (result as Ok<List<MyGroupSummary>>).value.single;
+      expect(summary.group.system, GroupSystem.daily);
+      expect(summary.memberCount, 3);
+      expect(conn.sqls.single, contains('g.created_at, g.system,'));
+    });
+
+    test('an unknown system fails the whole list with row_corrupt', () async {
+      final repo = PostgresGroupRepository(
+        _rows([_myGroupRow(), _myGroupRow(system: 'yearly')]),
+      );
+
+      final result = await repo.listGroupsForUser(_uOwner);
+
+      expect(
+        (result as Err<List<MyGroupSummary>>).error.code,
+        'group.row_corrupt',
+      );
     });
   });
 
@@ -387,6 +470,8 @@ void main() {
       final result = await repo.findByInviteCode(_code);
 
       expect((result as Ok<Group?>).value!.id, _gId);
+      expect(result.value!.system, GroupSystem.monthly);
+      expect(conn.sqls.single, contains('created_at, system'));
       expect(conn.sqls.single, contains('WHERE invite_code = @invite_code'));
       expect(conn.parameters.single, {'invite_code': _inviteCode});
     });
