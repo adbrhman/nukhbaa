@@ -32,28 +32,23 @@ const int friendDuelTeamNameMaxLength = 40;
 /// first, then the room of teams (`FriendDuelDto.mode`).
 const List<String> friendDuelModes = <String>['individual', 'teams'];
 
+// NKtlg09 counts
 /// The numbers of teams a team room may have, as `FriendDuelTeamPolicy`
-/// allows them: even, 2 to 8. The server checks the choice again.
-const List<int> friendDuelTeamCounts = <int>[2, 4, 6, 8];
+/// allows them: any number from 2 to 8 (migration 0244 lifted the parity
+/// rule; an odd count gives the extra team a bye). The server checks the
+/// choice again.
+const List<int> friendDuelTeamCounts = <int>[2, 3, 4, 5, 6, 7, 8];
 
+// NKtlg09 sizes
 /// The players a team may hold, its leader included, as
-/// `FriendDuelTeamPolicy` allows them: even, 6 to 30. Every team of a room
-/// has the same size. The server checks the choice again.
-const List<int> friendDuelTeamSizes = <int>[
-  6,
-  8,
-  10,
-  12,
-  14,
-  16,
-  18,
-  20,
-  22,
-  24,
-  26,
-  28,
-  30,
-];
+/// `FriendDuelTeamPolicy` allows them: any number from 6 to 30 (migration
+/// 0244 lifted the parity rule). Every team of a room has the same size. The
+/// server checks the choice again.
+final List<int> friendDuelTeamSizes = List<int>.generate(
+  25,
+  (int i) => 6 + i,
+  growable: false,
+);
 
 /// A kind of room in words; a wire value this build does not know is a
 /// dash.
@@ -103,6 +98,40 @@ String friendDuelOutcomeLabel(String? outcome) => switch (outcome) {
   _ => '',
 };
 
+// NKtlg09 texts
+/// A stage of the knockout by its place from the end: the last is
+/// `النهائي`, the one before it `نصف النهائي`, the one before that `ربع النهائي`.
+/// Stages count from 1 up to [stageCount] (from the ties' read); a stage
+/// outside that is a dash.
+String friendDuelStageLabel(int stage, int stageCount) {
+  if (stage < 1 || stage > stageCount) return '-';
+  return switch (stageCount - stage) {
+    0 => 'النهائي',
+    1 => 'نصف النهائي',
+    2 => 'ربع النهائي',
+    _ => 'الدور $stage',
+  };
+}
+
+/// A leg of a tie: 1 and 2, and 3 for the extra time; any other number is a
+/// dash.
+String friendDuelLegLabel(int legNo) => switch (legNo) {
+  1 => 'الذهاب',
+  2 => 'الإياب',
+  3 => 'الوقت الإضافي',
+  _ => '-',
+};
+
+/// How a tie was decided (`FriendDuelTieDto.decidedBy`); empty while it is
+/// undecided or unknown.
+String friendDuelTieOutcomeLabel(String? decidedBy) => switch (decidedBy) {
+  'aggregate' => 'حُسمت بمجموع الذهاب والإياب',
+  'extra_time' => 'حُسمت بالوقت الإضافي',
+  'tiebreak' => 'حُسمت بالترجيح',
+  'bye' => 'تأهّل مباشرة',
+  _ => '',
+};
+
 /// A refused read or command in words; a code with no words of its own is
 /// left to [ErrorPresenter].
 String friendDuelErrorMessage(AppError error) => switch (error.code) {
@@ -111,8 +140,8 @@ String friendDuelErrorMessage(AppError error) => switch (error.code) {
   'friend_duel.not_group_member' => 'هذه الغرف لأعضاء الشلة فقط.',
   'friend_duel.invalid_size' => 'العدد زوجي من 10 إلى 20.',
   // NKtmd11a errors
-  'friend_duel.invalid_team_count' => 'عدد الفرق زوجي من 2 إلى 8.',
-  'friend_duel.invalid_team_size' => 'حجم الفريق زوجي من 6 إلى 30.',
+  'friend_duel.invalid_team_count' => 'عدد الفرق من 2 إلى 8.',
+  'friend_duel.invalid_team_size' => 'حجم الفريق من 6 إلى 30.',
   'friend_duel.team_name_empty' => 'اكتب اسم الفريق.',
   'friend_duel.team_name_too_long' =>
     'اسم الفريق $friendDuelTeamNameMaxLength حرفًا على الأكثر.',

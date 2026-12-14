@@ -367,7 +367,9 @@ void main() {
     for (final int count in <int>[2, 4, 6, 8]) {
       expect(find.byKey(Key('createDuel.teams.$count')), findsOneWidget);
     }
-    expect(find.byKey(const Key('createDuel.teams.3')), findsNothing);
+    for (final int count in <int>[3, 5, 7]) {
+      expect(find.byKey(Key('createDuel.teams.$count')), findsOneWidget);
+    }
     for (var size = 6; size <= 30; size += 2) {
       expect(find.byKey(Key('createDuel.teamSize.$size')), findsOneWidget);
     }
@@ -417,6 +419,30 @@ void main() {
     expect(find.byKey(const Key('createDuel.title')), findsNothing);
   });
 
+  // NKtlg09
+  testWidgets('a team room takes an odd count and an odd size', (tester) async {
+    final _Server server = _Server();
+    await _pump(tester, server, _Opener(onResult: (_) {}));
+    await _openForm(tester);
+
+    await _type(tester, 'بطولة');
+    await _tapKey(tester, 'createDuel.mode.teams');
+    await _tapKey(tester, 'createDuel.teams.3');
+    await _tapKey(tester, 'createDuel.teamSize.7');
+
+    expect(
+      tester.widget<Text>(find.byKey(const Key('createDuel.total'))).data,
+      'عدد الفرق 3، وحجم الفريق 7، فالمجموع 21 لاعبًا.',
+    );
+
+    await _tapKey(tester, 'createDuel.submit');
+    await _settle(tester);
+
+    expect(server.bodies.single['mode'], 'teams');
+    expect(server.bodies.single['team_size'], 7);
+    expect(server.bodies.single['size'], 21);
+  });
+
   testWidgets('a team room starts at two teams of six', (tester) async {
     final _Server server = _Server();
     await _pump(tester, server, _Opener(onResult: (_) {}));
@@ -433,8 +459,8 @@ void main() {
   });
 
   for (final MapEntry<String, String> refusal in <String, String>{
-    'friend_duel.invalid_team_size': 'حجم الفريق زوجي من 6 إلى 30.',
-    'friend_duel.invalid_team_count': 'عدد الفرق زوجي من 2 إلى 8.',
+    'friend_duel.invalid_team_size': 'حجم الفريق من 6 إلى 30.',
+    'friend_duel.invalid_team_count': 'عدد الفرق من 2 إلى 8.',
   }.entries) {
     testWidgets('a refused team shape (${refusal.key}) reads in words', (
       tester,

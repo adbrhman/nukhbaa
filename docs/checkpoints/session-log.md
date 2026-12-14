@@ -1466,3 +1466,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg07b: server: مسار مواجهات غرفة الفرق `GET /groups/{id}/duels/{duelId}/ties`؛ التالي tlg08 (api_client)؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_ties_route_test.dart | NKtlg07b
 
 - tlg08: api_client: `FriendDuelsApi.ties` لقراءة مواجهات غرفة الفرق؛ التالي tlg09 (نصوص الجوال)؛ لا دفع قبل tlg11 | اختبار: packages/api_client/test/friend_duels_api_test.dart | NKtlg08
+
+- tlg09: mobile: `friend_duel_texts.dart`: عدد الفرق وحجم الفريق بلا شرط الزوجية (القائمتان ونصا الخطأ)، وتسميات الدور والساق وحسم المواجهة؛ نص التوازن مؤجّل إلى tlg10؛ التالي tlg10 (شاشة التوزيع)؛ لا دفع قبل tlg11 | اختبار: apps/mobile/test/features/friend_duels/friend_duel_texts_test.dart وcreate_friend_duel_screen_test.dart | NKtlg09
