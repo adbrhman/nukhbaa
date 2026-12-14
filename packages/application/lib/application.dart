@@ -194,6 +194,7 @@ export 'src/group/delete_group.dart';
 export 'src/group/get_group.dart';
 export 'src/group/get_group_leaderboard.dart';
 export 'src/group/get_group_month_board.dart';
+export 'src/group/get_group_week_board.dart';
 export 'src/group/group_leaderboard.dart';
 export 'src/group/invite_to_group.dart';
 export 'src/group/join_group_by_invite.dart';

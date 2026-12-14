@@ -1412,3 +1412,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - sqd04e: الخادم: `POST /groups` يقبل `system` اختيارياً (الافتراضي monthly، ومجهول = 400 `group.system_unknown`، وغير نص = 400 `request.field_type`)، و`GroupDto` و`GroupInvitationDto` يحملان النظام على السلك؛ التالي sqd05 (الجوال)؛ لم يُدفع شيء | اختبار: apps/server/test/routes/group_routes_test.dart وgroup_invitations_route_test.dart | NKsqd04e
 
 - sqd05: الجوال: منتقي النظام في شاشة إنشاء الشلة (الأربعة ظاهرة، غير الشهري معطّل بكلمة «قريباً»)، ويُرسل المختار في `POST /groups` ويظهر في شاشة النجاح، والدعوة الواردة تعرض «النظام: ...» تحت من دعاك واسم الدوري؛ لم يُدفع شيء | اختبار: packages/api_client/test/group_create_api_test.dart وapps/mobile/test/features/groups/create_group_system_test.dart وgroup_invitation_system_test.dart | NKsqd05
+
+- sqd06a: application: `GetGroupWeekBoard` يرتّب أعضاء الشلة بنقاط الأسبوع نفسها التي في لوحة الأسبوع العامة (القارئان نفساهما، التصفية في الذاكرة، العضوية بقراءة واحدة)؛ لا تغيير في المنفذ ولا infrastructure؛ لم يُدفع شيء | اختبار: packages/application/test/group/get_group_week_board_test.dart | NKsqd06a
