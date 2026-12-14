@@ -1406,3 +1406,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - sqd04b: application: CreateGroup يأخذ system (افتراضي monthly) ويمرّره إلى Group.create، وGroupInvitation يحمل system (افتراضي monthly) واختباراتهما؛ لم يُدفع شيء | اختبار: packages/application/test/group/create_group_test.dart وgroup_invitation_system_test.dart | NKsqd04b
 
 - sqd04c: infrastructure: `PostgresGroupRepository` يكتب `system` عند الإنشاء ويقرأه في findGroup وfindByInviteCode وlistGroupsForUser، وقيمة غائبة أو مجهولة تعطي `group.row_corrupt`؛ `updateGroup` لا يتغيّر؛ تحتاج هجرة 0243 على القاعدة الحيّة قبل الدفع؛ لم يُدفع شيء | اختبار: packages/infrastructure/test/group/postgres_group_repository_test.dart | NKsqd04c
+
+- sqd04d: infrastructure: `PostgresGroupInvitationRepository` يختار `g.system` ويمرّره إلى `GroupInvitation` في findForInvitee وlistForInvitee، وقيمة غائبة أو مجهولة تعطي `group.row_corrupt`؛ لم يُدفع شيء | اختبار: packages/infrastructure/test/group/postgres_group_invitation_repository_test.dart | NKsqd04d
