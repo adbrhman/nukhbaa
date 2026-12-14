@@ -269,6 +269,8 @@ final class CompositionRoot {
     this.getFriendDuelRound,
     this.getFriendDuelTies,
     this.getFriendDuelBalance,
+    this.moveFriendDuelTeamPlayer,
+    this.distributeFriendDuelTeams,
     this.openFriendDuelTeam,
     this.addFriendDuelTeamMember,
     this.removeFriendDuelTeamMember,
@@ -528,6 +530,8 @@ final class CompositionRoot {
     this.getFriendDuelRound,
     this.getFriendDuelTies,
     this.getFriendDuelBalance,
+    this.moveFriendDuelTeamPlayer,
+    this.distributeFriendDuelTeams,
     this.openFriendDuelTeam,
     this.addFriendDuelTeamMember,
     this.removeFriendDuelTeamMember,
@@ -3016,6 +3020,14 @@ final class CompositionRoot {
   /// not provide one.
   final GetFriendDuelBalance? getFriendDuelBalance;
 
+  /// The organizer moves a player to another team (tlg10e3); null in tests
+  /// that do not provide one.
+  final MoveFriendDuelTeamPlayer? moveFriendDuelTeamPlayer;
+
+  /// The organizer has the players distributed (tlg10e3); null in tests that
+  /// do not provide one.
+  final DistributeFriendDuelTeams? distributeFriendDuelTeams;
+
   /// Takes a seat in a friend duel room, and tells the owner when the last
   /// seat fills (fdl17a); null in tests that do not provide one.
   final JoinFriendDuel? joinFriendDuel;
@@ -4611,6 +4623,22 @@ final class CompositionRoot {
         store: PostgresFriendDuelStore(connection),
         groups: groupRepository,
         teams: PostgresFriendDuelTeamStore(connection),
+        strengths: PostgresFriendDuelStrengthReader(connection),
+        clock: clock,
+      ),
+      // NKtlg10e3
+      moveFriendDuelTeamPlayer: MoveFriendDuelTeamPlayer(
+        rooms: PostgresFriendDuelStore(connection),
+        groups: groupRepository,
+        teams: PostgresFriendDuelTeamStore(connection),
+        roster: PostgresFriendDuelRosterStore(connection),
+        clock: clock,
+      ),
+      distributeFriendDuelTeams: DistributeFriendDuelTeams(
+        rooms: PostgresFriendDuelStore(connection),
+        groups: groupRepository,
+        teams: PostgresFriendDuelTeamStore(connection),
+        roster: PostgresFriendDuelRosterStore(connection),
         strengths: PostgresFriendDuelStrengthReader(connection),
         clock: clock,
       ),

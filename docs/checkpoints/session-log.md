@@ -1494,3 +1494,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg10e2: application وinfrastructure: قفل الفرق بعد بدء المنظّم (لا نقل ولا توزيع أثناء انتظار الموافقة)؛ التالي بقية مسارات tlg10e؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/friend_duel_roster_actions_test.dart | NKtlg10e2
 
 - tlg10e1: server: مسار `GET .../duels/{duelId}/balance` مع تركيبه واختباره؛ التالي مسارات النقل والتوزيع والبدء؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_balance_route_test.dart | NKtlg10e1
+
+- tlg10e3: server: مسارا نقل لاعب (`PUT .../members/{userId}`) والتوزيع التلقائي (`POST .../distribute`) مع تركيبهما واختبارهما؛ التالي tlg10e4 (البدء)؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_roster_route_test.dart | NKtlg10e3

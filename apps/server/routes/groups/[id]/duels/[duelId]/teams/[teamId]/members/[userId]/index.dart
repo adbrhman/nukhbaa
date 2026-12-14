@@ -5,6 +5,7 @@ import 'package:dart_frog/dart_frog.dart';
 import 'package:domain/domain.dart';
 import 'package:server/composition/composition_root.dart';
 import 'package:server/http/error_envelope.dart';
+import 'package:server/http/json_body.dart';
 import 'package:server/http/owner_switch_stop.dart';
 import 'package:shared/shared.dart';
 
@@ -31,6 +32,9 @@ Future<Response> onRequest(
   String teamId,
   String userId,
 ) async {
+  if (context.request.method == HttpMethod.put) {
+    return _move(context, id, duelId, teamId, userId);
+  }
   if (context.request.method != HttpMethod.delete) {
     return Response(statusCode: HttpStatus.methodNotAllowed);
   }
@@ -68,4 +72,67 @@ Future<Response> onRequest(
   }
 
   return Response.json(body: const <String, Object?>{'removed': true});
+}
+
+// NKtlg10e3
+/// `PUT` on the same path -- the organizer of the room moves that player to
+/// the team of the path (docs/handoff/two-leg-duels-plan.md, tlg10e;
+/// `MoveFriendDuelTeamPlayer`). The body is `{ "swap_with"?: string }`: the
+/// player of a full team who goes the other way.
+///
+/// It answers `{"moved": true}`; the switch and the `{id}` of the path are
+/// treated as in `DELETE`.
+Future<Response> _move(
+  RequestContext context,
+  String id,
+  String duelId,
+  String teamId,
+  String userId,
+) async {
+  final root = await context.read<Future<CompositionRoot>>();
+  final movePlayer = root.moveFriendDuelTeamPlayer;
+  if (movePlayer == null) {
+    return errorResponse(
+      const AppError.transient(
+        'friend_duels.unavailable',
+        'The friend duel rooms are unavailable',
+      ),
+    );
+  }
+
+  final stopped = await ownerSwitchStop(root, OwnerSwitch.friendDuels);
+  if (stopped != null) {
+    return stopped;
+  }
+
+  final group = GroupId.tryParse(id);
+  if (group is Err<GroupId>) {
+    return errorResponse(group.error);
+  }
+
+  final body = await readJsonObject(context.request);
+  if (body is Err<Map<String, Object?>>) {
+    return errorResponse(body.error);
+  }
+  final swapWith = optionalString(
+    (body as Ok<Map<String, Object?>>).value,
+    'swap_with',
+  );
+  if (swapWith is Err<String?>) {
+    return errorResponse(swapWith.error);
+  }
+
+  final principal = context.read<AuthenticatedUser>();
+  final moved = await movePlayer(
+    principal: principal,
+    duelId: duelId,
+    userId: userId,
+    teamId: teamId,
+    swapWith: (swapWith as Ok<String?>).value,
+  );
+  if (moved is Err<FriendDuel>) {
+    return errorResponse(moved.error);
+  }
+
+  return Response.json(body: const <String, Object?>{'moved': true});
 }
