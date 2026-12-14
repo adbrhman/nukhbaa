@@ -1,4 +1,5 @@
 import 'package:application/src/admin/ports/owner_switches.dart';
+import 'package:application/src/gamification/advance_friend_duel_knockout.dart';
 import 'package:application/src/gamification/get_friend_duel.dart';
 import 'package:application/src/gamification/ports/friend_duel_sheet_reader.dart';
 import 'package:application/src/gamification/ports/friend_duel_store.dart';
@@ -44,7 +45,9 @@ final class AdvanceFriendDuels {
     required FriendDuelSheetReader sheets,
     required OwnerSwitches switches,
     FriendDuelTeamStore? teams,
-  }) : _store = store,
+    AdvanceFriendDuelKnockout? knockout,
+  }) : _knockout = knockout,
+       _store = store,
        _sheets = sheets,
        _switches = switches,
        _teamStore = teams;
@@ -53,6 +56,7 @@ final class AdvanceFriendDuels {
   final FriendDuelSheetReader _sheets;
   final OwnerSwitches _switches;
   final FriendDuelTeamStore? _teamStore;
+  final AdvanceFriendDuelKnockout? _knockout;
 
   static const AppError _teamsUnavailable = AppError.invariant(
     'friend_duel.teams_unavailable',
@@ -109,6 +113,22 @@ final class AdvanceFriendDuels {
     ({bool startedFinal, bool finished, AppError? failure}) stop([
       AppError? failure,
     ]) => (startedFinal: startedFinal, finished: false, failure: failure);
+
+    // NKtlg04ca: a team room is moved by the two-leg knockout when the job
+    // has one (tlg05 wires it on the server).
+    final knockout = _knockout;
+    if (knockout != null && duel.mode == FriendDuelMode.teams) {
+      final moved = await knockout(duel);
+      if (moved is Err<FriendDuelKnockoutStep>) {
+        return stop(moved.error);
+      }
+      final step = (moved as Ok<FriendDuelKnockoutStep>).value;
+      return (
+        startedFinal: step.startedFinal,
+        finished: step.champion != null,
+        failure: null,
+      );
+    }
 
     final read = await _sheets.sheetOf(duel);
     if (read is Err<FriendDuelSheet>) {
@@ -184,6 +204,11 @@ final class AdvanceFriendDuels {
     final count = duel.teamCount ?? 0;
     if (teams.length != count || rosters.length != duel.size) {
       return stop(_inconsistent);
+    }
+
+    // An odd number of teams has no round-robin: only the knockout plays it.
+    if (count.isOdd) {
+      return stop(_teamsUnavailable);
     }
 
     // NKtmd09d3

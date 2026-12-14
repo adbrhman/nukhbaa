@@ -355,7 +355,39 @@ int _level(int team, int round) => switch (round) {
   _ => 2,
 };
 
+final class _Switches implements OwnerSwitches {
+  @override
+  Future<Result<bool>> isOn(OwnerSwitch which) async => const Result.ok(true);
+}
+
+Future<FriendDuelAdvanceRun> _job(AdvanceFriendDuels job) async =>
+    ((await job()) as Ok<FriendDuelAdvanceRun>).value;
+
 void main() {
+  // NKtlg04ca
+  test('the job moves a team room through the knockout when it has '
+      'one', () async {
+    final h = _harness(2);
+    final job = AdvanceFriendDuels(
+      store: h.rooms,
+      sheets: h.sheets,
+      switches: _Switches(),
+      knockout: h.useCase,
+    );
+
+    final first = await _job(job);
+    expect(first.failures, isEmpty);
+    expect(first.finalsStarted, 1);
+    expect(first.finished, 0);
+
+    h.sheets.sheet = _sheet(2, settled: 2);
+    final second = await _job(job);
+    expect(second.failures, isEmpty);
+    expect(second.finalsStarted, 0);
+    expect(second.finished, 1);
+    expect(h.teams.champion, _t(2));
+  });
+
   test('two teams: the first call draws the final and moves the room to it, '
       'the next one changes nothing', () async {
     final h = _harness(2);

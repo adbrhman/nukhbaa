@@ -20,6 +20,7 @@ final class FriendDuelKnockoutStep {
     this.extraTimesAdded = 0,
     this.tiesDecided = 0,
     this.champion,
+    this.startedFinal = false,
   });
 
   /// Stages drawn and stored.
@@ -36,6 +37,9 @@ final class FriendDuelKnockoutStep {
 
   /// The team crowned by this call; null when the knockout is not over.
   final FriendDuelTeamId? champion;
+
+  /// Whether this call moved the room to its final.
+  final bool startedFinal;
 }
 
 /// What one pass over a room changed; the loop runs until a pass changes
@@ -67,6 +71,7 @@ final class _Room {
   int legsSettled = 0;
   int extraTimesAdded = 0;
   int tiesDecided = 0;
+  bool startedFinal = false;
   FriendDuelTeamId? champion;
 
   FriendDuelKnockoutStep get step => FriendDuelKnockoutStep(
@@ -75,6 +80,7 @@ final class _Room {
     extraTimesAdded: extraTimesAdded,
     tiesDecided: tiesDecided,
     champion: champion,
+    startedFinal: startedFinal,
   );
 }
 
@@ -291,6 +297,7 @@ final class AdvanceFriendDuelKnockout {
         return Result.err(started.error);
       }
       room.status = FriendDuelStatus.finalMatch;
+      room.startedFinal = true;
       return const Result.ok(moved);
     }
 

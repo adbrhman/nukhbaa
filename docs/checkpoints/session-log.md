@@ -1442,3 +1442,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg04a: domain `FriendDuelTieId`، وapplication: منفذ `FriendDuelTieStore` وتخطيط الدور (`planFriendDuelStage` و`friendDuelStageWinners`) مع الاختبار. القرار: من يؤكد البدء صاحب الغرفة (اختيار المساعد، قابل للتعديل)؛ التالي tlg04b؛ لم يُدفع شيء | اختبار: packages/application/test/gamification/friend_duel_stage_plan_test.dart | NKtlg04a
 
 - tlg04b: application: `AdvanceFriendDuelKnockout` (سحب الدور الأول، نقاط الأرجل، الحسم بالمجموع والوقت الإضافي والترجيح، الدور التالي من أول جولة لم تُقفل، تتويج الفريق) ومنفذ القراءة `FriendDuelMonthReader` مع الاختبار؛ لم تُربط بعد بـ`AdvanceFriendDuels`؛ التالي tlg04c (الربط ورفع شرط الزوجية)؛ لم يُدفع شيء | اختبار: packages/application/test/gamification/advance_friend_duel_knockout_test.dart | NKtlg04b
+
+- tlg04ca: application: ربط `AdvanceFriendDuelKnockout` بـ`AdvanceFriendDuels` (معامل اختياري، ويُركَّب في الخادم مع tlg05)؛ التالي tlg04cb؛ لم يُدفع شيء | اختبار: advance_friend_duel_knockout_test.dart | NKtlg04ca
