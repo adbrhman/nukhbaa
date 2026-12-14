@@ -1508,3 +1508,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 
 - tlg11b2: صفحة جولة الفريق من المواجهات والتركيب في الخادم؛ التالي tlg11b3 | اختبار: packages/application/test/gamification/friend_duel_knockout_round_test.dart | NKtlg11b2
 
+- tlg11b3: mobile: تسمية أرجل غرفة الفرق ونهائيها من المواجهات؛ التالي tlg11b4 | اختبار: apps/mobile/test/features/friend_duels/friend_duel_knockout_titles_test.dart | NKtlg11b3
+

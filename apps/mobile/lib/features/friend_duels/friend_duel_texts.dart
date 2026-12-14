@@ -5,6 +5,7 @@
 /// as an error.
 library;
 
+import 'package:contracts/contracts.dart';
 import 'package:shared/shared.dart';
 
 import '../../core/error/error_presenter.dart';
@@ -139,6 +140,35 @@ String friendDuelLegLabel(int legNo) => switch (legNo) {
   3 => 'الوقت الإضافي',
   _ => '-',
 };
+
+// NKtlg11b3
+/// What the rounds of a team room are, read from its ties
+/// (`friendDuelTiesProvider`): a round is a leg of a tie, so its number alone
+/// says nothing about the stage it belongs to.
+typedef FriendDuelRoundNames = ({
+  Map<int, String> titles,
+  Set<int> finalRounds,
+});
+
+/// The title of each round that is a leg of a tie (`<stage> \u00b7 <leg>`),
+/// and the numbers of the rounds that are legs of the final.
+FriendDuelRoundNames friendDuelRoundNames(FriendDuelTiesDto ties) {
+  final Map<int, String> titles = <int, String>{};
+  final Set<int> finalRounds = <int>{};
+  for (final FriendDuelTieDto tie in ties.ties) {
+    final String stage = friendDuelStageLabel(tie.stage, ties.stageCount);
+    for (final FriendDuelTieLegDto leg in tie.legs) {
+      titles.putIfAbsent(
+        leg.round,
+        () => '$stage \u00b7 ${friendDuelLegLabel(leg.legNo)}',
+      );
+      if (tie.stage == ties.stageCount) {
+        finalRounds.add(leg.round);
+      }
+    }
+  }
+  return (titles: titles, finalRounds: finalRounds);
+}
 
 /// How a tie was decided (`FriendDuelTieDto.decidedBy`); empty while it is
 /// undecided or unknown.
