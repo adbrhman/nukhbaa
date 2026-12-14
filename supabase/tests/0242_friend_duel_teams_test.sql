@@ -1,6 +1,7 @@
 -- End-to-end test for migration 0242: the team mode of the friend duel rooms.
 -- An individual room is born as before; a team room has a whole shape (teams
--- even 2..8, team size even 6..30, size = teams x team size); a team is
+-- 2..8 (even before 0244), team size 6..30 (even before 0244), size = teams x
+-- team size); a team is
 -- opened only in a gathering team room, by a member of the group, once per
 -- leader, with its own name, never above the number of teams; a player joins
 -- a team of his own room, once, below the team size, and never changes team;
@@ -130,7 +131,7 @@ select pg_temp.check(
     values (pg_temp.d(90), pg_temp.g(1), pg_temp.u(5), 'Odd Team', 24,
             'teams', 7)$q$)
     = '23514/friend_duels_team_size_chk',
-  'a team size that is odd is refused');
+  'a size that is not a whole number of teams is refused');
 
 select pg_temp.check(
   pg_temp.refusal($q$insert into gamification.friend_duels
@@ -156,13 +157,8 @@ select pg_temp.check(
     = '23514/friend_duels_team_size_chk',
   'a size that is not teams x team size is refused');
 
-select pg_temp.check(
-  pg_temp.refusal($q$insert into gamification.friend_duels
-    (id, group_id, creator_id, name, size, mode, team_size)
-    values (pg_temp.d(90), pg_temp.g(1), pg_temp.u(5), 'Three Teams', 18,
-            'teams', 6)$q$)
-    = '23514/friend_duels_team_size_chk',
-  'an odd number of teams is refused');
+-- An odd number of teams and an odd team size are kept since 0244 (see
+-- 0244_friend_duel_ties_test.sql).
 
 select pg_temp.check(
   pg_temp.refusal($q$insert into gamification.friend_duels
