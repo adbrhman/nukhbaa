@@ -4,6 +4,7 @@ import 'package:dart_frog/dart_frog.dart';
 import 'package:domain/domain.dart';
 import 'package:server/composition/composition_root.dart';
 import 'package:server/http/error_envelope.dart';
+import 'package:server/http/kickoff_window_query.dart';
 import 'package:server/http/leaderboard_dto_mapper.dart';
 import 'package:shared/shared.dart';
 
@@ -32,18 +33,11 @@ Future<Response> onRequest(RequestContext context, String id) async {
     return Response(statusCode: HttpStatus.methodNotAllowed);
   }
 
-  final query = context.request.uri.queryParameters;
-  final from = _parseUtc(query['from']);
-  final to = _parseUtc(query['to']);
-  if ((query['from'] != null && from == null) ||
-      (query['to'] != null && to == null)) {
-    return errorResponse(
-      const AppError.validation(
-        'leaderboard.invalid_window',
-        'Invalid date window',
-      ),
-    );
+  final window = readKickoffWindow(context.request.uri.queryParameters);
+  if (window is Err<KickoffWindowQuery>) {
+    return errorResponse(window.error);
   }
+  final (:from, :to) = (window as Ok<KickoffWindowQuery>).value;
 
   final root = await context.read<Future<CompositionRoot>>();
   final principal = context.read<AuthenticatedUser>();
@@ -61,9 +55,4 @@ Future<Response> onRequest(RequestContext context, String id) async {
     ),
     Err<FixtureLeaderboard>(:final error) => errorResponse(error),
   };
-}
-
-DateTime? _parseUtc(String? raw) {
-  if (raw == null || raw.trim().isEmpty) return null;
-  return DateTime.tryParse(raw)?.toUtc();
 }

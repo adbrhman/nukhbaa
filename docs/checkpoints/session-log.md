@@ -1422,3 +1422,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - sqd06d: الجوال: لوحة أسبوع الشلة في تبويب الأصدقاء للشلة الأسبوعية مع شريط الأسبوع، وفتح `weekly` في منتقي الإنشاء؛ يكتمل sqd06؛ لم يُدفع شيء | اختبار: apps/mobile/test/features/leaderboards/friends_league_weekly_test.dart وapps/mobile/test/features/groups/create_group_system_test.dart | NKsqd06d
 
 - sqd07a: application: `GetGroupMonthBoard` يقبل نافذة يوم (`fromUtc` و`toUtc`) فيصير ترتيب يوم الشلة، وقاعدة النافذة مشتركة مع تبويب «اليوم» في `kickoff_window.dart`؛ التالي sqd07b (الخادم)؛ لم يُدفع شيء | اختبار: packages/application/test/group/get_group_day_board_test.dart | NKsqd07a
+
+- sqd07b: الخادم: مسار month-board للشلة يقبل `from` و`to` (ترتيب يوم الشلة)، وقراءة النافذة مشتركة مع مسار «اليوم» في `kickoff_window_query.dart`؛ التالي sqd07c (api_client)؛ لم يُدفع شيء | اختبار: apps/server/test/routes/group_day_board_route_test.dart | NKsqd07b
