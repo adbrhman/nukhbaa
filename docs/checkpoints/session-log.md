@@ -1434,3 +1434,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg01a: هجرة 0244 (المواجهات والأرجل والمستضيف ورفع شرط الزوجية) وتعديل تأكيد واحد في اختبار 0242 (رفض عدد الفرق الفردي صار مقبولاً)؛ لم تُطبَّق على القاعدة الحيّة ولم تُشغَّل على الجهاز؛ التالي tlg01b (اختبار 0244)
 
 - tlg01b: اختبار SQL لهجرة 0244 (`0244_friend_duel_ties_test.sql`) وإرجاع سطري tlg01a في الخطة والسجل؛ لم يُشغَّل على الجهاز؛ التالي tlg02 (سياسة المواجهة في domain)؛ لم يُدفع شيء | اختبار: supabase/tests/0244_friend_duel_ties_test.sql (يشغّله db-tests.yml) | NKtlg01b
+
+- tlg02: domain: `FriendDuelTiePolicy` (قرعة الدور والمستضيف، الـBye، المجموع، الوقت الإضافي، الترجيح) واختبارها. رفع شرط الزوجية في `FriendDuelTeamPolicy` لم يُمسّ ويُنفَّذ مع tlg04؛ التالي tlg03 (التوازن)؛ لم يُدفع شيء | اختبار: packages/domain/test/gamification/friend_duel_tie_policy_test.dart | NKtlg02
