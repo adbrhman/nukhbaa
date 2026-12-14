@@ -1510,3 +1510,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 
 - tlg11b3: mobile: تسمية أرجل غرفة الفرق ونهائيها من المواجهات؛ التالي tlg11b4 | اختبار: apps/mobile/test/features/friend_duels/friend_duel_knockout_titles_test.dart | NKtlg11b3
 
+
+- tlg11b3a: إصلاح اختبار شكل غرفة الفرق القديم؛ التالي إعادة tlg11b4a | اختبار: packages/application/test/gamification/create_friend_duel_test.dart | NKtlg11b3a
