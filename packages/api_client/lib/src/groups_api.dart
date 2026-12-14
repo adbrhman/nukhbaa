@@ -1,4 +1,5 @@
 import 'package:api_client/src/api_transport.dart';
+import 'package:api_client/src/window_query.dart';
 import 'package:contracts/contracts.dart';
 import 'package:shared/shared.dart';
 
@@ -100,12 +101,20 @@ final class GroupsApi {
   /// league: the month's board of the group's members, ranked among them,
   /// in the month board's own shape. `Err(authorization, code:
   /// group.not_a_member)` for anyone outside the group.
+  ///
+  /// With [fromUtc] (inclusive) and [toUtc] (exclusive) it is the group's day
+  /// board (sqd07): only the matches kicking off between them are summed. One
+  /// bound alone, or an end not after the start, is refused
+  /// `leaderboard.invalid_window`.
   Future<Result<FixtureLeaderboardDto>> monthBoard(
     String groupId,
-    String seasonId,
-  ) {
+    String seasonId, {
+    DateTime? fromUtc,
+    DateTime? toUtc,
+  }) {
     return _transport.getObject<FixtureLeaderboardDto>(
       '/groups/$groupId/seasons/$seasonId/month-board',
+      query: kickoffWindowParams(fromUtc, toUtc),
       parse: FixtureLeaderboardDto.fromJson,
     );
   }
