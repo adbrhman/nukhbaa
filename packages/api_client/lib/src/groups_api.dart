@@ -110,6 +110,20 @@ final class GroupsApi {
     );
   }
 
+  /// `GET /groups/{id}/week-board/{week}` -- the friends' league of a week:
+  /// the week board of the group's members, ranked among them, in the week
+  /// board's own shape. [week] is the week's Monday (`YYYY-MM-DD`) or
+  /// [LeaderboardsApi.currentWeek]. `Err(authorization, code:
+  /// group.not_a_member)` for anyone outside the group; a malformed, a
+  /// non-Monday and a not-yet-started week are refused with
+  /// `week.start_malformed`, `week.not_monday` and `week.not_started`.
+  Future<Result<WeekBoardDto>> weekBoard(String groupId, String week) {
+    return _transport.getObject<WeekBoardDto>(
+      '/groups/$groupId/week-board/${Uri.encodeComponent(week)}',
+      parse: WeekBoardDto.fromJson,
+    );
+  }
+
   /// `POST /groups/{groupId}/invitations` -- invites [userId], a player
   /// found by name, to the friends' league: `Ok(true)` when invited now,
   /// `Ok(false)` when invited before. `Err(invariant, code:

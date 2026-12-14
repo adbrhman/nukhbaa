@@ -1416,3 +1416,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - sqd06a: application: `GetGroupWeekBoard` يرتّب أعضاء الشلة بنقاط الأسبوع نفسها التي في لوحة الأسبوع العامة (القارئان نفساهما، التصفية في الذاكرة، العضوية بقراءة واحدة)؛ لا تغيير في المنفذ ولا infrastructure؛ لم يُدفع شيء | اختبار: packages/application/test/group/get_group_week_board_test.dart | NKsqd06a
 
 - sqd06b: الخادم: مسار `GET /groups/{id}/week-board/{week}` وتركيب `GetGroupWeekBoard` على قارئي الأسبوع المخزّنين نفسيهما؛ لم يُدفع شيء | اختبار: apps/server/test/routes/group_week_board_route_test.dart | NKsqd06b
+
+- sqd06c: api_client: `GroupsApi.weekBoard` لمسار لوحة أسبوع الشلة؛ لم يُدفع شيء | اختبار: packages/api_client/test/group_week_board_api_test.dart | NKsqd06c
