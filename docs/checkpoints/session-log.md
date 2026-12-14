@@ -1426,3 +1426,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - sqd07b: الخادم: مسار month-board للشلة يقبل `from` و`to` (ترتيب يوم الشلة)، وقراءة النافذة مشتركة مع مسار «اليوم» في `kickoff_window_query.dart`؛ التالي sqd07c (api_client)؛ لم يُدفع شيء | اختبار: apps/server/test/routes/group_day_board_route_test.dart | NKsqd07b
 
 - sqd07c: api_client: `GroupsApi.monthBoard` يقبل `fromUtc` و`toUtc` (ترتيب يوم الشلة)، وبناء النافذة مشترك مع نداء «اليوم» في `window_query.dart`؛ التالي sqd07d (الجوال)؛ لم يُدفع شيء | اختبار: packages/api_client/test/group_day_board_api_test.dart | NKsqd07c
+
+- sqd07d: الجوال: لوحة يوم الشلة في تبويب الأصدقاء مع شريط اليوم داخل الشهر الجاري، وفتح `daily` في منتقي الإنشاء؛ يكتمل sqd07؛ لم يُدفع شيء | اختبار: apps/mobile/test/features/leaderboards/friends_league_daily_test.dart وapps/mobile/test/features/groups/create_group_system_test.dart | NKsqd07d

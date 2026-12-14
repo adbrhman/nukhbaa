@@ -1,6 +1,6 @@
 /// The group creation form through the real [CreateGroupScreen], its
 /// controller and the real `GroupsApi`: the four systems are listed, only the
-/// ones whose ranking exists can be chosen (monthly and weekly), the choice travels in
+/// ones whose ranking exists can be chosen (all but duels), the choice travels in
 /// `POST /groups`, and the success screen names it.
 library;
 
@@ -76,7 +76,7 @@ ChoiceChip _chip(WidgetTester tester, String token) =>
     tester.widget<ChoiceChip>(find.byKey(Key('createGroup.system.$token')));
 
 void main() {
-  testWidgets('four systems are listed; monthly and weekly can be chosen', (
+  testWidgets('four systems are listed; only duels still waits', (
     tester,
   ) async {
     await _pump(tester);
@@ -88,13 +88,13 @@ void main() {
     expect(_chip(tester, 'monthly').onSelected, isNotNull);
     expect(_chip(tester, 'weekly').selected, isFalse);
     expect(_chip(tester, 'weekly').onSelected, isNotNull);
-    for (final String token in <String>['daily', 'duels']) {
-      expect(_chip(tester, token).selected, isFalse);
-      expect(_chip(tester, token).onSelected, isNull);
-    }
+    expect(_chip(tester, 'daily').selected, isFalse);
+    expect(_chip(tester, 'daily').onSelected, isNotNull);
+    expect(_chip(tester, 'duels').selected, isFalse);
+    expect(_chip(tester, 'duels').onSelected, isNull);
     expect(find.text('شهري'), findsOneWidget);
     expect(find.text('أسبوعي'), findsOneWidget);
-    expect(find.text('يومي · قريباً'), findsOneWidget);
+    expect(find.text('يومي'), findsOneWidget);
     expect(find.text('مواجهات · قريباً'), findsOneWidget);
   });
 
@@ -103,9 +103,9 @@ void main() {
   ) async {
     final List<http.Request> creates = await _pump(tester);
 
-    await tester.tap(find.byKey(const Key('createGroup.system.daily')));
+    await tester.tap(find.byKey(const Key('createGroup.system.duels')));
     await tester.pump();
-    expect(_chip(tester, 'daily').selected, isFalse);
+    expect(_chip(tester, 'duels').selected, isFalse);
     expect(_chip(tester, 'monthly').selected, isTrue);
 
     await tester.enterText(

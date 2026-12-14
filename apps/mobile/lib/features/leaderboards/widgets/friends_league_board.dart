@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
+import '../../../core/time/riyadh_day_turnover.dart';
 import '../../friend_duels/create_friend_duel_screen.dart';
 import '../../friend_duels/friend_duel_screen.dart';
 import '../../friend_duels/friend_duels_list.dart';
@@ -23,6 +24,7 @@ import '../../groups/groups_providers.dart';
 import '../../groups/join_group_screen.dart';
 import '../../groups/league_invite_sheet.dart';
 import '../week_keys.dart';
+import 'day_navigator.dart';
 import 'fixture_standings_board.dart';
 import 'week_standings_board.dart';
 
@@ -34,6 +36,9 @@ class FriendsLeagueBoard extends ConsumerStatefulWidget {
     required this.keyPrefix,
     this.myDisplayName,
     this.myUserId,
+    this.monthFirstDay,
+    this.monthLastDay,
+    this.now,
     super.key,
   });
 
@@ -49,6 +54,16 @@ class FriendsLeagueBoard extends ConsumerStatefulWidget {
   /// The viewer's user id: how a week board finds their row.
   final String? myUserId;
 
+  /// The month contest's first Riyadh day, a day key; the month of now when
+  /// null. With [monthLastDay] it bounds the days of a daily league.
+  final DateTime? monthFirstDay;
+
+  /// The month contest's last Riyadh day, a day key.
+  final DateTime? monthLastDay;
+
+  /// Replaces the clock in tests.
+  final DateTime Function()? now;
+
   @override
   ConsumerState<FriendsLeagueBoard> createState() => _FriendsLeagueBoardState();
 }
@@ -58,6 +73,9 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
 
   /// The week shown on a weekly league: null is the week of now.
   String? _week;
+
+  /// The day shown on a daily league: null is the latest day.
+  DateTime? _day;
 
   Future<void> _open(Widget screen) async {
     await Navigator.of(
@@ -99,6 +117,56 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
           myUserId: widget.myUserId,
           myDisplayName: widget.myDisplayName,
           showHeader: true,
+        ),
+      ),
+    ];
+  }
+
+  /// The day bar and the members' board of a daily league (sqd07). The bar
+  /// walks the days of the month contest, as the "today" tab does, from the
+  /// day the league was made to today; the server sums the day.
+  List<Widget> _dailyBoard(GroupDto group, String k) {
+    final DateTime now = widget.now?.call() ?? DateTime.now();
+    final DateTime today = RiyadhDayTurnover.dayKeyOf(now);
+    final DateTime opens =
+        widget.monthFirstDay ?? DateTime(today.year, today.month);
+    final DateTime closes =
+        widget.monthLastDay ?? DateTime(today.year, today.month + 1, 0);
+    final DateTime made = RiyadhDayTurnover.dayKeyOf(
+      DateTime.tryParse(group.createdAt) ?? now,
+    );
+    final DateTime last = today.isAfter(closes) ? closes : today;
+    DateTime first = made.isAfter(opens) ? made : opens;
+    if (first.isAfter(last)) first = last;
+    DateTime shown = _day ?? last;
+    if (shown.isBefore(first)) shown = first;
+    if (shown.isAfter(last)) shown = last;
+    return <Widget>[
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        child: DayNavigator(
+          day: shown,
+          firstDay: first,
+          lastDay: last,
+          keyPrefix: '$k.day',
+          // The latest day is kept as null, so it follows the clock.
+          onSelected: (DateTime day) =>
+              setState(() => _day = day == last ? null : day),
+        ),
+      ),
+      Expanded(
+        child: FixtureStandingsBoard(
+          key: ValueKey<String>('$k.dayBoard.${group.id}.$shown'),
+          seasonId: widget.seasonId,
+          groupId: group.id,
+          day: shown,
+          keyPrefix: k,
+          myDisplayName: widget.myDisplayName,
+          showHeader: true,
+          emptyMessage: 'لم يسجّل أعضاء هذا الدوري نقاطاً في هذا اليوم بعد.',
         ),
       ),
     ];
@@ -165,6 +233,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                               onSelected: (_) => setState(() {
                                 _groupId = e.group.id;
                                 _week = null;
+                                _day = null;
                               }),
                             ),
                           ),
@@ -234,6 +303,8 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                 ),
                 if (group.system == weeklyGroupSystem)
                   ..._weeklyBoard(group, k)
+                else if (group.system == dailyGroupSystem)
+                  ..._dailyBoard(group, k)
                 else
                   Expanded(
                     child: FixtureStandingsBoard(

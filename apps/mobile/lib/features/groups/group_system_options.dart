@@ -6,12 +6,15 @@
 /// (`mobile -> {api_client, contracts, shared}`), so they are kept in step with
 /// it by hand; the server refuses an unknown one with `group.system_unknown`.
 /// A system is [GroupSystemOption.available] once its ranking exists: the
-/// monthly and the weekly ones do; the daily one arrives with sqd07 and the
-/// duels one with sqd08, and each of those scripts flips its own flag.
+/// monthly, weekly and daily ones do; the duels one arrives with sqd08, and
+/// that script flips its flag.
 library;
 
 /// The wire token of the weekly system.
 const String weeklyGroupSystem = 'weekly';
+
+/// The wire token of the daily system.
+const String dailyGroupSystem = 'daily';
 
 /// One system as the creation form and the incoming invitation show it.
 final class GroupSystemOption {
@@ -51,10 +54,10 @@ const List<GroupSystemOption> groupSystemOptions = <GroupSystemOption>[
     available: true,
   ),
   GroupSystemOption(
-    token: 'daily',
+    token: dailyGroupSystem,
     label: 'يومي',
     hint: 'الترتيب بنقاط اليوم.',
-    available: false,
+    available: true,
   ),
   GroupSystemOption(
     token: 'duels',
