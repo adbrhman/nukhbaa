@@ -1514,3 +1514,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg11b3a: إصلاح اختبار شكل غرفة الفرق القديم؛ التالي إعادة tlg11b4a | اختبار: packages/application/test/gamification/create_friend_duel_test.dart | NKtlg11b3a
 
 - tlg11b4a: application: حذف الجدول الدائري من قراءة غرفة الفرق وجولتها؛ التالي tlg11b4b (اختبارا مسارات الخادم)؛ لا دفع قبله | اختبار: packages/application/test/gamification/friend_duel_knockout_read_test.dart | NKtlg11b4a
+
+- tlg11b4b1: server: اختبار صفحة غرفة الفرق (`GET .../duels/{duelId}`) صار على المواجهات بدل الجدول الدائري؛ التالي tlg11b4b2 (مسار الجولة) | اختبار: apps/server/test/routes/friend_duel_team_room_sheet_route_test.dart | NKtlg11b4b1
