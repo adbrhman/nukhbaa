@@ -1446,3 +1446,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg04ca: application: ربط `AdvanceFriendDuelKnockout` بـ`AdvanceFriendDuels` (معامل اختياري، ويُركَّب في الخادم مع tlg05)؛ التالي tlg04cb؛ لم يُدفع شيء | اختبار: advance_friend_duel_knockout_test.dart | NKtlg04ca
 
 - tlg04cb: domain: رفع شرط الزوجية لعدد الفرق وحجم الفريق؛ التالي tlg05؛ لا دفع قبل tlg05 | اختبار: friend_duel_team_test.dart وadvance_friend_duel_knockout_test.dart | NKtlg04cb
+
+- tlg05a: infrastructure: محوّل Postgres للمواجهات والأرجل؛ التالي tlg05b؛ لم يُدفع شيء | اختبار: postgres_friend_duel_tie_store_test.dart | NKtlg05a
