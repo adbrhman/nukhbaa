@@ -1456,3 +1456,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg05c: infrastructure: ترقيم جولات غرف الفرق بلا حد في `roomRoundsCte`؛ التالي tlg05d (التركيب في الخادم)؛ لم يُدفع شيء | اختبار: postgres_friend_duel_sheet_reader_test.dart | NKtlg05c
 
 - tlg05d: server: تركيب `AdvanceFriendDuelKnockout` في `composition_root`؛ التالي tlg05e (حذف البديل الدائري)؛ لا دفع قبل tlg11 | اختبار: friend_duel_scheduler_test.dart | NKtlg05d
+
+- tlg05e: application: حذف البديل الدائري لغرف الفرق من `AdvanceFriendDuels`؛ التالي tlg06 (contracts)؛ لا دفع قبل tlg11 | اختبارات: advance_friend_duels_test وadvance_friend_duel_knockout_test وfriend_duel_scheduler_test | NKtlg05e

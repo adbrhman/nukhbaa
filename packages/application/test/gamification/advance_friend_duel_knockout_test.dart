@@ -386,7 +386,6 @@ void main() {
       store: h.rooms,
       sheets: h.sheets,
       switches: _Switches(),
-      teams: h.teams,
     );
 
     final run = await _job(job);

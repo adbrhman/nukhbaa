@@ -3,12 +3,8 @@ import 'package:application/src/gamification/advance_friend_duel_knockout.dart';
 import 'package:application/src/gamification/get_friend_duel.dart';
 import 'package:application/src/gamification/ports/friend_duel_sheet_reader.dart';
 import 'package:application/src/gamification/ports/friend_duel_store.dart';
-import 'package:application/src/gamification/ports/friend_duel_team_store.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
-
-/// Where one room got to in a run.
-typedef _Step = ({bool startedFinal, bool finished, AppError? failure});
 
 /// What one run of [AdvanceFriendDuels] did.
 final class FriendDuelAdvanceRun {
@@ -29,9 +25,10 @@ final class FriendDuelAdvanceRun {
   final Map<FriendDuelId, AppError> failures;
 }
 
-/// Moves on the rooms whose rounds are settled (fdl13b3b): `running` to
-/// `final` once the round-robin is, then `final` to `finished` with its
-/// champion once the final is. A server job: it takes no principal. One room's
+/// Moves on the rooms whose rounds are settled (fdl13b3b). An individual room
+/// goes from `running` to `final` once the round-robin is, then to `finished`
+/// with its champion once the final is. A team room is moved by the two-leg
+/// knockout alone (NKtlg05e). A server job: it takes no principal. One room's
 /// failure never stops the others.
 ///
 /// While the owners' `friend_duels` switch is off (fdl15b) no room moves and
@@ -44,18 +41,15 @@ final class AdvanceFriendDuels {
     required FriendDuelStore store,
     required FriendDuelSheetReader sheets,
     required OwnerSwitches switches,
-    FriendDuelTeamStore? teams,
     AdvanceFriendDuelKnockout? knockout,
   }) : _knockout = knockout,
        _store = store,
        _sheets = sheets,
-       _switches = switches,
-       _teamStore = teams;
+       _switches = switches;
 
   final FriendDuelStore _store;
   final FriendDuelSheetReader _sheets;
   final OwnerSwitches _switches;
-  final FriendDuelTeamStore? _teamStore;
   final AdvanceFriendDuelKnockout? _knockout;
 
   static const AppError _teamsUnavailable = AppError.invariant(
@@ -114,10 +108,12 @@ final class AdvanceFriendDuels {
       AppError? failure,
     ]) => (startedFinal: startedFinal, finished: false, failure: failure);
 
-    // NKtlg04ca: a team room is moved by the two-leg knockout when the job
-    // has one (tlg05 wires it on the server).
-    final knockout = _knockout;
-    if (knockout != null && duel.mode == FriendDuelMode.teams) {
+    // NKtlg04ca, NKtlg05e: a team room is moved by the two-leg knockout only.
+    if (duel.mode == FriendDuelMode.teams) {
+      final knockout = _knockout;
+      if (knockout == null) {
+        return stop(_teamsUnavailable);
+      }
       final moved = await knockout(duel);
       if (moved is Err<FriendDuelKnockoutStep>) {
         return stop(moved.error);
@@ -135,9 +131,6 @@ final class AdvanceFriendDuels {
       return stop(read.error);
     }
     final sheet = (read as Ok<FriendDuelSheet>).value;
-    if (duel.mode == FriendDuelMode.teams) {
-      return _advanceTeams(duel, sheet);
-    }
     if (!isCompleteFriendDuelDraw(sheet, duel.size)) {
       return stop(_inconsistent);
     }
@@ -168,86 +161,6 @@ final class AdvanceFriendDuels {
     final closed = await _store.finish(
       duelId: duel.id,
       champion: (decided as Ok<FriendDuelFinalDecision>).value.winner,
-    );
-    if (closed is Err<FriendDuel>) {
-      return stop(closed.error);
-    }
-    return (startedFinal: startedFinal, finished: true, failure: null);
-  }
-
-  // NKtmd08
-  /// A team room (section 16 of the plan): the table is the teams', over the
-  /// rounds `1 .. teams - 1`, and the final is the round numbered `teams`.
-  Future<_Step> _advanceTeams(FriendDuel duel, FriendDuelSheet sheet) async {
-    var startedFinal = false;
-    _Step stop([AppError? failure]) =>
-        (startedFinal: startedFinal, finished: false, failure: failure);
-
-    final store = _teamStore;
-    if (store == null) {
-      return stop(_teamsUnavailable);
-    }
-    final listed = await store.teamsOf(duel.id);
-    if (listed is Err<List<FriendDuelTeam>>) {
-      return stop(listed.error);
-    }
-    final teams = (listed as Ok<List<FriendDuelTeam>>).value;
-    final rostered = await store.rostersOf(duel.id);
-    if (rostered is Err<Map<FriendDuelTeamId, List<UserId>>>) {
-      return stop(rostered.error);
-    }
-    final players = (rostered as Ok<Map<FriendDuelTeamId, List<UserId>>>).value;
-    final rosters = <UserId, FriendDuelTeamId>{
-      for (final MapEntry(:key, :value) in players.entries)
-        for (final player in value) player: key,
-    };
-    final count = duel.teamCount ?? 0;
-    if (teams.length != count || rosters.length != duel.size) {
-      return stop(_inconsistent);
-    }
-
-    // An odd number of teams has no round-robin: only the knockout plays it.
-    if (count.isOdd) {
-      return stop(_teamsUnavailable);
-    }
-
-    // NKtmd09d3
-    final ranked = friendDuelTeamTable(
-      sheet: sheet,
-      teams: teams,
-      playerTeams: rosters,
-    );
-    if (ranked is Err<FriendDuelTeamTable>) {
-      return stop(ranked.error);
-    }
-    final (:placings, :complete) = (ranked as Ok<FriendDuelTeamTable>).value;
-    if (!complete) {
-      return stop();
-    }
-    if (duel.status == FriendDuelStatus.running) {
-      final moved = await _store.startFinal(duelId: duel.id);
-      if (moved is Err<FriendDuel>) {
-        return stop(moved.error);
-      }
-      startedFinal = true;
-    }
-    if (!sheet.lockedRounds.contains(count) ||
-        !sheet.settledRounds.contains(count)) {
-      return stop();
-    }
-    final decided = await decideFriendDuelTeamFinal(
-      sheets: _sheets,
-      duel: duel,
-      first: placings[0],
-      second: placings[1],
-      playerTeams: rosters,
-    );
-    if (decided is Err<FriendDuelTeamFinalDecision>) {
-      return stop(decided.error);
-    }
-    final closed = await store.finishTeamRoom(
-      duelId: duel.id,
-      champion: (decided as Ok<FriendDuelTeamFinalDecision>).value.winner,
     );
     if (closed is Err<FriendDuel>) {
       return stop(closed.error);
