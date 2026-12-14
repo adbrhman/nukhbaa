@@ -213,6 +213,7 @@ final class CompositionRoot {
     this.listWeekChampions,
     this.listWeekPodium,
     this.getWeekBoard,
+    this.getGroupWeekBoard,
     // NK418c2_02
     this.readWeekChampionPhoto,
     required this.registerDeviceToken,
@@ -492,6 +493,7 @@ final class CompositionRoot {
     this.listWeekChampions,
     this.listWeekPodium,
     this.getWeekBoard,
+    this.getGroupWeekBoard,
     // NK418c2_03
     this.readWeekChampionPhoto,
     this.deleteMyAccount,
@@ -3065,6 +3067,11 @@ final class CompositionRoot {
   /// tests that do not provide one.
   final GetWeekBoard? getWeekBoard;
 
+  /// A group's week board, the week board narrowed to its members
+  /// (`GET /groups/{id}/week-board/{week}`, sqd06). Null in tests that do not
+  /// provide one.
+  final GetGroupWeekBoard? getGroupWeekBoard;
+
   /// The celebration picture of a player crowned or placed in a week, as
   /// bytes (`GET /weeks/{week}/photos/{user}`, script 418c2). Null in tests
   /// that do not provide one.
@@ -3372,6 +3379,11 @@ final class CompositionRoot {
     );
     final weekTotals = CachedWeekTotalsReader(
       PostgresWeekTotalsReader(connection),
+    );
+    // sqd06: the week board and the groups' week boards share the span's
+    // fixtures, held a minute; a crowning reads Postgres directly.
+    final weekFixtures = CachedWeekFixtureReader(
+      PostgresWeekFixtureReader(connection),
     );
     // egr04: the daily rank snapshot behind the movement arrows, held 30
     // minutes. pg_cron writes it, not the server, so no write here drops it.
@@ -4377,9 +4389,7 @@ final class CompositionRoot {
       ),
       getWeekBoard: GetWeekBoard(
         weekFinalBoard: WeekFinalBoard(
-          weekFixtureReader: CachedWeekFixtureReader(
-            PostgresWeekFixtureReader(connection),
-          ),
+          weekFixtureReader: weekFixtures,
           weekTotalsReader: weekTotals,
           participantReader: participantReader,
         ),
@@ -5399,6 +5409,14 @@ final class CompositionRoot {
         participants: participantReader,
         // One read for the members' participants (audit L-40).
         roster: groupRepository,
+      ),
+      // sqd06: the same cached week readers as the week board, so a
+      // group's board reads no new query and never disagrees with it.
+      getGroupWeekBoard: GetGroupWeekBoard(
+        groups: groupRepository,
+        weekFixtureReader: weekFixtures,
+        weekTotalsReader: weekTotals,
+        participantReader: participantReader,
       ),
       reactToRound: ReactToRound(
         reactions: reactionRepository,
