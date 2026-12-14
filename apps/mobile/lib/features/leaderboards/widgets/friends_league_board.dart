@@ -187,7 +187,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
             child: TextButton(
               key: Key('$k.retry'),
               onPressed: () => ref.invalidate(myGroupsProvider),
-              child: const Text('تعذّر تحميل دورياتك. أعد المحاولة.'),
+              child: const Text('تعذّر تحميل شلّاتك. أعد المحاولة.'),
             ),
           ),
           data: (mine) {
@@ -282,7 +282,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                       ),
                       IconButton(
                         key: Key('$k.create'),
-                        tooltip: 'دوري جديد',
+                        tooltip: 'شلة جديدة',
                         onPressed: () =>
                             unawaited(_open(const CreateGroupScreen())),
                         icon: const Icon(Icons.add_circle_outline_rounded),
@@ -315,7 +315,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                       myDisplayName: widget.myDisplayName,
                       showHeader: true,
                       emptyMessage:
-                          'لم يسجّل أعضاء هذا الدوري نقاطاً هذا الشهر بعد.',
+                          'لم يسجّل أعضاء هذه الشلة نقاطاً هذا الشهر بعد.',
                     ),
                   ),
               ],
@@ -356,7 +356,7 @@ class _StartLeague extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text(
-                'دوري أصدقائك',
+                'شلة النخبة',
                 style: text.titleMedium?.copyWith(
                   color: tokens.textPrimary,
                   fontWeight: FontWeight.w800,
@@ -364,21 +364,21 @@ class _StartLeague extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'ترتيب خاص بك وبمن تدعوهم، بنقاط الشهر نفسها. أنشئ دورياً '
-                'وأرسل رابطه، فينضم صديقك بضغطة.',
+                'ترتيب خاص بك وبمن تدعوهم، بنقاط الشهر نفسها. أنشئ شلة '
+                'وأرسل رابطها، فينضم صديقك بضغطة.',
                 style: text.bodyMedium?.copyWith(color: tokens.textSecondary),
               ),
               const SizedBox(height: AppSpacing.md),
               FilledButton(
                 key: Key('$keyPrefix.start.create'),
                 onPressed: onCreate,
-                child: const Text('أنشئ دورياً'),
+                child: const Text('أنشئ شلة'),
               ),
               const SizedBox(height: AppSpacing.xs),
               OutlinedButton(
                 key: Key('$keyPrefix.start.join'),
                 onPressed: onJoin,
-                child: const Text('عندي رمز دوري'),
+                child: const Text('عندي رمز شلة'),
               ),
             ],
           ),

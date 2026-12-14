@@ -134,7 +134,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(server.deletes, <String>['/groups/g-1/members/u-sara']);
-    expect(find.text('أُخرج Sara من الدوري.'), findsOneWidget);
+    expect(find.text('أُخرج Sara من الشلة.'), findsOneWidget);
   });
 
   testWidgets('the owner deletes the league and the screen closes', (

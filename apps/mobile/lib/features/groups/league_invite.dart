@@ -73,6 +73,6 @@ String leagueLinkFor(String inviteCode) => '$inviteWebBase?league=$inviteCode';
 
 /// What a player sends to invite a friend into [group].
 String leagueShareText(GroupDto group) =>
-    'انضم إلى دوري «${group.name}» في نُخبة، ونتنافس على ترتيب الشهر.\n'
+    'انضم إلى شلة «${group.name}» في نُخبة، ونتنافس على ترتيب الشهر.\n'
     '${leagueLinkFor(group.inviteCode)}\n'
     'أو أدخل الرمز: ${group.inviteCode}';

@@ -112,7 +112,7 @@ void main() {
       reason: groupReportReasons.first,
     );
 
-    expect(text, startsWith('بلاغ عن اسم دوري'));
+    expect(text, startsWith('بلاغ عن اسم شلة'));
     expect(text, contains('الاسم: Office League'));
     expect(text, contains('المعرّف: g-253'));
     expect(text, contains(groupReportReasons.first));

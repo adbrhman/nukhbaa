@@ -143,7 +143,7 @@ void main() {
     expect(find.byKey(const Key('groupInvite.accept.i-1')), findsNothing);
     expect(
       tester.widget<Text>(find.byKey(const Key('groupInvite.answer.i-1'))).data,
-      'انضممت إلى الدوري.',
+      'انضممت إلى الشلة.',
     );
   });
 }

@@ -31,7 +31,7 @@ const String _sizeLabel = 'عدد اللاعبين';
 
 /// What happens after the room is made.
 const String _hint =
-    'يدخل أعضاء دوريك الغرفة حتى يكتمل العدد، ثم يراجعها مالك التطبيق '
+    'يدخل أعضاء شلتك الغرفة حتى يكتمل العدد، ثم يراجعها مالك التطبيق '
     'قبل أن تبدأ المواجهات. أنت أول لاعب فيها.';
 
 /// The submit button.
@@ -50,7 +50,7 @@ const String _teamSizeLabel = 'حجم الفريق مع قائده';
 /// What happens after a room of teams is made.
 const String _teamsHint =
     'بعد الإنشاء يفتح كل قائد فريقه ويسمّيه ويضيف إليه لاعبين من أعضاء '
-    'دوريك حتى يكتمل حجمه. آخر فريق محجوز لك. وحين تكتمل الفرق كلها '
+    'شلتك حتى يكتمل حجمه. آخر فريق محجوز لك. وحين تكتمل الفرق كلها '
     'يراجع مالك التطبيق الغرفة قبل أن تبدأ المواجهات.';
 
 /// Creates a room in the league [groupId] and pops with it.

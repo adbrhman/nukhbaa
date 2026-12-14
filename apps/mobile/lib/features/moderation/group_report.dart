@@ -35,7 +35,7 @@ String groupReportMessage({
   required String groupId,
   required String reason,
 }) =>
-    'بلاغ عن اسم دوري\n'
+    'بلاغ عن اسم شلة\n'
     'الاسم: $groupName\n'
     'المعرّف: $groupId\n'
     'السبب: $reason';

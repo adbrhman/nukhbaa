@@ -67,7 +67,7 @@ class _GroupInvitationActionsState
           SnackBar(
             content: Text(
               accept
-                  ? 'انضممت إلى دوري «${invitation.groupName}».'
+                  ? 'انضممت إلى شلة «${invitation.groupName}».'
                   : 'رفضت الدعوة.',
             ),
           ),
@@ -98,7 +98,7 @@ class _GroupInvitationActionsState
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Text(
-            '${invitation.inviterName} يدعوك إلى دوري «${invitation.groupName}».',
+            '${invitation.inviterName} يدعوك إلى شلة «${invitation.groupName}».',
             key: Key('groupInvite.text.$id'),
             style: TextStyle(
               color: tokens.textPrimary,
@@ -145,7 +145,7 @@ class _GroupInvitationActionsState
           else
             Text(
               invitation.status == 'accepted'
-                  ? 'انضممت إلى الدوري.'
+                  ? 'انضممت إلى الشلة.'
                   : 'رفضت الدعوة.',
               key: Key('groupInvite.answer.$id'),
               style: TextStyle(

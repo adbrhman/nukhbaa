@@ -1428,3 +1428,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - sqd07c: api_client: `GroupsApi.monthBoard` يقبل `fromUtc` و`toUtc` (ترتيب يوم الشلة)، وبناء النافذة مشترك مع نداء «اليوم» في `window_query.dart`؛ التالي sqd07d (الجوال)؛ لم يُدفع شيء | اختبار: packages/api_client/test/group_day_board_api_test.dart | NKsqd07c
 
 - sqd07d: الجوال: لوحة يوم الشلة في تبويب الأصدقاء مع شريط اليوم داخل الشهر الجاري، وفتح `daily` في منتقي الإنشاء؛ يكتمل sqd07؛ لم يُدفع شيء | اختبار: apps/mobile/test/features/leaderboards/friends_league_daily_test.dart وapps/mobile/test/features/groups/create_group_system_test.dart | NKsqd07d
+
+- sqd09: الاسم «شلة» بدل «دوري» في نصوص مجموعة الأصدقاء بالجوال (تبويب الأصدقاء، الدعوات، الأعضاء، غرف التحدّي، الإشعار والبلاغ)؛ نص إشعار الدعوة في الخادم لم يتغير؛ لم يُدفع شيء | اختبارات: group_invitation_inbox_test وgroup_members_screen_test وgroup_report_test | NKsqd09

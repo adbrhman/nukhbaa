@@ -108,7 +108,7 @@ String friendDuelOutcomeLabel(String? outcome) => switch (outcome) {
 String friendDuelErrorMessage(AppError error) => switch (error.code) {
   'friend_duels.paused' => 'غرف التحدّي متوقفة حاليًا.',
   'group.not_a_member' ||
-  'friend_duel.not_group_member' => 'هذه الغرف لأعضاء الدوري فقط.',
+  'friend_duel.not_group_member' => 'هذه الغرف لأعضاء الشلة فقط.',
   'friend_duel.invalid_size' => 'العدد زوجي من 10 إلى 20.',
   // NKtmd11a errors
   'friend_duel.invalid_team_count' => 'عدد الفرق زوجي من 2 إلى 8.',

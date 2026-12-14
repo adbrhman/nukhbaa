@@ -250,7 +250,7 @@ class _PlayerPicker extends ConsumerWidget {
                 if (!taken.contains(m.userId)) m,
             ];
             if (free.isEmpty) {
-              return note('لا يوجد في الدوري لاعب متاح للإضافة.');
+              return note('لا يوجد في الشلة لاعب متاح للإضافة.');
             }
             return ListView.builder(
               shrinkWrap: true,

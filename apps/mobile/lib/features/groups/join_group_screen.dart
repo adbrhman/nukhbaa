@@ -135,7 +135,7 @@ Future<void> _announceJoin(
   final Result<GroupDto> group = await api.getGroup(groupId);
   final String text = switch (group) {
     Ok<GroupDto>(:final value) => 'انضممت إلى «${value.name}».',
-    Err<GroupDto>() => 'انضممت إلى الدوري.',
+    Err<GroupDto>() => 'انضممت إلى الشلة.',
   };
   if (!messenger.mounted) return;
   messenger.showSnackBar(
