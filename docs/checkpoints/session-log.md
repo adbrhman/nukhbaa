@@ -1410,3 +1410,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - sqd04d: infrastructure: `PostgresGroupInvitationRepository` يختار `g.system` ويمرّره إلى `GroupInvitation` في findForInvitee وlistForInvitee، وقيمة غائبة أو مجهولة تعطي `group.row_corrupt`؛ لم يُدفع شيء | اختبار: packages/infrastructure/test/group/postgres_group_invitation_repository_test.dart | NKsqd04d
 
 - sqd04e: الخادم: `POST /groups` يقبل `system` اختيارياً (الافتراضي monthly، ومجهول = 400 `group.system_unknown`، وغير نص = 400 `request.field_type`)، و`GroupDto` و`GroupInvitationDto` يحملان النظام على السلك؛ التالي sqd05 (الجوال)؛ لم يُدفع شيء | اختبار: apps/server/test/routes/group_routes_test.dart وgroup_invitations_route_test.dart | NKsqd04e
+
+- sqd05: الجوال: منتقي النظام في شاشة إنشاء الشلة (الأربعة ظاهرة، غير الشهري معطّل بكلمة «قريباً»)، ويُرسل المختار في `POST /groups` ويظهر في شاشة النجاح، والدعوة الواردة تعرض «النظام: ...» تحت من دعاك واسم الدوري؛ لم يُدفع شيء | اختبار: packages/api_client/test/group_create_api_test.dart وapps/mobile/test/features/groups/create_group_system_test.dart وgroup_invitation_system_test.dart | NKsqd05

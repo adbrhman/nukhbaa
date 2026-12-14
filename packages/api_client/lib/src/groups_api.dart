@@ -32,10 +32,17 @@ final class GroupsApi {
   final ApiTransport _transport;
 
   /// `POST /groups` — creates a new private group owned by the caller.
-  Future<Result<GroupDto>> createGroup(String name) {
+  ///
+  /// [system] is the ranking the group competes in (a `GroupSystem` wire
+  /// token): the server reads an absent one as `monthly` and refuses an
+  /// unknown one with `group.system_unknown`.
+  Future<Result<GroupDto>> createGroup(
+    String name, {
+    String system = GroupDto.defaultSystem,
+  }) {
     return _transport.postObject<GroupDto>(
       '/groups',
-      body: {'name': name},
+      body: {'name': name, 'system': system},
       parse: GroupDto.fromJson,
     );
   }

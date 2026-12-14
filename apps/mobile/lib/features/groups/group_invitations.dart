@@ -16,6 +16,7 @@ import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../core/design/app_typography.dart';
 import '../../core/providers.dart';
+import 'group_system_options.dart';
 import 'groups_providers.dart';
 
 /// `GET /groups/invitations`: the caller's own invitations, newest first.
@@ -104,6 +105,18 @@ class _GroupInvitationActionsState
               fontSize: AppFontSize.s13,
             ),
           ),
+          if (groupSystemLabel(invitation.system)
+              case final String systemLabel) ...<Widget>[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'النظام: $systemLabel',
+              key: Key('groupInvite.system.$id'),
+              style: TextStyle(
+                color: tokens.textSecondary,
+                fontSize: AppFontSize.s12,
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.xs),
           if (invitation.isPending)
             Row(

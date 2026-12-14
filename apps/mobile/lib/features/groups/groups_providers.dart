@@ -73,11 +73,15 @@ class CreateGroupController extends _$CreateGroupController {
   @override
   AsyncValue<GroupDto>? build() => null;
 
-  /// Creates a new group named [name]. Leaves [state] at `null` (idle) until
-  /// called; transitions to loading, then data/error.
-  Future<void> create(String name) async {
+  /// Creates a new group named [name] that competes in [system] (a
+  /// `GroupSystem` wire token, monthly unless chosen). Leaves [state] at
+  /// `null` (idle) until called; transitions to loading, then data/error.
+  Future<void> create(
+    String name, {
+    String system = GroupDto.defaultSystem,
+  }) async {
     state = const AsyncValue.loading();
-    final result = await _api.createGroup(name);
+    final result = await _api.createGroup(name, system: system);
     if (!ref.mounted) return;
     state = switch (result) {
       Ok<GroupDto>(:final value) => AsyncValue.data(value),
