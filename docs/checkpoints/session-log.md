@@ -1436,3 +1436,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg01b: اختبار SQL لهجرة 0244 (`0244_friend_duel_ties_test.sql`) وإرجاع سطري tlg01a في الخطة والسجل؛ لم يُشغَّل على الجهاز؛ التالي tlg02 (سياسة المواجهة في domain)؛ لم يُدفع شيء | اختبار: supabase/tests/0244_friend_duel_ties_test.sql (يشغّله db-tests.yml) | NKtlg01b
 
 - tlg02: domain: `FriendDuelTiePolicy` (قرعة الدور والمستضيف، الـBye، المجموع، الوقت الإضافي، الترجيح) واختبارها. رفع شرط الزوجية في `FriendDuelTeamPolicy` لم يُمسّ ويُنفَّذ مع tlg04؛ التالي tlg03 (التوازن)؛ لم يُدفع شيء | اختبار: packages/domain/test/gamification/friend_duel_tie_policy_test.dart | NKtlg02
+
+- tlg03: domain: `FriendDuelBalancePolicy` (نسبة أضعف متوسط إلى أقوى متوسط، أقل من 80% يحتاج تأكيداً صريحاً) واختبارها؛ التالي tlg04 (application مع رفع شرط الزوجية)؛ لم يُدفع شيء | اختبار: packages/domain/test/gamification/friend_duel_balance_policy_test.dart | NKtlg03
