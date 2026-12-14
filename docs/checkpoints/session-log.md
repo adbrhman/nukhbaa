@@ -1476,3 +1476,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg10a: application: `FriendDuelStrengthReader` و`GetFriendDuelBalance` (قراءة توازن الفرق قبل البدء)؛ المنظّم يوزّع ويبدأ (قرار المالك)؛ التالي tlg10b (محوّل Postgres)؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/get_friend_duel_balance_test.dart | NKtlg10a
 
 - tlg10b: infrastructure: محوّل Postgres لـ`FriendDuelStrengthReader` (نقاط الشهر الجاري لتوازن الفرق) واختباره؛ التالي tlg10c (نقل المنظّم اللاعبين والتوزيع التلقائي)؛ لا دفع قبل tlg11 | اختبار: packages/infrastructure/test/gamification/postgres_friend_duel_strength_reader_test.dart | NKtlg10b
+
+- tlg10c1: domain: `FriendDuelDistributionPolicy` (التوزيع التلقائي للاعبين على الفرق) واختباره؛ التالي tlg10c2 (application)؛ لا دفع قبل tlg11 | اختبار: packages/domain/test/gamification/friend_duel_distribution_policy_test.dart | NKtlg10c1

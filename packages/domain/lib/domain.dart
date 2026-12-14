@@ -39,6 +39,7 @@ export 'src/gamification/badge_code.dart';
 export 'src/gamification/badge_progress.dart';
 export 'src/gamification/friend_duel.dart';
 export 'src/gamification/friend_duel_balance_policy.dart';
+export 'src/gamification/friend_duel_distribution_policy.dart';
 export 'src/gamification/friend_duel_final.dart';
 export 'src/gamification/friend_duel_id.dart';
 export 'src/gamification/friend_duel_policy.dart';
