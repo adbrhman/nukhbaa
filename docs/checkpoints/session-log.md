@@ -1458,3 +1458,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg05d: server: تركيب `AdvanceFriendDuelKnockout` في `composition_root`؛ التالي tlg05e (حذف البديل الدائري)؛ لا دفع قبل tlg11 | اختبار: friend_duel_scheduler_test.dart | NKtlg05d
 
 - tlg05e: application: حذف البديل الدائري لغرف الفرق من `AdvanceFriendDuels`؛ التالي tlg06 (contracts)؛ لا دفع قبل tlg11 | اختبارات: advance_friend_duels_test وadvance_friend_duel_knockout_test وfriend_duel_scheduler_test | NKtlg05e
+
+- tlg06: contracts: DTO المواجهة والتوازن (إضافة فقط)؛ التالي tlg07 (بعد موافقة المالك على المسار)؛ لا دفع قبل tlg11 | اختبار: packages/contracts/test/friend_duel_tie_dto_test.dart | NKtlg06
