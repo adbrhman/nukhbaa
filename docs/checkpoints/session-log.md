@@ -1522,3 +1522,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg12a: mobile: اسما «فرق النخبة» و«مدرب» في نصوص غرف الفرق (النوع، الأخطاء، الإنشاء، بطاقة الفريق)؛ بقي بند (ز) ويحتاج قرار المالك | اختبار: apps/mobile/test/features/friend_duels | NKtlg12a
 
 - sqd09b: application: نص إشعار دعوة الشلة المدفوع «دعوة إلى شلة النخبة» ولا يذكر ترتيب الشهر؛ بقيت رسائل خطأ تقول «الدوري» في remove_group_member وleave_group وjoin_group_by_invite؛ لم يُدفع شيء | اختبار: packages/application/test/group/group_invitations_test.dart | NKsqd09b
+
+- tlg01c: migration 0244: الـ`case` داخل شرطي `if` في `check_friend_duel_tie_update` بين قوسين بعد فشل db-tests و`Migrations (clean database)` بخطأ 42601؛ لم يُدفع شيء بعد | اختبار: يشغّله db-tests في CI | NKtlg01c

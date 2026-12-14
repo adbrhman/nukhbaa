@@ -337,11 +337,13 @@ begin
               constraint = 'friend_duel_ties_legs_to_decide';
     end if;
 
+    -- The CASE below is in parentheses: plpgsql ends an IF condition at the
+    -- first THEN it reads, even the one inside a CASE (error 42601).
     if new.decided_by = 'aggregate' then
       if v_a1 = v_a2
          or new.winner_team_id is distinct from
-            case when v_a1 > v_a2 then new.first_team_id
-                 else new.second_team_id end then
+            (case when v_a1 > v_a2 then new.first_team_id
+                  else new.second_team_id end) then
         raise exception 'the winner of tie % is the team ahead over two legs',
           old.id
           using errcode = 'check_violation',
@@ -350,8 +352,8 @@ begin
     elsif new.decided_by = 'extra_time' then
       if v_a1 <> v_a2 or v_extra <> 1 or v_t1 = v_t2
          or new.winner_team_id is distinct from
-            case when v_t1 > v_t2 then new.first_team_id
-                 else new.second_team_id end then
+            (case when v_t1 > v_t2 then new.first_team_id
+                  else new.second_team_id end) then
         raise exception
           'the winner of tie % is the team ahead after the extra time',
           old.id
