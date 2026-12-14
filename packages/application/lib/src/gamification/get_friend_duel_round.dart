@@ -273,7 +273,9 @@ final class FriendDuelTeamsRound extends FriendDuelAnyRound {
 /// teammates and of the opposing team. The opposing team is read from
 /// [GetFriendDuel]'s team rounds and team final, so no player of it is asked
 /// for while it is secret. A round's number runs `1 .. teams`, and [call]
-/// stays the individual room's.
+/// stays the individual room's. In a knockout room
+/// ([FriendDuelReading.knockout]) the rounds are the legs of his team's ties
+/// instead, with no upper bound here.
 ///
 /// Refusals, in order: a room that is missing, deleted or not the reader's to
 /// see, `friend_duel.not_found`; a round outside `1 .. size`,
@@ -507,14 +509,15 @@ final class GetFriendDuelRound {
       return const Result.err(_notAPlayer);
     }
     final count = duel.teamCount ?? 0;
-    if (round < 1 || round > count) {
+    // NKtlg11b2
+    if (round < 1 || (!reading.knockout && round > count)) {
       return const Result.err(_roundInvalid);
     }
 
     FriendDuelTeamId? opponent;
     var hidden = false;
     final FriendDuelRoundStatus status;
-    if (round == count) {
+    if (!reading.knockout && round == count) {
       final decider = reading.teamFinal;
       final finalStatus = decider?.status;
       if (decider == null || finalStatus == null) {
@@ -535,7 +538,7 @@ final class GetFriendDuelRound {
       if (view == null) {
         return const Result.err(_roundNotFound);
       }
-      opponent = view.match?.opponentId;
+      opponent = view.opponentId ?? view.match?.opponentId;
       hidden = view.opponentHidden;
       status = view.status;
     }
