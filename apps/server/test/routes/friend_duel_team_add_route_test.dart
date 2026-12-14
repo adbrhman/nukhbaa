@@ -42,9 +42,6 @@ final class _Teams implements FriendDuelTeamStore {
   final List<_Seat> seated = <_Seat>[];
   AppError? refusal;
 
-  /// The room the store answers after the seat; the room as read when null.
-  FriendDuel? after;
-
   FriendDuel? read;
 
   @override
@@ -61,32 +58,7 @@ final class _Teams implements FriendDuelTeamStore {
     final AppError? error = refusal;
     if (error != null) return Result.err(error);
     seated.add((team: teamId, user: userId));
-    return Result.ok(after ?? read!);
-  }
-
-  @override
-  Object? noSuchMethod(Invocation invocation) =>
-      throw StateError('unexpected: ${invocation.memberName}');
-}
-
-final class _Owners implements OwnerNotices {
-  _Owners({this.fails = false});
-
-  final bool fails;
-  final List<String> told = <String>[];
-
-  @override
-  Future<Result<void>> tell({
-    required String title,
-    required String body,
-  }) async {
-    told.add(title);
-    if (fails) {
-      return const Result.err(
-        AppError.transient('owner.inbox_down', 'the inbox is down'),
-      );
-    }
-    return const Result.ok(null);
+    return Result.ok(read!);
   }
 
   @override
@@ -139,7 +111,6 @@ FriendDuelTeam _team(String id, String leader) => FriendDuelTeam.fromStored(
 void main() {
   late _Rooms rooms;
   late _Teams teams;
-  late _Owners owners;
   late InMemoryGroupRepository groups;
 
   setUp(() {
@@ -147,7 +118,6 @@ void main() {
     teams = _Teams()
       ..read = rooms.room
       ..teams.add(_team(_teamId, kMemberUserId));
-    owners = _Owners();
     groups = InMemoryGroupRepository()
       ..seedGroup(storedGroup())
       ..seedMembership(
@@ -170,7 +140,6 @@ void main() {
           rooms: rooms,
           teams: teams,
           clock: FixedClock(DateTime.utc(2026, 12, 13)),
-          owners: owners,
         ),
         ownerSwitches: switches,
       );
@@ -205,29 +174,6 @@ void main() {
     expect(teams.seated, hasLength(1));
     expect(teams.seated.single.team.value, _teamId);
     expect(teams.seated.single.user, const UserId(_player));
-    expect(owners.told, isEmpty);
-  });
-
-  test('the seat that fills the room tells the owners', () async {
-    teams.after = _room(status: FriendDuelStatus.awaitingApproval);
-
-    final response = await post({'user_id': _player});
-
-    expect(response.statusCode, HttpStatus.ok);
-    expect(await decodeBody(response), {'added': true});
-    expect(owners.told, hasLength(1));
-  });
-
-  test('a notice that fails never fails the addition', () async {
-    owners = _Owners(fails: true);
-    teams.after = _room(status: FriendDuelStatus.awaitingApproval);
-
-    final response = await post({'user_id': _player});
-
-    expect(response.statusCode, HttpStatus.ok);
-    expect(await decodeBody(response), {'added': true});
-    expect(owners.told, hasLength(1));
-    expect(teams.seated, hasLength(1));
   });
 
   test('only the leader of the team adds to it', () async {

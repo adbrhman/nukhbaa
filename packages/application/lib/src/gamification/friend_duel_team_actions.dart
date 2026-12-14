@@ -1,11 +1,9 @@
 import 'package:application/src/common/clock.dart';
 import 'package:application/src/common/id_generator.dart';
-import 'package:application/src/gamification/join_friend_duel.dart';
 import 'package:application/src/gamification/ports/friend_duel_store.dart';
 import 'package:application/src/gamification/ports/friend_duel_team_store.dart';
 import 'package:application/src/group/ports/group_repository.dart';
 import 'package:application/src/identity/authorization.dart';
-import 'package:application/src/notification/owner_inbox.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
 
@@ -225,9 +223,8 @@ final class OpenFriendDuelTeam {
 ///
 /// Only the leader, only while the room is gathering. The organizer of the
 /// room leads their own team, so no other leader may add them
-/// (`friend_duel.organizer_leads_own_team`). The seat that fills the room
-/// moves it to the owner's review (the store's) and tells the owners; a
-/// notice that fails never fails the addition.
+/// (`friend_duel.organizer_leads_own_team`). A full room stays gathering
+/// until its organizer starts it (`StartFriendDuelTeamRoom`).
 ///
 /// Never throws; returns a typed [Result].
 final class AddFriendDuelTeamMember {
@@ -237,18 +234,15 @@ final class AddFriendDuelTeamMember {
     required FriendDuelStore rooms,
     required FriendDuelTeamStore teams,
     required Clock clock,
-    required OwnerNotices owners,
   }) : _groups = groups,
        _rooms = rooms,
        _teams = teams,
-       _clock = clock,
-       _owners = owners;
+       _clock = clock;
 
   final GroupRepository _groups;
   final FriendDuelStore _rooms;
   final FriendDuelTeamStore _teams;
   final Clock _clock;
-  final OwnerNotices _owners;
 
   /// Adds [userId] to the team [teamId] of the room [duelId]; returns the
   /// room as stored after the seat.
@@ -321,18 +315,12 @@ final class AddFriendDuelTeamMember {
       );
     }
 
-    final seated = await _teams.addTeamPlayer(
+    return _teams.addTeamPlayer(
       duelId: duel.id,
       teamId: target.id,
       userId: player,
       at: _clock.nowUtc(),
     );
-    if (seated is Ok<FriendDuel> &&
-        seated.value.status == FriendDuelStatus.awaitingApproval) {
-      final text = friendDuelFullText(seated.value);
-      await _owners.tell(title: text.title, body: text.body);
-    }
-    return seated;
   }
 }
 

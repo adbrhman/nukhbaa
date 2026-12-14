@@ -68,12 +68,7 @@ final class _Teams implements FriendDuelTeamStore {
     required DateTime at,
   }) async {
     seats[userId.value] = teamId.value;
-    var room = rooms.rooms.single;
-    if (seats.length == room.size) {
-      room = (room.markFull() as Ok<FriendDuel>).value;
-      rooms.rooms[0] = room;
-    }
-    return Result.ok(room);
+    return Result.ok(rooms.rooms.single);
   }
 
   @override
@@ -88,30 +83,12 @@ final class _Teams implements FriendDuelTeamStore {
   }
 }
 
-final class _Owners implements OwnerNotices {
-  final List<String> told = [];
-
-  @override
-  Future<Result<void>> tell({
-    required String title,
-    required String body,
-  }) async {
-    told.add(body);
-    return const Result.ok(null);
-  }
-
-  @override
-  Object? noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('${invocation.memberName}');
-}
-
 ({
   OpenFriendDuelTeam open,
   AddFriendDuelTeamMember add,
   RemoveFriendDuelTeamMember remove,
   InMemoryFriendDuelStore rooms,
   _Teams teams,
-  _Owners owners,
 })
 _harness({FriendDuel? room}) {
   final groups = InMemoryGroupRepository();
@@ -126,7 +103,6 @@ _harness({FriendDuel? room}) {
   }
   final rooms = InMemoryFriendDuelStore()..rooms.add(room ?? _room());
   final teams = _Teams(rooms);
-  final owners = _Owners();
   return (
     open: OpenFriendDuelTeam(
       groups: groups,
@@ -140,7 +116,6 @@ _harness({FriendDuel? room}) {
       rooms: rooms,
       teams: teams,
       clock: FakeClock(),
-      owners: owners,
     ),
     remove: RemoveFriendDuelTeamMember(
       groups: groups,
@@ -150,7 +125,6 @@ _harness({FriendDuel? room}) {
     ),
     rooms: rooms,
     teams: teams,
-    owners: owners,
   );
 }
 
@@ -266,33 +240,6 @@ void main() {
       );
       expect(await add(h.add, _leader, 1, _player), isA<Ok<FriendDuel>>());
       expect(h.teams.seats[_player], _t(1));
-      expect(h.owners.told, isEmpty);
-    });
-
-    test('the last player fills the room and tells the owners', () async {
-      final h = _harness();
-      await h.open.call(
-        principal: principalUser(userId: _organizer),
-        duelId: _duelId,
-        name: 'Home',
-      );
-      await h.open.call(
-        principal: principalUser(userId: _leader),
-        duelId: _duelId,
-        name: 'Flame',
-      );
-      for (var i = 3; i <= 7; i++) {
-        await add(h.add, _organizer, 1, _u(i));
-      }
-      for (var i = 8; i <= 12; i++) {
-        await add(h.add, _leader, 2, _u(i));
-      }
-      expect(h.rooms.rooms.single.status, FriendDuelStatus.awaitingApproval);
-      expect(h.owners.told, hasLength(1));
-      expect(
-        _code(await add(h.add, _leader, 2, _u(13))),
-        'friend_duel.not_gathering',
-      );
     });
   });
 

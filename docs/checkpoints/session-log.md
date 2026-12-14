@@ -1486,3 +1486,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg10d1: application: `StartFriendDuelTeamRoom` ومنفذ `FriendDuelStartStore`؛ التالي tlg10d2؛ لا دفع قبل tlg11 | اختبار: packages/application/test/gamification/friend_duel_start_test.dart | NKtlg10d1
 
 - tlg10d2: infrastructure: `startTeamRoom`، وغرفة الفرق المكتملة تبقى تجمع حتى يبدأ المنظّم؛ التالي tlg10d3؛ لا دفع قبل tlg11 | اختبار: packages/infrastructure/test/gamification/postgres_friend_duel_team_store_test.dart | NKtlg10d2
+
+- tlg10d3: application وserver: حذف إشعار الامتلاء الميت من `AddFriendDuelTeamMember`؛ اكتمل tlg10d، التالي tlg10e؛ لا دفع قبل tlg11 | اختبار: apps/server/test/routes/friend_duel_team_add_route_test.dart | NKtlg10d3

@@ -4686,17 +4686,6 @@ final class CompositionRoot {
         rooms: PostgresFriendDuelStore(connection),
         teams: PostgresFriendDuelTeamStore(connection),
         clock: clock,
-        owners: OwnerInbox(
-          owners: PostgresOwnerRegistry(connection),
-          announcements: announcementRepository,
-          notify: CreateNotification(
-            notifications: notificationRepository,
-            idGenerator: idGenerator,
-            clock: clock,
-          ),
-          idGenerator: idGenerator,
-          clock: clock,
-        ),
       ),
       removeFriendDuelTeamMember: RemoveFriendDuelTeamMember(
         groups: groupRepository,
