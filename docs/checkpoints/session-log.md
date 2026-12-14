@@ -1400,3 +1400,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - sqd02: `GroupSystem` في domain (الرموز الأربعة monthly وweekly وdaily وduels، الافتراضي monthly، تحليل صارم برمز group.system_unknown) واختباره؛ لم يُدفع شيء | اختبار: packages/domain/test/group/group_system_test.dart | NKsqd02
 
 - sqd03: حقل `system` في GroupDto وGroupInvitationDto في contracts (نص، الافتراضي monthly، حمولة قديمة تُقرأ monthly) واختبارهما؛ لم يُدفع شيء | اختبار: packages/contracts/test/group_dto_test.dart وgroup_invitation_dto_test.dart | NKsqd03
+
+- sqd04a: `Group.system` في domain (create وfromStored بافتراضي monthly، rename وregenerateInvite والمساواة تحمله) واختباره، خطوة إضافية قبل sqd04 لأن الكيان لم يكن يحمل النظام؛ لم يُدفع شيء | اختبار: packages/domain/test/group/group_test.dart | NKsqd04a

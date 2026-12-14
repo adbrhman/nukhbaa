@@ -1,4 +1,5 @@
 import 'package:domain/src/group/group_id.dart';
+import 'package:domain/src/group/group_system.dart';
 import 'package:domain/src/group/invite_code.dart';
 import 'package:domain/src/identity/user_id.dart';
 import 'package:shared/shared.dart';
@@ -28,6 +29,7 @@ final class Group {
     required this.name,
     required this.inviteCode,
     required this.createdAt,
+    required this.system,
   });
 
   /// Rehydrates a [Group] from already-trusted stored fields (used by the
@@ -39,6 +41,7 @@ final class Group {
     required this.name,
     required this.inviteCode,
     required this.createdAt,
+    this.system = GroupSystem.defaultSystem,
   });
 
   /// Creates a new group from validated inputs.
@@ -55,6 +58,7 @@ final class Group {
     required String name,
     required InviteCode inviteCode,
     required DateTime createdAt,
+    GroupSystem system = GroupSystem.defaultSystem,
   }) {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
@@ -85,6 +89,7 @@ final class Group {
         name: trimmed,
         inviteCode: inviteCode,
         createdAt: createdAt,
+        system: system,
       ),
     );
   }
@@ -109,6 +114,11 @@ final class Group {
 
   /// When the group was created (UTC).
   final DateTime createdAt;
+
+  /// The system the members compete in. Chosen when the group is created and
+  /// kept by [rename] and [regenerateInvite]; a group stored before
+  /// migration 0243 is [GroupSystem.defaultSystem] (monthly).
+  final GroupSystem system;
 
   /// Returns a copy with a new, validated [name].
   ///
@@ -137,6 +147,7 @@ final class Group {
         name: trimmed,
         inviteCode: inviteCode,
         createdAt: createdAt,
+        system: system,
       ),
     );
   }
@@ -151,6 +162,7 @@ final class Group {
       name: name,
       inviteCode: newCode,
       createdAt: createdAt,
+      system: system,
     );
   }
 
@@ -161,10 +173,12 @@ final class Group {
       other.ownerId == ownerId &&
       other.name == name &&
       other.inviteCode == inviteCode &&
-      other.createdAt == createdAt;
+      other.createdAt == createdAt &&
+      other.system == system;
 
   @override
-  int get hashCode => Object.hash(id, ownerId, name, inviteCode, createdAt);
+  int get hashCode =>
+      Object.hash(id, ownerId, name, inviteCode, createdAt, system);
 
   @override
   String toString() => 'Group(${id.value}, "$name", owner: ${ownerId.value})';
