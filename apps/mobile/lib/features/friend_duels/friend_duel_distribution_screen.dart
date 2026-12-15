@@ -184,12 +184,22 @@ class _State extends ConsumerState<FriendDuelDistributionScreen> {
       const SizedBox(height: AppSpacing.md),
       OutlinedButton(
         key: const Key('duel.dist.auto'),
-        onPressed: _busy
+        // NKfrd01: the server refuses fewer than two teams.
+        onPressed: _busy || data.teams.length < 2
             ? null
             : () =>
                   _send((api) => api.distribute(widget.groupId, widget.duelId)),
         child: const Text(friendDuelAutoButton),
       ),
+      if (data.teams.length < 2)
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xs),
+          child: Text(
+            friendDuelAutoNeedsTeams,
+            key: const Key('duel.dist.auto.note'),
+            style: context.text.bodyMedium?.copyWith(color: t.textSecondary),
+          ),
+        ),
       for (final FriendDuelTeamDto team in data.teams)
         _team(context, data, team, teamOf, size),
       const SizedBox(height: AppSpacing.md),

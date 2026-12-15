@@ -250,7 +250,9 @@ class _PlayerPicker extends ConsumerWidget {
                 if (!taken.contains(m.userId)) m,
             ];
             if (free.isEmpty) {
-              return note('لا يوجد في الشلة لاعب متاح للإضافة.');
+              return note(
+                'لا يوجد في الشلة لاعب متاح للإضافة. ادعُ أصدقاءك إلى الشلة أولاً.',
+              );
             }
             return ListView.builder(
               shrinkWrap: true,

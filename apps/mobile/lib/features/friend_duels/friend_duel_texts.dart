@@ -43,6 +43,11 @@ const String friendDuelStartUnbalanced =
 const String friendDuelStartNeedsFull = 'يبدأ بعد اكتمال كل الفرق.';
 const String friendDuelStarted = 'أُرسلت الغرفة للموافقة.';
 const String friendDuelNotDone = 'لم يتم. أعد المحاولة.';
+
+// NKfrd01
+/// Said under the automatic distribution while fewer than two teams are open.
+const String friendDuelAutoNeedsTeams =
+    'يلزم فتح فريقين على الأقل ليعمل التوزيع التلقائي.';
 const String friendDuelTeamsLocked = 'قُفلت الفرق.';
 const String friendDuelPickToSwap = 'الفريق مكتمل: اختر لاعبًا للتبديل.';
 
@@ -245,5 +250,10 @@ String friendDuelErrorMessage(AppError error) => switch (error.code) {
   'friend_duel.unbalanced_not_confirmed' =>
     'الفرق غير متوازنة: أكّد البدء من جديد.',
   'friend_duel.month_missing' => 'لا توجد نقاط للشهر الحالي بعد.',
+  // NKfrd01
+  'friend_duel.invalid_distribution' =>
+    'تعذّر التوزيع. افتح فريقين على الأقل، وتأكد أن اللاعبين يتسعون في الفرق.',
+  'friend_duel.teams_unavailable' => 'مواجهات الفرق غير متاحة الآن.',
+  'friend_duel.not_team_room' => 'هذا الإجراء لغرف فرق النخبة فقط.',
   _ => ErrorPresenter.message(error),
 };

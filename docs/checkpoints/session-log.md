@@ -1524,3 +1524,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - sqd09b: application: نص إشعار دعوة الشلة المدفوع «دعوة إلى شلة النخبة» ولا يذكر ترتيب الشهر؛ بقيت رسائل خطأ تقول «الدوري» في remove_group_member وleave_group وjoin_group_by_invite؛ لم يُدفع شيء | اختبار: packages/application/test/group/group_invitations_test.dart | NKsqd09b
 
 - tlg01c: migration 0244: الـ`case` داخل شرطي `if` في `check_friend_duel_tie_update` بين قوسين بعد فشل db-tests و`Migrations (clean database)` بخطأ 42601؛ لم يُدفع شيء بعد | اختبار: يشغّله db-tests في CI | NKtlg01c
+
+- frd01: mobile: رمز الخطأ الخام `friend_duel.invalid_distribution` صار رسالة عربية (مع `teams_unavailable` و`not_team_room`)، وزر «توزيع تلقائي» يتعطل مع سطر شرح حين يكون في الغرفة فريق واحد مفتوح (الخادم يرفض أقل من فريقين)، ورسالة «لا يوجد في الشلة لاعب متاح» تدلّ على دعوة الأصدقاء؛ «مواجهات · قريباً» لم يُمسّ (sqd08 ينتظر قرار المالك) | اختبار: apps/mobile/test/features/friend_duels | NKfrd01

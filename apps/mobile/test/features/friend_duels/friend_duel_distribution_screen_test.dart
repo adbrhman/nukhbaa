@@ -51,6 +51,23 @@ FriendDuelSheetDto _room(int second) => FriendDuelSheetDto(
   ],
 );
 
+// NKfrd01
+/// A room where only the organizer's team is open.
+FriendDuelSheetDto _solo() => FriendDuelSheetDto(
+  duel: _room(0).duel,
+  members: const <FriendDuelMemberDto>[
+    FriendDuelMemberDto(
+      userId: 'u-1',
+      displayName: 'لاعب 1',
+      isCreator: true,
+      teamId: 't-1',
+    ),
+  ],
+  teams: const <FriendDuelTeamDto>[
+    FriendDuelTeamDto(id: 't-1', name: 'الصقور', leaderId: 'u-1'),
+  ],
+);
+
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 8; i++) {
     await tester.pump(const Duration(milliseconds: 250));
@@ -69,6 +86,7 @@ Future<List<http.Request>> _open(
   WidgetTester tester, {
   String me = 'u-1',
   int second = 6,
+  bool solo = false,
   double textScale = 1,
   Size size = const Size(400, 2400),
 }) async {
@@ -86,7 +104,7 @@ Future<List<http.Request>> _open(
       });
     }
     return switch (request.url.path) {
-      _base => okJsonObject(_room(second).toJson()),
+      _base => okJsonObject((solo ? _solo() : _room(second)).toJson()),
       '$_base/balance' => okJsonObject(<String, Object?>{
         'balance': const FriendDuelBalanceDto(
           percent: 62,
@@ -175,6 +193,26 @@ void main() {
     await _tap(tester, 'duel.team.distribute');
     await _tap(tester, 'duel.dist.auto');
     expect(sent.single.url.path, '$_base/distribute');
+  });
+
+  testWidgets('one open team cannot be distributed, and says so', (
+    tester,
+  ) async {
+    final sent = await _open(tester, solo: true);
+    await _tap(tester, 'duel.team.distribute');
+    final OutlinedButton auto = tester.widget(_key('duel.dist.auto'));
+    expect(auto.onPressed, isNull);
+    expect(_key('duel.dist.auto.note'), findsOneWidget);
+    await _tap(tester, 'duel.dist.auto');
+    expect(sent, isEmpty);
+  });
+
+  testWidgets('two open teams show no note and can be distributed', (
+    tester,
+  ) async {
+    await _open(tester);
+    await _tap(tester, 'duel.team.distribute');
+    expect(_key('duel.dist.auto.note'), findsNothing);
   });
 
   testWidgets('an unbalanced start needs a yes, then goes back', (

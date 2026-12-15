@@ -27,6 +27,18 @@ void main() {
     expect(friendDuelErrorMessage(size), 'حجم الفريق من 6 إلى 30.');
   });
 
+  // NKfrd01
+  test('a refused distribution is told in Arabic, never as a raw code', () {
+    final AppError refused = AppError.invariant(
+      'friend_duel.invalid_distribution',
+      'x',
+    );
+    final String message = friendDuelErrorMessage(refused);
+
+    expect(message, contains('فريقين'));
+    expect(message, isNot(contains('friend_duel')));
+  });
+
   test('a stage is named from the final backwards', () {
     expect(friendDuelStageLabel(1, 1), 'النهائي');
     expect(friendDuelStageLabel(1, 2), 'نصف النهائي');
