@@ -222,4 +222,40 @@ final class GroupsApi {
       parse: GroupActivityFeedDto.fromJson,
     );
   }
+
+  // NKsqd08e
+  /// `GET /groups/{groupId}/duels-day/{day}` -- the duels of one written day
+  /// of a `duels` group, exactly as stored when the day was decided. [day] is
+  /// a Riyadh day written `YYYY-MM-DD`.
+  ///
+  /// A day not written yet, or a group that does not play duels, is a
+  /// legitimate `Ok(null)`, never an error. `Err(authorization, code:
+  /// group.not_a_member)` for anyone outside the group; a malformed day is
+  /// refused `group_duel.day_malformed`.
+  Future<Result<GroupDuelDayDto?>> duelsDay(String groupId, String day) {
+    return _transport.getNullableObject<GroupDuelDayDto>(
+      '/groups/$groupId/duels-day/${Uri.encodeComponent(day)}',
+      parse: GroupDuelDayDto.fromJson,
+    );
+  }
+
+  // NKsqd08e
+  /// `GET /groups/{groupId}/duels-standings` -- the standings of one cycle of
+  /// a `duels` group: league points (3 for a win, 1 for a draw), then wins,
+  /// then daily points, counted by the server from the stored results.
+  /// [cycleNo] names a cycle; null means the newest.
+  ///
+  /// A cycle that does not exist is a legitimate `Ok(null)`, never an error.
+  /// `Err(authorization, code: group.not_a_member)` for anyone outside the
+  /// group; a [cycleNo] below 1 is refused `group_duel.cycle_malformed`.
+  Future<Result<GroupDuelStandingsDto?>> duelsStandings(
+    String groupId, {
+    int? cycleNo,
+  }) {
+    return _transport.getNullableObject<GroupDuelStandingsDto>(
+      '/groups/$groupId/duels-standings',
+      query: cycleNo == null ? null : <String, String>{'cycle': '$cycleNo'},
+      parse: GroupDuelStandingsDto.fromJson,
+    );
+  }
 }

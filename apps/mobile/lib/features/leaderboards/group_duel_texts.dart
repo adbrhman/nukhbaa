@@ -1,0 +1,56 @@
+// NKsqd08e
+/// The Arabic words of the daily duels of a `duels` group (sqd08e).
+///
+/// The server decides every rule and result; these only say what it decided.
+/// A wire value this build does not know is shown as a neutral dash, never
+/// as an error.
+library;
+
+import 'package:contracts/contracts.dart';
+import 'package:shared/shared.dart';
+
+import '../../core/error/error_presenter.dart';
+
+/// The section's name.
+const String groupDuelsTitle = 'مواجهات الشلة';
+
+/// In place of a day not written yet (or a group that plays none).
+const String groupDuelDayNone = 'لا مواجهات في هذا اليوم بعد.';
+
+/// Said of a day none of whose matches was settled: it counts for nobody.
+const String groupDuelDayCancelled = 'أُلغي هذا اليوم: لم تُحسم مبارياته.';
+
+/// In place of standings of a cycle that does not exist.
+const String groupDuelStandingsNone = 'لم تبدأ دورة مواجهات بعد.';
+
+/// The line above the standings, saying which cycle and how far it has come.
+String groupDuelCycleLine(int cycleNo, int settledDays, int daysInCycle) =>
+    'الدورة $cycleNo · $settledDays من $daysInCycle يوم';
+
+/// What the standings say while every day of the cycle is settled.
+const String groupDuelCycleComplete = 'اكتملت الدورة.';
+
+/// How the duel ended, in words: who won, or a level duel.
+String groupDuelOutcomeLabel(GroupDuelDayPairDto duel) {
+  if (duel.firstPoints > duel.secondPoints) {
+    return 'فاز ${duel.firstName ?? duel.first}';
+  }
+  if (duel.secondPoints > duel.firstPoints) {
+    return 'فاز ${duel.secondName ?? duel.second}';
+  }
+  return 'تعادل';
+}
+
+/// The standings' column of a member's wins, draws and losses.
+String groupDuelRecordLabel(int wins, int draws, int losses) =>
+    '$wins ف · $draws ت · $losses خ';
+
+/// A refused read or command in words; a code with no words of its own is
+/// left to [ErrorPresenter].
+String groupDuelErrorMessage(AppError error) => switch (error.code) {
+  'group.not_a_member' => 'هذه المواجهات لأعضاء الشلة فقط.',
+  'group_duel.day_malformed' => 'التاريخ غير صحيح.',
+  'group_duel.cycle_malformed' => 'رقم الدورة غير صحيح.',
+  'group_duels.unavailable' => 'مواجهات الشلة غير متاحة الآن.',
+  _ => ErrorPresenter.message(error),
+};

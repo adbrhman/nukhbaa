@@ -6,6 +6,7 @@ import 'package:server/scheduler/badge_evaluation_scheduler.dart';
 import 'package:server/scheduler/cache_epoch_scheduler.dart';
 import 'package:server/scheduler/egress_scheduler.dart';
 import 'package:server/scheduler/friend_duel_scheduler.dart';
+import 'package:server/scheduler/group_duel_scheduler.dart';
 import 'package:server/scheduler/h2h_league_scheduler.dart';
 import 'package:server/scheduler/incomplete_day_scheduler.dart';
 import 'package:server/scheduler/loop_lag_probe.dart';
@@ -96,6 +97,9 @@ Future<HttpServer> run(Handler handler, InternetAddress ip, int port) async {
     // Moves the friend duel rooms to their final and champion (see
     // friend_duel_scheduler.dart).
     startFriendDuelScheduler(root);
+    // Settles the ready days of every duels group (see
+    // group_duel_scheduler.dart).
+    startGroupDuelScheduler(root);
     // Awards the badges players have earned (see
     // badge_evaluation_scheduler.dart).
     startBadgeEvaluationScheduler(root);

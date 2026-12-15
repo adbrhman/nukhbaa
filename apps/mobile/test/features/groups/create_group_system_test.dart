@@ -91,22 +91,22 @@ void main() {
     expect(_chip(tester, 'daily').selected, isFalse);
     expect(_chip(tester, 'daily').onSelected, isNotNull);
     expect(_chip(tester, 'duels').selected, isFalse);
-    expect(_chip(tester, 'duels').onSelected, isNull);
+    expect(_chip(tester, 'duels').onSelected, isNotNull);
     expect(find.text('شهري'), findsOneWidget);
     expect(find.text('أسبوعي'), findsOneWidget);
     expect(find.text('يومي'), findsOneWidget);
-    expect(find.text('مواجهات · قريباً'), findsOneWidget);
+    expect(find.text('مواجهات'), findsOneWidget);
   });
 
-  testWidgets('untouched, monthly travels and the success names it', (
+  testWidgets('duels, once chosen, travels and the success names it', (
     tester,
   ) async {
     final List<http.Request> creates = await _pump(tester);
 
     await tester.tap(find.byKey(const Key('createGroup.system.duels')));
     await tester.pump();
-    expect(_chip(tester, 'duels').selected, isFalse);
-    expect(_chip(tester, 'monthly').selected, isTrue);
+    expect(_chip(tester, 'duels').selected, isTrue);
+    expect(_chip(tester, 'monthly').selected, isFalse);
 
     await tester.enterText(
       find.byKey(const Key('createGroup.nameField')),
@@ -117,12 +117,12 @@ void main() {
 
     final Map<String, Object?> body =
         jsonDecode(creates.single.body) as Map<String, Object?>;
-    expect(body, <String, Object?>{'name': 'Office', 'system': 'monthly'});
+    expect(body, <String, Object?>{'name': 'Office', 'system': 'duels'});
     expect(
       tester
           .widget<Text>(find.byKey(const Key('createGroup.successSystem')))
           .data,
-      'النظام: شهري',
+      'النظام: مواجهات',
     );
   });
 

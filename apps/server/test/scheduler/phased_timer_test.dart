@@ -5,6 +5,7 @@ import 'package:infrastructure/infrastructure.dart'
 import 'package:server/scheduler/badge_evaluation_scheduler.dart';
 import 'package:server/scheduler/egress_scheduler.dart';
 import 'package:server/scheduler/friend_duel_scheduler.dart';
+import 'package:server/scheduler/group_duel_scheduler.dart';
 import 'package:server/scheduler/h2h_league_scheduler.dart';
 import 'package:server/scheduler/incomplete_day_scheduler.dart';
 import 'package:server/scheduler/match_day_settlement_scheduler.dart';
@@ -165,6 +166,7 @@ void main() {
           monthCrownPhase: 'month-crown',
           weekCrownPhase: 'week-crown',
           friendDuelPhase: 'friend-duel',
+          groupDuelPhase: 'group-duels',
         };
 
         for (final MapEntry<Duration, String> job in names.entries) {
@@ -237,6 +239,7 @@ void main() {
       'month crown': (monthCrownPhase, monthCrownTick),
       'week crown': (weekCrownPhase, weekCrownTick),
       'friend duels': (friendDuelPhase, friendDuelTick),
+      'group duels': (groupDuelPhase, groupDuelTick),
       'egress log': (egressLogPhase, egressLogTick),
     };
     int gcd(int a, int b) => b == 0 ? a : gcd(b, a % b);

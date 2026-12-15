@@ -24,6 +24,8 @@ import '../../groups/groups_providers.dart';
 import '../../groups/join_group_screen.dart';
 import '../../groups/league_invite_sheet.dart';
 import '../week_keys.dart';
+import 'group_duel_day_board.dart';
+import 'group_duel_standings_board.dart';
 import 'day_navigator.dart';
 import 'fixture_standings_board.dart';
 import 'week_standings_board.dart';
@@ -117,6 +119,50 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
           myUserId: widget.myUserId,
           myDisplayName: widget.myDisplayName,
           showHeader: true,
+        ),
+      ),
+    ];
+  }
+
+  /// The duels of one day and the cycle's standings, of a `duels`
+  /// league (sqd08e). The bar walks the days like the daily
+  /// league's, and the server owns every other rule.
+  List<Widget> _duelsBoard(GroupDto group, String k) {
+    final DateTime now = widget.now?.call() ?? DateTime.now();
+    final DateTime today = RiyadhDayTurnover.dayKeyOf(now);
+    final DateTime made = RiyadhDayTurnover.dayKeyOf(
+      DateTime.tryParse(group.createdAt) ?? now,
+    );
+    DateTime first = made.isAfter(today) ? today : made;
+    if (first.isAfter(today)) first = today;
+    DateTime shown = _day ?? today;
+    if (shown.isBefore(first)) shown = first;
+    if (shown.isAfter(today)) shown = today;
+    return <Widget>[
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(
+              child: GroupDuelDayBoard(
+                groupId: group.id,
+                day: shown,
+                firstDay: first,
+                lastDay: today,
+                keyPrefix: '$k.duels',
+                onSelected: (DateTime day) =>
+                    setState(() => _day = day == today ? null : day),
+              ),
+            ),
+            SizedBox(
+              height: 220,
+              child: GroupDuelStandingsBoard(
+                groupId: group.id,
+                keyPrefix: '$k.standings',
+                myUserId: widget.myUserId,
+              ),
+            ),
+          ],
         ),
       ),
     ];
@@ -305,6 +351,8 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                   ..._weeklyBoard(group, k)
                 else if (group.system == dailyGroupSystem)
                   ..._dailyBoard(group, k)
+                else if (group.system == duelsGroupSystem)
+                  ..._duelsBoard(group, k)
                 else
                   Expanded(
                     child: FixtureStandingsBoard(

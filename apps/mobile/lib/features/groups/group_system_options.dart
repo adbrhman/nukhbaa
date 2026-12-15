@@ -16,6 +16,9 @@ const String weeklyGroupSystem = 'weekly';
 /// The wire token of the daily system.
 const String dailyGroupSystem = 'daily';
 
+/// The wire token of the daily duels system (sqd08e).
+const String duelsGroupSystem = 'duels';
+
 /// One system as the creation form and the incoming invitation show it.
 final class GroupSystemOption {
   /// Creates the option.
@@ -63,7 +66,7 @@ const List<GroupSystemOption> groupSystemOptions = <GroupSystemOption>[
     token: 'duels',
     label: 'مواجهات',
     hint: 'مواجهة جديدة كل يوم بين أعضاء الشلة.',
-    available: false,
+    available: true,
   ),
 ];
 

@@ -71,6 +71,10 @@ const Duration weekCrownPhase = Duration(seconds: 10);
 /// See [providerLivePhase]. The friend duel rooms (fdl13b4).
 const Duration friendDuelPhase = Duration(seconds: 14);
 
+/// See [providerLivePhase]. The daily duels of the groups
+/// (sqd08e).
+const Duration groupDuelPhase = Duration(seconds: 22);
+
 // NK_EGR02C_1
 /// See [providerLivePhase]. The egress report (egr02c).
 const Duration egressLogPhase = Duration(seconds: 18);
@@ -100,6 +104,7 @@ final Map<int, String> _jobNames = <int, String>{
   monthCrownPhase.inMilliseconds: 'month-crown',
   weekCrownPhase.inMilliseconds: 'week-crown',
   friendDuelPhase.inMilliseconds: 'friend-duel',
+  groupDuelPhase.inMilliseconds: 'group-duels',
 };
 
 /// Makes a one-shot timer; [Timer.new] in production.

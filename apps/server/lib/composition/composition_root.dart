@@ -275,6 +275,9 @@ final class CompositionRoot {
     this.addFriendDuelTeamMember,
     this.startFriendDuelTeamRoom,
     this.removeFriendDuelTeamMember,
+    this.getGroupDuelDay,
+    this.getGroupDuelStandings,
+    this.settleGroupDuels,
   }) : _connection = connection,
        _jwksClient = jwksClient;
 
@@ -537,6 +540,9 @@ final class CompositionRoot {
     this.addFriendDuelTeamMember,
     this.startFriendDuelTeamRoom,
     this.removeFriendDuelTeamMember,
+    this.getGroupDuelDay,
+    this.getGroupDuelStandings,
+    this.settleGroupDuels,
     RegisterDeviceToken? registerDeviceToken,
     SuspendUser? suspendUser,
     ReinstateUser? reinstateUser,
@@ -3103,6 +3109,22 @@ final class CompositionRoot {
   /// provide one.
   final GetGroupWeekBoard? getGroupWeekBoard;
 
+  /// The duels of one written day of a `duels` group
+  /// (`GET /groups/{id}/duels-day/{day}`, sqd08e); null in tests
+  /// that do not provide one.
+  final GetGroupDuelDay? getGroupDuelDay;
+
+  /// The standings of one cycle of a `duels` group
+  /// (`GET /groups/{id}/duels-standings`, sqd08e); null in tests
+  /// that do not provide one.
+  final GetGroupDuelStandings? getGroupDuelStandings;
+
+  /// Settles the ready days of every `duels` group once per run
+  /// (sqd08e, the scheduler `group_duel_scheduler.dart`); null in
+  /// tests that do not provide one.
+  final Future<Result<GroupDuelSettleRun>> Function({required DateTime now})?
+  settleGroupDuels;
+
   /// The celebration picture of a player crowned or placed in a week, as
   /// bytes (`GET /weeks/{week}/photos/{user}`, script 418c2). Null in tests
   /// that do not provide one.
@@ -5502,6 +5524,31 @@ final class CompositionRoot {
         weekTotalsReader: weekTotals,
         participantReader: participantReader,
       ),
+      // sqd08e: the daily duels of a `duels` group -- the day and
+      // the cycle standings for its members, and the sweep that
+      // writes the decided days. The points come from the same
+      // week readers the boards read.
+      getGroupDuelDay: GetGroupDuelDay(
+        groups: groupRepository,
+        days: PostgresGroupDuelDayReader(connection),
+        roster: groupRepository,
+      ),
+      getGroupDuelStandings: GetGroupDuelStandings(
+        groups: groupRepository,
+        cycles: PostgresGroupDuelCycleReader(connection),
+        roster: groupRepository,
+      ),
+      settleGroupDuels: SettleGroupDuels(
+        directory: PostgresGroupDuelDirectory(connection),
+        settle: SettleGroupDuel(
+          groups: groupRepository,
+          store: PostgresGroupDuelStore(connection),
+          fixtureReader: weekFixtures,
+          settlementReader: PostgresFixtureSettlementReader(connection),
+          totalsReader: weekTotals,
+          idGenerator: idGenerator,
+        ),
+      ).call,
       reactToRound: ReactToRound(
         reactions: reactionRepository,
         groups: groupRepository,
