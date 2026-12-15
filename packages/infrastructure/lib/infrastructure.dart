@@ -49,6 +49,7 @@ export 'src/football_data/postgres_team_repository.dart';
 export 'src/football_data/postgres_team_catalog_writer.dart';
 export 'src/football_data/cached_team_repository.dart';
 export 'src/group/postgres_fixture_settlement_reader.dart';
+export 'src/group/postgres_group_duel_cycle_reader.dart';
 export 'src/group/postgres_group_duel_day_reader.dart';
 export 'src/group/postgres_group_duel_directory.dart';
 export 'src/group/postgres_group_invitation_repository.dart';
