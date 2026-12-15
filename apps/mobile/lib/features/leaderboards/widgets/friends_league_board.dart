@@ -212,7 +212,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
           keyPrefix: k,
           myDisplayName: widget.myDisplayName,
           showHeader: true,
-          emptyMessage: 'لم يسجّل أعضاء هذا الدوري نقاطاً في هذا اليوم بعد.',
+          emptyMessage: 'لم يسجّل أعضاء هذه الشلة نقاطاً في هذا اليوم بعد.',
         ),
       ),
     ];

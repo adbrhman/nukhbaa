@@ -54,7 +54,7 @@ final class JoinGroupByInvite {
   /// The refusal for a league already at [memberLimit].
   static const AppError full = AppError.invariant(
     'group.full',
-    'اكتمل عدد أعضاء هذا الدوري (50 عضواً)، فلا يمكن الانضمام إليه.',
+    'اكتمل عدد أعضاء هذه الشلة (50 عضواً)، فلا يمكن الانضمام إليها.',
   );
 
   /// Joins [principal] to the group identified by [inviteCode].

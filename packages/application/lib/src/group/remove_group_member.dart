@@ -72,7 +72,7 @@ final class RemoveGroupMember {
       return const Result.err(
         AppError.invariant(
           'group.owner_cannot_leave',
-          'أنت مالك هذا الدوري، فلا يمكنك إخراج نفسك منه. احذفه إن لم تعد تريده.',
+          'أنت مالك هذه الشلة، فلا يمكنك إخراج نفسك منها. احذفها إن لم تعد تريدها.',
         ),
       );
     }
@@ -83,7 +83,7 @@ final class RemoveGroupMember {
       Ok<bool>() => const Result.err(
         AppError.invariant(
           'group.member_not_found',
-          'هذا اللاعب ليس عضواً في الدوري.',
+          'هذا اللاعب ليس عضواً في الشلة.',
         ),
       ),
       Err<bool>(:final error) => Result.err(error),

@@ -58,7 +58,7 @@ final class LeaveGroup {
       return const Result.err(
         AppError.invariant(
           'group.owner_cannot_leave',
-          'أنت مالك هذا الدوري، فلا يمكنك مغادرته. احذفه إن لم تعد تريده.',
+          'أنت مالك هذه الشلة، فلا يمكنك مغادرتها. احذفها إن لم تعد تريدها.',
         ),
       );
     }
