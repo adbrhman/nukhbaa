@@ -39,19 +39,24 @@ GroupDuelCycleRead _cycle({
   groupId: const GroupId(_group),
   cycleNo: 2,
   startsOn: DateTime.utc(2026, 12, 8),
-  roster: <UserId>[UserId(_me), UserId(_friend), UserId(_third), UserId(_left)],
+  roster: <UserId>[
+    const UserId(_me),
+    const UserId(_friend),
+    const UserId(_third),
+    const UserId(_left),
+  ],
   settledDays: settledDays,
   meetings:
       meetings ??
       <GroupDuelMeeting>[
-        GroupDuelMeeting(
+        const GroupDuelMeeting(
           first: UserId(_me),
           second: UserId(_friend),
           firstPoints: 9,
           secondPoints: 4,
           result: GroupDuelResult.firstWins,
         ),
-        GroupDuelMeeting(
+        const GroupDuelMeeting(
           first: UserId(_third),
           second: UserId(_left),
           firstPoints: 5,
@@ -313,7 +318,7 @@ void main() {
         final _Cycles cycles = _Cycles(
           read: _cycle(
             meetings: <GroupDuelMeeting>[
-              GroupDuelMeeting(
+              const GroupDuelMeeting(
                 first: UserId(_me),
                 second: UserId(_friend),
                 firstPoints: 9,
@@ -335,7 +340,7 @@ void main() {
       final _Cycles cycles = _Cycles(
         read: _cycle(
           meetings: <GroupDuelMeeting>[
-            GroupDuelMeeting(
+            const GroupDuelMeeting(
               first: UserId(_me),
               second: UserId(_stranger),
               firstPoints: 3,
