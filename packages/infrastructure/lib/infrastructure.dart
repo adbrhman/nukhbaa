@@ -52,6 +52,7 @@ export 'src/group/postgres_fixture_settlement_reader.dart';
 export 'src/group/postgres_group_duel_cycle_reader.dart';
 export 'src/group/postgres_group_duel_day_reader.dart';
 export 'src/group/postgres_group_duel_directory.dart';
+export 'src/group/postgres_group_duel_store.dart';
 export 'src/group/postgres_group_invitation_repository.dart';
 export 'src/group/postgres_group_repository.dart';
 export 'src/group/postgres_invitee_directory.dart';
