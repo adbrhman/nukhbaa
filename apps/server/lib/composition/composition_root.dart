@@ -5540,6 +5540,7 @@ final class CompositionRoot {
       ),
       settleGroupDuels: SettleGroupDuels(
         directory: PostgresGroupDuelDirectory(connection),
+        switches: PostgresOwnerSwitches(connection),
         settle: SettleGroupDuel(
           groups: groupRepository,
           store: PostgresGroupDuelStore(connection),

@@ -33,7 +33,12 @@ enum OwnerSwitch {
 
   // NKfdl15
   /// The friend duel rooms (migration 0241). Starts off.
-  friendDuels('friend_duels', onWhenMissing: false);
+  friendDuels('friend_duels', onWhenMissing: false),
+
+  // NKsqd08g2
+  /// The server job that writes the daily duels of the `duels` groups
+  /// (migration 0246). Starts off. The groups' own reads stay open.
+  groupDuels('group_duels', onWhenMissing: false);
 
   const OwnerSwitch(this.key, {this.onWhenMissing = true});
 

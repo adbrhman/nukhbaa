@@ -105,4 +105,12 @@ void main() {
       isNull,
     );
   });
+
+  // NKsqd08g2
+  test('the group duels switch has its own refusal', () {
+    expect(
+      ownerSwitchPaused(OwnerSwitch.groupDuels).code,
+      'group_duels.paused',
+    );
+  });
 }

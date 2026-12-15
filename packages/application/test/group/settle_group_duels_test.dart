@@ -173,14 +173,35 @@ final class _Directory implements GroupDuelDirectory {
   /// What the directory lists, in order.
   final List<GroupId> ids;
   AppError? failure;
+  int listings = 0;
 
   @override
   Future<Result<List<GroupId>>> duelsGroups() async {
+    listings++;
     final AppError? error = failure;
     if (error != null) {
       return Result.err(error);
     }
     return Result.ok(List<GroupId>.of(ids));
+  }
+}
+
+// NKsqd08g2
+/// The owners' switches in memory: [off] holds those turned off, and every
+/// switch a run asked for is kept.
+final class _Switches implements OwnerSwitches {
+  final Set<OwnerSwitch> off = <OwnerSwitch>{};
+  final List<OwnerSwitch> asked = <OwnerSwitch>[];
+  AppError? failure;
+
+  @override
+  Future<Result<bool>> isOn(OwnerSwitch which) async {
+    asked.add(which);
+    final AppError? error = failure;
+    if (error != null) {
+      return Result.err(error);
+    }
+    return Result.ok(!off.contains(which));
   }
 }
 
@@ -228,9 +249,11 @@ final class _World {
   final _Totals totals = _Totals();
   final _Ids ids = _Ids();
   final _Directory directory;
+  final _Switches switches = _Switches();
 
   Future<Result<GroupDuelSettleRun>> run(DateTime now) => SettleGroupDuels(
     directory: directory,
+    switches: switches,
     settle: SettleGroupDuel(
       groups: groups,
       store: store,
@@ -398,6 +421,53 @@ void main() {
       final error = _error(await world.run(_dueAfter(2)));
 
       expect(error.code, 'db.down');
+      expect(world.store.stateCalls, isEmpty);
+      expect(world.store.writes, isEmpty);
+    });
+  });
+
+  // NKsqd08g2
+  group('the group_duels switch of the owners', () {
+    test('off: the directory is not read and nothing is written', () async {
+      final world = _World();
+      world.switches.off.add(OwnerSwitch.groupDuels);
+
+      final run = _ok(await world.run(_dueAfter(2)));
+
+      expect(run.groups, 0);
+      expect(run.daysWritten, 0);
+      expect(run.failures, isEmpty);
+      expect(world.switches.asked, [OwnerSwitch.groupDuels]);
+      expect(world.directory.listings, 0);
+      expect(world.store.stateCalls, isEmpty);
+      expect(world.store.writes, isEmpty);
+    });
+
+    test('read on every run: on again, the held days are settled', () async {
+      final world = _World();
+      world.switches.off.add(OwnerSwitch.groupDuels);
+      _ok(await world.run(_dueAfter(2)));
+
+      world.switches.off.remove(OwnerSwitch.groupDuels);
+      final run = _ok(await world.run(_dueAfter(2)));
+
+      expect(run.groups, 3);
+      expect(run.daysWritten, 3);
+      expect(world.directory.listings, 1);
+      expect(world.switches.asked, [
+        OwnerSwitch.groupDuels,
+        OwnerSwitch.groupDuels,
+      ]);
+    });
+
+    test('that cannot be read fails the run and reads nothing', () async {
+      final world = _World();
+      world.switches.failure = _down;
+
+      final error = _error(await world.run(_dueAfter(2)));
+
+      expect(error.code, 'db.down');
+      expect(world.directory.listings, 0);
       expect(world.store.stateCalls, isEmpty);
       expect(world.store.writes, isEmpty);
     });

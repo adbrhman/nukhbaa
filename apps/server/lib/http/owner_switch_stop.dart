@@ -38,6 +38,11 @@ AppError ownerSwitchPaused(OwnerSwitch which) => switch (which) {
     'friend_duels.paused',
     'غرف التحدّي مغلقة حالياً.',
   ),
+  // NKsqd08g2
+  OwnerSwitch.groupDuels => const AppError.invariant(
+    'group_duels.paused',
+    'المواجهات اليومية مغلقة حالياً.',
+  ),
 };
 
 // NK291_02

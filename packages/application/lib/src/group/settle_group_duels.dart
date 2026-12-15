@@ -1,3 +1,4 @@
+import 'package:application/src/admin/ports/owner_switches.dart';
 import 'package:application/src/group/ports/group_duel_directory.dart';
 import 'package:application/src/group/settle_group_duel.dart';
 import 'package:domain/domain.dart';
@@ -40,20 +41,37 @@ final class GroupDuelSettleRun {
 /// It takes no principal and is safe to run as often as the scheduler likes:
 /// `SettleGroupDuel` writes a day once.
 ///
+/// While the owners' [OwnerSwitch.groupDuels] switch is off (it starts off,
+/// and reads as off while it has no row) a run reads nothing, writes nothing
+/// and reports an empty run; a switch that cannot be read fails the run. It
+/// is read on every run, never once at boot, so turning it takes effect on
+/// the next look. It stops this job only: the day and the standings a group
+/// reads are served as before.
+///
 /// Never throws; returns a typed [Result].
 final class SettleGroupDuels {
   /// Creates the job over the directory and the per-group use-case.
   const SettleGroupDuels({
     required GroupDuelDirectory directory,
     required SettleGroupDuel settle,
+    required OwnerSwitches switches,
   }) : _directory = directory,
-       _settle = settle;
+       _settle = settle,
+       _switches = switches;
 
   final GroupDuelDirectory _directory;
   final SettleGroupDuel _settle;
+  final OwnerSwitches _switches;
 
   /// Settles every duels group as of [now].
   Future<Result<GroupDuelSettleRun>> call({required DateTime now}) async {
+    final on = await _switches.isOn(OwnerSwitch.groupDuels);
+    if (on is Err<bool>) {
+      return Result.err(on.error);
+    }
+    if (!(on as Ok<bool>).value) {
+      return const Result.ok(GroupDuelSettleRun());
+    }
     final listed = await _directory.duelsGroups();
     if (listed is Err<List<GroupId>>) {
       return Result.err(listed.error);

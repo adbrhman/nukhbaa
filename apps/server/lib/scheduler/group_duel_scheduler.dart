@@ -18,9 +18,10 @@ const Duration groupDuelFirstRunDelay = Duration(minutes: 7);
 
 /// Settles the ready days of every `duels` group (see `SettleGroupDuels`,
 /// sqd08e). Runs beside the friend duel rooms' own scheduler: the daily
-/// duels of a group are the group's, not the rooms', and no owner switch
-/// stops them (the plan records that a switch of their own is the owner's
-/// decision to make before this is wired to one).
+/// duels of a group are the group's, not the rooms', and they have a switch
+/// of their own: `SettleGroupDuels` reads the owners' `group_duels` switch on
+/// every run (off until the owner turns it on), so a look while it is off
+/// reads nothing.
 ///
 /// In-process like every other schedule here: never throws and never awaits,
 /// a failed run is logged and retried on the next tick, and single_flight
