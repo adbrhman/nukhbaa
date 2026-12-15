@@ -212,6 +212,8 @@ export 'src/group/list_group_members.dart';
 export 'src/group/list_my_group_invitations.dart';
 export 'src/group/list_my_groups.dart';
 export 'src/group/ports/fixture_settlement_reader.dart';
+export 'src/group/ports/group_duel_day_reader.dart';
+export 'src/group/ports/group_duel_directory.dart';
 export 'src/group/ports/group_duel_store.dart';
 export 'src/group/ports/group_invitation_repository.dart';
 export 'src/group/ports/group_repository.dart';
