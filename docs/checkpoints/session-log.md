@@ -1528,3 +1528,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - frd01: mobile: رمز الخطأ الخام `friend_duel.invalid_distribution` صار رسالة عربية (مع `teams_unavailable` و`not_team_room`)، وزر «توزيع تلقائي» يتعطل مع سطر شرح حين يكون في الغرفة فريق واحد مفتوح (الخادم يرفض أقل من فريقين)، ورسالة «لا يوجد في الشلة لاعب متاح» تدلّ على دعوة الأصدقاء؛ «مواجهات · قريباً» لم يُمسّ (sqd08 ينتظر قرار المالك) | اختبار: apps/mobile/test/features/friend_duels | NKfrd01
 
 - sqd08a: domain: `GroupDuelPairingPolicy` (تناوب دائري) و`GroupDuelOutcomePolicy` (الأعلى نقاطاً يفوز، التساوي تعادل، 3/1/0، واليوم بلا مباريات يُلغى) واختبارهما؛ قرار المالك 2026-12-15: «مواجهات» يبقى بجانب غرفة اللاعبين؛ التالي sqd08b (هجرة)؛ لم يُدفع شيء | اختبار: packages/domain/test/group/group_duel_pairing_policy_test.dart | NKsqd08a
+
+- sqd08b: migration 0245 (`0245_group_duels.sql`): جداول المواجهات اليومية في مخطط `group` (الدورات وقوائمها المجمَّدة والأيام والأزواج) وحراسها، للخادم وحده؛ اليوم الملغى لا يأخذ رقماً (اختيار مني للمالك)؛ لم تُطبَّق على الحيّة ولم تُشغَّل هنا؛ التالي sqd08c (application)؛ لم يُدفع شيء | اختبار: supabase/tests/0245_group_duels_test.sql (يشغّله db-tests في CI) | NKsqd08b
