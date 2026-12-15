@@ -356,7 +356,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                               validator: (String? value) =>
                                   (value == null || value.trim().isEmpty)
                                   ? l10n.emailRequired
-                                  : null,
+                                  : (isWellFormedEmail(value)
+                                        ? null
+                                        : l10n.emailInvalid),
                             ),
                             const SizedBox(height: AppSpacing.lg),
                             AppTextField(

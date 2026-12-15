@@ -236,6 +236,12 @@ abstract class AppLocalizations {
   /// **'Please enter your email.'**
   String get emailRequired;
 
+  /// No description provided for @emailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This email looks wrong. Check it, e.g. name@example.com.'**
+  String get emailInvalid;
+
   /// No description provided for @password.
   ///
   /// In en, this message translates to:

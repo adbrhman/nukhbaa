@@ -373,7 +373,9 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
                               validator: (value) =>
                                   value == null || value.trim().isEmpty
                                   ? l10n.emailRequired
-                                  : null,
+                                  : (isWellFormedEmail(value)
+                                        ? null
+                                        : l10n.emailInvalid),
                             )
                           else ...[
                             AppTextField(

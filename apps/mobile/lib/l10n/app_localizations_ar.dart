@@ -79,6 +79,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get emailRequired => 'الرجاء إدخال بريدك الإلكتروني.';
 
   @override
+  String get emailInvalid =>
+      'البريد الإلكتروني غير صحيح. تأكد من كتابته، مثل: name@example.com';
+
+  @override
   String get password => 'كلمة المرور';
 
   @override

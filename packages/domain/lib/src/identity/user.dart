@@ -144,6 +144,22 @@ final class User {
   /// chose a display name (a first Google sign-in skips registration).
   bool get hasAutomaticDisplayName => displayName == automaticDisplayName;
 
+  /// Validates a raw, untrusted email for a new account: trims it and refuses
+  /// one that is not shaped like an address (`name@gmailcom`). Whether the
+  /// mailbox exists is the identity provider's confirmation link to prove.
+  static Result<String> validateEmail(String raw) {
+    final String trimmed = raw.trim();
+    if (!isWellFormedEmail(trimmed)) {
+      return const Result.err(
+        AppError.validation(
+          'identity.email_invalid',
+          'البريد الإلكتروني غير صحيح. تأكد من كتابته، مثل: name@example.com',
+        ),
+      );
+    }
+    return Result.ok(trimmed);
+  }
+
   /// Validates a raw, untrusted display name: trims it, rejects empty/too-long
   /// input. Shared by registration (initial name) and [renameDisplayName]
   /// (later changes) so both paths enforce the same invariant.

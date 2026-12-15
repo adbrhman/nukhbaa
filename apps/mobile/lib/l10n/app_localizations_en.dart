@@ -80,6 +80,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailRequired => 'Please enter your email.';
 
   @override
+  String get emailInvalid =>
+      'This email looks wrong. Check it, e.g. name@example.com.';
+
+  @override
   String get password => 'Password';
 
   @override

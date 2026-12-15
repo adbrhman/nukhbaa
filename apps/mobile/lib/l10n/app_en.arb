@@ -26,6 +26,7 @@
   "email": "Email",
   "emailHint": "you@example.com",
   "emailRequired": "Please enter your email.",
+  "emailInvalid": "This email looks wrong. Check it, e.g. name@example.com.",
   "password": "Password",
   "passwordRequired": "Please enter your password.",
   "displayName": "Name",

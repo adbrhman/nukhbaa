@@ -23,6 +23,7 @@
   "email": "البريد الإلكتروني",
   "emailHint": "you@example.com",
   "emailRequired": "الرجاء إدخال بريدك الإلكتروني.",
+  "emailInvalid": "البريد الإلكتروني غير صحيح. تأكد من كتابته، مثل: name@example.com",
   "password": "كلمة المرور",
   "passwordRequired": "الرجاء إدخال كلمة المرور.",
   "displayName": "الاسم",
