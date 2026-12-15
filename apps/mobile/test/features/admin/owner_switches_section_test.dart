@@ -177,6 +177,27 @@ void main() {
     expect(changed.data, contains('السبب: مراجعة نقاط الشهر'));
   });
 
+  // NKsqd08g3
+  testWidgets('the group duels switch is named and turns on', (tester) async {
+    final server = _Server(key: 'group_duels')..on = false;
+    await _open(tester, server, const OwnerSwitchesSection());
+
+    expect(find.text('المواجهات اليومية'), findsOneWidget);
+    await _tap(tester, const Key('admin.switches.group_duels'));
+    expect(find.text('تشغيل «المواجهات اليومية»'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('admin.switches.dialog.reason')),
+      'فتح المواجهات',
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, const Key('admin.switches.dialog.ok'));
+
+    final sent = server.to('/owner/switches/group_duels').single;
+    expect(jsonDecode(sent.body), {'is_on': true, 'reason': 'فتح المواجهات'});
+    expect(find.text('شُغّل «المواجهات اليومية»'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   // NKfdl15
   testWidgets('the friend duels switch is named and turns on', (tester) async {
     final server = _Server(key: 'friend_duels')..on = false;
