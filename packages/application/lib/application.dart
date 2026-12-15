@@ -201,6 +201,7 @@ export 'src/gamification/withdraw_h2h_round.dart';
 export 'src/group/create_group.dart';
 export 'src/group/delete_group.dart';
 export 'src/group/get_group.dart';
+export 'src/group/get_group_duel_day.dart';
 export 'src/group/get_group_leaderboard.dart';
 export 'src/group/get_group_month_board.dart';
 export 'src/group/get_group_week_board.dart';
