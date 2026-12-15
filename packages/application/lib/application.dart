@@ -226,6 +226,7 @@ export 'src/group/rename_group.dart';
 export 'src/group/respond_to_group_invitation.dart';
 export 'src/group/search_group_invitees.dart';
 export 'src/group/settle_group_duel.dart';
+export 'src/group/settle_group_duels.dart';
 export 'src/identity/authenticate_request.dart';
 export 'src/identity/authorization.dart';
 export 'src/identity/clear_avatar.dart';
