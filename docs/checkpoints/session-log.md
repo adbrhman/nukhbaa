@@ -1530,3 +1530,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - sqd08a: domain: `GroupDuelPairingPolicy` (تناوب دائري) و`GroupDuelOutcomePolicy` (الأعلى نقاطاً يفوز، التساوي تعادل، 3/1/0، واليوم بلا مباريات يُلغى) واختبارهما؛ قرار المالك 2026-12-15: «مواجهات» يبقى بجانب غرفة اللاعبين؛ التالي sqd08b (هجرة)؛ لم يُدفع شيء | اختبار: packages/domain/test/group/group_duel_pairing_policy_test.dart | NKsqd08a
 
 - sqd08b: migration 0245 (`0245_group_duels.sql`): جداول المواجهات اليومية في مخطط `group` (الدورات وقوائمها المجمَّدة والأيام والأزواج) وحراسها، للخادم وحده؛ اليوم الملغى لا يأخذ رقماً (اختيار مني للمالك)؛ لم تُطبَّق على الحيّة ولم تُشغَّل هنا؛ التالي sqd08c (application)؛ لم يُدفع شيء | اختبار: supabase/tests/0245_group_duels_test.sql (يشغّله db-tests في CI) | NKsqd08b
+
+- sqd08c1: domain: معرّفا الدورة واليوم و`GroupDuelSchedulePolicy` (يوم الرياض وأول يوم للشلة وقائمة الدورة واكتمالها وقرار اليوم: ينتظر أو يُلغى أو يُلعب) واختبارهما؛ التالي sqd08c2 (منافذ المواجهات وحالة التسوية)؛ لم يُدفع شيء | اختبار: packages/domain/test/group/group_duel_schedule_policy_test.dart | NKsqd08c1
