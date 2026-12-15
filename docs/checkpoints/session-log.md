@@ -1526,3 +1526,5 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - tlg01c: migration 0244: الـ`case` داخل شرطي `if` في `check_friend_duel_tie_update` بين قوسين بعد فشل db-tests و`Migrations (clean database)` بخطأ 42601؛ لم يُدفع شيء بعد | اختبار: يشغّله db-tests في CI | NKtlg01c
 
 - frd01: mobile: رمز الخطأ الخام `friend_duel.invalid_distribution` صار رسالة عربية (مع `teams_unavailable` و`not_team_room`)، وزر «توزيع تلقائي» يتعطل مع سطر شرح حين يكون في الغرفة فريق واحد مفتوح (الخادم يرفض أقل من فريقين)، ورسالة «لا يوجد في الشلة لاعب متاح» تدلّ على دعوة الأصدقاء؛ «مواجهات · قريباً» لم يُمسّ (sqd08 ينتظر قرار المالك) | اختبار: apps/mobile/test/features/friend_duels | NKfrd01
+
+- sqd08a: domain: `GroupDuelPairingPolicy` (تناوب دائري) و`GroupDuelOutcomePolicy` (الأعلى نقاطاً يفوز، التساوي تعادل، 3/1/0، واليوم بلا مباريات يُلغى) واختبارهما؛ قرار المالك 2026-12-15: «مواجهات» يبقى بجانب غرفة اللاعبين؛ التالي sqd08b (هجرة)؛ لم يُدفع شيء | اختبار: packages/domain/test/group/group_duel_pairing_policy_test.dart | NKsqd08a

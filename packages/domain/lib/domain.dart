@@ -66,6 +66,8 @@ export 'src/gamification/variant_allocator.dart';
 export 'src/gamification/weekly_league_id.dart';
 export 'src/gamification/weekly_league_policy.dart';
 export 'src/group/group.dart';
+export 'src/group/group_duel_outcome_policy.dart';
+export 'src/group/group_duel_pairing_policy.dart';
 export 'src/group/group_id.dart';
 export 'src/group/group_membership.dart';
 export 'src/group/group_membership_id.dart';
