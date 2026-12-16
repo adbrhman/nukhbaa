@@ -170,6 +170,7 @@ final class _World {
     int members = 6,
     GroupSystem system = GroupSystem.duels,
     List<DateTime>? joinedAt,
+    DateTime? duelsSince,
   }) {
     groups.seedGroup(
       Group.fromStored(
@@ -179,6 +180,7 @@ final class _World {
         inviteCode: (InviteCode.tryParse(sampleCode) as Ok<InviteCode>).value,
         createdAt: DateTime.utc(2026, 11),
         system: system,
+        duelsSince: duelsSince,
       ),
     );
     for (var i = 1; i <= members; i++) {
@@ -339,6 +341,34 @@ void main() {
       expect(_count(result), 0);
       expect(world.store.writes, isEmpty);
       expect(world.fixtures.calls, 0);
+    });
+  });
+
+  group('a group moved to duels', () {
+    test('starts the day after the move, not on the old first day', () async {
+      // Six members since December 1, moved to duels on December 5.
+      final world = _World(duelsSince: _utc(12, 5, 9))
+        ..match('f-1', _utc(12, 2, 15), points: {1: 9})
+        ..match('f-2', _utc(12, 6, 15), points: {1: 5, 6: 3});
+
+      final result = await world.run(_dueAfter(6));
+
+      expect(_count(result), 1);
+      final GroupDuelDayWrite write = world.store.writes.single;
+      expect(write.day, _day(12, 6));
+      expect(write.newCycle!.startsOn, _day(12, 6));
+      // The matches of the days before the move are not read.
+      expect(world.fixtures.calls, 1);
+    });
+
+    test('a move before the sixth member joined changes nothing', () async {
+      final world = _World(duelsSince: _utc(11, 20, 9))
+        ..match('f-1', _utc(12, 2, 15), points: {1: 5});
+
+      final result = await world.run(_dueAfter(2));
+
+      expect(_count(result), 1);
+      expect(world.store.writes.single.day, _day(12, 2));
     });
   });
 

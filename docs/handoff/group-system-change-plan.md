@@ -6,7 +6,7 @@
 
 **اقرأ أولاً:** `docs/agent-script-protocol.md` (ملزم)، `docs/project-context.md`، ثم هذا الملف.
 
-**نقطة التوقف:** نُفِّذ sqd10b. **التالي: sqd10c.**
+**نقطة التوقف:** نُفِّذ sqd10c. **التالي: sqd10d.**
 الشجرة المفحوصة قبل sqd10a: آخر خطوة فيها sqd09c، وآخر هجرة 0246. بعد sqd10a آخر هجرة 0247 (لم تُطبَّق على الحيّة).
 
 **قواعد منع التكرار**
@@ -40,7 +40,7 @@
 |---|---|---|---|
 | sqd10a | هجرة `0247_group_duels_since.sql`: عمود `duels_since timestamptz` يقبل null + اختبار SQL. تضيف هذه الخطة إلى `docs/handoff/group-system-change-plan.md` | NKsqd10a | منفَّذ |
 | sqd10b | domain: `Group.duelsSince` و`Group.changeSystem(system, memberCount, now)`، و`firstDay(since:)` + اختباراتها | NKsqd10b | منفَّذ |
-| sqd10c | application: `ChangeGroupSystem` (المالك فقط)، و`SettleGroupDuel` يمرّر `since` + اختباراتهما | NKsqd10c | لم يبدأ |
+| sqd10c | application: `ChangeGroupSystem` (المالك فقط)، و`SettleGroupDuel` يمرّر `since` + اختباراتهما | NKsqd10c | منفَّذ |
 | sqd10d | infrastructure: قراءة `duels_since` في كل قراءات الشلة، و`updateGroup` يكتب `system` و`duels_since` + اختبار | NKsqd10d | لم يبدأ |
 | sqd10e | contracts + server: `PATCH /groups/{id}/system` والتركيب + اختبار | NKsqd10e | لم يبدأ |
 | sqd10f | api_client: `GroupsApi.changeSystem` + اختبار | NKsqd10f | لم يبدأ |

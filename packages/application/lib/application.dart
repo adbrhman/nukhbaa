@@ -198,6 +198,7 @@ export 'src/gamification/seat_h2h_newcomers.dart';
 export 'src/gamification/settle_match_days.dart';
 export 'src/gamification/start_h2h_pilot.dart';
 export 'src/gamification/withdraw_h2h_round.dart';
+export 'src/group/change_group_system.dart';
 export 'src/group/create_group.dart';
 export 'src/group/delete_group.dart';
 export 'src/group/get_group.dart';

@@ -18,6 +18,9 @@ import 'package:shared/shared.dart';
 /// 48 hours for a match that is not. A day with no settled match is written as
 /// cancelled and counts for nobody.
 ///
+/// A group moved to duels (`duelsSince`) starts no earlier than the day after
+/// the move, so the days before it are never settled (sqd10c).
+///
 /// **Who plays.** The roster of a cycle is the group's members who joined
 /// before its first day began, frozen when that day is written. A group with
 /// fewer than six members starts no cycle.
@@ -107,7 +110,11 @@ final class SettleGroupDuel {
       }
       final GroupDuelState state = (stateResult as Ok<GroupDuelState>).value;
 
-      final targetResult = _targetOf(state: state, members: members);
+      final targetResult = _targetOf(
+        state: state,
+        members: members,
+        since: stored.duelsSince,
+      );
       if (targetResult is Err<_Target?>) {
         return Result.err(targetResult.error);
       }
@@ -148,6 +155,7 @@ final class SettleGroupDuel {
   Result<_Target?> _targetOf({
     required GroupDuelState state,
     required List<GroupMembership> members,
+    DateTime? since,
   }) {
     final GroupDuelCycleState? cycle = state.cycle;
     final DateTime? lastDay = state.lastDay;
@@ -174,6 +182,7 @@ final class SettleGroupDuel {
     final DateTime? first = GroupDuelSchedulePolicy.firstDay(
       members: members,
       lastDay: lastDay,
+      since: since,
     );
     if (first == null) {
       return const Result.ok(null);
