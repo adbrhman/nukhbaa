@@ -16,6 +16,7 @@ import 'package:shared/shared.dart';
 ///     [GroupLeaderboardDto]
 ///     (`routes/groups/[id]/seasons/[seasonId]/leaderboard/index.dart`).
 ///   * `GET  /groups/{id}/feed` -> [GroupActivityFeedDto]
+///   * `PATCH /groups/{id}/system` -> [GroupDto] (sqd10e).
 ///     (`routes/groups/[id]/feed/index.dart`).
 ///
 /// Every visibility gate (member-only, owner-only for a future rename) lives
@@ -256,6 +257,23 @@ final class GroupsApi {
       '/groups/$groupId/duels-standings',
       query: cycleNo == null ? null : <String, String>{'cycle': '$cycleNo'},
       parse: GroupDuelStandingsDto.fromJson,
+    );
+  }
+
+  // NKsqd10f
+  /// `PATCH /groups/{id}/system` -- change the system a group competes in
+  /// (sqd10, docs/handoff/group-system-change-plan.md). **Owner-only** on
+  /// the server; this client makes no authorization decision. [system] is
+  /// a `GroupSystem` wire token (`monthly`, `weekly`, `daily`, `duels`);
+  /// the server refuses an unknown one with `group.system_unknown`, a
+  /// duels group leaving duels with `group.system_locked`, and a move to
+  /// duels with fewer than six members with `group.duels_needs_six`.
+  /// Returns the updated [GroupDto].
+  Future<Result<GroupDto>> changeSystem(String groupId, String system) {
+    return _transport.patchObject<GroupDto>(
+      '/groups/${Uri.encodeComponent(groupId)}/system',
+      body: {'system': system},
+      parse: GroupDto.fromJson,
     );
   }
 }

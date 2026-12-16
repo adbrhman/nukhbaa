@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:api_client/api_client.dart';
+import 'package:contracts/contracts.dart';
 import 'package:shared/shared.dart';
 import 'package:test/test.dart';
 
@@ -45,5 +48,32 @@ void main() {
     final req = ctx.captured.single;
     expect(req.method, 'DELETE');
     expect(req.url.path, '/groups/g-1');
+  });
+
+  // NKsqd10f
+  test('PATCH /groups/{id}/system changes the group system', () async {
+    final ctx = buildTransport(
+      (_) async => okJson(const <String, Object?>{
+        'schema_version': 1,
+        'id': 'g-1',
+        'name': 'The Circle',
+        'owner_id': 'u-1',
+        'invite_code': 'ABCD23EFGH',
+        'created_at': '2026-10-01T00:00:00.000Z',
+        'member_count': 6,
+        'system': 'duels',
+      }),
+      token: 'jwt-abc',
+    );
+
+    final result = await GroupsApi(ctx.transport).changeSystem('g-1', 'duels');
+
+    final dto = (result as Ok<GroupDto>).value;
+    expect(dto.system, 'duels');
+    expect(dto.memberCount, 6);
+    final req = ctx.captured.single;
+    expect(req.method, 'PATCH');
+    expect(req.url.path, '/groups/g-1/system');
+    expect((jsonDecode(req.body) as Map<String, Object?>)['system'], 'duels');
   });
 }
