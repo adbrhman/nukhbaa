@@ -15,6 +15,7 @@ import 'package:shared/shared.dart';
 import '../../core/analytics/screen_views.dart';
 import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
+import '../../core/design/app_typography.dart';
 import '../../core/error/error_presenter.dart';
 import '../../core/providers.dart';
 import '../auth/session_controller.dart';
@@ -272,7 +273,8 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
                               Text(
                                 o.hint,
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  // NKsqd10i
+                                  fontSize: AppFontSize.s12,
                                   color: Theme.of(
                                     dialogContext,
                                   ).colorScheme.onSurfaceVariant,
