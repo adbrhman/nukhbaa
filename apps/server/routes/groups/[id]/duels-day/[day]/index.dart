@@ -50,6 +50,8 @@ Future<Response> onRequest(
     principal: context.read<AuthenticatedUser>(),
     groupId: id,
     day: day,
+    // NKsqd10n3: asked for by builds that know how to draw it.
+    upcoming: context.request.uri.queryParameters['upcoming'] == '1',
   );
   return switch (result) {
     Ok<GroupDuelDayView?>(:final value) =>

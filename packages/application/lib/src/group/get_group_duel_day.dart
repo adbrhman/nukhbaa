@@ -1,8 +1,11 @@
+// NKsqd10m3
+import 'package:application/src/admin/ports/owner_switches.dart';
 import 'package:application/src/group/ports/group_duel_day_reader.dart';
 import 'package:application/src/group/ports/group_duel_store.dart';
 import 'package:application/src/group/ports/group_repository.dart';
 import 'package:application/src/group/ports/group_roster_store.dart';
 import 'package:application/src/identity/authorization.dart';
+import 'package:application/src/leaderboard/ports/week_readers.dart'; // NKsqd10m4
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
 
@@ -71,8 +74,9 @@ final class GroupDuelDayView {
   /// The Riyadh day, as a UTC midnight carrying that day.
   final DateTime day;
 
-  /// Settled or cancelled.
-  final GroupDuelDayStatus status;
+  /// Settled or cancelled; null for today's duels before they are decided
+  /// (NKsqd10m5).
+  final GroupDuelDayStatus? status;
 
   /// The 0-based number among the settled days of the cycle; null when the
   /// day is cancelled.
@@ -116,19 +120,32 @@ final class GetGroupDuelDay {
     required GroupRepository groups,
     required GroupDuelDayReader days,
     GroupRosterStore? roster,
+    GroupDuelStore? store, // NKsqd10m6
+    WeekFixtureReader? fixtureReader,
+    OwnerSwitches? switches,
+    DateTime Function()? now,
   }) : _groups = groups,
        _days = days,
-       _roster = roster;
+       _roster = roster,
+       _store = store,
+       _fixtures = fixtureReader,
+       _switches = switches,
+       _now = now;
 
   final GroupRepository _groups;
   final GroupDuelDayReader _days;
   final GroupRosterStore? _roster;
+  final GroupDuelStore? _store; // NKsqd10m7
+  final WeekFixtureReader? _fixtures;
+  final OwnerSwitches? _switches;
+  final DateTime Function()? _now;
 
   /// The day [day] (`YYYY-MM-DD`) of [groupId] as [principal] may see it.
   Future<Result<GroupDuelDayView?>> call({
     required AuthenticatedUser principal,
     required String groupId,
     required String day,
+    bool upcoming = false, // NKsqd10m8
   }) async {
     final auth = Authorization.requireRole(principal, PlatformRole.user);
     if (auth is Err<AuthenticatedUser>) {
@@ -172,7 +189,11 @@ final class GetGroupDuelDay {
     }
     final GroupDuelDayRead? stored = (read as Ok<GroupDuelDayRead?>).value;
     if (stored == null) {
-      return const Result.ok(null);
+      // NKsqd10m9
+      if (!upcoming) {
+        return const Result.ok(null);
+      }
+      return _upcoming(group, riyadhDay, members.value);
     }
 
     final Map<String, String> names = await _names(group);
@@ -202,6 +223,140 @@ final class GetGroupDuelDay {
         ],
       ),
     );
+  }
+
+  // NKsqd10n1
+  /// Who meets whom today, worked out the way the settlement will work it out
+  /// and never written. Days before today that still wait to be decided are
+  /// counted as played when they have matches, so the answer can differ only
+  /// if such a day ends up cancelled.
+  Future<Result<GroupDuelDayView?>> _upcoming(
+    GroupId group,
+    DateTime day,
+    List<GroupMembership> members,
+  ) async {
+    const Result<GroupDuelDayView?> none = Result.ok(null);
+    final GroupDuelStore? store = _store;
+    final WeekFixtureReader? fixtures = _fixtures;
+    final OwnerSwitches? switches = _switches;
+    if (store == null || fixtures == null || switches == null) {
+      return none;
+    }
+    final DateTime today = GroupDuelSchedulePolicy.dayOf(
+      _now?.call() ?? DateTime.now(),
+    );
+    if (day != today) {
+      return none;
+    }
+    final on = await switches.isOn(OwnerSwitch.groupDuels);
+    if (on is Err<bool>) {
+      return Result.err(on.error);
+    }
+    if (!(on as Ok<bool>).value) {
+      return none;
+    }
+    final found = await _groups.findGroup(group);
+    if (found is Err<Group?>) {
+      return Result.err(found.error);
+    }
+    final Group? circle = (found as Ok<Group?>).value;
+    if (circle == null || circle.system != GroupSystem.duels) {
+      return none;
+    }
+    final read = await store.stateOf(group);
+    if (read is Err<GroupDuelState>) {
+      return Result.err(read.error);
+    }
+    final GroupDuelState state = (read as Ok<GroupDuelState>).value;
+
+    final GroupDuelCycleState? cycle = state.cycle;
+    DateTime? lastDay = state.lastDay;
+    DateTime? startsOn = cycle?.startsOn;
+    List<UserId> roster = cycle?.roster ?? const <UserId>[];
+    var cycleNo = cycle?.cycleNo ?? 0;
+    var played = cycle?.settledDays ?? 0;
+
+    // The bound keeps a long unsettled backlog from being walked on a read.
+    for (var step = 0; step < 62; step++) {
+      if (startsOn == null ||
+          GroupDuelSchedulePolicy.cycleComplete(
+            memberCount: roster.length,
+            settledDays: played,
+          )) {
+        final DateTime? first = GroupDuelSchedulePolicy.firstDay(
+          members: members,
+          lastDay: lastDay,
+          since: circle.duelsSince,
+        );
+        if (first == null || first.isAfter(today)) {
+          return none;
+        }
+        startsOn = first;
+        roster = GroupDuelSchedulePolicy.rosterOf(members: members, day: first);
+        cycleNo++;
+        played = 0;
+      }
+      final DateTime next = lastDay == null || lastDay.isBefore(startsOn)
+          ? startsOn
+          : GroupDuelSchedulePolicy.nextDay(lastDay);
+      if (next.isAfter(today)) {
+        return none;
+      }
+      final span = await fixtures.fixturesBetween(
+        fromAt: GroupDuelSchedulePolicy.startOf(next),
+        toAt: GroupDuelSchedulePolicy.endOf(next),
+      );
+      if (span is Err<List<FixtureRef>>) {
+        return Result.err(span.error);
+      }
+      final bool hasMatches = (span as Ok<List<FixtureRef>>).value.isNotEmpty;
+      if (next != today) {
+        if (hasMatches) {
+          played++;
+        }
+        lastDay = next;
+        continue;
+      }
+      if (!hasMatches) {
+        return none;
+      }
+      final plan = GroupDuelPairingPolicy.dayOf(
+        members: roster,
+        dayIndex: played,
+      );
+      if (plan is Err<GroupDuelDay>) {
+        return Result.err(plan.error);
+      }
+      final GroupDuelDay pairing = (plan as Ok<GroupDuelDay>).value;
+      final Map<String, String> names = await _names(group);
+      return Result.ok(
+        GroupDuelDayView(
+          groupId: group,
+          cycleNo: cycleNo,
+          rosterSize: roster.length,
+          day: today,
+          status: null,
+          dayNo: played,
+          resting: pairing.resting,
+          restingName: pairing.resting == null
+              ? null
+              : names[pairing.resting!.value],
+          duels: <GroupDuelDayDuelView>[
+            for (final GroupDuelPair pair in pairing.pairs)
+              GroupDuelDayDuelView(
+                first: pair.first,
+                second: pair.second,
+                firstName: names[pair.first.value],
+                secondName: names[pair.second.value],
+                firstPoints: 0,
+                secondPoints: 0,
+                result: GroupDuelResult.draw,
+              ),
+          ],
+        ),
+      );
+    }
+    return none;
   }
 
   Future<Map<String, String>> _names(GroupId group) async {

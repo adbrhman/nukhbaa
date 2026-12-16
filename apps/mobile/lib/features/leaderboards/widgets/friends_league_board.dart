@@ -147,6 +147,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
         lastDay: today,
         keyPrefix: '$k.duels',
         embedded: true,
+        myUserId: widget.myUserId, // NKsqd10n7
         onSelected: (DateTime day) =>
             setState(() => _day = day == today ? null : day),
       ),

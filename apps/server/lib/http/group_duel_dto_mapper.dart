@@ -36,9 +36,12 @@ GroupDuelDayDto duelDayToDto(GroupDuelDayView day) {
     cycleNo: day.cycleNo,
     rosterSize: day.rosterSize,
     day: duelDayKey(day.day),
-    status: day.status == GroupDuelDayStatus.settled
-        ? GroupDuelDayDto.statusSettled
-        : GroupDuelDayDto.statusCancelled,
+    // NKsqd10n2
+    status: switch (day.status) {
+      GroupDuelDayStatus.settled => GroupDuelDayDto.statusSettled,
+      GroupDuelDayStatus.cancelled => GroupDuelDayDto.statusCancelled,
+      null => GroupDuelDayDto.statusUpcoming,
+    },
     dayNo: day.dayNo,
     resting: day.resting?.value,
     restingName: day.restingName,

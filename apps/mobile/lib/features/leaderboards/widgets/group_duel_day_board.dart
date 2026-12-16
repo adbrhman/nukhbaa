@@ -40,6 +40,7 @@ class GroupDuelDayBoard extends ConsumerWidget {
     required this.onSelected,
     required this.keyPrefix,
     this.embedded = false, // NKsqd10j4
+    this.myUserId, // NKsqd10n8
     super.key,
   });
 
@@ -65,8 +66,64 @@ class GroupDuelDayBoard extends ConsumerWidget {
   /// True inside a parent that scrolls: the board takes its own height.
   final bool embedded;
 
+  /// NKsqd10n9: the signed-in user, to name their opponent of today.
+  final String? myUserId;
+
   Widget _fill({required Widget child}) =>
       embedded ? child : Expanded(child: child);
+
+  // NKsqd10p2
+  /// Today before it is decided: my opponent first, then every duel.
+  Widget _upcomingDay(BuildContext context, GroupDuelDayDto value) {
+    final AppTokens tokens = context.tokens;
+    String? mine;
+    for (final GroupDuelDayPairDto duel in value.duels) {
+      if (duel.first == myUserId) {
+        mine = 'خصمك اليوم: ${duel.secondName ?? duel.second}';
+      } else if (duel.second == myUserId) {
+        mine = 'خصمك اليوم: ${duel.firstName ?? duel.first}';
+      }
+    }
+    if (myUserId != null && value.resting == myUserId) {
+      mine = 'أنت في راحة اليوم.';
+    }
+    final Widget column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (mine != null)
+                Text(
+                  mine,
+                  key: Key('$keyPrefix.mine'),
+                  textAlign: TextAlign.center,
+                  style: context.text.titleMedium?.copyWith(
+                    color: tokens.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              Text(
+                'تُحسب النتيجة بعد انتهاء مباريات اليوم.',
+                textAlign: TextAlign.center,
+                style: context.text.bodySmall?.copyWith(
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        for (final GroupDuelDayPairDto duel in value.duels)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+            child: _DuelCard(keyPrefix: keyPrefix, duel: duel, upcoming: true),
+          ),
+      ],
+    );
+    return embedded ? column : SingleChildScrollView(child: column);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -120,6 +177,9 @@ class GroupDuelDayBoard extends ConsumerWidget {
                       ),
                     ),
                   )
+                // NKsqd10p1
+                : value.isUpcoming
+                ? _upcomingDay(context, value)
                 : value.isCancelled
                 ? Center(
                     child: Padding(
@@ -163,7 +223,13 @@ class GroupDuelDayBoard extends ConsumerWidget {
 
 /// One duel of the day: both names, the points each scored and who won.
 class _DuelCard extends StatelessWidget {
-  const _DuelCard({required this.keyPrefix, required this.duel});
+  const _DuelCard({
+    required this.keyPrefix,
+    required this.duel,
+    this.upcoming = false, // NKsqd10p3
+  });
+
+  final bool upcoming;
 
   final String keyPrefix;
   final GroupDuelDayPairDto duel;
@@ -205,7 +271,10 @@ class _DuelCard extends StatelessWidget {
                       horizontal: AppSpacing.sm,
                     ),
                     child: Text(
-                      '${duel.firstPoints} - ${duel.secondPoints}',
+                      // NKsqd10p4
+                      upcoming
+                          ? 'ضد'
+                          : '${duel.firstPoints} - ${duel.secondPoints}',
                       key: Key('$k.duel.${duel.first}.points'),
                       style: context.text.titleSmall?.copyWith(
                         color: tokens.textPrimary,
@@ -228,14 +297,17 @@ class _DuelCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                groupDuelOutcomeLabel(duel),
-                key: Key('$k.duel.${duel.first}.result'),
-                style: context.text.bodySmall?.copyWith(
-                  color: tokens.textSecondary,
+              // NKsqd10p5
+              if (!upcoming) ...<Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  groupDuelOutcomeLabel(duel),
+                  key: Key('$k.duel.${duel.first}.result'),
+                  style: context.text.bodySmall?.copyWith(
+                    color: tokens.textSecondary,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

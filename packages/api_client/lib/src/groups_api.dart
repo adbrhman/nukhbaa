@@ -233,9 +233,14 @@ final class GroupsApi {
   /// legitimate `Ok(null)`, never an error. `Err(authorization, code:
   /// group.not_a_member)` for anyone outside the group; a malformed day is
   /// refused `group_duel.day_malformed`.
-  Future<Result<GroupDuelDayDto?>> duelsDay(String groupId, String day) {
+  Future<Result<GroupDuelDayDto?>> duelsDay(
+    String groupId,
+    String day, {
+    bool upcoming = false, // NKsqd10n5
+  }) {
     return _transport.getNullableObject<GroupDuelDayDto>(
       '/groups/$groupId/duels-day/${Uri.encodeComponent(day)}',
+      query: upcoming ? const <String, String>{'upcoming': '1'} : null,
       parse: GroupDuelDayDto.fromJson,
     );
   }

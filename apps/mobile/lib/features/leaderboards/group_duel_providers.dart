@@ -24,7 +24,8 @@ typedef GroupDuelDayKey = ({String groupId, String day});
 final groupDuelDayProvider = FutureProvider.autoDispose
     .family<GroupDuelDayDto?, GroupDuelDayKey>((ref, key) async {
       final api = ref.watch(groupsApiProvider);
-      final result = await api.duelsDay(key.groupId, key.day);
+      // NKsqd10n6
+      final result = await api.duelsDay(key.groupId, key.day, upcoming: true);
       return switch (result) {
         Ok<GroupDuelDayDto?>(:final value) => value,
         Err<GroupDuelDayDto?>(:final error) => throw error,

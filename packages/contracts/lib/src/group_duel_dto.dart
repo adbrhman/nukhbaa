@@ -119,6 +119,10 @@ final class GroupDuelDayDto {
   /// The stored token of a day none of whose matches was settled.
   static const String statusCancelled = 'cancelled';
 
+  /// NKsqd10m1: who meets whom today, before the day is decided. Never
+  /// stored; the points of its duels mean nothing.
+  static const String statusUpcoming = 'upcoming';
+
   /// The current schema version for this DTO.
   static const int currentSchemaVersion = 1;
 
@@ -152,6 +156,9 @@ final class GroupDuelDayDto {
 
   /// Whether the day was cancelled: it counts for nobody and has no number.
   bool get isCancelled => status == statusCancelled;
+
+  /// NKsqd10m2: whether the day is still to be played.
+  bool get isUpcoming => status == statusUpcoming;
 
   /// Serializes to a JSON-encodable map.
   Map<String, Object?> toJson() => <String, Object?>{

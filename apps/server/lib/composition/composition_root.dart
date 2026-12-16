@@ -5548,6 +5548,9 @@ final class CompositionRoot {
         groups: groupRepository,
         days: PostgresGroupDuelDayReader(connection),
         roster: groupRepository,
+        store: PostgresGroupDuelStore(connection), // NKsqd10n4
+        fixtureReader: weekFixtures,
+        switches: PostgresOwnerSwitches(connection),
       ),
       getGroupDuelStandings: GetGroupDuelStandings(
         groups: groupRepository,
