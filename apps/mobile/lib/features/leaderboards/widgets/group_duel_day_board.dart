@@ -39,6 +39,7 @@ class GroupDuelDayBoard extends ConsumerWidget {
     required this.lastDay,
     required this.onSelected,
     required this.keyPrefix,
+    this.embedded = false, // NKsqd10j4
     super.key,
   });
 
@@ -60,6 +61,13 @@ class GroupDuelDayBoard extends ConsumerWidget {
   /// The widget-test key namespace.
   final String keyPrefix;
 
+  // NKsqd10j5
+  /// True inside a parent that scrolls: the board takes its own height.
+  final bool embedded;
+
+  Widget _fill({required Widget child}) =>
+      embedded ? child : Expanded(child: child);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final String k = keyPrefix;
@@ -69,6 +77,8 @@ class GroupDuelDayBoard extends ConsumerWidget {
       groupDuelDayProvider(key),
     );
     return Column(
+      // NKsqd10j6
+      mainAxisSize: embedded ? MainAxisSize.min : MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
@@ -84,7 +94,8 @@ class GroupDuelDayBoard extends ConsumerWidget {
             onSelected: onSelected,
           ),
         ),
-        Expanded(
+        // NKsqd10j7
+        _fill(
           child: dayRead.when(
             skipLoadingOnRefresh: false,
             loading: () => const Center(child: CircularProgressIndicator()),
@@ -120,6 +131,18 @@ class GroupDuelDayBoard extends ConsumerWidget {
                         style: TextStyle(color: context.tokens.textSecondary),
                       ),
                     ),
+                  )
+                // NKsqd10j8
+                : embedded
+                ? Column(
+                    key: Key('$k.list'),
+                    children: <Widget>[
+                      for (final GroupDuelDayPairDto duel in value.duels)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                          child: _DuelCard(keyPrefix: k, duel: duel),
+                        ),
+                    ],
                   )
                 : AsyncListView<GroupDuelDayPairDto>(
                     key: Key('$k.list'),

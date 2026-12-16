@@ -28,6 +28,7 @@ class GroupDuelStandingsBoard extends ConsumerWidget {
     required this.keyPrefix,
     this.cycleNo,
     this.myUserId,
+    this.embedded = false, // NKsqd10j9
     super.key,
   });
 
@@ -42,6 +43,25 @@ class GroupDuelStandingsBoard extends ConsumerWidget {
 
   /// The signed-in user's id, so their line is marked.
   final String? myUserId;
+
+  // NKsqd10k1
+  /// True inside a parent that scrolls: the lines take their own height.
+  final bool embedded;
+
+  Widget _lines({required Key key, required List<Widget> children}) {
+    const EdgeInsets padding = EdgeInsets.symmetric(vertical: AppSpacing.sm);
+    if (!embedded) {
+      return ListView(key: key, padding: padding, children: children);
+    }
+    return Padding(
+      padding: padding,
+      child: Column(
+        key: key,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -72,9 +92,9 @@ class GroupDuelStandingsBoard extends ConsumerWidget {
                 ),
               ),
             )
-          : ListView(
+          // NKsqd10k2
+          : _lines(
               key: Key('$k.list'),
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
               children: <Widget>[
                 Padding(
                   padding: const EdgeInsets.symmetric(

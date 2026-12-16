@@ -138,32 +138,23 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
     DateTime shown = _day ?? today;
     if (shown.isBefore(first)) shown = first;
     if (shown.isAfter(today)) shown = today;
+    // NKsqd10j3
     return <Widget>[
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Expanded(
-              child: GroupDuelDayBoard(
-                groupId: group.id,
-                day: shown,
-                firstDay: first,
-                lastDay: today,
-                keyPrefix: '$k.duels',
-                onSelected: (DateTime day) =>
-                    setState(() => _day = day == today ? null : day),
-              ),
-            ),
-            SizedBox(
-              height: 220,
-              child: GroupDuelStandingsBoard(
-                groupId: group.id,
-                keyPrefix: '$k.standings',
-                myUserId: widget.myUserId,
-              ),
-            ),
-          ],
-        ),
+      GroupDuelDayBoard(
+        groupId: group.id,
+        day: shown,
+        firstDay: first,
+        lastDay: today,
+        keyPrefix: '$k.duels',
+        embedded: true,
+        onSelected: (DateTime day) =>
+            setState(() => _day = day == today ? null : day),
+      ),
+      GroupDuelStandingsBoard(
+        groupId: group.id,
+        keyPrefix: '$k.standings',
+        myUserId: widget.myUserId,
+        embedded: true,
       ),
     ];
   }
@@ -256,117 +247,127 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
             final String systemSuffix = systemLabel == null
                 ? ''
                 : ' \u00b7 $systemLabel';
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (mine.groups.length > 1)
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        for (final MyGroupEntryDto e in mine.groups)
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(
-                              end: AppSpacing.xs,
-                            ),
-                            child: ChoiceChip(
-                              key: Key('$k.group.${e.group.id}'),
-                              label: Text(e.group.name),
-                              selected: e.group.id == group.id,
-                              onSelected: (_) => setState(() {
-                                _groupId = e.group.id;
-                                _week = null;
-                                _day = null;
-                              }),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                Padding(
+            // NKsqd10j1
+            final List<Widget> sections = <Widget>[
+              if (mine.groups.length > 1)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
-                    vertical: AppSpacing.xs,
                   ),
                   child: Row(
                     children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          '${group.name} · ${group.memberCount} أعضاء$systemSuffix',
-                          key: Key('$k.name'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.titleSmall?.copyWith(
-                            color: tokens.textPrimary,
-                            fontWeight: FontWeight.w700,
+                      for (final MyGroupEntryDto e in mine.groups)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            end: AppSpacing.xs,
+                          ),
+                          child: ChoiceChip(
+                            key: Key('$k.group.${e.group.id}'),
+                            label: Text(e.group.name),
+                            selected: e.group.id == group.id,
+                            onSelected: (_) => setState(() {
+                              _groupId = e.group.id;
+                              _week = null;
+                              _day = null;
+                            }),
                           ),
                         ),
-                      ),
-                      // Members, and leaving or deleting the league
-                      // (audit M-26, batch 141).
-                      IconButton(
-                        key: Key('$k.members'),
-                        tooltip: 'الأعضاء',
-                        onPressed: () => unawaited(
-                          _open(
-                            GroupMembersScreen(
-                              group: group,
-                              isOwner: entry.role == 'owner',
-                            ),
-                          ),
-                        ),
-                        icon: const Icon(Icons.groups_rounded),
-                      ),
-                      TextButton.icon(
-                        key: Key('$k.invite'),
-                        onPressed: () => unawaited(_invite(group)),
-                        icon: const Icon(Icons.person_add_alt_1_rounded),
-                        label: const Text('ادعُ'),
-                      ),
-                      IconButton(
-                        key: Key('$k.create'),
-                        tooltip: 'شلة جديدة',
-                        onPressed: () =>
-                            unawaited(_open(const CreateGroupScreen())),
-                        icon: const Icon(Icons.add_circle_outline_rounded),
-                      ),
                     ],
                   ),
                 ),
-                FriendDuelsEntry(
-                  key: ValueKey<String>('$k.duels.entry.${group.id}'),
-                  onOpen: (duel) => unawaited(
-                    _open(FriendDuelScreen(groupId: group.id, duelId: duel.id)),
-                  ),
-                  onCreate: () => unawaited(
-                    _open(CreateFriendDuelScreen(groupId: group.id)),
-                  ),
-                  groupId: group.id,
-                  keyPrefix: k,
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
                 ),
-                if (group.system == weeklyGroupSystem)
-                  ..._weeklyBoard(group, k)
-                else if (group.system == dailyGroupSystem)
-                  ..._dailyBoard(group, k)
-                else if (group.system == duelsGroupSystem)
-                  ..._duelsBoard(group, k)
-                else
-                  Expanded(
-                    child: FixtureStandingsBoard(
-                      key: ValueKey<String>('$k.board.${group.id}'),
-                      seasonId: widget.seasonId,
-                      groupId: group.id,
-                      keyPrefix: k,
-                      myDisplayName: widget.myDisplayName,
-                      showHeader: true,
-                      emptyMessage:
-                          'لم يسجّل أعضاء هذه الشلة نقاطاً هذا الشهر بعد.',
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        '${group.name} · ${group.memberCount} أعضاء$systemSuffix',
+                        key: Key('$k.name'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.titleSmall?.copyWith(
+                          color: tokens.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
+                    // Members, and leaving or deleting the league
+                    // (audit M-26, batch 141).
+                    IconButton(
+                      key: Key('$k.members'),
+                      tooltip: 'الأعضاء',
+                      onPressed: () => unawaited(
+                        _open(
+                          GroupMembersScreen(
+                            group: group,
+                            isOwner: entry.role == 'owner',
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Icons.groups_rounded),
+                    ),
+                    TextButton.icon(
+                      key: Key('$k.invite'),
+                      onPressed: () => unawaited(_invite(group)),
+                      icon: const Icon(Icons.person_add_alt_1_rounded),
+                      label: const Text('ادعُ'),
+                    ),
+                    IconButton(
+                      key: Key('$k.create'),
+                      tooltip: 'شلة جديدة',
+                      onPressed: () =>
+                          unawaited(_open(const CreateGroupScreen())),
+                      icon: const Icon(Icons.add_circle_outline_rounded),
+                    ),
+                  ],
+                ),
+              ),
+              FriendDuelsEntry(
+                key: ValueKey<String>('$k.duels.entry.${group.id}'),
+                onOpen: (duel) => unawaited(
+                  _open(FriendDuelScreen(groupId: group.id, duelId: duel.id)),
+                ),
+                onCreate: () =>
+                    unawaited(_open(CreateFriendDuelScreen(groupId: group.id))),
+                groupId: group.id,
+                keyPrefix: k,
+              ),
+              if (group.system == weeklyGroupSystem)
+                ..._weeklyBoard(group, k)
+              else if (group.system == dailyGroupSystem)
+                ..._dailyBoard(group, k)
+              else if (group.system == duelsGroupSystem)
+                ..._duelsBoard(group, k)
+              else
+                Expanded(
+                  child: FixtureStandingsBoard(
+                    key: ValueKey<String>('$k.board.${group.id}'),
+                    seasonId: widget.seasonId,
+                    groupId: group.id,
+                    keyPrefix: k,
+                    myDisplayName: widget.myDisplayName,
+                    showHeader: true,
+                    emptyMessage:
+                        'لم يسجّل أعضاء هذه الشلة نقاطاً هذا الشهر بعد.',
                   ),
-              ],
+                ),
+            ];
+            // NKsqd10j2: a duels group scrolls as one page. Its two boards
+            // were squeezed out of a short screen by the rows above them.
+            if (group.system == duelsGroupSystem) {
+              return ListView(
+                key: Key('$k.duelsGroup.scroll'),
+                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                children: sections,
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: sections,
             );
           },
         );
