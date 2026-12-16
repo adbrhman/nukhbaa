@@ -6,7 +6,7 @@
 
 **اقرأ أولاً:** `docs/agent-script-protocol.md` (ملزم)، `docs/project-context.md`، ثم هذا الملف.
 
-**نقطة التوقف:** نُفِّذ sqd10d. **التالي: sqd10e.** (طبّق 0247 قبل أي دفع.)
+**نقطة التوقف:** تمت الأجزاء كلها (sqd10h). **لا دفع قبل: طبّق 0247 في SQL Editor ثم اتبع قسم 4.**
 الشجرة المفحوصة قبل sqd10a: آخر خطوة فيها sqd09c، وآخر هجرة 0246. بعد sqd10a آخر هجرة 0247 (لم تُطبَّق على الحيّة).
 
 **قواعد منع التكرار**
@@ -42,10 +42,10 @@
 | sqd10b | domain: `Group.duelsSince` و`Group.changeSystem(system, memberCount, now)`، و`firstDay(since:)` + اختباراتها | NKsqd10b | منفَّذ |
 | sqd10c | application: `ChangeGroupSystem` (المالك فقط)، و`SettleGroupDuel` يمرّر `since` + اختباراتهما | NKsqd10c | منفَّذ |
 | sqd10d | infrastructure: قراءة `duels_since` في كل قراءات الشلة، و`updateGroup` يكتب `system` و`duels_since` + اختبار | NKsqd10d | منفَّذ |
-| sqd10e | contracts + server: `PATCH /groups/{id}/system` والتركيب + اختبار | NKsqd10e | لم يبدأ |
-| sqd10f | api_client: `GroupsApi.changeSystem` + اختبار | NKsqd10f | لم يبدأ |
-| sqd10g | mobile: «نظام الشلة» في `group_members_screen.dart` مع تأكيد، وتحديث اللوحة + اختبار | NKsqd10g | لم يبدأ |
-| sqd10h | وثائق الإغلاق وخطوات النشر | NKsqd10h | لم يبدأ |
+| sqd10e | contracts + server: `PATCH /groups/{id}/system` والتركيب + اختبار | NKsqd10e | منفّذ |
+| sqd10f | api_client: `GroupsApi.changeSystem` + اختبار | NKsqd10f | منفّذ |
+| sqd10g | mobile: «نظام الشلة» في `group_members_screen.dart` مع تأكيد، وتحديث اللوحة + اختبار | NKsqd10g | منفّذ |
+| sqd10h | وثائق الإغلاق وخطوات النشر | NKsqd10h | منفّذ |
 
 إن طال جزء يُقسم إلى a1 وa2 (مثل sqd10g1 وsqd10g2)، ولكل قسم علامته وسطره في الجدول.
 
