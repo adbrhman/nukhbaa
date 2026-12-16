@@ -14,6 +14,7 @@ import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../core/time/riyadh_day_turnover.dart';
+import '../../../core/ui/segmented_pills.dart';
 import '../../friend_duels/create_friend_duel_screen.dart';
 import '../../friend_duels/friend_duel_screen.dart';
 import '../../friend_duels/friend_duels_list.dart';
@@ -26,6 +27,7 @@ import '../../groups/league_invite_sheet.dart';
 import '../week_keys.dart';
 import 'group_duel_day_board.dart';
 import 'group_duel_standings_board.dart';
+import 'group_duel_today_card.dart'; // widgets/group_duel_today_card
 import 'day_navigator.dart';
 import 'fixture_standings_board.dart';
 import 'week_standings_board.dart';
@@ -78,6 +80,9 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
 
   /// The day shown on a daily league: null is the latest day.
   DateTime? _day;
+
+  /// A duels league: 0 is the standings, 1 the day's duels.
+  int _duelsView = 0;
 
   Future<void> _open(Widget screen) async {
     await Navigator.of(
@@ -138,25 +143,46 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
     DateTime shown = _day ?? today;
     if (shown.isBefore(first)) shown = first;
     if (shown.isAfter(today)) shown = today;
-    // NKsqd10j3
+    // NKfr01a: today's opponent, then one view at a time.
     return <Widget>[
-      GroupDuelDayBoard(
+      GroupDuelTodayCard(
         groupId: group.id,
-        day: shown,
-        firstDay: first,
-        lastDay: today,
-        keyPrefix: '$k.duels',
-        embedded: true,
-        myUserId: widget.myUserId, // NKsqd10n7
-        onSelected: (DateTime day) =>
-            setState(() => _day = day == today ? null : day),
-      ),
-      GroupDuelStandingsBoard(
-        groupId: group.id,
-        keyPrefix: '$k.standings',
+        day: today,
         myUserId: widget.myUserId,
-        embedded: true,
+        keyPrefix: '$k.today',
       ),
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        child: SegmentedPills(
+          keyPrefix: '$k.view',
+          labels: const <String>['الترتيب', 'المواجهات'],
+          selectedIndex: _duelsView,
+          onSelected: (int view) => setState(() => _duelsView = view),
+        ),
+      ),
+      if (_duelsView == 0)
+        GroupDuelStandingsBoard(
+          groupId: group.id,
+          keyPrefix: '$k.standings',
+          myUserId: widget.myUserId,
+          embedded: true,
+        )
+      else
+        GroupDuelDayBoard(
+          groupId: group.id,
+          day: shown,
+          firstDay: first,
+          lastDay: today,
+          keyPrefix: '$k.duels',
+          embedded: true,
+          showMine: false,
+          myUserId: widget.myUserId, // NKsqd10n7
+          onSelected: (DateTime day) =>
+              setState(() => _day = day == today ? null : day),
+        ),
     ];
   }
 
@@ -250,33 +276,39 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                 : ' \u00b7 $systemLabel';
             // NKsqd10j1
             final List<Widget> sections = <Widget>[
-              if (mine.groups.length > 1)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      for (final MyGroupEntryDto e in mine.groups)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            end: AppSpacing.xs,
-                          ),
-                          child: ChoiceChip(
-                            key: Key('$k.group.${e.group.id}'),
-                            label: Text(e.group.name),
-                            selected: e.group.id == group.id,
-                            onSelected: (_) => setState(() {
-                              _groupId = e.group.id;
-                              _week = null;
-                              _day = null;
-                            }),
-                          ),
+              // NKfr01b: the leagues, and a new one at the end.
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: Row(
+                  children: <Widget>[
+                    for (final MyGroupEntryDto e in mine.groups)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          end: AppSpacing.xs,
                         ),
-                    ],
-                  ),
+                        child: ChoiceChip(
+                          key: Key('$k.group.${e.group.id}'),
+                          label: Text(e.group.name),
+                          selected: e.group.id == group.id,
+                          onSelected: (_) => setState(() {
+                            _groupId = e.group.id;
+                            _week = null;
+                            _day = null;
+                            _duelsView = 0;
+                          }),
+                        ),
+                      ),
+                    ActionChip(
+                      key: Key('$k.create'),
+                      avatar: const Icon(Icons.add_rounded),
+                      label: const Text('شلة جديدة'),
+                      onPressed: () =>
+                          unawaited(_open(const CreateGroupScreen())),
+                    ),
+                  ],
                 ),
+              ),
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.md,
@@ -317,13 +349,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                       icon: const Icon(Icons.person_add_alt_1_rounded),
                       label: const Text('ادعُ'),
                     ),
-                    IconButton(
-                      key: Key('$k.create'),
-                      tooltip: 'شلة جديدة',
-                      onPressed: () =>
-                          unawaited(_open(const CreateGroupScreen())),
-                      icon: const Icon(Icons.add_circle_outline_rounded),
-                    ),
+                    // NKfr01c
                   ],
                 ),
               ),
@@ -362,7 +388,10 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
             if (group.system == duelsGroupSystem) {
               return ListView(
                 key: Key('$k.duelsGroup.scroll'),
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                // NKfr01d: the last row clears the bottom bar.
+                padding: EdgeInsets.only(
+                  bottom: AppSpacing.md + MediaQuery.paddingOf(context).bottom,
+                ),
                 children: sections,
               );
             }

@@ -534,23 +534,29 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
               ],
             ),
           ),
-          const SizedBox(height: 2),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Text(
-              subtitle,
-              key: const Key('leaderboards.subtitle'),
-              textAlign: TextAlign.start,
-              style: context.text.bodySmall?.copyWith(color: tokens.textMuted),
+          // NKfr01e: the friends tab starts at its own content.
+          if (_scope != LeaderboardScope.friends) ...<Widget>[
+            const SizedBox(height: 2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Text(
+                subtitle,
+                key: const Key('leaderboards.subtitle'),
+                textAlign: TextAlign.start,
+                style: context.text.bodySmall?.copyWith(
+                  color: tokens.textMuted,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          // The door to the Hall of Fame: open to every player, always in view.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: HallEntryCard(onTap: () => _openRecord(context)),
-          ),
-          const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.md),
+            // The door to the Hall of Fame: open to every player, always in view.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: HallEntryCard(onTap: () => _openRecord(context)),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ] else
+            const SizedBox(height: AppSpacing.md),
           // What is ranked first, then which stretch of time.
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -568,21 +574,24 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
                   setState(() => _scope = LeaderboardScope.values[index]),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: _scope == LeaderboardScope.week
-                ? WeekNavigator(
-                    week: _week,
-                    currentWeek: currentWeek,
-                    firstWeek: firstWeek,
-                    onSelected: (week) => setState(() => _week = week),
-                  )
-                : _PeriodBar(
-                    label: period,
-                    onTap: _scope == LeaderboardScope.day ? _pickDay : null,
-                  ),
-          ),
+          // NKfr01f
+          if (_scope != LeaderboardScope.friends) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: _scope == LeaderboardScope.week
+                  ? WeekNavigator(
+                      week: _week,
+                      currentWeek: currentWeek,
+                      firstWeek: firstWeek,
+                      onSelected: (week) => setState(() => _week = week),
+                    )
+                  : _PeriodBar(
+                      label: period,
+                      onTap: _scope == LeaderboardScope.day ? _pickDay : null,
+                    ),
+            ),
+          ],
           Expanded(child: board),
         ],
       ),

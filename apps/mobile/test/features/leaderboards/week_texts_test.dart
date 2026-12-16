@@ -79,8 +79,7 @@ Future<void> _open(WidgetTester tester, Locale locale) async {
   await tester.pumpAndSettle();
 }
 
-String? _text(WidgetTester tester, String key) =>
-    tester.widget<Text>(find.byKey(Key(key))).data;
+// NKfr01h: the subtitle is not drawn on friends.
 
 void main() {
   final AppLocalizations ar = lookupAppLocalizations(const Locale('ar'));
@@ -130,10 +129,8 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('leaderboards.scope.4')));
       await tester.pumpAndSettle();
-      expect(
-        _text(tester, 'leaderboards.subtitle'),
-        ar.leaderboardSubtitleFriends,
-      );
+      // NKfr01 ar
+      expect(find.byKey(const Key('leaderboards.subtitle')), findsNothing);
     });
 
     testWidgets('English: the pill and its subtitle', (tester) async {
@@ -148,10 +145,8 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('leaderboards.scope.4')));
       await tester.pumpAndSettle();
-      expect(
-        _text(tester, 'leaderboards.subtitle'),
-        en.leaderboardSubtitleFriends,
-      );
+      // NKfr01 en
+      expect(find.byKey(const Key('leaderboards.subtitle')), findsNothing);
     });
   });
 }

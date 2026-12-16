@@ -119,18 +119,22 @@ void main() {
           matching: find.byType(Scrollable),
         )
         .first;
-    for (final String key in <String>[
-      'friends.duels.empty',
-      'friends.standings.empty',
-    ]) {
+    // NKfr01g: the standings first, the day behind its pill.
+    Future<void> reach(String key, double delta) async {
       await tester.scrollUntilVisible(
         find.byKey(Key(key)),
-        80,
+        delta,
         scrollable: scrollable,
       );
       await _settle(tester);
       expect(find.byKey(Key(key)), findsOneWidget);
     }
+
+    await reach('friends.standings.empty', 80);
+    await reach('friends.view.1', -80);
+    await tester.tap(find.byKey(const Key('friends.view.1')));
+    await _settle(tester);
+    await reach('friends.duels.empty', 80);
     expect(tester.takeException(), isNull);
   });
 }

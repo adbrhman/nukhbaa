@@ -41,6 +41,7 @@ class GroupDuelDayBoard extends ConsumerWidget {
     required this.keyPrefix,
     this.embedded = false, // NKsqd10j4
     this.myUserId, // NKsqd10n8
+    this.showMine = true,
     super.key,
   });
 
@@ -69,6 +70,9 @@ class GroupDuelDayBoard extends ConsumerWidget {
   /// NKsqd10n9: the signed-in user, to name their opponent of today.
   final String? myUserId;
 
+  /// False when the parent already names today's opponent.
+  final bool showMine;
+
   Widget _fill({required Widget child}) =>
       embedded ? child : Expanded(child: child);
 
@@ -90,31 +94,32 @@ class GroupDuelDayBoard extends ConsumerWidget {
     final Widget column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              if (mine != null)
+        if (showMine)
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (mine != null)
+                  Text(
+                    mine,
+                    key: Key('$keyPrefix.mine'),
+                    textAlign: TextAlign.center,
+                    style: context.text.titleMedium?.copyWith(
+                      color: tokens.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 Text(
-                  mine,
-                  key: Key('$keyPrefix.mine'),
+                  'تُحسب النتيجة بعد انتهاء مباريات اليوم.',
                   textAlign: TextAlign.center,
-                  style: context.text.titleMedium?.copyWith(
-                    color: tokens.textPrimary,
-                    fontWeight: FontWeight.w800,
+                  style: context.text.bodySmall?.copyWith(
+                    color: tokens.textSecondary,
                   ),
                 ),
-              Text(
-                'تُحسب النتيجة بعد انتهاء مباريات اليوم.',
-                textAlign: TextAlign.center,
-                style: context.text.bodySmall?.copyWith(
-                  color: tokens.textSecondary,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         for (final GroupDuelDayPairDto duel in value.duels)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.xs),
