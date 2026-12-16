@@ -1,3 +1,4 @@
+import 'package:domain/src/group/group_duel_pairing_policy.dart';
 import 'package:domain/src/group/group_id.dart';
 import 'package:domain/src/group/group_system.dart';
 import 'package:domain/src/group/invite_code.dart';
@@ -30,6 +31,7 @@ final class Group {
     required this.inviteCode,
     required this.createdAt,
     required this.system,
+    required this.duelsSince,
   });
 
   /// Rehydrates a [Group] from already-trusted stored fields (used by the
@@ -42,6 +44,7 @@ final class Group {
     required this.inviteCode,
     required this.createdAt,
     this.system = GroupSystem.defaultSystem,
+    this.duelsSince,
   });
 
   /// Creates a new group from validated inputs.
@@ -90,6 +93,7 @@ final class Group {
         inviteCode: inviteCode,
         createdAt: createdAt,
         system: system,
+        duelsSince: null,
       ),
     );
   }
@@ -120,6 +124,11 @@ final class Group {
   /// migration 0243 is [GroupSystem.defaultSystem] (monthly).
   final GroupSystem system;
 
+  // NKsqd10b
+  /// When the group moved to [GroupSystem.duels] (UTC, migration 0247). Null
+  /// for a group created with it or not using it.
+  final DateTime? duelsSince;
+
   /// Returns a copy with a new, validated [name].
   ///
   /// Applies the same trim/length discipline as [create]. Does NOT check caller
@@ -148,6 +157,7 @@ final class Group {
         inviteCode: inviteCode,
         createdAt: createdAt,
         system: system,
+        duelsSince: duelsSince,
       ),
     );
   }
@@ -163,6 +173,50 @@ final class Group {
       inviteCode: newCode,
       createdAt: createdAt,
       system: system,
+      duelsSince: duelsSince,
+    );
+  }
+
+  /// Returns the group competing in [target].
+  ///
+  /// The current system again changes nothing. A `duels` group cannot leave
+  /// it, and moving to it needs the six members a duels group needs; [now] is
+  /// then kept as [duelsSince]. Who may call this is checked by the use-case.
+  Result<Group> changeSystem(
+    GroupSystem target, {
+    required int memberCount,
+    required DateTime now,
+  }) {
+    if (target == system) {
+      return Result.ok(this);
+    }
+    if (system == GroupSystem.duels) {
+      return const Result.err(
+        AppError.invariant(
+          'group.system_locked',
+          'A duels group cannot change its system',
+        ),
+      );
+    }
+    final toDuels = target == GroupSystem.duels;
+    if (toDuels && memberCount < GroupDuelPairingPolicy.minMembers) {
+      return const Result.err(
+        AppError.invariant(
+          'group.duels_needs_six',
+          'A duels group needs at least six members',
+        ),
+      );
+    }
+    return Result.ok(
+      Group._(
+        id: id,
+        ownerId: ownerId,
+        name: name,
+        inviteCode: inviteCode,
+        createdAt: createdAt,
+        system: target,
+        duelsSince: toDuels ? now.toUtc() : null,
+      ),
     );
   }
 
@@ -174,11 +228,13 @@ final class Group {
       other.name == name &&
       other.inviteCode == inviteCode &&
       other.createdAt == createdAt &&
-      other.system == system;
+      other.system == system &&
+      other.duelsSince == duelsSince;
 
   @override
+  // duelsSince is part of the value.
   int get hashCode =>
-      Object.hash(id, ownerId, name, inviteCode, createdAt, system);
+      Object.hash(id, ownerId, name, inviteCode, createdAt, system, duelsSince);
 
   @override
   String toString() => 'Group(${id.value}, "$name", owner: ${ownerId.value})';

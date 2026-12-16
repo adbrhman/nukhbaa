@@ -119,6 +119,25 @@ void main() {
     });
   });
 
+  group('a converted group', () {
+    DateTime? first(DateTime since, {DateTime? lastDay}) =>
+        GroupDuelSchedulePolicy.firstDay(
+          members: _sixAt(_utc(12, 5, 10)),
+          lastDay: lastDay,
+          since: since,
+        );
+
+    test('starts the day after the conversion, in Riyadh time', () {
+      expect(first(_utc(12, 16, 9)), _day(12, 17));
+      expect(first(_utc(12, 16, 21)), _day(12, 18));
+    });
+
+    test('keeps the later of the conversion and the days written', () {
+      expect(first(_utc(12, 16, 9), lastDay: _day(12, 20)), _day(12, 21));
+      expect(first(_utc(12, 1, 9)), _day(12, 6));
+    });
+  });
+
   group('the roster of a cycle', () {
     test('holds the members who joined before the first day began', () {
       final members = _members([

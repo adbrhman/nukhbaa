@@ -161,6 +161,64 @@ void main() {
     });
   });
 
+  group('Group.changeSystem', () {
+    final now = DateTime.utc(2026, 12, 16, 9);
+
+    Group change(Group from, GroupSystem target, {int members = 6}) {
+      final result = from.changeSystem(target, memberCount: members, now: now);
+      return (result as Ok<Group>).value;
+    }
+
+    String refusal(Group from, GroupSystem target, {int members = 6}) {
+      final result = from.changeSystem(target, memberCount: members, now: now);
+      return (result as Err<Group>).error.code;
+    }
+
+    test('moves between the point systems without a start date', () {
+      final weekly = change(_group(), GroupSystem.weekly, members: 1);
+      expect(weekly.system, GroupSystem.weekly);
+      expect(weekly.duelsSince, isNull);
+    });
+
+    test('moving to duels records when, and keeps the rest', () {
+      final duels = change(_group(), GroupSystem.duels);
+      expect(duels.system, GroupSystem.duels);
+      expect(duels.duelsSince, now);
+      expect(duels.id, _group().id);
+      expect(duels.name, 'The Lads');
+      expect(duels == _group(), isFalse);
+    });
+
+    test('duels needs six members', () {
+      expect(
+        refusal(_group(), GroupSystem.duels, members: 5),
+        'group.duels_needs_six',
+      );
+    });
+
+    test('duels cannot be left', () {
+      final duels = change(_group(), GroupSystem.duels);
+      expect(refusal(duels, GroupSystem.monthly), 'group.system_locked');
+    });
+
+    test('the current system again changes nothing', () {
+      final duels = change(_group(), GroupSystem.duels);
+      final again = duels.changeSystem(
+        GroupSystem.duels,
+        memberCount: 2,
+        now: DateTime.utc(2027),
+      );
+      expect((again as Ok<Group>).value.duelsSince, now);
+    });
+
+    test('rename and regenerateInvite keep duelsSince', () {
+      final duels = change(_group(), GroupSystem.duels);
+      final renamed = (duels.rename('New Name') as Ok<Group>).value;
+      expect(renamed.duelsSince, now);
+      expect(duels.regenerateInvite(_code('MNPQRSTUVW')).duelsSince, now);
+    });
+  });
+
   group('Group equality', () {
     test('value equality over all fields', () {
       expect(_group(), _group());

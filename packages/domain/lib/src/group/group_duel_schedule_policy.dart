@@ -77,10 +77,12 @@ abstract final class GroupDuelSchedulePolicy {
   ///
   /// It is the first day that begins at or after the moment the sixth member
   /// joined, and not before the day after [lastDay] (the newest day already
-  /// written for the group, if any).
+  /// written for the group, if any). A group moved to duels at [since] also
+  /// starts no earlier than the day after that one.
   static DateTime? firstDay({
     required List<GroupMembership> members,
     DateTime? lastDay,
+    DateTime? since,
   }) {
     if (members.length < GroupDuelPairingPolicy.minMembers) {
       return null;
@@ -92,6 +94,12 @@ abstract final class GroupDuelSchedulePolicy {
     var day = dayOf(sixth);
     if (startOf(day).isBefore(sixth)) {
       day = nextDay(day);
+    }
+    if (since != null) {
+      final converted = nextDay(dayOf(since));
+      if (converted.isAfter(day)) {
+        day = converted;
+      }
     }
     if (lastDay != null) {
       final after = nextDay(lastDay);
