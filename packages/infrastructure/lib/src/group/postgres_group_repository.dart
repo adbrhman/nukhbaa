@@ -104,13 +104,13 @@ VALUES (@id, @group_id, @user_id, @role, @joined_at)
   // --------------------------------------------------------------------------
 
   static const String _selectGroupByIdSql = '''
-SELECT id, owner_id, name, invite_code, created_at, system
+SELECT id, owner_id, name, invite_code, created_at, system, duels_since
 FROM "group".groups
 WHERE id = @id
 ''';
 
   static const String _selectGroupByInviteSql = '''
-SELECT id, owner_id, name, invite_code, created_at, system
+SELECT id, owner_id, name, invite_code, created_at, system, duels_since
 FROM "group".groups
 WHERE invite_code = @invite_code
 ''';
@@ -142,12 +142,15 @@ WHERE invite_code = @invite_code
   }
 
   // --------------------------------------------------------------------------
-  // updateGroup — rename / invite rotation
+  // updateGroup — rename / invite rotation / system change
   // --------------------------------------------------------------------------
 
   static const String _updateGroupSql = '''
 UPDATE "group".groups
-SET name = @name, invite_code = @invite_code
+SET name = @name,
+    invite_code = @invite_code,
+    system = CASE WHEN system = 'duels' THEN system ELSE @system END,
+    duels_since = COALESCE(duels_since, @duels_since::timestamptz)
 WHERE id = @id
 ''';
 
@@ -159,6 +162,9 @@ WHERE id = @id
         'id': group.id.value,
         'name': group.name,
         'invite_code': group.inviteCode.value,
+        // NKsqd10d: the SQL never leaves duels nor clears duels_since.
+        'system': group.system.wireValue,
+        'duels_since': group.duelsSince?.toUtc(),
       },
     );
     return switch (result) {
@@ -219,6 +225,7 @@ ORDER BY joined_at ASC, id ASC
   static const String _listGroupsForUserSql = '''
 SELECT
   g.id, g.owner_id, g.name, g.invite_code, g.created_at, g.system,
+  g.duels_since,
   gm.role::text AS my_role, gm.joined_at AS my_joined_at,
   (
     SELECT COUNT(*) FROM "group".group_memberships gm2
@@ -447,6 +454,8 @@ WHERE p.season_id = @season_id
     final inviteResult = InviteCode.tryParse(row['invite_code']?.toString());
     final createdAt = _readUtcTimestamp(row['created_at']);
     final systemResult = GroupSystem.tryParse(row['system']?.toString());
+    final rawSince = row['duels_since'];
+    final duelsSince = _readUtcTimestamp(rawSince);
 
     if (idResult is Err<GroupId>) {
       return Result.err(_corrupt('groups', 'id', idResult.error.message));
@@ -472,6 +481,9 @@ WHERE p.season_id = @season_id
         _corrupt('groups', 'system', systemResult.error.message),
       );
     }
+    if (rawSince != null && duelsSince == null) {
+      return Result.err(_corrupt('groups', 'duels_since', 'not a timestamp'));
+    }
 
     return Result.ok(
       Group.fromStored(
@@ -481,6 +493,7 @@ WHERE p.season_id = @season_id
         inviteCode: (inviteResult as Ok<InviteCode>).value,
         createdAt: createdAt,
         system: (systemResult as Ok<GroupSystem>).value,
+        duelsSince: duelsSince,
       ),
     );
   }
@@ -499,6 +512,8 @@ WHERE p.season_id = @season_id
       final myJoinedAt = _readUtcTimestamp(row['my_joined_at']);
       final memberCount = _readInt(row['member_count']);
       final systemResult = GroupSystem.tryParse(row['system']?.toString());
+      final rawSince = row['duels_since'];
+      final duelsSince = _readUtcTimestamp(rawSince);
 
       if (idResult is Err<GroupId>) {
         return Result.err(_corrupt('groups', 'id', idResult.error.message));
@@ -523,6 +538,9 @@ WHERE p.season_id = @season_id
         return Result.err(
           _corrupt('groups', 'system', systemResult.error.message),
         );
+      }
+      if (rawSince != null && duelsSince == null) {
+        return Result.err(_corrupt('groups', 'duels_since', 'not a timestamp'));
       }
       if (roleResult is Err<GroupRole>) {
         return Result.err(
@@ -549,6 +567,7 @@ WHERE p.season_id = @season_id
             inviteCode: (inviteResult as Ok<InviteCode>).value,
             createdAt: createdAt,
             system: (systemResult as Ok<GroupSystem>).value,
+            duelsSince: duelsSince,
           ),
           role: (roleResult as Ok<GroupRole>).value,
           joinedAt: myJoinedAt,

@@ -309,7 +309,7 @@ void main() {
   });
 
   group('PostgresGroupRepository.updateGroup', () {
-    test('binds id/name/invite_code and returns Ok', () async {
+    test('binds the stored fields and returns Ok', () async {
       final conn = _rows(const []);
       final repo = PostgresGroupRepository(conn);
 
@@ -321,7 +321,75 @@ void main() {
         'id': _groupId,
         'name': 'The Lads',
         'invite_code': _inviteCode,
+        'system': 'monthly',
+        'duels_since': null,
       });
+    });
+
+    // NKsqd10d
+    test('writes duels and the moment of the change, guarded', () async {
+      final conn = _rows(const []);
+      final since = DateTime.utc(2026, 12, 16, 9);
+
+      final result = await PostgresGroupRepository(conn).updateGroup(
+        Group.fromStored(
+          id: _gId,
+          ownerId: _uOwner,
+          name: 'The Lads',
+          inviteCode: _code,
+          createdAt: DateTime.utc(2026, 7, 1),
+          system: GroupSystem.duels,
+          duelsSince: since,
+        ),
+      );
+
+      expect(result, isA<Ok<void>>());
+      expect(conn.parameters.single['system'], 'duels');
+      expect(conn.parameters.single['duels_since'], since);
+      expect(
+        conn.sqls.single,
+        contains("CASE WHEN system = 'duels' THEN system ELSE @system END"),
+      );
+      expect(
+        conn.sqls.single,
+        contains('COALESCE(duels_since, @duels_since::timestamptz)'),
+      );
+    });
+
+    test('every group read selects and maps duels_since', () async {
+      final since = DateTime.utc(2026, 12, 16, 9);
+      final row = _myGroupRow(system: 'duels')..['duels_since'] = since;
+      final conn = _rows([row]);
+      final repo = PostgresGroupRepository(conn);
+
+      final byId = await repo.findGroup(_gId);
+      final byCode = await repo.findByInviteCode(_code);
+      final mine = await repo.listGroupsForUser(_uOwner);
+
+      expect((byId as Ok<Group?>).value!.duelsSince, since);
+      expect((byCode as Ok<Group?>).value!.duelsSince, since);
+      expect(
+        (mine as Ok<List<MyGroupSummary>>).value.single.group.duelsSince,
+        since,
+      );
+      for (final sql in conn.sqls) {
+        expect(sql, contains('duels_since'));
+      }
+    });
+
+    test('an unreadable duels_since is row_corrupt', () async {
+      final repo = PostgresGroupRepository(
+        _rows([_myGroupRow()..['duels_since'] = 42]),
+      );
+
+      final one = await repo.findGroup(_gId);
+      final mine = await repo.listGroupsForUser(_uOwner);
+
+      expect((one as Err<Group?>).error.code, 'group.row_corrupt');
+      expect(
+        (mine as Err<List<MyGroupSummary>>).error.code,
+        'group.row_corrupt',
+      );
     });
 
     test('passes a transient failure through verbatim', () async {
