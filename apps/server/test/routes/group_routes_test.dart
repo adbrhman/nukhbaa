@@ -17,6 +17,8 @@ import '../../routes/groups/[id]/members/index.dart' as members_route;
 import '../../routes/groups/[id]/seasons/[seasonId]/leaderboard/index.dart'
     as group_leaderboard_route;
 // ignore: always_use_package_imports
+import '../../routes/groups/[id]/system/index.dart' as system_route;
+// ignore: always_use_package_imports
 import '../../routes/groups/index.dart' as create_route;
 // ignore: always_use_package_imports
 import '../../routes/groups/join/index.dart' as join_route;
@@ -67,6 +69,7 @@ void main() {
         clock: clock,
       ),
       renameGroup: RenameGroup(repository: groups),
+      changeGroupSystem: ChangeGroupSystem(repository: groups, clock: clock),
       regenerateInvite: RegenerateInvite(
         repository: groups,
         inviteCodeGenerator: inviteGen,
@@ -834,6 +837,180 @@ void main() {
         ),
         kGroupId,
         kSeasonId,
+      );
+      expect(response.statusCode, HttpStatus.methodNotAllowed);
+    });
+  });
+
+  group('PATCH /groups/{id}/system', () {
+    test('the owner moves the group to weekly (200)', () async {
+      final setup = rootFor();
+      seedOwnedGroup(setup.groups);
+
+      final response = await system_route.onRequest(
+        wireContext(
+          root: setup.root,
+          principal: ownerPrincipal(),
+          body: {'system': 'weekly'},
+          method: HttpMethod.patch,
+        ),
+        kGroupId,
+      );
+
+      expect(response.statusCode, HttpStatus.ok);
+      final body = await decodeBody(response);
+      expect(body['system'], 'weekly');
+      expect(body['member_count'], 1);
+    });
+
+    test('the owner moves the group to duels with six members (200)', () async {
+      final setup = rootFor();
+      seedOwnedGroup(setup.groups);
+      for (var i = 0; i < 5; i++) {
+        setup.groups.seedMembership(
+          storedMembership(
+            id: '0000000e-0000-0000-0000-00000000000$i',
+            userId: '0000000f-0000-0000-0000-00000000000$i',
+          ),
+        );
+      }
+
+      final response = await system_route.onRequest(
+        wireContext(
+          root: setup.root,
+          principal: ownerPrincipal(),
+          body: {'system': 'duels'},
+          method: HttpMethod.patch,
+        ),
+        kGroupId,
+      );
+
+      expect(response.statusCode, HttpStatus.ok);
+      final body = await decodeBody(response);
+      expect(body['system'], 'duels');
+      expect(body['member_count'], 6);
+    });
+
+    test(
+      'duels with fewer than six members is 409 group.duels_needs_six',
+      () async {
+        final setup = rootFor();
+        seedOwnedGroup(setup.groups);
+        setup.groups.seedMembership(
+          storedMembership(id: kMemberMembershipId, userId: kMemberUserId),
+        );
+
+        final response = await system_route.onRequest(
+          wireContext(
+            root: setup.root,
+            principal: ownerPrincipal(),
+            body: {'system': 'duels'},
+            method: HttpMethod.patch,
+          ),
+          kGroupId,
+        );
+
+        expect(response.statusCode, HttpStatus.conflict);
+        expect((await decodeBody(response))['code'], 'group.duels_needs_six');
+      },
+    );
+
+    test(
+      'a duels group cannot change its system: 409 group.system_locked',
+      () async {
+        final setup = rootFor();
+        setup.groups
+          ..seedGroup(storedGroup(system: GroupSystem.duels))
+          ..seedMembership(
+            storedMembership(
+              id: kOwnerMembershipId,
+              userId: kOwnerUserId,
+              role: GroupRole.owner,
+              joinedAt: DateTime.utc(2026, 7, 1),
+            ),
+          );
+
+        final response = await system_route.onRequest(
+          wireContext(
+            root: setup.root,
+            principal: ownerPrincipal(),
+            body: {'system': 'weekly'},
+            method: HttpMethod.patch,
+          ),
+          kGroupId,
+        );
+
+        expect(response.statusCode, HttpStatus.conflict);
+        expect((await decodeBody(response))['code'], 'group.system_locked');
+      },
+    );
+
+    test('an unknown system token is 400 group.system_unknown', () async {
+      final setup = rootFor();
+      seedOwnedGroup(setup.groups);
+
+      final response = await system_route.onRequest(
+        wireContext(
+          root: setup.root,
+          principal: ownerPrincipal(),
+          body: {'system': 'yearly'},
+          method: HttpMethod.patch,
+        ),
+        kGroupId,
+      );
+
+      expect(response.statusCode, HttpStatus.badRequest);
+      expect((await decodeBody(response))['code'], 'group.system_unknown');
+    });
+
+    test('a non-owner member is refused 401 group.not_owner', () async {
+      final setup = rootFor();
+      seedOwnedGroup(setup.groups);
+      setup.groups.seedMembership(
+        storedMembership(id: kMemberMembershipId, userId: kMemberUserId),
+      );
+
+      final response = await system_route.onRequest(
+        wireContext(
+          root: setup.root,
+          principal: memberPrincipal(),
+          body: {'system': 'weekly'},
+          method: HttpMethod.patch,
+        ),
+        kGroupId,
+      );
+
+      expect(response.statusCode, HttpStatus.unauthorized);
+      expect((await decodeBody(response))['code'], 'group.not_owner');
+    });
+
+    test('a non-member is refused 401 group.not_a_member', () async {
+      final setup = rootFor();
+      seedOwnedGroup(setup.groups);
+
+      final response = await system_route.onRequest(
+        wireContext(
+          root: setup.root,
+          principal: nonMemberPrincipal(),
+          body: {'system': 'weekly'},
+          method: HttpMethod.patch,
+        ),
+        kGroupId,
+      );
+
+      expect(response.statusCode, HttpStatus.unauthorized);
+      expect((await decodeBody(response))['code'], 'group.not_a_member');
+    });
+
+    test('a non-PATCH method is 405', () async {
+      final setup = rootFor();
+      final response = await system_route.onRequest(
+        wireContext(
+          root: setup.root,
+          principal: ownerPrincipal(),
+          method: HttpMethod.post,
+        ),
+        kGroupId,
       );
       expect(response.statusCode, HttpStatus.methodNotAllowed);
     });

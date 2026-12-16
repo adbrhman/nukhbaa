@@ -119,6 +119,7 @@ final class CompositionRoot {
     required this.respondToGroupInvitation,
     required this.listMyGroupInvitations,
     required this.renameGroup,
+    required this.changeGroupSystem,
     required this.regenerateInvite,
     required this.leaveGroup,
     required this.removeGroupMember,
@@ -407,6 +408,7 @@ final class CompositionRoot {
     RespondToGroupInvitation? respondToGroupInvitation,
     ListMyGroupInvitations? listMyGroupInvitations,
     RenameGroup? renameGroup,
+    ChangeGroupSystem? changeGroupSystem,
     RegenerateInvite? regenerateInvite,
     LeaveGroup? leaveGroup,
     RemoveGroupMember? removeGroupMember,
@@ -722,6 +724,7 @@ final class CompositionRoot {
        listMyGroupInvitations =
            listMyGroupInvitations ?? _absentListMyGroupInvitations(),
        renameGroup = renameGroup ?? _absentRenameGroup(),
+       changeGroupSystem = changeGroupSystem ?? _absentChangeGroupSystem(),
        regenerateInvite = regenerateInvite ?? _absentRegenerateInvite(),
        leaveGroup = leaveGroup ?? _absentLeaveGroup(),
        removeGroupMember = removeGroupMember ?? _absentRemoveGroupMember(),
@@ -1503,6 +1506,11 @@ final class CompositionRoot {
 
   static RenameGroup _absentRenameGroup() =>
       RenameGroup(repository: _unwiredGroupRepository);
+
+  static ChangeGroupSystem _absentChangeGroupSystem() => ChangeGroupSystem(
+    repository: _unwiredGroupRepository,
+    clock: _unwiredClock,
+  );
 
   static RegenerateInvite _absentRegenerateInvite() => RegenerateInvite(
     repository: _unwiredGroupRepository,
@@ -2542,6 +2550,10 @@ final class CompositionRoot {
   /// Renames a group (owner-only, per-group `GroupRole` gate in the use-case —
   /// Groups decision #2).
   final RenameGroup renameGroup;
+
+  /// Changes the system a group competes in (owner-only — Groups
+  /// decision #2; sqd10, docs/handoff/group-system-change-plan.md).
+  final ChangeGroupSystem changeGroupSystem;
 
   /// Regenerates a group's invite code, revoking the previously-shared link
   /// (owner-only — Groups decision #2/#3).
@@ -5482,6 +5494,10 @@ final class CompositionRoot {
         invitations: PostgresGroupInvitationRepository(connection),
       ),
       renameGroup: RenameGroup(repository: groupRepository),
+      changeGroupSystem: ChangeGroupSystem(
+        repository: groupRepository,
+        clock: clock,
+      ),
       regenerateInvite: RegenerateInvite(
         repository: groupRepository,
         inviteCodeGenerator: inviteCodeGenerator,
