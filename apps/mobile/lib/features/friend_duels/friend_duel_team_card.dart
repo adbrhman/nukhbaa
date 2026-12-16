@@ -193,13 +193,14 @@ class _FriendDuelTeamCardState extends ConsumerState<FriendDuelTeamCard> {
                     ),
                   ),
                   if (open && leads && m.userId != team.leaderId)
-                    IconButton(
+                    // NKdfx01a: words, not an icon; a cached web icon
+                    // font may lack a new glyph.
+                    TextButton(
                       key: Key('duel.team.remove.${m.userId}'),
-                      tooltip: 'أزل من الفريق',
-                      icon: const Icon(Icons.person_remove_outlined),
                       onPressed: _busy
                           ? null
                           : () => _remove(m.userId, self: false),
+                      child: const Text('أزل'),
                     ),
                 ],
               ),

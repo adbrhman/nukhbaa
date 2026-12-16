@@ -135,7 +135,13 @@ class _State extends ConsumerState<FriendDuelDistributionScreen> {
           ),
         ),
         data: (data) => ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          // NKdfx01c: the last button scrolls clear of the system bar.
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md + MediaQuery.paddingOf(context).bottom,
+          ),
           children: _sections(context, data),
         ),
       ),

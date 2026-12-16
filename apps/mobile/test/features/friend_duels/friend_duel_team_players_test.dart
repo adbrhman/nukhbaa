@@ -168,6 +168,7 @@ void main() {
     final sent = await _open(tester, me: 'u-2', status: 'awaiting_approval');
     expect(find.byKey(const Key('duel.team.add')), findsNothing);
     expect(find.byKey(const Key('duel.team.remove.u-2')), findsNothing);
+    expect(find.text('أزل'), findsOneWidget);
     await _tap(tester, 'duel.team.remove.u-3');
     await _tap(tester, 'duel.confirm.back');
     expect(sent, isEmpty);
@@ -184,6 +185,16 @@ void main() {
     await _tap(tester, 'duel.team.leave');
     await _tap(tester, 'duel.confirm.ok');
     expect(sent.single.url.path, '$_members/u-3');
+  });
+
+  // NKdfx01t
+  testWidgets('the last button scrolls clear of the system bar', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    await _open(tester, me: 'u-3');
+    final ListView list = tester.widget<ListView>(find.byType(ListView));
+    expect((list.padding! as EdgeInsets).bottom, greaterThanOrEqualTo(48));
   });
 
   testWidgets('a closed room has no team buttons', (tester) async {

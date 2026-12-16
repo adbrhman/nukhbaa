@@ -89,7 +89,13 @@ class FriendDuelScreen extends ConsumerWidget {
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(AppSpacing.md),
+            // NKdfx01b: the last button scrolls clear of the system bar.
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md + MediaQuery.paddingOf(context).bottom,
+            ),
             children: _sections(context, data, names),
           ),
         ),
