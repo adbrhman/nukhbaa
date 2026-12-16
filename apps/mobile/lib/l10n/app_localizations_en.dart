@@ -1936,4 +1936,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountTitle => 'Account';
+
+  @override
+  String get groupMembersSystemTooltip => 'Group system';
+
+  @override
+  String get groupMembersSystemConfirm => 'Apply';
 }

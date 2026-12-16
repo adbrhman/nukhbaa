@@ -1953,4 +1953,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get accountTitle => 'الحساب';
+
+  @override
+  String get groupMembersSystemTooltip => 'نظام الشلة';
+
+  @override
+  String get groupMembersSystemConfirm => 'ثبَّت';
 }

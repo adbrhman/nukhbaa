@@ -1379,5 +1379,13 @@
   "problemCodeCopy": "Copy problem code",
   "problemCodeCopied": "Problem code copied",
   "accountTitle": "Account",
-  "@accountTitle": {"description": "The account tab's header."}
+  "@accountTitle": {"description": "The account tab's header."},
+  "groupMembersSystemTooltip": "Group system",
+  "@groupMembersSystemTooltip": {
+    "description": "The owner button that changes the league system."
+  },
+  "groupMembersSystemConfirm": "Apply",
+  "@groupMembersSystemConfirm": {
+    "description": "The confirm action of the system change dialog."
+  }
 }

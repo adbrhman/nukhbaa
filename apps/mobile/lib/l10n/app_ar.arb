@@ -560,5 +560,7 @@
   "versusShort": "ضد",
   "problemCodeCopy": "نسخ رمز المشكلة",
   "problemCodeCopied": "تم نسخ رمز المشكلة",
-  "accountTitle": "الحساب"
+  "accountTitle": "الحساب",
+  "groupMembersSystemTooltip": "نظام الشلة",
+  "groupMembersSystemConfirm": "ثبَّت"
 }

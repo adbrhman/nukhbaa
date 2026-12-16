@@ -23,6 +23,7 @@ import '../competition/widgets/async_list_view.dart';
 import '../moderation/blocked_players.dart';
 import '../moderation/group_report.dart';
 import '../moderation/player_menu_button.dart';
+import 'group_system_options.dart';
 import 'groups_providers.dart';
 import 'league_invite_sheet.dart';
 
@@ -148,6 +149,67 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
     );
   }
 
+  // NKsqd10g
+  /// تغيير نظام الشلة (قرار أ): المالك وحده.
+  /// مصير «مواجهات» لا رجعة منه (خدمياً
+  /// مالكية `group.system_locked`) ويبدأ من اليوم التالي، ولا يلزم أكثر من ستة
+  /// أعضاء (`group.duels_needs_six`). اللوحة تُطلب من جديد لأنها تقرأ
+  /// `myGroupsProvider` الذي يبطله كل حكم ناجح.
+  Future<void> _changeSystem(String system) async {
+    final GroupSystemOption? option = groupSystemOption(system);
+    if (option == null) return;
+    final bool toDuels = system == duelsGroupSystem;
+    if (!await _confirm(
+      'نظام «${option.label}»؟',
+      toDuels
+          ? 'تتحول الشلة إلى «مواجهات»: مواجهة جديدة كل يوم بين '
+                'أعضائها، ويبدأ الترتيب من اليوم التالي. التحويل '
+                'لا يمسُ نقاط أي عضو، ولا يمكن الرجوع إلى نظام أخر بعده، '
+                'ويلزم ستة أعضاء على الأقل. لا يعدوان أي '
+                'دعوة إلى أي أعضاءها إلى أن تقبلها. أمامك '
+                'غرفة مواجهات اللاعبين المفتوحة إلى جانبه. ثبَّت للتؽاق.'
+          : 'يتغير الترتيب الذي تتنافس عليه الشلة فيه ، ونقاط '
+                'الأعضاء لا تتغير، والمواجهات الحالية تبقى إلى '
+                'جانب غرفة مواجهات اللاعبين، ويمكنك التحول لنظام أخر '
+                'من النظامات الثلاثة متى شئت، ما لم تكن أولاً '
+                '«مواجهات». ثبَّت للتطبيق.',
+      'ثبَّت',
+    )) {
+      return;
+    }
+    setState(() => _busy = true);
+    final Result<GroupDto> result = await ref
+        .read(groupsApiProvider)
+        .changeSystem(widget.group.id, system);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    switch (result) {
+      case Ok<GroupDto>():
+        ref.invalidate(myGroupsProvider);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('نظام «${widget.group.name}»: ${option.label}.'),
+          ),
+        );
+      case Err<GroupDto>(:final error):
+        messenger.showSnackBar(
+          SnackBar(content: Text(ErrorPresenter.message(error))),
+        );
+    }
+  }
+
+  /// قائمة النظامات للمالك: النظام الحالي مستثنى من القائمة، والخروج من
+  /// «مواجهات» ممنوع خدمياً، فلا يعرض المسبب أي خيار لشلة نظامها
+  /// `duels` (الخادم يرفض `group.system_locked`).
+  List<GroupSystemOption> get _changeableSystems => groupSystemOptions
+      .where(
+        (o) =>
+            o.token != widget.group.system &&
+            (widget.group.system != duelsGroupSystem),
+      )
+      .toList();
+
   @override
   Widget build(BuildContext context) {
     final AppTokens tokens = context.tokens;
@@ -177,6 +239,53 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
             onPressed: () =>
                 unawaited(showLeagueInviteSheet(context, widget.group)),
           ),
+          // NKsqd10g
+          if (widget.isOwner &&
+              widget.group.system != duelsGroupSystem &&
+              _changeableSystems.isNotEmpty)
+            IconButton(
+              key: const Key('groupMembers.system'),
+              tooltip: 'نظام الشلة',
+              icon: const Icon(Icons.swap_horiz_rounded),
+              onPressed: () => unawaited(
+                showDialog<void>(
+                  context: context,
+                  builder: (dialogContext) => SimpleDialog(
+                    title: const Text('نظام الشلة'),
+                    children: <Widget>[
+                      for (final GroupSystemOption o in _changeableSystems)
+                        SimpleDialogOption(
+                          key: Key('groupMembers.system.${o.token}'),
+                          onPressed: () {
+                            Navigator.of(dialogContext).pop();
+                            unawaited(_changeSystem(o.token));
+                          },
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                o.label,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                o.hint,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(
+                                    dialogContext,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           // Google Play's user-generated-content policy (script 253, F5):
           // a member can report the league's name; its owner chose it.
           if (!widget.isOwner)

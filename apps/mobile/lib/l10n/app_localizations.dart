@@ -3365,6 +3365,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Account'**
   String get accountTitle;
+
+  /// The owner button that changes the league system.
+  ///
+  /// In en, this message translates to:
+  /// **'Group system'**
+  String get groupMembersSystemTooltip;
+
+  /// The confirm action of the system change dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get groupMembersSystemConfirm;
 }
 
 class _AppLocalizationsDelegate

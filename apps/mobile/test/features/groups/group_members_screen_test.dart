@@ -4,6 +4,8 @@
 /// deletes the league; a member sees no remove button and leaves.
 library;
 
+import 'dart:convert';
+
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,14 +22,35 @@ const GroupDto _league = GroupDto(
   ownerId: 'u-owner',
   inviteCode: 'ABCD23EFGH',
   createdAt: '2026-10-01T00:00:00.000Z',
-  memberCount: 2,
+  memberCount: 6,
 );
 
 final class _Server {
   final List<String> deletes = <String>[];
+  final List<Map<String, String>> patches = <Map<String, String>>[];
 
   Future<http.Response> handle(http.Request request) async {
     final String path = request.url.path;
+    if (request.method == 'PATCH') {
+      patches.add(<String, String>{
+        'path': path,
+        'system':
+            (jsonDecode(request.body) as Map<String, dynamic>)['system']
+                as String,
+      });
+      return okJsonObject(<String, Object?>{
+        'schema_version': 1,
+        'id': 'g-1',
+        'name': 'Office',
+        'owner_id': 'u-owner',
+        'invite_code': 'ABCD23EFGH',
+        'created_at': '2026-10-01T00:00:00.000Z',
+        'member_count': 6,
+        'system':
+            (jsonDecode(request.body) as Map<String, dynamic>)['system']
+                as String,
+      });
+    }
     if (request.method == 'DELETE') {
       deletes.add(path);
       if (path == '/groups/g-1') {
@@ -156,6 +179,7 @@ void main() {
 
     expect(find.byKey(const Key('groupMembers.remove.u-sara')), findsNothing);
     expect(find.byKey(const Key('groupMembers.delete')), findsNothing);
+    expect(find.byKey(const Key('groupMembers.system')), findsNothing);
 
     await tester.tap(find.byKey(const Key('groupMembers.leave')));
     await tester.pumpAndSettle();
@@ -165,4 +189,33 @@ void main() {
     expect(server.deletes, <String>['/groups/g-1/members/me']);
     expect(find.byType(GroupMembersScreen), findsNothing);
   });
+
+  // NKsqd10g
+  testWidgets(
+    'the owner changes the system after confirming, the board refreshes',
+    (tester) async {
+      final _Server server = await _pump(tester, isOwner: true);
+
+      await tester.tap(find.byKey(const Key('groupMembers.system')));
+      await tester.pumpAndSettle();
+      // Cancelled first: nothing is sent.
+      await tester.tap(find.byKey(const Key('groupMembers.system.duels')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('groupMembers.confirm.cancel')));
+      await tester.pumpAndSettle();
+      expect(server.patches, isEmpty);
+
+      await tester.tap(find.byKey(const Key('groupMembers.system')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('groupMembers.system.duels')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('groupMembers.confirm.ok')));
+      await tester.pumpAndSettle();
+
+      expect(server.patches, <Map<String, String>>[
+        <String, String>{'path': '/groups/g-1/system', 'system': 'duels'},
+      ]);
+      expect(find.text('نظام «Office»: مواجهات.'), findsOneWidget);
+    },
+  );
 }
