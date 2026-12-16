@@ -1254,6 +1254,16 @@ jobs:
 
       - uses: actions/checkout@v7
 
+      # NKsqd10r-pg: Docker Hub refused the runner's pulls ("incorrect
+      # username or password", runs 950 and 951). Only when the pull fails,
+      # drop the stored login and let the public image be pulled without it.
+      - name: Docker Hub login fallback
+        run: |
+          if ! docker pull -q postgres:17-alpine > /dev/null; then
+            echo "::warning::Docker Hub pull failed; continuing without the stored login"
+            docker logout
+          fi
+
       # The check Release Server runs before it moves the server (batch 124),
       # here too (audit M-37, batch 137): an APK published while the live
       # database lacks a migration of its commit reaches players beside a
@@ -1353,6 +1363,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+
+      # NKsqd10r-bx: Docker Hub refused the runner's pulls ("incorrect
+      # username or password", runs 950 and 951). Only when the pull fails,
+      # drop the stored login and let the public image be pulled without it.
+      - name: Docker Hub login fallback
+        run: |
+          if ! docker pull -q moby/buildkit:buildx-stable-1 > /dev/null; then
+            echo "::warning::Docker Hub pull failed; continuing without the stored login"
+            docker logout
+          fi
 
       - uses: docker/setup-buildx-action@v4
 

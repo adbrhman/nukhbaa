@@ -96,6 +96,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
 
+      # NKsqd10r-bk: Docker Hub refused the runner's pulls ("incorrect
+      # username or password", runs 950 and 951). Only when the pull fails,
+      # drop the stored login and let the public image be pulled without it.
+      - name: Docker Hub login fallback
+        run: |
+          if ! docker pull -q postgres:17-alpine > /dev/null; then
+            echo "::warning::Docker Hub pull failed; continuing without the stored login"
+            docker logout
+          fi
+
       # Runs after the upload, so a size alarm never costs the backup itself.
       # A failed scheduled run emails the workflow owner.
       - name: Database size check
