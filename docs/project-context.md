@@ -10265,6 +10265,18 @@ The owner asked on 2026-12-04 for a "Week" tab on the leaderboards, a champion o
 <!-- NK_FDL_29 -->
 <!-- NK_TMD_12 -->
 
+<!-- NK_WAG_05 -->
+
+### Sharing a friends' league's standings, and a way in for WhatsApp predictions groups (scripts wag01 to wag05, 2026-12-17)
+
+- **Ask**: the owner of a predictions group in WhatsApp (six players or more) moves his players into a league, so he stops sorting by hand and pastes the ranking into WhatsApp with one tap. Plan and decisions: `docs/handoff/whatsapp-groups-plan.md`.
+- **Share button (wag01 to wag03)**: `features/groups/league_standings_text.dart` builds the text (header with the league and the period, one line per player, the invitation link last) from lines it is given; it ranks and sums nothing. In the friends' tab, `FriendsLeagueBoard` shows «شارك الترتيب» in a row of its own under the league header for the monthly, weekly, daily and duels systems. The text is the board on screen: it reads the same provider, for the same month, week, day or cycle, so a ranking is never computed on the phone. The button is hidden while the board loads, fails or is empty, and in a duels league outside the «الترتيب» view. A duels line carries the league points and the record. `FriendsLeagueBoard.share` replaces the share sheet in tests.
+- **Invitation text (wag04)**: `leagueShareText` names what the league competes on by its system (the month's ranking, the week's, the day's, or a duel each day; an unknown system reads «الترتيب»). It said «ترتيب الشهر» for every system.
+- **The card (wag04)**: «عندكم توقعات في الواتساب؟» under the start card of a player with no league, with a button to create one.
+- **Not changed**: the server, the database, the points system, the 50-member limit and the invitation by link, code or name. No dependency (`share_plus` was already there).
+- **Not verified here**: Dart was not run in the writing environment; the share sheet was not tried on a phone.
+- **Next**: nothing queued; nothing pushed.
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source
