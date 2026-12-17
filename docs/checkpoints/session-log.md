@@ -1584,3 +1584,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 2026-12-17 21:37 | 10a: groupDuelMemberName بدل المعرّف الخام في نص النتيجة | apps/mobile/lib/features/leaderboards/group_duel_texts.dart apps/mobile/test/features/leaderboards/group_duel_texts_test.dart | analyze واختبارات leaderboards نجحت
 2026-12-17 21:40 | 10b: لوحة يوم المواجهات تعرض عضو سابق بدل المعرّف الخام | apps/mobile/lib/features/leaderboards/widgets/group_duel_day_board.dart | analyze واختبارات leaderboards نجحت
 2026-12-17 21:42 | 10c: بطاقة مواجهة اليوم تعرض عضو سابق بدل المعرّف الخام | apps/mobile/lib/features/leaderboards/widgets/group_duel_today_card.dart | analyze واختبارات leaderboards نجحت
+2026-12-17 21:50 | 10d2: صف ترتيب المواجهات يعرض عضو سابق بدل المعرّف الخام (واختباره يتوقعه) | apps/mobile/lib/features/leaderboards/widgets/group_duel_standings_board.dart apps/mobile/test/features/leaderboards/group_duel_standings_board_test.dart | analyze واختبارات leaderboards نجحت

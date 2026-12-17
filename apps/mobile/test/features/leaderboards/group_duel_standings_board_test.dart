@@ -141,10 +141,11 @@ void main() {
     );
     expect(find.text('Friend'), findsOneWidget);
     expect(find.text('Me'), findsOneWidget);
-    // A member who left the group keeps their line but has no name.
+    // A member who left the group keeps their line, called a former
+    // member and never by the raw id (NKsqd10r7).
     expect(
       tester.widget<Text>(find.byKey(const Key('duels.item.u-9.name'))).data,
-      'u-9',
+      'عضو سابق',
     );
     expect(
       tester.widget<Text>(find.byKey(const Key('duels.item.u-2.points'))).data,

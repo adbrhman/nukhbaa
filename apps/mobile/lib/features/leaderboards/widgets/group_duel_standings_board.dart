@@ -157,7 +157,7 @@ class _StandingRow extends StatelessWidget {
     final String k = keyPrefix;
     // NKsqd10r3: one sentence for a screen reader instead of five pieces.
     final String spoken =
-        'المركز ${row.rank}، ${row.name ?? 'عضو سابق'}${mine ? ' (أنت)' : ''}، '
+        'المركز ${row.rank}، ${groupDuelMemberName(row.name)}${mine ? ' (أنت)' : ''}، '
         'فوز ${row.wins}، تعادل ${row.draws}، خسارة ${row.losses}، '
         'نقاط الدوري ${row.leaguePoints}، ${row.pointsFor} نقطة';
     final Widget line = Padding(
@@ -193,7 +193,8 @@ class _StandingRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      row.name ?? row.userId,
+                      // NKsqd10r7
+                      groupDuelMemberName(row.name),
                       key: Key('$k.item.${row.userId}.name'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
