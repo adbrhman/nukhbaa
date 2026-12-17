@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:application/src/common/clock.dart';
+import 'package:application/src/gamification/advance_friend_duel_knockout.dart';
 import 'package:application/src/gamification/ports/friend_duel_store.dart';
 import 'package:application/src/gamification/ports/friend_duel_team_store.dart';
 import 'package:application/src/identity/authorization.dart';
@@ -44,6 +45,10 @@ enum FriendDuelReviewDecision {
 /// `friend_duel.players_changed`, and the owner approves again. The seats and
 /// the round order never come back in the result, which is the room alone.
 ///
+/// A team room's first stage of ties is drawn right after the approval
+/// (`AdvanceFriendDuelKnockout`); if that fails the approval still stands and
+/// the scheduler draws it later.
+///
 /// A team room is drawn between its teams (`FriendDuelTeamPolicy`): every
 /// team must be at the room's team size with its leader in it
 /// (`friend_duel.not_full`), and the team store writes the draw. Without that
@@ -63,7 +68,9 @@ final class ReviewFriendDuel {
     required Clock clock,
     Random? random,
     FriendDuelTeamStore? teams,
-  }) : _teams = teams,
+    AdvanceFriendDuelKnockout? knockout,
+  }) : _knockout = knockout,
+       _teams = teams,
        _store = store,
        _owners = owners,
        _clock = clock,
@@ -74,6 +81,7 @@ final class ReviewFriendDuel {
   final Clock _clock;
   final Random _random;
   final FriendDuelTeamStore? _teams;
+  final AdvanceFriendDuelKnockout? _knockout;
 
   static const AppError _teamsUnavailable = AppError.invariant(
     'friend_duel.teams_unavailable',
@@ -255,12 +263,19 @@ final class ReviewFriendDuel {
       return Result.err(schedule.error);
     }
 
-    return store.approveTeamRoom(
+    final approved = await store.approveTeamRoom(
       duelId: duel.id,
       by: by,
       at: at,
       seats: seats,
       turns: turns,
     );
+    // NKtlg13: the first stage is drawn at once. A failure is left to the
+    // scheduler, which draws a running room without ties on its next look.
+    final knockout = _knockout;
+    if (knockout != null && approved is Ok<FriendDuel>) {
+      await knockout(approved.value);
+    }
+    return approved;
   }
 }

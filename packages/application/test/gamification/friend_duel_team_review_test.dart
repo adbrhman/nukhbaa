@@ -55,7 +55,21 @@ final class _Teams implements FriendDuelTeamStore {
 
   @override
   Future<Result<List<FriendDuelTeam>>> teamsOf(FriendDuelId duelId) async =>
-      Result.ok([...teams]);
+      Result.ok([
+        for (final team in teams)
+          // NKtlg13b: once drawn, a team sits in its seat.
+          if (seats == null)
+            team
+          else
+            FriendDuelTeam.fromStored(
+              id: team.id,
+              duelId: team.duelId,
+              leaderId: team.leaderId,
+              name: team.name,
+              slot: seats!.firstWhere((seat) => seat.teamId == team.id).slot,
+              createdAt: team.createdAt,
+            ),
+      ]);
 
   @override
   Future<Result<Map<FriendDuelTeamId, List<UserId>>>> rostersOf(
@@ -80,6 +94,72 @@ final class _Teams implements FriendDuelTeamStore {
   @override
   Object? noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('${invocation.memberName}');
+}
+
+// NKtlg13b
+final class _Sheets implements FriendDuelSheetReader {
+  @override
+  Future<Result<FriendDuelSheet>> sheetOf(FriendDuel duel) async =>
+      const Result.ok(
+        FriendDuelSheet(
+          members: <H2hMember>[],
+          rounds: <H2hRoundRef>[],
+          lockedRounds: <int>{},
+          settledRounds: <int>{},
+          scores: <H2hRoundScore>[],
+        ),
+      );
+
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+final class _Ties implements FriendDuelTieStore {
+  _Ties({this.fails = false});
+
+  final bool fails;
+  final List<FriendDuelTie> stored = <FriendDuelTie>[];
+
+  @override
+  Future<Result<List<FriendDuelTie>>> tiesOf(FriendDuelId duelId) async =>
+      Result.ok(List<FriendDuelTie>.of(stored));
+
+  @override
+  Future<Result<void>> addStage({
+    required FriendDuelId duelId,
+    required List<FriendDuelTie> ties,
+    required DateTime at,
+  }) async {
+    if (fails) {
+      return const Result.err(
+        AppError.transient('friend_duel.tie_refused', 'The write failed'),
+      );
+    }
+    stored.addAll(ties);
+    return const Result.ok(null);
+  }
+
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+final class _Months implements FriendDuelMonthReader {
+  @override
+  Future<Result<Map<UserId, int>>> monthlyPointsOf({
+    required FriendDuel duel,
+    required List<UserId> players,
+    required int roundNo,
+  }) async => const Result.ok(<UserId, int>{});
+}
+
+final class _Ids implements IdGenerator {
+  int _next = 0;
+
+  @override
+  String newUuid() =>
+      'bbbbbbbb-0000-4000-8000-${(++_next).toString().padLeft(12, '0')}';
 }
 
 FriendDuel _room({required int teams}) {
@@ -112,6 +192,32 @@ Future<Result<FriendDuel>> _approve(
       clock: FakeClock(),
       random: Random(7),
       teams: teams,
+    ).call(
+      principal: principalUser(userId: _owner, role: PlatformRole.admin),
+      duelId: _duelId,
+      decision: FriendDuelReviewDecision.approve,
+    );
+
+Future<Result<FriendDuel>> _approveDrawing(
+  ({InMemoryFriendDuelStore rooms, _Teams teams}) h,
+  _Ties ties,
+) =>
+    ReviewFriendDuel(
+      store: h.rooms,
+      owners: _Owners(),
+      clock: FakeClock(),
+      random: Random(7),
+      teams: h.teams,
+      knockout: AdvanceFriendDuelKnockout(
+        store: h.rooms,
+        sheets: _Sheets(),
+        teams: h.teams,
+        ties: ties,
+        months: _Months(),
+        clock: FakeClock(),
+        ids: _Ids(),
+        random: Random(7),
+      ),
     ).call(
       principal: principalUser(userId: _owner, role: PlatformRole.admin),
       duelId: _duelId,
@@ -155,6 +261,27 @@ void main() {
         _code(await _approve(headless.rooms, headless.teams)),
         'friend_duel.not_full',
       );
+    });
+
+    // NKtlg13b
+    test('the first stage is drawn at the approval', () async {
+      final h = _full(count: 4);
+      final ties = _Ties();
+      final result = await _approveDrawing(h, ties);
+      expect((result as Ok<FriendDuel>).value.status, FriendDuelStatus.running);
+      expect(ties.stored.map((tie) => tie.stage).toSet(), {1});
+      expect(ties.stored, hasLength(2));
+      for (final tie in ties.stored) {
+        expect(tie.legs.map((leg) => leg.roundNo), [1, 2]);
+      }
+    });
+
+    test('a failed draw leaves the approval standing', () async {
+      final h = _full(count: 4);
+      final ties = _Ties(fails: true);
+      final result = await _approveDrawing(h, ties);
+      expect((result as Ok<FriendDuel>).value.status, FriendDuelStatus.running);
+      expect(ties.stored, isEmpty);
     });
 
     test('refused without the team store', () async {

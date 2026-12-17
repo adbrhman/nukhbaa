@@ -4764,6 +4764,16 @@ final class CompositionRoot {
         store: PostgresFriendDuelStore(connection),
         // NKtmd07
         teams: PostgresFriendDuelTeamStore(connection),
+        // NKtlg13
+        knockout: AdvanceFriendDuelKnockout(
+          store: PostgresFriendDuelStore(connection),
+          sheets: PostgresFriendDuelSheetReader(connection),
+          teams: PostgresFriendDuelTeamStore(connection),
+          ties: PostgresFriendDuelTieStore(connection),
+          months: PostgresFriendDuelMonthReader(connection),
+          clock: clock,
+          ids: idGenerator,
+        ),
         owners: OwnerInbox(
           owners: PostgresOwnerRegistry(connection),
           announcements: announcementRepository,
