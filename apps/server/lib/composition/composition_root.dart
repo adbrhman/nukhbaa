@@ -5561,6 +5561,10 @@ final class CompositionRoot {
         store: PostgresGroupDuelStore(connection), // NKsqd10n4
         fixtureReader: weekFixtures,
         switches: PostgresOwnerSwitches(connection),
+        settlementReader: PostgresFixtureSettlementReader(
+          connection,
+        ), // NKsqd10q4
+        totalsReader: weekTotals,
       ),
       getGroupDuelStandings: GetGroupDuelStandings(
         groups: groupRepository,
