@@ -82,6 +82,9 @@ class GroupDuelDayBoard extends ConsumerWidget {
     final AppTokens tokens = context.tokens;
     String? mine;
     String note = _liveNote(0, 0); // NKsqd10q6
+    final bool anyScored = value.duels.any(
+      (GroupDuelDayPairDto d) => d.firstPoints > 0 || d.secondPoints > 0,
+    );
     for (final GroupDuelDayPairDto duel in value.duels) {
       if (duel.first == myUserId) {
         mine = 'خصمك اليوم: ${duel.secondName ?? duel.second}';
@@ -126,7 +129,12 @@ class GroupDuelDayBoard extends ConsumerWidget {
         for (final GroupDuelDayPairDto duel in value.duels)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-            child: _DuelCard(keyPrefix: keyPrefix, duel: duel, upcoming: true),
+            child: _DuelCard(
+              keyPrefix: keyPrefix,
+              duel: duel,
+              upcoming: true,
+              live: anyScored,
+            ),
           ),
       ],
     );
@@ -235,9 +243,13 @@ class _DuelCard extends StatelessWidget {
     required this.keyPrefix,
     required this.duel,
     this.upcoming = false, // NKsqd10p3
+    this.live = false,
   });
 
   final bool upcoming;
+
+  /// True once a match of the day is settled: a level duel reads 0 - 0.
+  final bool live;
 
   final String keyPrefix;
   final GroupDuelDayPairDto duel;
@@ -280,9 +292,7 @@ class _DuelCard extends StatelessWidget {
                     ),
                     child: Text(
                       // NKsqd10p4
-                      upcoming &&
-                              duel.firstPoints == 0 &&
-                              duel.secondPoints == 0
+                      upcoming && !live
                           ? 'ضد'
                           : '${duel.firstPoints} - ${duel.secondPoints}',
                       key: Key('$k.duel.${duel.first}.points'),
