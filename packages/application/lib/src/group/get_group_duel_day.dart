@@ -1,5 +1,6 @@
 // NKsqd10m3
 import 'package:application/src/admin/ports/owner_switches.dart';
+import 'package:application/src/group/ports/fixture_settlement_reader.dart';
 import 'package:application/src/group/ports/group_duel_day_reader.dart';
 import 'package:application/src/group/ports/group_duel_store.dart';
 import 'package:application/src/group/ports/group_repository.dart';
@@ -123,6 +124,8 @@ final class GetGroupDuelDay {
     GroupDuelStore? store, // NKsqd10m6
     WeekFixtureReader? fixtureReader,
     OwnerSwitches? switches,
+    FixtureSettlementReader? settlementReader, // NKsqd10q1
+    WeekTotalsReader? totalsReader,
     DateTime Function()? now,
   }) : _groups = groups,
        _days = days,
@@ -130,6 +133,8 @@ final class GetGroupDuelDay {
        _store = store,
        _fixtures = fixtureReader,
        _switches = switches,
+       _settlement = settlementReader,
+       _totals = totalsReader,
        _now = now;
 
   final GroupRepository _groups;
@@ -138,6 +143,8 @@ final class GetGroupDuelDay {
   final GroupDuelStore? _store; // NKsqd10m7
   final WeekFixtureReader? _fixtures;
   final OwnerSwitches? _switches;
+  final FixtureSettlementReader? _settlement; // NKsqd10q2
+  final WeekTotalsReader? _totals;
   final DateTime Function()? _now;
 
   /// The day [day] (`YYYY-MM-DD`) of [groupId] as [principal] may see it.
@@ -309,7 +316,8 @@ final class GetGroupDuelDay {
       if (span is Err<List<FixtureRef>>) {
         return Result.err(span.error);
       }
-      final bool hasMatches = (span as Ok<List<FixtureRef>>).value.isNotEmpty;
+      final List<FixtureRef> dayFixtures = (span as Ok<List<FixtureRef>>).value;
+      final bool hasMatches = dayFixtures.isNotEmpty;
       if (next != today) {
         if (hasMatches) {
           played++;
@@ -328,6 +336,7 @@ final class GetGroupDuelDay {
         return Result.err(plan.error);
       }
       final GroupDuelDay pairing = (plan as Ok<GroupDuelDay>).value;
+      final Map<String, int> live = await _livePoints(roster, dayFixtures);
       final Map<String, String> names = await _names(group);
       return Result.ok(
         GroupDuelDayView(
@@ -348,9 +357,12 @@ final class GetGroupDuelDay {
                 second: pair.second,
                 firstName: names[pair.first.value],
                 secondName: names[pair.second.value],
-                firstPoints: 0,
-                secondPoints: 0,
-                result: GroupDuelResult.draw,
+                firstPoints: live[pair.first.value] ?? 0,
+                secondPoints: live[pair.second.value] ?? 0,
+                result: _resultOf(
+                  live[pair.first.value] ?? 0,
+                  live[pair.second.value] ?? 0,
+                ),
               ),
           ],
         ),
@@ -358,6 +370,51 @@ final class GetGroupDuelDay {
     }
     return none;
   }
+
+  // NKsqd10q3
+  /// Points each member of [roster] has scored so far today, from the
+  /// fixtures already settled for the roster (the definition the settlement
+  /// uses). Decoration: any failure reads as no points yet.
+  Future<Map<String, int>> _livePoints(
+    List<UserId> roster,
+    List<FixtureRef> fixtures,
+  ) async {
+    final FixtureSettlementReader? settlement = _settlement;
+    final WeekTotalsReader? totals = _totals;
+    if (settlement == null || totals == null || fixtures.isEmpty) {
+      return const <String, int>{};
+    }
+    final read = await settlement.settledAmong(
+      fixtures: fixtures,
+      players: roster,
+    );
+    if (read is Err<Set<FixtureRef>>) {
+      return const <String, int>{};
+    }
+    final Set<FixtureRef> done = (read as Ok<Set<FixtureRef>>).value;
+    final List<FixtureRef> settled = <FixtureRef>[
+      for (final FixtureRef fixture in fixtures)
+        if (done.contains(fixture)) fixture,
+    ];
+    if (settled.isEmpty) {
+      return const <String, int>{};
+    }
+    final sums = await totals.totalsByUser(settled);
+    if (sums is Err<List<WeekPlayerTotals>>) {
+      return const <String, int>{};
+    }
+    return <String, int>{
+      for (final WeekPlayerTotals line
+          in (sums as Ok<List<WeekPlayerTotals>>).value)
+        line.userId.value: line.totalPoints,
+    };
+  }
+
+  static GroupDuelResult _resultOf(int first, int second) => first == second
+      ? GroupDuelResult.draw
+      : first > second
+      ? GroupDuelResult.firstWins
+      : GroupDuelResult.secondWins;
 
   Future<Map<String, String>> _names(GroupId group) async {
     final roster = _roster;

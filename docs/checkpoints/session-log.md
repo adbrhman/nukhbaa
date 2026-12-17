@@ -1569,3 +1569,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 - wag04 (2026-12-17): mobile: نص الدعوة يذكر نظام الشلة (كان «ترتيب الشهر» للكل)، وبطاقة «عندكم توقعات في الواتساب؟» في شاشة من لا شلة له؛ لم يُدفع شيء | اختبار: apps/mobile/test/features/groups/league_invite_text_test.dart | NKwag04
 - wag05 (2026-12-17): docs: إغلاق خطة wag (`docs/handoff/whatsapp-groups-plan.md` بنقطة التوقف والجدول مؤشَّراً)، وقسم في project-context؛ وثائق فقط؛ لا شيء مفتوح؛ لم يُدفع شيء | اختبار: لا (وثائق) | NKwag05
 - frc01 (2026-12-17 15:40 UTC): mobile: friends clarity per design v2; apps/mobile/lib/features/{groups,friend_duels,leaderboards,admin}; dart format, analyze, import_lint and affected flutter tests passed on device; not pushed | NKfrc01
+2026-12-17 20:16 | نقاط مواجهات اليوم الحية (طبقة application) | packages/application/lib/src/group/get_group_duel_day.dart | analyze واختبارات get/preview نجحت
