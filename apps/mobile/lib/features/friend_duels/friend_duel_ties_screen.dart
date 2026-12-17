@@ -94,6 +94,8 @@ class FriendDuelTiesScreen extends ConsumerWidget {
       for (final FriendDuelTieDto tie in data.ties) tie.stage,
     }.toList()..sort((a, b) => b.compareTo(a));
     return <Widget>[
+      const Text(friendDuelTiesHowTo),
+      const SizedBox(height: AppSpacing.lg),
       for (final int stage in stages) ...<Widget>[
         H2hSectionTitle(text: friendDuelStageLabel(stage, data.stageCount)),
         const SizedBox(height: AppSpacing.sm),
