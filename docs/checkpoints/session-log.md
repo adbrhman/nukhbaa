@@ -1578,3 +1578,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 2026-12-17 20:58 | فقرة شرح في صفحة جولات الغرفة | apps/mobile/lib/features/friend_duels/friend_duel_ties_screen.dart apps/mobile/lib/features/friend_duels/friend_duel_texts.dart | analyze واختبارات friend_duels نجحت
 2026-12-17 21:12 | إيقاف وميض التحميل عند التحديث الصامت للمواجهات | apps/mobile/lib/features/leaderboards/widgets/group_duel_day_board.dart | analyze واختبارات leaderboards نجحت
 2026-12-17 21:14 | بطاقة الشلة إلى نهاية صفحة المواجهات ليظهر خصم اليوم أولاً | apps/mobile/lib/features/leaderboards/widgets/friends_league_board.dart | analyze واختبارات leaderboards نجحت
+2026-12-17 21:27 | سقف 45% لترويسة الشلل غير المواجهات مع تمرير داخلي | apps/mobile/lib/features/leaderboards/widgets/friends_league_board.dart | analyze واختبارات leaderboards نجحت

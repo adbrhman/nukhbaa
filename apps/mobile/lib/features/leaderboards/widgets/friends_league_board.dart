@@ -783,7 +783,21 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 if (!duels) ...<Widget>[
-                  ...header,
+                  // NKfrc03: a cap, so a small screen or a large text size
+                  // scrolls the league's header instead of overflowing or
+                  // squeezing the board below it.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(context).height * 0.45,
+                    ),
+                    child: SingleChildScrollView(
+                      key: Key('$k.header.scroll'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: header,
+                      ),
+                    ),
+                  ),
                   if (tabs.length > 1) _viewPills(k, tabs, view),
                 ],
                 if (duels)
