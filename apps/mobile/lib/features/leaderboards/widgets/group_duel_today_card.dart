@@ -11,6 +11,7 @@ import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../group_duel_providers.dart';
+import '../group_duel_texts.dart';
 
 /// The card of [day] for [myUserId] in [groupId].
 class GroupDuelTodayCard extends ConsumerWidget {
@@ -52,9 +53,8 @@ class GroupDuelTodayCard extends ConsumerWidget {
     for (final GroupDuelDayPairDto duel in value.duels) {
       final bool first = duel.first == me;
       if (!first && duel.second != me) continue;
-      opponent = first
-          ? duel.secondName ?? duel.second
-          : duel.firstName ?? duel.first;
+      // NKsqd10r6
+      opponent = groupDuelMemberName(first ? duel.secondName : duel.firstName);
       final int mine = first ? duel.firstPoints : duel.secondPoints;
       final int theirs = first ? duel.secondPoints : duel.firstPoints;
       if (!value.isUpcoming) {
