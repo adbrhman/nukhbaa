@@ -63,6 +63,7 @@ const FriendDuelSheetDto _sheet = FriendDuelSheetDto(
 
 Future<void> _pump(
   WidgetTester tester, {
+  FriendDuelSheetDto sheet = _sheet,
   bool missing = false,
   double textScale = 1,
   Size size = const Size(400, 2400),
@@ -76,7 +77,7 @@ Future<void> _pump(
     }
     return missing
         ? errorEnvelope(404, 'friend_duel.not_found', 'Missing')
-        : okJsonObject(_sheet.toJson());
+        : okJsonObject(sheet.toJson());
   });
   addTearDown(harness.dispose);
   await tester.pumpWidget(
@@ -118,6 +119,37 @@ void main() {
     await _pump(tester, missing: true);
     expect(find.text('الغرفة غير موجودة.'), findsOneWidget);
     expect(find.byKey(const Key('duel.retry')), findsOneWidget);
+  });
+
+  testWidgets('the rounds read in order: playing, coming, finished', (
+    tester,
+  ) async {
+    H2hRoundViewDto round(int n, String status) => H2hRoundViewDto(
+      round: n,
+      day: '2026-12-1$n',
+      status: status,
+      fixtureCount: 3,
+    );
+    await _pump(
+      tester,
+      sheet: FriendDuelSheetDto(
+        duel: _sheet.duel,
+        members: _sheet.members,
+        standings: _sheet.standings,
+        rounds: <H2hRoundViewDto>[
+          round(1, 'settled'),
+          round(2, 'settled'),
+          round(3, 'live'),
+          round(4, 'upcoming'),
+          round(5, 'upcoming'),
+        ],
+      ),
+    );
+    double top(int n) => tester.getTopLeft(find.byKey(Key('h2h.round.$n'))).dy;
+    expect(top(3), lessThan(top(4)));
+    expect(top(4), lessThan(top(5)));
+    expect(top(5), lessThan(top(2)));
+    expect(top(2), lessThan(top(1)));
   });
 
   testWidgets('the page holds at 360px with text x2', (tester) async {

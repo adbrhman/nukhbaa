@@ -162,10 +162,7 @@ void main() {
 
     expect(find.byKey(const Key('duels.empty')), findsOneWidget);
     expect(
-      find.text(
-        'لم تبدأ المواجهات. تبدأ من اليوم التالي، وتظهر النتائج بعد حسم '
-        'مباريات أول يوم.',
-      ),
+      find.text('لا ترتيب بعد. يظهر بعد حسم مباريات أول يوم.'),
       findsOneWidget,
     );
     expect(find.byKey(const Key('browse.error')), findsNothing);

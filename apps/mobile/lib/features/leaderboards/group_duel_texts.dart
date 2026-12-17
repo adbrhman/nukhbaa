@@ -22,8 +22,7 @@ const String groupDuelDayCancelled = 'أُلغي هذا اليوم: لم تُح�
 
 /// In place of standings of a cycle that does not exist.
 const String groupDuelStandingsNone =
-    'لم تبدأ المواجهات. تبدأ من اليوم التالي، وتظهر النتائج بعد حسم '
-    'مباريات أول يوم.';
+    'لا ترتيب بعد. يظهر بعد حسم مباريات أول يوم.';
 
 /// The line above the standings, saying which cycle and how far it has come.
 String groupDuelCycleLine(int cycleNo, int settledDays, int daysInCycle) =>

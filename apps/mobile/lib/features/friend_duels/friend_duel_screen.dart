@@ -150,7 +150,7 @@ class FriendDuelScreen extends ConsumerWidget {
       FriendDuelActions(duel: duel),
       if (last != null) ...<Widget>[
         wide,
-        const H2hSectionTitle(text: 'النهائي'),
+        const H2hSectionTitle(text: 'مباراة النهائي'),
         gap,
         Text(
           '${h2hNameOf(last.firstName)} ضد ${h2hNameOf(last.secondName)}',
@@ -182,8 +182,9 @@ class FriendDuelScreen extends ConsumerWidget {
         wide,
         const H2hSectionTitle(text: 'جولاتك'),
         gap,
-        // The server sends the oldest first; the newest is read first.
-        for (final H2hRoundViewDto r in data.rounds.reversed) ...<Widget>[
+        // The server sends the oldest first; the round being played is read
+        // first, then the coming ones, then the finished, newest first.
+        for (final H2hRoundViewDto r in _readingOrder(data.rounds)) ...<Widget>[
           _OpenRound(
             onTap: () => Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
@@ -227,6 +228,18 @@ class FriendDuelScreen extends ConsumerWidget {
           ),
     ];
   }
+}
+
+/// The rounds in reading order: the live or open one first, then the coming
+/// ones (oldest first), then the finished and voided (newest first).
+List<H2hRoundViewDto> _readingOrder(List<H2hRoundViewDto> rounds) {
+  bool current(H2hRoundViewDto r) => r.status == 'live' || r.status == 'open';
+  bool coming(H2hRoundViewDto r) => r.status == 'upcoming';
+  return <H2hRoundViewDto>[
+    ...rounds.where(current),
+    ...rounds.where(coming),
+    ...rounds.where((r) => !current(r) && !coming(r)).toList().reversed,
+  ];
 }
 
 // NKfdl27c

@@ -649,9 +649,16 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
             final String? standingsText = _standingsText(group);
             final GroupSystemOption? option = groupSystemOption(group.system);
             final String membersLine = _membersLabel(group.memberCount);
+            // A duels league that already has its six members is running:
+            // "starts from 6 members" no longer says anything to it.
+            final String? hint = option == null
+                ? null
+                : option.token == duelsGroupSystem && group.memberCount >= 6
+                ? 'كل يوم تلاقي عضواً والأكثر نقاطاً يفوز.'
+                : option.hint;
             final String subtitle = option == null
                 ? membersLine
-                : '$membersLine · ${option.label}: ${option.hint}';
+                : '$membersLine · ${option.label}: $hint';
             final List<Widget> header = <Widget>[
               // NKfrc01: the invitations waiting for an answer come first.
               GroupInvitationsCards(keyPrefix: k),
