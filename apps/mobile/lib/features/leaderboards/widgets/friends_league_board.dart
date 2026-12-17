@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
@@ -23,7 +24,9 @@ import '../../groups/group_members_screen.dart';
 import '../../groups/group_system_options.dart';
 import '../../groups/groups_providers.dart';
 import '../../groups/join_group_screen.dart';
+import '../../groups/league_invite.dart';
 import '../../groups/league_invite_sheet.dart';
+import '../../groups/league_standings_text.dart';
 import '../week_keys.dart';
 import 'group_duel_day_board.dart';
 import 'group_duel_standings_board.dart';
@@ -43,6 +46,7 @@ class FriendsLeagueBoard extends ConsumerStatefulWidget {
     this.monthFirstDay,
     this.monthLastDay,
     this.now,
+    this.share,
     super.key,
   });
 
@@ -67,6 +71,10 @@ class FriendsLeagueBoard extends ConsumerStatefulWidget {
 
   /// Replaces the clock in tests.
   final DateTime Function()? now;
+
+  /// Hands the standings text to the system share sheet; a test replaces it
+  /// to read the text.
+  final Future<void> Function(String text)? share;
 
   @override
   ConsumerState<FriendsLeagueBoard> createState() => _FriendsLeagueBoardState();
@@ -186,10 +194,10 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
     ];
   }
 
-  /// The day bar and the members' board of a daily league (sqd07). The bar
-  /// walks the days of the month contest, as the "today" tab does, from the
-  /// day the league was made to today; the server sums the day.
-  List<Widget> _dailyBoard(GroupDto group, String k) {
+  /// The days a daily league walks and the one on screen (NKwag02b): the
+  /// bar's first and last day, and the day shown, which a null `_day`
+  /// leaves at the last. The board and the share text both read it.
+  ({DateTime first, DateTime last, DateTime shown}) _dailySpan(GroupDto group) {
     final DateTime now = widget.now?.call() ?? DateTime.now();
     final DateTime today = RiyadhDayTurnover.dayKeyOf(now);
     final DateTime opens =
@@ -205,6 +213,14 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
     DateTime shown = _day ?? last;
     if (shown.isBefore(first)) shown = first;
     if (shown.isAfter(last)) shown = last;
+    return (first: first, last: last, shown: shown);
+  }
+
+  /// The day bar and the members' board of a daily league (sqd07). The bar
+  /// walks the days of the month contest, as the "today" tab does, from the
+  /// day the league was made to today; the server sums the day.
+  List<Widget> _dailyBoard(GroupDto group, String k) {
+    final (:first, :last, :shown) = _dailySpan(group);
     return <Widget>[
       Padding(
         padding: const EdgeInsets.symmetric(
@@ -234,6 +250,75 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
         ),
       ),
     ];
+  }
+
+  /// The standings on screen as WhatsApp text, or null while the board is
+  /// not loaded or has no rows (NKwag02c). It reads the providers the boards
+  /// on screen read, so the text is the board as the server ranked it, for the
+  /// period shown; nothing is ranked here.
+  String? _standingsText(GroupDto group) {
+    // A duels league ranks by league points, not points: its text is built
+    // apart (NKwag02f).
+    if (group.system == duelsGroupSystem) return null;
+    final DateTime now = widget.now?.call() ?? DateTime.now();
+    final DateTime today = RiyadhDayTurnover.dayKeyOf(now);
+    final String period;
+    final List<LeagueStandingLine> lines;
+    if (group.system == weeklyGroupSystem) {
+      final String week = _week ?? WeekKeys.mondayKeyOf(DateTime.now());
+      final WeekBoardDto? board = _loaded(
+        ref.watch(groupWeekBoardProvider((groupId: group.id, week: week))),
+      );
+      if (board == null) return null;
+      period = leagueWeekLabel(week);
+      lines = <LeagueStandingLine>[
+        for (final WeekBoardEntryDto e in board.entries)
+          LeagueStandingLine(
+            rank: e.rank,
+            name: e.displayName,
+            score: '${e.points}',
+          ),
+      ];
+    } else if (group.system == dailyGroupSystem) {
+      final DateTime day = _dailySpan(group).shown;
+      final FixtureLeaderboardDto? board = _loaded(
+        ref.watch(
+          groupDayBoardProvider((
+            groupId: group.id,
+            seasonId: widget.seasonId,
+            day: day,
+          )),
+        ),
+      );
+      if (board == null) return null;
+      period = leagueDayLabel(day, isToday: day == today);
+      lines = _fixtureLines(board);
+    } else {
+      final FixtureLeaderboardDto? board = _loaded(
+        ref.watch(
+          groupMonthBoardProvider((
+            groupId: group.id,
+            seasonId: widget.seasonId,
+          )),
+        ),
+      );
+      if (board == null) return null;
+      period = leagueMonthLabel(widget.monthFirstDay ?? today);
+      lines = _fixtureLines(board);
+    }
+    return leagueStandingsText(
+      groupName: group.name,
+      periodLabel: period,
+      lines: lines,
+      inviteLink: leagueLinkFor(group.inviteCode),
+    );
+  }
+
+  /// Hands [text] to the system share sheet, or to the test's stand-in.
+  Future<void> _shareStandings(String text) async {
+    final Future<void> Function(String text)? custom = widget.share;
+    if (custom != null) return custom(text);
+    await SharePlus.instance.share(ShareParams(text: text));
   }
 
   /// By the link, or by finding a player by name (decided 2026-10-07).
@@ -275,6 +360,8 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                 ? ''
                 : ' \u00b7 $systemLabel';
             // NKsqd10j1
+            // NKwag02d: the share button's text; null while nothing shows.
+            final String? standingsText = _standingsText(group);
             final List<Widget> sections = <Widget>[
               // NKfr01b: the leagues, and a new one at the end.
               SingleChildScrollView(
@@ -353,6 +440,24 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                   ],
                 ),
               ),
+              // NKwag02e: the button has its own row, because the row above
+              // is full on a narrow screen with large text.
+              if (standingsText != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: OutlinedButton.icon(
+                      key: Key('$k.share'),
+                      onPressed: () =>
+                          unawaited(_shareStandings(standingsText)),
+                      icon: const Icon(Icons.ios_share_rounded),
+                      label: const Text('شارك الترتيب'),
+                    ),
+                  ),
+                ),
               FriendDuelsEntry(
                 key: ValueKey<String>('$k.duels.entry.${group.id}'),
                 onOpen: (duel) => unawaited(
@@ -403,6 +508,25 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
         );
   }
 }
+
+/// What a board has loaded: its value, or null while it loads, failed or
+/// has none (NKwag02g). The share button shows only for a loaded board.
+T? _loaded<T>(AsyncValue<T> state) => switch (state) {
+  AsyncData<T>(:final value) => value,
+  _ => null,
+};
+
+/// The lines of a month's or a day's board, in the order the server ranked
+/// them.
+List<LeagueStandingLine> _fixtureLines(FixtureLeaderboardDto board) =>
+    <LeagueStandingLine>[
+      for (final FixtureLeaderboardEntryDto e in board.entries)
+        LeagueStandingLine(
+          rank: e.rank,
+          name: e.displayName,
+          score: '${e.totalPoints}',
+        ),
+    ];
 
 /// Before any league: what it is and the two ways in.
 class _StartLeague extends StatelessWidget {
