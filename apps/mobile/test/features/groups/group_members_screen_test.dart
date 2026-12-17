@@ -215,7 +215,7 @@ void main() {
       expect(server.patches, <Map<String, String>>[
         <String, String>{'path': '/groups/g-1/system', 'system': 'duels'},
       ]);
-      expect(find.text('نظام «Office»: مواجهات.'), findsOneWidget);
+      expect(find.text('نظام «Office»: مواجهة يومية.'), findsOneWidget);
     },
   );
 }

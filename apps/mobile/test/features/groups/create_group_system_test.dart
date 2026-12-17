@@ -1,7 +1,7 @@
 /// The group creation form through the real [CreateGroupScreen], its
-/// controller and the real `GroupsApi`: the four systems are listed, only the
-/// ones whose ranking exists can be chosen (all but duels), the choice travels in
-/// `POST /groups`, and the success screen names it.
+/// controller and the real `GroupsApi`: the four systems are listed and
+/// can be chosen, the choice travels in `POST /groups`, and the success
+/// screen names it.
 library;
 
 import 'dart:convert';
@@ -76,9 +76,7 @@ ChoiceChip _chip(WidgetTester tester, String token) =>
     tester.widget<ChoiceChip>(find.byKey(Key('createGroup.system.$token')));
 
 void main() {
-  testWidgets('four systems are listed; only duels still waits', (
-    tester,
-  ) async {
+  testWidgets('the four systems are listed and can be chosen', (tester) async {
     await _pump(tester);
 
     for (final String token in _tokens) {
@@ -95,7 +93,7 @@ void main() {
     expect(find.text('شهري'), findsOneWidget);
     expect(find.text('أسبوعي'), findsOneWidget);
     expect(find.text('يومي'), findsOneWidget);
-    expect(find.text('مواجهات'), findsOneWidget);
+    expect(find.text('مواجهة يومية'), findsOneWidget);
   });
 
   testWidgets('duels, once chosen, travels and the success names it', (
@@ -122,7 +120,7 @@ void main() {
       tester
           .widget<Text>(find.byKey(const Key('createGroup.successSystem')))
           .data,
-      'النظام: مواجهات',
+      'النظام: مواجهة يومية',
     );
   });
 
@@ -137,7 +135,7 @@ void main() {
     expect(_chip(tester, 'monthly').selected, isFalse);
     expect(
       tester.widget<Text>(find.byKey(const Key('createGroup.systemHint'))).data,
-      contains('الأسبوع'),
+      contains('اثنين'),
     );
 
     await tester.enterText(

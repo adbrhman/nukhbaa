@@ -203,9 +203,9 @@ void main() {
     final server = _Server(key: 'friend_duels')..on = false;
     await _open(tester, server, const OwnerSwitchesSection());
 
-    expect(find.text('غرف التحدّي'), findsOneWidget);
+    expect(find.text('تحدّي الغرف'), findsOneWidget);
     await _tap(tester, const Key('admin.switches.friend_duels'));
-    expect(find.text('تشغيل «غرف التحدّي»'), findsOneWidget);
+    expect(find.text('تشغيل «تحدّي الغرف»'), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('admin.switches.dialog.reason')),
       'فتح الغرف',
@@ -215,7 +215,7 @@ void main() {
 
     final sent = server.to('/owner/switches/friend_duels').single;
     expect(jsonDecode(sent.body), {'is_on': true, 'reason': 'فتح الغرف'});
-    expect(find.text('شُغّل «غرف التحدّي»'), findsOneWidget);
+    expect(find.text('شُغّل «تحدّي الغرف»'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

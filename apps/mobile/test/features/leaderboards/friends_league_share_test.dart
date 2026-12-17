@@ -327,7 +327,7 @@ void main() {
     ]);
   });
 
-  testWidgets('the duels button leaves with the standings view', (
+  testWidgets('the share stays on the league card across the tabs', (
     tester,
   ) async {
     await _pump(tester, _Server(system: 'duels'), <String>[]);
@@ -335,7 +335,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('friends.view.1')));
     await _settle(tester);
-    expect(find.byKey(const Key('friends.share')), findsNothing);
+    expect(find.byKey(const Key('friends.share')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('friends.view.0')));
     await _settle(tester);

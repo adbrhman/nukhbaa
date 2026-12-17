@@ -1,7 +1,8 @@
-/// The friends' league tab of the leaderboard (phase 2 of the plan): the
-/// month's board of the player's own league, ranked among its members by
-/// the server with the month board's points, a one-tap invitation link,
-/// and -- before any league -- a start with the two ways in.
+/// The friends' league tab of the leaderboard: the player's own leagues,
+/// each a card over tabs -- the standings, the day's duels of a `duels`
+/// league and the challenge rooms -- with the viewer's own line of the
+/// board on screen and, before any league or while an invitation waits,
+/// the way in with the invitations on top (NKfrc01).
 library;
 
 import 'dart:async';
@@ -17,9 +18,12 @@ import '../../../core/design/app_tokens.dart';
 import '../../../core/time/riyadh_day_turnover.dart';
 import '../../../core/ui/segmented_pills.dart';
 import '../../friend_duels/create_friend_duel_screen.dart';
+import '../../friend_duels/friend_duel_providers.dart';
 import '../../friend_duels/friend_duel_screen.dart';
+import '../../friend_duels/friend_duel_texts.dart';
 import '../../friend_duels/friend_duels_list.dart';
 import '../../groups/create_group_screen.dart';
+import '../../groups/group_invitations.dart';
 import '../../groups/group_members_screen.dart';
 import '../../groups/group_system_options.dart';
 import '../../groups/groups_providers.dart';
@@ -27,7 +31,9 @@ import '../../groups/join_group_screen.dart';
 import '../../groups/league_invite.dart';
 import '../../groups/league_invite_sheet.dart';
 import '../../groups/league_standings_text.dart';
+import '../../history/prediction_history_providers.dart';
 import '../group_duel_providers.dart';
+import '../group_duel_texts.dart';
 import '../week_keys.dart';
 import 'group_duel_day_board.dart';
 import 'group_duel_standings_board.dart';
@@ -90,8 +96,9 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   /// The day shown on a daily league: null is the latest day.
   DateTime? _day;
 
-  /// A duels league: 0 is the standings, 1 the day's duels.
-  int _duelsView = 0;
+  /// The tab on screen (NKfrc01): 0 the standings, 1 the day's duels of
+  /// a `duels` league, and the rooms last.
+  int _view = 0;
 
   Future<void> _open(Widget screen) async {
     await Navigator.of(
@@ -100,48 +107,167 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
     if (mounted) ref.invalidate(myGroupsProvider);
   }
 
-  /// The week bar and the members' board of a weekly league (sqd06). The bar
-  /// stops at the week the league was made and at the week of now; the server
-  /// owns every other rule about weeks.
-  List<Widget> _weeklyBoard(GroupDto group, String k) {
-    final String current = WeekKeys.mondayKeyOf(DateTime.now());
-    final String made = WeekKeys.mondayKeyOf(
-      DateTime.tryParse(group.createdAt) ?? DateTime.now(),
-    );
-    final String first = made.compareTo(current) > 0 ? current : made;
-    final String shown = _week ?? current;
-    return <Widget>[
-      Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
-        ),
-        child: WeekNavigator(
-          week: shown,
-          currentWeek: current,
-          firstWeek: first,
-          keyPrefix: '$k.week',
-          onSelected: (String week) => setState(() => _week = week),
-        ),
-      ),
-      Expanded(
-        child: WeekStandingsBoard(
-          key: ValueKey<String>('$k.weekBoard.${group.id}.$shown'),
-          week: shown,
-          groupId: group.id,
-          keyPrefix: k,
-          myUserId: widget.myUserId,
-          myDisplayName: widget.myDisplayName,
-          showHeader: true,
-        ),
-      ),
-    ];
+  /// Opens [screen] and reads the rooms again on the way back (NKfrc01:
+  /// the tab keeps no sheet that re-read them at each opening).
+  Future<void> _openRooms(GroupDto group, Widget screen) async {
+    await _open(screen);
+    if (mounted) ref.invalidate(friendDuelsProvider(group.id));
   }
 
-  /// The duels of one day and the cycle's standings, of a `duels`
-  /// league (sqd08e). The bar walks the days like the daily
-  /// league's, and the server owns every other rule.
-  List<Widget> _duelsBoard(GroupDto group, String k) {
+  /// The standings tab (NKfrc01): the viewer's own line of the board on
+  /// screen, the board itself, and -- outside the duels system -- the note
+  /// of the period under it. [embedded] is true inside a page that scrolls.
+  Widget _standingsTab(GroupDto group, String k, {required bool embedded}) {
+    final Widget? status = _myStatusCard(group, k);
+    if (group.system == duelsGroupSystem) {
+      // A duels league under six members has no cycle: the design's own
+      // words, instead of a board that can only say it is empty.
+      if (group.memberCount < 6) {
+        return Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Text(
+            'المواجهة اليومية تبدأ من اليوم التالي لاكتمال 6 أعضاء. '
+            'أنتم ${group.memberCount} الآن.',
+            key: Key('$k.needsSix'),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.tokens.textSecondary),
+          ),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: embedded ? MainAxisSize.min : MainAxisSize.max,
+        children: <Widget>[
+          if (status != null) status,
+          if (embedded)
+            GroupDuelStandingsBoard(
+              groupId: group.id,
+              keyPrefix: '$k.standings',
+              myUserId: widget.myUserId,
+              embedded: true,
+            )
+          else
+            Expanded(
+              child: GroupDuelStandingsBoard(
+                groupId: group.id,
+                keyPrefix: '$k.standings',
+                myUserId: widget.myUserId,
+              ),
+            ),
+        ],
+      );
+    }
+    final Widget board;
+    final String periodNote;
+    if (group.system == weeklyGroupSystem) {
+      final String current = WeekKeys.mondayKeyOf(DateTime.now());
+      final String made = WeekKeys.mondayKeyOf(
+        DateTime.tryParse(group.createdAt) ?? DateTime.now(),
+      );
+      final String first = made.compareTo(current) > 0 ? current : made;
+      final String shown = _week ?? current;
+      board = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            child: WeekNavigator(
+              week: shown,
+              currentWeek: current,
+              firstWeek: first,
+              keyPrefix: '$k.week',
+              onSelected: (String week) => setState(() => _week = week),
+            ),
+          ),
+          Expanded(
+            child: WeekStandingsBoard(
+              key: ValueKey<String>('$k.weekBoard.${group.id}.$shown'),
+              week: shown,
+              groupId: group.id,
+              keyPrefix: k,
+              myUserId: widget.myUserId,
+              myDisplayName: widget.myDisplayName,
+              showHeader: true,
+            ),
+          ),
+        ],
+      );
+      periodNote = 'من لم يسجّل نقاطاً هذا الأسبوع لا يظهر.';
+    } else if (group.system == dailyGroupSystem) {
+      final (:first, :last, :shown) = _dailySpan(group);
+      board = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            child: DayNavigator(
+              day: shown,
+              firstDay: first,
+              lastDay: last,
+              keyPrefix: '$k.day',
+              // The latest day is kept as null, so it follows the clock.
+              onSelected: (DateTime day) =>
+                  setState(() => _day = day == last ? null : day),
+            ),
+          ),
+          Expanded(
+            child: FixtureStandingsBoard(
+              key: ValueKey<String>('$k.dayBoard.${group.id}.$shown'),
+              seasonId: widget.seasonId,
+              groupId: group.id,
+              day: shown,
+              keyPrefix: k,
+              myDisplayName: widget.myDisplayName,
+              showHeader: true,
+              emptyMessage: 'لم يسجّل أعضاء هذه الشلة نقاطاً في هذا اليوم بعد.',
+            ),
+          ),
+        ],
+      );
+      periodNote = 'من لم يسجّل نقاطاً هذا اليوم لا يظهر.';
+    } else {
+      board = FixtureStandingsBoard(
+        key: ValueKey<String>('$k.board.${group.id}'),
+        seasonId: widget.seasonId,
+        groupId: group.id,
+        keyPrefix: k,
+        myDisplayName: widget.myDisplayName,
+        showHeader: true,
+        emptyMessage: 'لم يسجّل أعضاء هذه الشلة نقاطاً هذا الشهر بعد.',
+      );
+      periodNote = 'من لم يسجّل نقاطاً هذا الشهر لا يظهر.';
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (status != null) status,
+        Expanded(child: board),
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
+          ),
+          child: Text(
+            periodNote,
+            key: Key('$k.periodNote'),
+            style: context.text.bodySmall?.copyWith(
+              color: context.tokens.textSecondary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The day tab of a `duels` league (NKfrc01): the day's duels, with the
+  /// bar that walks the days. The server owns every other rule.
+  Widget _dayTab(GroupDto group, String k) {
     final DateTime now = widget.now?.call() ?? DateTime.now();
     final DateTime today = RiyadhDayTurnover.dayKeyOf(now);
     final DateTime made = RiyadhDayTurnover.dayKeyOf(
@@ -152,52 +278,152 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
     DateTime shown = _day ?? today;
     if (shown.isBefore(first)) shown = first;
     if (shown.isAfter(today)) shown = today;
-    // NKfr01a: today's opponent, then one view at a time.
-    return <Widget>[
-      GroupDuelTodayCard(
-        groupId: group.id,
-        day: today,
-        myUserId: widget.myUserId,
-        keyPrefix: '$k.today',
+    return GroupDuelDayBoard(
+      groupId: group.id,
+      day: shown,
+      firstDay: first,
+      lastDay: today,
+      keyPrefix: '$k.duels',
+      embedded: true,
+      showMine: false,
+      myUserId: widget.myUserId, // NKsqd10n7
+      onSelected: (DateTime day) =>
+          setState(() => _day = day == today ? null : day),
+    );
+  }
+
+  /// The viewer's own line of the board on screen, as a card above it
+  /// (NKfrc01), or null while the board is not loaded or the viewer cannot
+  /// be told from the rows.
+  Widget? _myStatusCard(GroupDto group, String k) {
+    final ({String headline, String? detail})? status = _myStatus(group);
+    if (status == null) return null;
+    final AppTokens tokens = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
       ),
-      Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: tokens.surfaceElevated,
+          borderRadius: AppRadius.brCard,
+          border: Border.all(color: tokens.primaryText),
         ),
-        child: SegmentedPills(
-          keyPrefix: '$k.view',
-          labels: const <String>['الترتيب', 'المواجهات'],
-          selectedIndex: _duelsView,
-          onSelected: (int view) => setState(() => _duelsView = view),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              status.headline,
+              key: Key('$k.meStatus'),
+              style: context.text.titleSmall?.copyWith(
+                color: tokens.textPrimary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            if (status.detail != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                status.detail!,
+                key: Key('$k.meStatus.detail'),
+                style: context.text.bodySmall?.copyWith(
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
-      if (_duelsView == 0)
-        GroupDuelStandingsBoard(
-          groupId: group.id,
-          keyPrefix: '$k.standings',
-          myUserId: widget.myUserId,
-          embedded: true,
-        )
-      else
-        GroupDuelDayBoard(
-          groupId: group.id,
-          day: shown,
-          firstDay: first,
-          lastDay: today,
-          keyPrefix: '$k.duels',
-          embedded: true,
-          showMine: false,
-          myUserId: widget.myUserId, // NKsqd10n7
-          onSelected: (DateTime day) =>
-              setState(() => _day = day == today ? null : day),
+    );
+  }
+
+  /// The viewer's rank and points from the same rows the board on screen
+  /// shows, and the gap to the place above (NKfrc01). Nothing is ranked
+  /// here: the server's rows are read as they came.
+  ({String headline, String? detail})? _myStatus(GroupDto group) {
+    if (group.system == duelsGroupSystem) {
+      final GroupDuelStandingsDto? standings = _loaded<GroupDuelStandingsDto?>(
+        ref.watch(
+          groupDuelStandingsProvider((groupId: group.id, cycleNo: null)),
         ),
-    ];
+      );
+      if (standings == null) return null;
+      return _statusOf(
+        rows: <_StatusRow>[
+          for (final GroupDuelStandingRowDto row in standings.rows)
+            _StatusRow(
+              id: row.userId,
+              name: row.name,
+              rank: row.rank,
+              points: row.leaguePoints,
+            ),
+        ],
+        byId: widget.myUserId,
+        byName: widget.myDisplayName,
+      );
+    }
+    if (group.system == weeklyGroupSystem) {
+      final String week = _week ?? WeekKeys.mondayKeyOf(DateTime.now());
+      final WeekBoardDto? board = _loaded(
+        ref.watch(groupWeekBoardProvider((groupId: group.id, week: week))),
+      );
+      if (board == null) return null;
+      return _statusOf(
+        rows: <_StatusRow>[
+          for (final WeekBoardEntryDto e in board.entries)
+            _StatusRow(
+              id: e.userId,
+              name: e.displayName,
+              rank: e.rank,
+              points: e.points,
+            ),
+        ],
+        byId: widget.myUserId,
+        byName: widget.myDisplayName,
+      );
+    }
+    // The month's and the day's boards rank by participant id, which the
+    // viewer's own predictions carry, not by user id.
+    final FixtureLeaderboardDto? board = _loaded(
+      ref.watch(
+        group.system == dailyGroupSystem
+            ? groupDayBoardProvider((
+                groupId: group.id,
+                seasonId: widget.seasonId,
+                day: _dailySpan(group).shown,
+              ))
+            : groupMonthBoardProvider((
+                groupId: group.id,
+                seasonId: widget.seasonId,
+              )),
+      ),
+    );
+    if (board == null) return null;
+    final String? myParticipantId = _myParticipantIdIn(
+      ref.watch(myFixturePredictionsProvider).value ??
+          const <FixturePredictionDto>[],
+      widget.seasonId,
+    );
+    return _statusOf(
+      rows: <_StatusRow>[
+        for (final FixtureLeaderboardEntryDto e in board.entries)
+          _StatusRow(
+            id: e.participantId,
+            name: e.displayName,
+            rank: e.rank,
+            points: e.totalPoints,
+          ),
+      ],
+      byId: myParticipantId,
+      byName: widget.myDisplayName,
+    );
   }
 
   /// The days a daily league walks and the one on screen (NKwag02b): the
   /// bar's first and last day, and the day shown, which a null `_day`
-  /// leaves at the last. The board and the share text both read it.
+  /// leaves at the last. The board and the share text both read it;
+  /// NKfrc01: so do the viewer's own line and the standings tab.
   ({DateTime first, DateTime last, DateTime shown}) _dailySpan(GroupDto group) {
     final DateTime now = widget.now?.call() ?? DateTime.now();
     final DateTime today = RiyadhDayTurnover.dayKeyOf(now);
@@ -215,42 +441,6 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
     if (shown.isBefore(first)) shown = first;
     if (shown.isAfter(last)) shown = last;
     return (first: first, last: last, shown: shown);
-  }
-
-  /// The day bar and the members' board of a daily league (sqd07). The bar
-  /// walks the days of the month contest, as the "today" tab does, from the
-  /// day the league was made to today; the server sums the day.
-  List<Widget> _dailyBoard(GroupDto group, String k) {
-    final (:first, :last, :shown) = _dailySpan(group);
-    return <Widget>[
-      Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
-        ),
-        child: DayNavigator(
-          day: shown,
-          firstDay: first,
-          lastDay: last,
-          keyPrefix: '$k.day',
-          // The latest day is kept as null, so it follows the clock.
-          onSelected: (DateTime day) =>
-              setState(() => _day = day == last ? null : day),
-        ),
-      ),
-      Expanded(
-        child: FixtureStandingsBoard(
-          key: ValueKey<String>('$k.dayBoard.${group.id}.$shown'),
-          seasonId: widget.seasonId,
-          groupId: group.id,
-          day: shown,
-          keyPrefix: k,
-          myDisplayName: widget.myDisplayName,
-          showHeader: true,
-          emptyMessage: 'لم يسجّل أعضاء هذه الشلة نقاطاً في هذا اليوم بعد.',
-        ),
-      ),
-    ];
   }
 
   /// The standings on screen as WhatsApp text, or null while the board is
@@ -315,11 +505,11 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
     );
   }
 
-  /// The cycle's standings of a duels league as WhatsApp text, or null off the
-  /// standings view and while they are not loaded (NKwag03b). The rows are the
-  /// server's: the place, the league points and the record.
+  /// The cycle's standings of a duels league as WhatsApp text, or null while
+  /// they are not loaded (NKwag03b; NKfrc01: the league card keeps the
+  /// share whatever tab is on screen). The rows are the server's: the
+  /// place, the league points and the record.
   String? _duelsStandingsText(GroupDto group) {
-    if (_duelsView != 0) return null;
     final GroupDuelStandingsDto? standings = _loaded<GroupDuelStandingsDto?>(
       ref.watch(groupDuelStandingsProvider((groupId: group.id, cycleNo: null))),
     );
@@ -351,6 +541,68 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   /// By the link, or by finding a player by name (decided 2026-10-07).
   Future<void> _invite(GroupDto group) => showLeagueInviteSheet(context, group);
 
+  /// The tabs of the league on screen (NKfrc01), for every system.
+  Widget _viewPills(String k, List<String> tabs, int shown) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.md,
+      vertical: AppSpacing.xs,
+    ),
+    child: SegmentedPills(
+      keyPrefix: '$k.view',
+      labels: tabs,
+      selectedIndex: shown,
+      onSelected: (int selected) => setState(() => _view = selected),
+    ),
+  );
+
+  /// The one page of a duels league (NKfrc01): the tabs and the view on
+  /// screen as one scroll, so a short screen reaches the day and the
+  /// standings by scrolling instead of squeezing them out.
+  List<Widget> _duelsPage(GroupDto group, String k, {required int view}) {
+    final FriendDuelListDto? rooms = ref
+        .watch(friendDuelsProvider(group.id))
+        .value;
+    final List<String> tabs = <String>[
+      'الترتيب',
+      groupDuelsTitle,
+      if (rooms != null) friendDuelsTitle,
+    ];
+    int shown = view;
+    if (shown >= tabs.length) shown = tabs.length - 1;
+    return <Widget>[
+      // NKfr01a: today's opponent, above the tabs.
+      GroupDuelTodayCard(
+        groupId: group.id,
+        day: RiyadhDayTurnover.dayKeyOf(widget.now?.call() ?? DateTime.now()),
+        myUserId: widget.myUserId,
+        keyPrefix: '$k.today',
+      ),
+      if (tabs.length > 1) _viewPills(k, tabs, shown),
+      if (shown == 0)
+        _standingsTab(group, k, embedded: true)
+      else if (shown == 1)
+        _dayTab(group, k)
+      else
+        FriendDuelsList(
+          groupId: group.id,
+          keyPrefix: k,
+          // Inside the page's own scroll: no height of its own.
+          embedded: true,
+          onOpen: (FriendDuelDto duel) => unawaited(
+            _openRooms(
+              group,
+              FriendDuelScreen(groupId: group.id, duelId: duel.id),
+            ),
+          ),
+          onCreate: () => unawaited(
+            _openRooms(group, CreateFriendDuelScreen(groupId: group.id)),
+          ),
+        ),
+      // NKfr01d: the last row clears the bottom bar.
+      SizedBox(height: AppSpacing.md + MediaQuery.paddingOf(context).bottom),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppTokens tokens = context.tokens;
@@ -380,16 +632,29 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
               mine.groups.first,
             ].first;
             final GroupDto group = entry.group;
-            final String? systemLabel = group.system == GroupDto.defaultSystem
-                ? null
-                : groupSystemLabel(group.system);
-            final String systemSuffix = systemLabel == null
-                ? ''
-                : ' \u00b7 $systemLabel';
-            // NKsqd10j1
+            // NKfrc01: the rooms are a tab once read, and never while the
+            // read is refused or still on its way.
+            final FriendDuelListDto? rooms = ref
+                .watch(friendDuelsProvider(group.id))
+                .value;
+            final bool duels = group.system == duelsGroupSystem;
+            final List<String> tabs = <String>[
+              'الترتيب',
+              if (duels) groupDuelsTitle,
+              if (rooms != null) friendDuelsTitle,
+            ];
+            int view = _view;
+            if (view >= tabs.length) view = tabs.length - 1;
             // NKwag02d: the share button's text; null while nothing shows.
             final String? standingsText = _standingsText(group);
-            final List<Widget> sections = <Widget>[
+            final GroupSystemOption? option = groupSystemOption(group.system);
+            final String membersLine = _membersLabel(group.memberCount);
+            final String subtitle = option == null
+                ? membersLine
+                : '$membersLine · ${option.label}: ${option.hint}';
+            final List<Widget> header = <Widget>[
+              // NKfrc01: the invitations waiting for an answer come first.
+              GroupInvitationsCards(keyPrefix: k),
               // NKfr01b: the leagues, and a new one at the end.
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -409,7 +674,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                             _groupId = e.group.id;
                             _week = null;
                             _day = null;
-                            _duelsView = 0;
+                            _view = 0;
                           }),
                         ),
                       ),
@@ -423,117 +688,227 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                   ],
                 ),
               ),
+              // NKfrc01: the league's card: its name, its members and how
+              // it competes, and what a member does with it. The buttons
+              // wrap, so a narrow screen with large text stacks them
+              // instead of overflowing.
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.md,
                   vertical: AppSpacing.xs,
                 ),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        '${group.name} · ${group.memberCount} أعضاء$systemSuffix',
+                child: Container(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: tokens.surface,
+                    borderRadius: AppRadius.brCard,
+                    border: Border.all(color: tokens.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(
+                        group.name,
                         key: Key('$k.name'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: context.text.titleSmall?.copyWith(
+                        style: context.text.titleMedium?.copyWith(
                           color: tokens.textPrimary,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                    ),
-                    // Members, and leaving or deleting the league
-                    // (audit M-26, batch 141).
-                    IconButton(
-                      key: Key('$k.members'),
-                      tooltip: 'الأعضاء',
-                      onPressed: () => unawaited(
-                        _open(
-                          GroupMembersScreen(
-                            group: group,
-                            isOwner: entry.role == 'owner',
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        subtitle,
+                        key: Key('$k.subtitle'),
+                        style: context.text.bodySmall?.copyWith(
+                          color: tokens.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: <Widget>[
+                          FilledButton.icon(
+                            key: Key('$k.invite'),
+                            onPressed: () => unawaited(_invite(group)),
+                            icon: const Icon(Icons.person_add_alt_1_rounded),
+                            label: const Text('ادعُ صديقاً'),
                           ),
-                        ),
+                          if (standingsText != null)
+                            OutlinedButton.icon(
+                              key: Key('$k.share'),
+                              onPressed: () =>
+                                  unawaited(_shareStandings(standingsText)),
+                              icon: const Icon(Icons.ios_share_rounded),
+                              label: const Text('شارك الترتيب في واتساب'),
+                            ),
+                          // Members, and leaving or deleting the league
+                          // (audit M-26, batch 141).
+                          TextButton(
+                            key: Key('$k.members'),
+                            onPressed: () => unawaited(
+                              _open(
+                                GroupMembersScreen(
+                                  group: group,
+                                  isOwner: entry.role == 'owner',
+                                ),
+                              ),
+                            ),
+                            child: const Text('عرض الأعضاء وإدارتهم'),
+                          ),
+                        ],
                       ),
-                      icon: const Icon(Icons.groups_rounded),
-                    ),
-                    TextButton.icon(
-                      key: Key('$k.invite'),
-                      onPressed: () => unawaited(_invite(group)),
-                      icon: const Icon(Icons.person_add_alt_1_rounded),
-                      label: const Text('ادعُ'),
-                    ),
-                    // NKfr01c
-                  ],
+                    ],
+                  ),
                 ),
               ),
-              // NKwag02e: the button has its own row, because the row above
-              // is full on a narrow screen with large text.
-              if (standingsText != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: OutlinedButton.icon(
-                      key: Key('$k.share'),
-                      onPressed: () =>
-                          unawaited(_shareStandings(standingsText)),
-                      icon: const Icon(Icons.ios_share_rounded),
-                      label: const Text('شارك الترتيب'),
-                    ),
-                  ),
-                ),
-              FriendDuelsEntry(
-                key: ValueKey<String>('$k.duels.entry.${group.id}'),
-                onOpen: (duel) => unawaited(
-                  _open(FriendDuelScreen(groupId: group.id, duelId: duel.id)),
-                ),
-                onCreate: () =>
-                    unawaited(_open(CreateFriendDuelScreen(groupId: group.id))),
-                groupId: group.id,
-                keyPrefix: k,
-              ),
-              if (group.system == weeklyGroupSystem)
-                ..._weeklyBoard(group, k)
-              else if (group.system == dailyGroupSystem)
-                ..._dailyBoard(group, k)
-              else if (group.system == duelsGroupSystem)
-                ..._duelsBoard(group, k)
-              else
-                Expanded(
-                  child: FixtureStandingsBoard(
-                    key: ValueKey<String>('$k.board.${group.id}'),
-                    seasonId: widget.seasonId,
-                    groupId: group.id,
-                    keyPrefix: k,
-                    myDisplayName: widget.myDisplayName,
-                    showHeader: true,
-                    emptyMessage:
-                        'لم يسجّل أعضاء هذه الشلة نقاطاً هذا الشهر بعد.',
-                  ),
-                ),
             ];
-            // NKsqd10j2: a duels group scrolls as one page. Its two boards
-            // were squeezed out of a short screen by the rows above them.
-            if (group.system == duelsGroupSystem) {
-              return ListView(
-                key: Key('$k.duelsGroup.scroll'),
-                // NKfr01d: the last row clears the bottom bar.
-                padding: EdgeInsets.only(
-                  bottom: AppSpacing.md + MediaQuery.paddingOf(context).bottom,
-                ),
-                children: sections,
-              );
-            }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: sections,
+              children: <Widget>[
+                if (!duels) ...<Widget>[
+                  ...header,
+                  if (tabs.length > 1) _viewPills(k, tabs, view),
+                ],
+                if (duels)
+                  Expanded(
+                    child: ListView(
+                      key: Key('$k.duelsGroup.scroll'),
+                      // NKsqd10j2: a duels league scrolls as one page, so
+                      // its boards are never squeezed out by the rows
+                      // above them.
+                      children: <Widget>[
+                        ...header,
+                        ..._duelsPage(group, k, view: view),
+                      ],
+                    ),
+                  )
+                else if (view != 0 && rooms != null)
+                  Expanded(
+                    child: FriendDuelsList(
+                      groupId: group.id,
+                      keyPrefix: k,
+                      onOpen: (FriendDuelDto duel) => unawaited(
+                        _openRooms(
+                          group,
+                          FriendDuelScreen(groupId: group.id, duelId: duel.id),
+                        ),
+                      ),
+                      onCreate: () => unawaited(
+                        _openRooms(
+                          group,
+                          CreateFriendDuelScreen(groupId: group.id),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Expanded(child: _standingsTab(group, k, embedded: false)),
+              ],
             );
           },
         );
   }
+}
+
+/// The viewer's line of the rows on screen (NKfrc01): their place among
+/// the ranked rows, their points, and the gap to the place above -- or the
+/// design's words for the leader and for a viewer not ranked. Null while
+/// the viewer cannot be told from the rows at all.
+({String headline, String? detail})? _statusOf({
+  required List<_StatusRow> rows,
+  String? byId,
+  String? byName,
+}) {
+  if (byId == null && byName == null) return null;
+  int index = -1;
+  if (byId != null) {
+    for (int i = 0; i < rows.length; i++) {
+      if (rows[i].id == byId) {
+        index = i;
+        break;
+      }
+    }
+  }
+  if (index == -1 && byName != null) {
+    for (int i = 0; i < rows.length; i++) {
+      if (rows[i].name == byName) {
+        index = i;
+        break;
+      }
+    }
+  }
+  if (index == -1) {
+    return (
+      headline: 'لم تدخل الترتيب بعد. تظهر بعد أول نقاط لك.',
+      detail: null,
+    );
+  }
+  final _StatusRow mine = rows[index];
+  if (mine.rank == 1) {
+    return (
+      headline: 'أنت المتصدّر · ${_pointsLabel(mine.points)}',
+      detail: null,
+    );
+  }
+  final String headline =
+      'مركزك ${mine.rank} من ${rows.length} · ${_pointsLabel(mine.points)}';
+  if (index == 0) return (headline: headline, detail: null);
+  final _StatusRow above = rows[index - 1];
+  if (above.points == mine.points) {
+    return (headline: headline, detail: 'متساوٍ في النقاط مع من قبلك');
+  }
+  return (
+    headline: headline,
+    detail:
+        'الفارق عن المركز ${above.rank}: ${_pointsLabel(above.points - mine.points)}',
+  );
+}
+
+/// One row of the board on screen, as the viewer's own line reads it.
+final class _StatusRow {
+  const _StatusRow({
+    required this.id,
+    required this.name,
+    required this.rank,
+    required this.points,
+  });
+
+  final String id;
+  final String? name;
+  final int rank;
+  final int points;
+}
+
+/// The viewer's participant id in [seasonId], taken from their own
+/// prediction there -- the same source the boards' own rows are found by.
+String? _myParticipantIdIn(
+  List<FixturePredictionDto> predictions,
+  String seasonId,
+) {
+  for (final FixturePredictionDto prediction in predictions) {
+    if (prediction.seasonId == seasonId) return prediction.participantId;
+  }
+  return null;
+}
+
+/// Points in Arabic words (NKfrc01): `نقطة`, `نقطتان`, `3 نقاط`, `11 نقطة`.
+String _pointsLabel(int points) {
+  if (points == 1) return 'نقطة';
+  if (points == 2) return 'نقطتان';
+  if (points <= 10) return '$points نقاط';
+  return '$points نقطة';
+}
+
+/// Members in Arabic words (NKfrc01): `عضو واحد`, `عضوان`, `4 أعضاء`,
+/// `11 عضواً`.
+String _membersLabel(int members) {
+  if (members == 1) return 'عضو واحد';
+  if (members == 2) return 'عضوان';
+  if (members <= 10) return '$members أعضاء';
+  return '$members عضواً';
 }
 
 /// What a board has loaded: its value, or null while it loads, failed or
@@ -555,7 +930,9 @@ List<LeagueStandingLine> _fixtureLines(FixtureLeaderboardDto board) =>
         ),
     ];
 
-/// Before any league: what it is and the two ways in.
+/// Before any league (NKfrc01): the invitations waiting for an answer,
+/// what a league is, the three steps, the ways to rank, and the two ways
+/// in -- the design's fourth screen.
 class _StartLeague extends StatelessWidget {
   const _StartLeague({
     required this.keyPrefix,
@@ -571,52 +948,24 @@ class _StartLeague extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppTokens tokens = context.tokens;
     final TextTheme text = context.text;
+    final String k = keyPrefix;
     return ListView(
-      key: Key('$keyPrefix.start'),
+      key: Key('$k.start'),
       padding: const EdgeInsets.all(AppSpacing.md),
       children: <Widget>[
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          decoration: BoxDecoration(
-            color: tokens.surface,
-            borderRadius: AppRadius.brCard,
-            border: Border.all(color: tokens.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text(
-                'شلة النخبة',
-                style: text.titleMedium?.copyWith(
-                  color: tokens.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'ترتيب خاص بك وبمن تدعوهم، بنقاط الشهر نفسها. أنشئ شلة '
-                'وأرسل رابطها، فينضم صديقك بضغطة.',
-                style: text.bodyMedium?.copyWith(color: tokens.textSecondary),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              FilledButton(
-                key: Key('$keyPrefix.start.create'),
-                onPressed: onCreate,
-                child: const Text('أنشئ شلة'),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              OutlinedButton(
-                key: Key('$keyPrefix.start.join'),
-                onPressed: onJoin,
-                child: const Text('عندي رمز شلة'),
-              ),
-            ],
+        // NKfrc01: a pending invitation comes first, for everyone.
+        GroupInvitationsCards(keyPrefix: k),
+        Text(
+          'شلتك: ترتيب خاص بك وبأصدقائك',
+          style: text.titleLarge?.copyWith(
+            color: tokens.textPrimary,
+            fontWeight: FontWeight.w800,
           ),
         ),
+        const SizedBox(height: AppSpacing.sm),
         // NKwag04b: for whoever runs a predictions group in WhatsApp.
-        const SizedBox(height: AppSpacing.md),
         Container(
-          key: Key('$keyPrefix.start.whatsapp'),
+          key: Key('$k.start.whatsapp'),
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
             color: tokens.surface,
@@ -635,19 +984,99 @@ class _StartLeague extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'انقل لاعبي جروبك إلى شلة: ينضمون برابط واحد، وتُحسب '
-                'نقاطهم وترتيبهم عنك، فتلصق الترتيب في الجروب بضغطة '
-                'بدل الفرز اليدوي.',
+                'التطبيق يحسب النقاط والترتيب بدل الفرز اليدوي.',
                 style: text.bodyMedium?.copyWith(color: tokens.textSecondary),
               ),
               const SizedBox(height: AppSpacing.md),
               OutlinedButton(
-                key: Key('$keyPrefix.start.whatsapp.create'),
+                key: Key('$k.start.whatsapp.create'),
                 onPressed: onCreate,
                 child: const Text('أنشئ شلة لجروبك'),
               ),
             ],
           ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Container(
+          key: Key('$k.start.steps'),
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          decoration: BoxDecoration(
+            color: tokens.surface,
+            borderRadius: AppRadius.brCard,
+            border: Border.all(color: tokens.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                'ثلاث خطوات',
+                style: text.titleMedium?.copyWith(
+                  color: tokens.textPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                '1. أنشئ شلة واختر طريقة الترتيب\n'
+                '2. أرسل رابط الدعوة لأصدقائك\n'
+                '3. تابعوا الترتيب وشاركوه في الجروب',
+                style: text.bodyMedium?.copyWith(color: tokens.textSecondary),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'طرق الترتيب',
+          style: text.titleMedium?.copyWith(
+            color: tokens.textPrimary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        for (final GroupSystemOption option in groupSystemOptions)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Container(
+              key: Key('$k.start.system.${option.token}'),
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: tokens.surface,
+                borderRadius: AppRadius.brCard,
+                border: Border.all(color: tokens.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    option.label,
+                    style: text.titleSmall?.copyWith(
+                      color: tokens.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    option.hint,
+                    style: text.bodySmall?.copyWith(
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: AppSpacing.md),
+        FilledButton(
+          key: Key('$k.start.create'),
+          onPressed: onCreate,
+          child: const Text('أنشئ شلة'),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        OutlinedButton(
+          key: Key('$k.start.join'),
+          onPressed: onJoin,
+          child: const Text('عندي رمز شلة'),
         ),
       ],
     );

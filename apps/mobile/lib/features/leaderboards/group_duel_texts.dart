@@ -12,7 +12,7 @@ import 'package:shared/shared.dart';
 import '../../core/error/error_presenter.dart';
 
 /// The section's name.
-const String groupDuelsTitle = 'مواجهات الشلة';
+const String groupDuelsTitle = 'مواجهات اليوم';
 
 /// In place of a day not written yet (or a group that plays none).
 const String groupDuelDayNone = 'لا مواجهات في هذا اليوم بعد.';
@@ -21,7 +21,9 @@ const String groupDuelDayNone = 'لا مواجهات في هذا اليوم بع
 const String groupDuelDayCancelled = 'أُلغي هذا اليوم: لم تُحسم مبارياته.';
 
 /// In place of standings of a cycle that does not exist.
-const String groupDuelStandingsNone = 'لم تبدأ دورة مواجهات بعد.';
+const String groupDuelStandingsNone =
+    'لم تبدأ المواجهات. تبدأ من اليوم التالي، وتظهر النتائج بعد حسم '
+    'مباريات أول يوم.';
 
 /// The line above the standings, saying which cycle and how far it has come.
 String groupDuelCycleLine(int cycleNo, int settledDays, int daysInCycle) =>
@@ -43,7 +45,7 @@ String groupDuelOutcomeLabel(GroupDuelDayPairDto duel) {
 
 /// The standings' column of a member's wins, draws and losses.
 String groupDuelRecordLabel(int wins, int draws, int losses) =>
-    '$wins ف · $draws ت · $losses خ';
+    'فوز $wins · تعادل $draws · خسارة $losses';
 
 /// A refused read or command in words; a code with no words of its own is
 /// left to [ErrorPresenter].

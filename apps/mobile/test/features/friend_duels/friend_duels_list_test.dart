@@ -155,7 +155,12 @@ Future<void> _pump(
   await _settle(tester);
 }
 
-const Widget _entry = FriendDuelsEntry(groupId: 'g-1', keyPrefix: 'friends');
+/// NKfrc01: the rooms are a tab of the league, not an entry opening a
+/// sheet; the tab is pumped with the league card it sits in, so a create
+/// button is there to press.
+const Widget _entry = Scaffold(
+  body: FriendDuelsList(groupId: 'g-1', keyPrefix: 'friends', onCreate: null),
+);
 
 void main() {
   test('the count of rooms in words', () {
@@ -167,7 +172,7 @@ void main() {
     expect(friendDuelsCountLabel(11), '11 غرفة');
   });
 
-  testWidgets('the entry counts the rooms and opens them in a sheet', (
+  testWidgets('the list names the section and its rooms, newest first', (
     tester,
   ) async {
     final _Server server = _Server(
@@ -175,16 +180,16 @@ void main() {
     );
     await _pump(tester, server, _entry);
 
-    expect(find.byKey(const Key('friends.duels')), findsOneWidget);
+    // NKfrc01: the section's name and the line under it.
+    expect(find.text('تحدّي الغرف'), findsOneWidget);
     expect(
-      tester.widget<Text>(find.byKey(const Key('friends.duels.count'))).data,
-      'غرفتان',
+      find.text(
+        'منافسة داخل غرفة من أعضاء شلتك: فردية (من 10 إلى 20 لاعباً) أو فرق '
+        'النخبة (كل فريق من 6 إلى 30). تبدأ بعد اكتمالها وموافقة إدارة '
+        'التطبيق.',
+      ),
+      findsOneWidget,
     );
-    expect(server.roomReads, 1);
-
-    await tester.tap(find.byKey(const Key('friends.duels')));
-    await _settle(tester);
-
     expect(find.byKey(const Key('friends.duels.room.d-1')), findsOneWidget);
     expect(find.byKey(const Key('friends.duels.room.d-2')), findsOneWidget);
     expect(
@@ -193,51 +198,42 @@ void main() {
     );
     expect(find.text('منتهية · أنشأها نورة'), findsOneWidget);
     expect(find.text('بطل الأبطال: ريم'), findsOneWidget);
-    // Each opening reads the rooms again.
-    expect(server.roomReads, 2);
+    // The list was read once, on the way in.
+    expect(server.roomReads, 1);
   });
 
   testWidgets('a suspended room says so whatever its status', (tester) async {
     final _Server server = _Server(duels: <FriendDuelDto>[_suspended]);
     await _pump(tester, server, _entry);
 
-    await tester.tap(find.byKey(const Key('friends.duels')));
-    await _settle(tester);
-
     expect(find.text('معلّقة · أنشأها خالد'), findsOneWidget);
+    // NKfrc01: no sheet any more; the rooms are a tab.
   });
 
-  testWidgets('a tapped room closes the sheet and is handed over', (
-    tester,
-  ) async {
+  testWidgets('a tapped room is handed over', (tester) async {
     FriendDuelDto? opened;
     final _Server server = _Server(duels: <FriendDuelDto>[_gathering]);
     await _pump(
       tester,
       server,
-      FriendDuelsEntry(
-        groupId: 'g-1',
-        keyPrefix: 'friends',
-        onOpen: (duel) => opened = duel,
+      Scaffold(
+        body: FriendDuelsList(
+          groupId: 'g-1',
+          keyPrefix: 'friends',
+          onOpen: (duel) => opened = duel,
+        ),
       ),
     );
-    await tester.tap(find.byKey(const Key('friends.duels')));
-    await _settle(tester);
 
     await tester.tap(find.byKey(const Key('friends.duels.room.d-1')));
     await _settle(tester);
 
     expect(opened, _gathering);
-    expect(find.byKey(const Key('friends.duels.room.d-1')), findsNothing);
   });
 
-  testWidgets('without a handler a room has no tap and the sheet stays', (
-    tester,
-  ) async {
+  testWidgets('a room with no handler has no tap', (tester) async {
     final _Server server = _Server(duels: <FriendDuelDto>[_gathering]);
     await _pump(tester, server, _entry);
-    await tester.tap(find.byKey(const Key('friends.duels')));
-    await _settle(tester);
 
     await tester.tap(find.byKey(const Key('friends.duels.room.d-1')));
     await _settle(tester);
@@ -246,49 +242,50 @@ void main() {
     expect(find.byKey(const Key('friends.duels.create')), findsNothing);
   });
 
-  testWidgets('the create button shows with a handler and closes the sheet', (
-    tester,
-  ) async {
+  testWidgets('the create button shows with a handler', (tester) async {
     var created = 0;
     final _Server server = _Server(duels: <FriendDuelDto>[_gathering]);
     await _pump(
       tester,
       server,
-      FriendDuelsEntry(
-        groupId: 'g-1',
-        keyPrefix: 'friends',
-        onCreate: () => created++,
+      Scaffold(
+        body: FriendDuelsList(
+          groupId: 'g-1',
+          keyPrefix: 'friends',
+          onCreate: () => created++,
+        ),
       ),
     );
-    await tester.tap(find.byKey(const Key('friends.duels')));
-    await _settle(tester);
 
     await tester.tap(find.byKey(const Key('friends.duels.create')));
     await _settle(tester);
 
     expect(created, 1);
-    expect(find.byKey(const Key('friends.duels.create')), findsNothing);
   });
 
   testWidgets('a league with no room says so', (tester) async {
     final _Server server = _Server();
     await _pump(tester, server, _entry);
-    expect(
-      tester.widget<Text>(find.byKey(const Key('friends.duels.count'))).data,
-      'لا غرف',
-    );
-
-    await tester.tap(find.byKey(const Key('friends.duels')));
-    await _settle(tester);
 
     expect(find.byKey(const Key('friends.duels.empty')), findsOneWidget);
+    expect(
+      find.text('لا توجد غرف بعد. أنشئ الأولى وادعُ أعضاء شلتك للانضمام.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('the entry is not drawn while the switch is off', (tester) async {
+  testWidgets('nothing of the rooms is drawn while the switch is off', (
+    tester,
+  ) async {
     final _Server server = _Server(paused: true);
-    await _pump(tester, server, _entry);
+    await _pump(
+      tester,
+      server,
+      const FriendsLeagueBoard(seasonId: 's-1', keyPrefix: 'friends'),
+    );
 
-    expect(find.byKey(const Key('friends.duels')), findsNothing);
+    expect(find.text('تحدّي الغرف'), findsNothing);
+    expect(find.byKey(const Key('friends.view.1')), findsNothing);
     expect(server.roomReads, 1);
   });
 
@@ -304,7 +301,7 @@ void main() {
 
     expect(
       tester.widget<Text>(find.byKey(const Key('friends.duels.error'))).data,
-      'غرف التحدّي متوقفة حاليًا.',
+      'تحدّي الغرف متوقف حاليًا.',
     );
     expect(server.roomReads, 1);
 
@@ -372,11 +369,21 @@ void main() {
       textScale: 2,
     );
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('friends.duels.room.d-3')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('friends.duels.list')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.byKey(const Key('friends.duels.room.d-3')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the friends board shows the rooms entry under its header', (
+  testWidgets('the friends board holds the rooms as its last tab', (
     tester,
   ) async {
     final _Server server = _Server(duels: <FriendDuelDto>[_gathering]);
@@ -386,9 +393,14 @@ void main() {
       const FriendsLeagueBoard(seasonId: 's-1', keyPrefix: 'friends'),
     );
 
-    expect(find.byKey(const Key('friends.duels')), findsOneWidget);
-    expect(find.text('غرفة واحدة'), findsOneWidget);
+    expect(find.byKey(const Key('friends.view.1')), findsOneWidget);
+    expect(find.text('تحدّي الغرف'), findsOneWidget);
     expect(find.byKey(const Key('friends.item.p-friend')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('friends.view.1')));
+    await _settle(tester);
+
+    expect(find.byKey(const Key('friends.duels.room.d-1')), findsOneWidget);
   });
 
   testWidgets('with the switch off the friends board is as it was', (
@@ -401,7 +413,7 @@ void main() {
       const FriendsLeagueBoard(seasonId: 's-1', keyPrefix: 'friends'),
     );
 
-    expect(find.byKey(const Key('friends.duels')), findsNothing);
+    expect(find.text('تحدّي الغرف'), findsNothing);
     expect(find.byKey(const Key('friends.item.p-friend')), findsOneWidget);
     expect(find.byKey(const Key('friends.invite')), findsOneWidget);
   });

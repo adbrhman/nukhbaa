@@ -156,7 +156,11 @@ void main() {
     expect(find.text('Friend'), findsWidgets);
     expect(
       tester.widget<Text>(find.byKey(const Key('friends.name'))).data,
-      'Office · 4 أعضاء · أسبوعي',
+      'Office',
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('friends.subtitle'))).data,
+      '4 أعضاء · أسبوعي: ترتيب جديد كل اثنين، حتى الأحد بتوقيت الرياض.',
     );
   });
 
@@ -184,7 +188,11 @@ void main() {
     expect(find.byKey(const Key('friends.week.label')), findsNothing);
     expect(
       tester.widget<Text>(find.byKey(const Key('friends.name'))).data,
-      'Office · 4 أعضاء',
+      'Office',
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('friends.subtitle'))).data,
+      '4 أعضاء · شهري: نقاط توقعاتكم في مباريات الشهر.',
     );
   });
 

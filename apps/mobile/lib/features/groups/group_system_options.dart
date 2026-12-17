@@ -5,9 +5,8 @@
 /// `weekly`, `daily`, `duels`), which the mobile app cannot import
 /// (`mobile -> {api_client, contracts, shared}`), so they are kept in step with
 /// it by hand; the server refuses an unknown one with `group.system_unknown`.
-/// A system is [GroupSystemOption.available] once its ranking exists: the
-/// monthly, weekly and daily ones do; the duels one arrives with sqd08, and
-/// that script flips its flag.
+/// Every system's ranking exists, so all four are available today (NKfrc01:
+/// the old note still said the duels one was on its way).
 library;
 
 /// The wire token of the weekly system.
@@ -47,25 +46,25 @@ const List<GroupSystemOption> groupSystemOptions = <GroupSystemOption>[
   GroupSystemOption(
     token: 'monthly',
     label: 'شهري',
-    hint: 'الترتيب بنقاط الشهر.',
+    hint: 'نقاط توقعاتكم في مباريات الشهر.',
     available: true,
   ),
   GroupSystemOption(
     token: weeklyGroupSystem,
     label: 'أسبوعي',
-    hint: 'الترتيب بنقاط الأسبوع، من الاثنين إلى الأحد.',
+    hint: 'ترتيب جديد كل اثنين، حتى الأحد بتوقيت الرياض.',
     available: true,
   ),
   GroupSystemOption(
     token: dailyGroupSystem,
     label: 'يومي',
-    hint: 'الترتيب بنقاط اليوم.',
+    hint: 'ترتيب جديد كل يوم بنقاط مبارياته.',
     available: true,
   ),
   GroupSystemOption(
-    token: 'duels',
-    label: 'مواجهات',
-    hint: 'مواجهة جديدة كل يوم بين أعضاء الشلة.',
+    token: duelsGroupSystem,
+    label: 'مواجهة يومية',
+    hint: 'كل يوم تلاقي عضواً والأكثر نقاطاً يفوز؛ تبدأ من 6 أعضاء.',
     available: true,
   ),
 ];

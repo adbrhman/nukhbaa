@@ -1,4 +1,4 @@
-/// The Arabic words of the friend duel rooms (غرف التحدّي, migration 0235).
+/// The Arabic words of the friend duel rooms (تحدّي الغرف, migration 0235).
 ///
 /// The server decides every rule and result; these only say what it decided.
 /// A wire value this build does not know is shown as a neutral dash, never
@@ -12,10 +12,17 @@ import '../../core/error/error_presenter.dart';
 
 // NKfdl24
 /// The section's name.
-const String friendDuelsTitle = 'غرف التحدّي';
+const String friendDuelsTitle = 'تحدّي الغرف';
+
+/// NKfrc01: what the section is, under its name.
+const String friendDuelsSectionHint =
+    'منافسة داخل غرفة من أعضاء شلتك: فردية (من 10 إلى 20 لاعباً) أو فرق '
+    'النخبة (كل فريق من 6 إلى 30). تبدأ بعد اكتمالها وموافقة إدارة '
+    'التطبيق.';
 
 /// In place of the list of a league with no room.
-const String friendDuelsEmpty = 'لا توجد غرف تحدّي بعد.';
+const String friendDuelsEmpty =
+    'لا توجد غرف بعد. أنشئ الأولى وادعُ أعضاء شلتك للانضمام.';
 
 /// The seats a room may have, as `FriendDuelPolicy` allows them. The server
 /// checks the choice again.
@@ -187,7 +194,7 @@ String friendDuelTieOutcomeLabel(String? decidedBy) => switch (decidedBy) {
 
 // NKtlg11
 /// Texts of the ties page (temporary until the owner's attachment).
-const String friendDuelTiesTitle = 'المواجهات';
+const String friendDuelTiesTitle = 'جولات الغرفة';
 const String friendDuelTiesEmpty = 'لم تُسحب القرعة بعد.';
 const String friendDuelLegPending = 'لم تُحسم بعد';
 const String friendDuelQualified = 'تأهّل';
@@ -200,7 +207,7 @@ String friendDuelLegHead(int legNo, int round, String? host) =>
 /// A refused read or command in words; a code with no words of its own is
 /// left to [ErrorPresenter].
 String friendDuelErrorMessage(AppError error) => switch (error.code) {
-  'friend_duels.paused' => 'غرف التحدّي متوقفة حاليًا.',
+  'friend_duels.paused' => 'تحدّي الغرف متوقف حاليًا.',
   'group.not_a_member' ||
   'friend_duel.not_group_member' => 'هذه الغرف لأعضاء الشلة فقط.',
   'friend_duel.invalid_size' => 'العدد زوجي من 10 إلى 20.',

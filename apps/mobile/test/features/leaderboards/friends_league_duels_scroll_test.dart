@@ -131,10 +131,16 @@ void main() {
     }
 
     await reach('friends.standings.empty', 80);
+    // NKfrc01: the tabs of a duels league are the standings, today's
+    // duels and the rooms -- the rooms read on the way, never a sheet.
     await reach('friends.view.1', -80);
     await tester.tap(find.byKey(const Key('friends.view.1')));
     await _settle(tester);
     await reach('friends.duels.empty', 80);
+    await reach('friends.view.2', -80);
+    await tester.tap(find.byKey(const Key('friends.view.2')));
+    await _settle(tester);
+    await reach('friends.duels.hint', 80);
     expect(tester.takeException(), isNull);
   });
 }

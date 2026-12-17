@@ -108,7 +108,7 @@ class _OwnerFriendDuelsSectionState
         padding: const EdgeInsets.only(bottom: AppSpacing.xl),
         children: <Widget>[
           const AdminSectionHeader(
-            title: 'غرف التحدّي',
+            title: 'تحدّي الغرف',
             subtitle: 'كل الغرف، الأحدث أولاً. المكتملة تنتظر موافقتك.',
           ),
           ...switch (state) {

@@ -78,7 +78,8 @@ String leagueLinkFor(String inviteCode) => '$inviteWebBase?league=$inviteCode';
 String _leagueGoal(String system) => switch (system) {
   weeklyGroupSystem => 'ونتنافس على ترتيب الأسبوع.',
   dailyGroupSystem => 'ونتنافس على ترتيب اليوم.',
-  duelsGroupSystem => 'ونتواجه كل يوم في مواجهات بين الأعضاء.',
+  duelsGroupSystem =>
+    'ونتنافس في مواجهة يومية: كل يوم تلاقي عضواً، والأكثر نقاطاً يفوز.',
   GroupDto.defaultSystem => 'ونتنافس على ترتيب الشهر.',
   _ => 'ونتنافس على الترتيب.',
 };

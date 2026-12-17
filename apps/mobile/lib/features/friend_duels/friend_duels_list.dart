@@ -1,11 +1,9 @@
-/// The friend duel rooms inside the friends' league tab (docs/handoff/
-/// friends-duels-plan.md, fdl25): a one-line entry under the league's header
-/// that opens the league's rooms in a sheet. The server decides who sees a
-/// room. With the `friend_duels` switch off the read is refused and the entry
-/// is not drawn, so the league's board is exactly what it was.
+/// friends-duels-plan.md, fdl25; NKfrc01: in place of the old entry and
+/// sheet, a tab of the league's own): the rooms of one league, newest
+/// first as the server sends them. The server decides who sees a room.
+/// With the `friend_duels` switch off the read is refused and the tab is
+/// not drawn, so the league's board is exactly what it was.
 library;
-
-import 'dart:async';
 
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
@@ -37,146 +35,9 @@ String friendDuelsCountLabel(int count) {
   return count <= 10 ? '$count غرف' : '$count غرفة';
 }
 
-/// Opens the rooms of [groupId] in a sheet. A tapped room or the create
-/// button closes the sheet first, then calls [onOpen] or [onCreate]; a
-/// callback left null draws no button and leaves the row without a tap.
-Future<void> showFriendDuelsSheet(
-  BuildContext context, {
-  required String groupId,
-  required String keyPrefix,
-  void Function(FriendDuelDto duel)? onOpen,
-  VoidCallback? onCreate,
-}) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  builder: (sheetContext) => FractionallySizedBox(
-    heightFactor: 0.7,
-    child: FriendDuelsList(
-      groupId: groupId,
-      keyPrefix: keyPrefix,
-      onOpen: onOpen == null
-          ? null
-          : (duel) {
-              Navigator.of(sheetContext).pop();
-              onOpen(duel);
-            },
-      onCreate: onCreate == null
-          ? null
-          : () {
-              Navigator.of(sheetContext).pop();
-              onCreate();
-            },
-    ),
-  ),
-);
-
-/// One row under the league's header: the rooms of [groupId] and how many
-/// there are. It is drawn once the rooms are read. While they load, and when
-/// the read is refused (the switch is off) or fails, nothing is drawn.
-class FriendDuelsEntry extends ConsumerWidget {
-  /// Creates the entry of the league [groupId].
-  const FriendDuelsEntry({
-    required this.groupId,
-    required this.keyPrefix,
-    this.onOpen,
-    this.onCreate,
-    super.key,
-  });
-
-  /// The league whose rooms are listed.
-  final String groupId;
-
-  /// The widget-test key namespace.
-  final String keyPrefix;
-
-  /// Opens a room; null until the room screen exists (fdl27).
-  final void Function(FriendDuelDto duel)? onOpen;
-
-  /// Starts a room; null until the create screen exists (fdl26).
-  final VoidCallback? onCreate;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final FriendDuelListDto? list = ref
-        .watch(friendDuelsProvider(groupId))
-        .value;
-    if (list == null) return const SizedBox.shrink();
-    final AppTokens tokens = context.tokens;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
-      ),
-      child: Material(
-        color: tokens.surface,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.brCard,
-          side: BorderSide(color: tokens.border),
-        ),
-        child: InkWell(
-          key: Key('$keyPrefix.duels'),
-          onTap: () {
-            // The rooms change while the board stays open: read them again
-            // at each opening, the old list shown until the new one is in.
-            ref.invalidate(friendDuelsProvider(groupId));
-            unawaited(
-              showFriendDuelsSheet(
-                context,
-                groupId: groupId,
-                keyPrefix: keyPrefix,
-                onOpen: onOpen,
-                onCreate: onCreate,
-              ),
-            );
-          },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
-              ),
-              child: Row(
-                children: <Widget>[
-                  Icon(Icons.emoji_events_outlined, color: tokens.primaryText),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      friendDuelsTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.titleSmall?.copyWith(
-                        color: tokens.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    friendDuelsCountLabel(list.duels.length),
-                    key: Key('$keyPrefix.duels.count'),
-                    style: context.text.labelMedium?.copyWith(
-                      color: tokens.textSecondary,
-                    ),
-                  ),
-                  // `chevron_right` is mirrored by the reading direction:
-                  // it points left in Arabic, the way forward.
-                  Icon(Icons.chevron_right, color: tokens.textSecondary),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The rooms of a league, newest first as the server sends them: loading,
-/// the failure in words with a retry, an empty message, or a row per room.
+/// The rooms of a league, newest first as the server sends them (NKfrc01:
+/// a tab of the league's own): loading, the failure in words with a retry,
+/// an empty message, or a row per room.
 class FriendDuelsList extends ConsumerWidget {
   /// Creates the list of the league [groupId].
   const FriendDuelsList({
@@ -184,6 +45,7 @@ class FriendDuelsList extends ConsumerWidget {
     required this.keyPrefix,
     this.onOpen,
     this.onCreate,
+    this.embedded = false,
     super.key,
   });
 
@@ -198,6 +60,21 @@ class FriendDuelsList extends ConsumerWidget {
 
   /// Starts a room; with null there is no create button.
   final VoidCallback? onCreate;
+
+  /// True inside a page that scrolls: the rows take their own height and
+  /// the page does the scrolling.
+  final bool embedded;
+
+  Widget _fill({required Widget child}) =>
+      embedded ? child : Expanded(child: child);
+
+  Widget _pullable(WidgetRef ref, Widget child) => embedded
+      ? child
+      : RefreshIndicator(onRefresh: () => _refresh(ref), child: child);
+
+  ScrollPhysics get _physics => embedded
+      ? const NeverScrollableScrollPhysics()
+      : const AlwaysScrollableScrollPhysics();
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(friendDuelsProvider(groupId));
@@ -220,32 +97,48 @@ class FriendDuelsList extends ConsumerWidget {
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.xs,
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Expanded(
-                child: Text(
-                  friendDuelsTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.titleMedium?.copyWith(
-                    color: tokens.textPrimary,
-                    fontWeight: FontWeight.w800,
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      friendDuelsTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.titleMedium?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
+                  if (create != null) ...<Widget>[
+                    const SizedBox(width: AppSpacing.sm),
+                    FilledButton(
+                      key: Key('$keyPrefix.duels.create'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      onPressed: create,
+                      child: const Text(_createLabel),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              // NKfrc01: what the section is, under its name.
+              Text(
+                friendDuelsSectionHint,
+                key: Key('$keyPrefix.duels.hint'),
+                style: context.text.bodySmall?.copyWith(
+                  color: tokens.textSecondary,
                 ),
               ),
-              if (create != null) ...<Widget>[
-                const SizedBox(width: AppSpacing.sm),
-                FilledButton(
-                  key: Key('$keyPrefix.duels.create'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                  onPressed: create,
-                  child: const Text(_createLabel),
-                ),
-              ],
             ],
           ),
         ),
-        Expanded(
+        _fill(
           child: ref
               .watch(friendDuelsProvider(groupId))
               .when(
@@ -276,12 +169,13 @@ class FriendDuelsList extends ConsumerWidget {
                     ),
                   ),
                 ),
-                data: (list) => RefreshIndicator(
-                  onRefresh: () => _refresh(ref),
-                  child: list.duels.isEmpty
+                data: (list) => _pullable(
+                  ref,
+                  list.duels.isEmpty
                       ? ListView(
                           key: Key('$keyPrefix.duels.list'),
-                          physics: const AlwaysScrollableScrollPhysics(),
+                          shrinkWrap: embedded,
+                          physics: _physics,
                           padding: const EdgeInsets.all(AppSpacing.lg),
                           children: <Widget>[
                             Text(
@@ -296,7 +190,8 @@ class FriendDuelsList extends ConsumerWidget {
                         )
                       : ListView.separated(
                           key: Key('$keyPrefix.duels.list'),
-                          physics: const AlwaysScrollableScrollPhysics(),
+                          shrinkWrap: embedded,
+                          physics: _physics,
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.md,
                             vertical: AppSpacing.xs,

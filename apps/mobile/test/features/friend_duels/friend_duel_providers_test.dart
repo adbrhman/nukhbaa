@@ -94,7 +94,7 @@ void main() {
     expect(error, isA<AppError>());
     expect(
       friendDuelErrorMessage(error! as AppError),
-      'غرف التحدّي متوقفة حاليًا.',
+      'تحدّي الغرف متوقف حاليًا.',
     );
     expect(ctx.paths, hasLength(1));
   });

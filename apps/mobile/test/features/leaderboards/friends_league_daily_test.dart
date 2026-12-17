@@ -147,7 +147,11 @@ void main() {
 
     expect(server.windows, <String>[_d14]);
     expect(_text(tester, 'friends.day.label'), _date(14));
-    expect(_text(tester, 'friends.name'), 'Office · 4 أعضاء · يومي');
+    expect(_text(tester, 'friends.name'), 'Office');
+    expect(
+      _text(tester, 'friends.subtitle'),
+      '4 أعضاء · يومي: ترتيب جديد كل يوم بنقاط مبارياته.',
+    );
     expect(find.byKey(const Key('friends.item.p-friend')), findsOneWidget);
     expect(_button(tester, 'next').onPressed, isNull);
     expect(find.byKey(const Key('friends.day.latest')), findsNothing);

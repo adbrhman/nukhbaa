@@ -285,7 +285,7 @@ void main() {
 
     expect(
       tester.widget<Text>(find.byKey(const Key('createDuel.error'))).data,
-      'غرف التحدّي متوقفة حاليًا.',
+      'تحدّي الغرف متوقف حاليًا.',
     );
   });
 
@@ -309,7 +309,7 @@ void main() {
     expect(server.bodies.single['size'], 20);
   });
 
-  testWidgets('the friends board opens the form from the rooms sheet', (
+  testWidgets('the friends board opens the form from the rooms tab', (
     tester,
   ) async {
     final _Server server = _Server();
@@ -321,7 +321,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const Key('friends.duels')));
+    await tester.tap(find.byKey(const Key('friends.view.1')));
     await _settle(tester);
     await tester.tap(find.byKey(const Key('friends.duels.create')));
     await _settle(tester);

@@ -124,6 +124,17 @@ void main() {
     expect(find.byKey(const Key('friends.rivals')), findsNothing);
     expect(server.paths, isNot(contains('/me/duels')));
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('friends.start.create')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('friends.start')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const Key('friends.start.create')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));

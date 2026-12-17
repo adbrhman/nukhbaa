@@ -152,7 +152,7 @@ void main() {
     );
     expect(
       tester.widget<Text>(find.byKey(const Key('duels.item.u-1.record'))).data,
-      '0 ف · 1 ت · 0 خ',
+      'فوز 0 · تعادل 1 · خسارة 0',
     );
   });
 
@@ -161,7 +161,13 @@ void main() {
     await _pump(tester, server);
 
     expect(find.byKey(const Key('duels.empty')), findsOneWidget);
-    expect(find.text('لم تبدأ دورة مواجهات بعد.'), findsOneWidget);
+    expect(
+      find.text(
+        'لم تبدأ المواجهات. تبدأ من اليوم التالي، وتظهر النتائج بعد حسم '
+        'مباريات أول يوم.',
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('browse.error')), findsNothing);
   });
 

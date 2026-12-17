@@ -140,6 +140,8 @@ void main() {
       find.byKey(const Key('friends.duels.duel.u-1.points')),
       findsNothing,
     );
+    // NKfrc01: pill 1 is today's duels; the rooms sit behind pill 2.
+    expect(find.byKey(const Key('friends.view.2')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('friends.view.1')));
     await _settle(tester);
@@ -149,6 +151,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('friends.duels.mine')), findsNothing);
+    expect(find.byKey(const Key('friends.view.2')), findsOneWidget);
+    expect(find.byKey(const Key('friends.duels.day.label')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

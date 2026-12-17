@@ -115,20 +115,18 @@ class GroupDuelStandingsBoard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                if (embedded)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                    ),
-                    child: Text(
-                      'الرقم الكبير نقاط الدوري: الفوز 3 والتعادل 1. '
-                      'ف فوز، ت تعادل، خ خسارة.',
-                      key: Key('$k.legend'),
-                      style: context.text.bodySmall?.copyWith(
-                        color: context.tokens.textSecondary,
-                      ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  child: Text(
+                    'الرقم الكبير نقاط الدوري: فوز 3 · تعادل 1 · خسارة 0.',
+                    key: Key('$k.legend'),
+                    style: context.text.bodySmall?.copyWith(
+                      color: context.tokens.textSecondary,
                     ),
                   ),
+                ),
                 for (final GroupDuelStandingRowDto row in value.rows)
                   _StandingRow(
                     keyPrefix: k,
