@@ -87,10 +87,10 @@ class GroupDuelDayBoard extends ConsumerWidget {
     );
     for (final GroupDuelDayPairDto duel in value.duels) {
       if (duel.first == myUserId) {
-        mine = 'خصمك اليوم: ${duel.secondName ?? duel.second}';
+        mine = 'خصمك اليوم: ${groupDuelMemberName(duel.secondName)}';
         note = _liveNote(duel.firstPoints, duel.secondPoints);
       } else if (duel.second == myUserId) {
-        mine = 'خصمك اليوم: ${duel.firstName ?? duel.first}';
+        mine = 'خصمك اليوم: ${groupDuelMemberName(duel.firstName)}';
         note = _liveNote(duel.secondPoints, duel.firstPoints);
       }
     }
@@ -261,8 +261,9 @@ class _DuelCard extends StatelessWidget {
     final AppTokens tokens = context.tokens;
     final String k = keyPrefix;
     // NKsqd10r2: one sentence for a screen reader instead of three pieces.
-    final String who1 = duel.firstName ?? 'عضو سابق';
-    final String who2 = duel.secondName ?? 'عضو سابق';
+    // NKsqd10r5
+    final String who1 = groupDuelMemberName(duel.firstName);
+    final String who2 = groupDuelMemberName(duel.secondName);
     final String spoken = upcoming && !live
         ? '$who1 ضد $who2، لم تُسجَّل نقاط بعد'
         : '$who1 ضد $who2، النتيجة ${duel.firstPoints} مقابل ${duel.secondPoints}';
@@ -284,7 +285,7 @@ class _DuelCard extends StatelessWidget {
                 children: <Widget>[
                   Expanded(
                     child: Text(
-                      duel.firstName ?? duel.first,
+                      groupDuelMemberName(duel.firstName),
                       key: Key('$k.duel.${duel.first}.name'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -312,7 +313,7 @@ class _DuelCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      duel.secondName ?? duel.second,
+                      groupDuelMemberName(duel.secondName),
                       key: Key('$k.duel.${duel.first}.second'),
                       textAlign: TextAlign.end,
                       maxLines: 1,

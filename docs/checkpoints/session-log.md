@@ -1582,3 +1582,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 2026-12-17 21:29 | Semantics لبطاقة المواجهة (جملة واحدة لقارئ الشاشة) | apps/mobile/lib/features/leaderboards/widgets/group_duel_day_board.dart | analyze واختبارات leaderboards نجحت
 2026-12-17 21:35 | Semantics لصف ترتيب المواجهات (جملة واحدة لقارئ الشاشة) | apps/mobile/lib/features/leaderboards/widgets/group_duel_standings_board.dart | analyze واختبارات leaderboards نجحت
 2026-12-17 21:37 | 10a: groupDuelMemberName بدل المعرّف الخام في نص النتيجة | apps/mobile/lib/features/leaderboards/group_duel_texts.dart apps/mobile/test/features/leaderboards/group_duel_texts_test.dart | analyze واختبارات leaderboards نجحت
+2026-12-17 21:40 | 10b: لوحة يوم المواجهات تعرض عضو سابق بدل المعرّف الخام | apps/mobile/lib/features/leaderboards/widgets/group_duel_day_board.dart | analyze واختبارات leaderboards نجحت
