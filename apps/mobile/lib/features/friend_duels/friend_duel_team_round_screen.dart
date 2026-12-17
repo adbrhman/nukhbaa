@@ -125,6 +125,8 @@ class FriendDuelTeamRoundScreen extends ConsumerWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                  gap,
+                  Text(friendDuelTeamRoundHint, style: soft),
                   if (data.fixtures.any((f) => f.picksHidden))
                     Text(
                       'توقعات زملائك وخصومك في كل مباراة تظهر عند انطلاقها.',
