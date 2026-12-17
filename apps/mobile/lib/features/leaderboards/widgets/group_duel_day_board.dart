@@ -260,7 +260,13 @@ class _DuelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppTokens tokens = context.tokens;
     final String k = keyPrefix;
-    return Padding(
+    // NKsqd10r2: one sentence for a screen reader instead of three pieces.
+    final String who1 = duel.firstName ?? 'عضو سابق';
+    final String who2 = duel.secondName ?? 'عضو سابق';
+    final String spoken = upcoming && !live
+        ? '$who1 ضد $who2، لم تُسجَّل نقاط بعد'
+        : '$who1 ضد $who2، النتيجة ${duel.firstPoints} مقابل ${duel.secondPoints}';
+    final Widget card = Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Material(
         color: tokens.surface,
@@ -334,6 +340,12 @@ class _DuelCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return Semantics(
+      container: true,
+      label: spoken,
+      excludeSemantics: true,
+      child: card,
     );
   }
 }
