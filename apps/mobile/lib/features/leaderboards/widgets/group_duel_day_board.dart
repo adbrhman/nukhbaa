@@ -170,7 +170,9 @@ class GroupDuelDayBoard extends ConsumerWidget {
         // NKsqd10j7
         _fill(
           child: dayRead.when(
-            skipLoadingOnRefresh: false,
+            // NKsqd10r1: the 45 s re-read of an undecided day keeps the
+            // cards on screen instead of swapping them for a spinner.
+            skipLoadingOnRefresh: true,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (error, _) => Center(
               child: TextButton(
