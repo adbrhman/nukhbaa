@@ -155,7 +155,12 @@ class _StandingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppTokens tokens = context.tokens;
     final String k = keyPrefix;
-    return Padding(
+    // NKsqd10r3: one sentence for a screen reader instead of five pieces.
+    final String spoken =
+        'المركز ${row.rank}، ${row.name ?? 'عضو سابق'}${mine ? ' (أنت)' : ''}، '
+        'فوز ${row.wins}، تعادل ${row.draws}، خسارة ${row.losses}، '
+        'نقاط الدوري ${row.leaguePoints}، ${row.pointsFor} نقطة';
+    final Widget line = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.xs,
@@ -233,6 +238,12 @@ class _StandingRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return Semantics(
+      container: true,
+      label: spoken,
+      excludeSemantics: true,
+      child: line,
     );
   }
 }
