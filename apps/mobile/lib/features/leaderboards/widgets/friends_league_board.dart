@@ -27,6 +27,7 @@ import '../../groups/join_group_screen.dart';
 import '../../groups/league_invite.dart';
 import '../../groups/league_invite_sheet.dart';
 import '../../groups/league_standings_text.dart';
+import '../group_duel_providers.dart';
 import '../week_keys.dart';
 import 'group_duel_day_board.dart';
 import 'group_duel_standings_board.dart';
@@ -257,9 +258,9 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   /// on screen read, so the text is the board as the server ranked it, for the
   /// period shown; nothing is ranked here.
   String? _standingsText(GroupDto group) {
-    // A duels league ranks by league points, not points: its text is built
-    // apart (NKwag02f).
-    if (group.system == duelsGroupSystem) return null;
+    // NKwag03a: a duels league shares its cycle standings, by league
+    // points, while they are on screen.
+    if (group.system == duelsGroupSystem) return _duelsStandingsText(group);
     final DateTime now = widget.now?.call() ?? DateTime.now();
     final DateTime today = RiyadhDayTurnover.dayKeyOf(now);
     final String period;
@@ -310,6 +311,32 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
       groupName: group.name,
       periodLabel: period,
       lines: lines,
+      inviteLink: leagueLinkFor(group.inviteCode),
+    );
+  }
+
+  /// The cycle's standings of a duels league as WhatsApp text, or null off the
+  /// standings view and while they are not loaded (NKwag03b). The rows are the
+  /// server's: the place, the league points and the record.
+  String? _duelsStandingsText(GroupDto group) {
+    if (_duelsView != 0) return null;
+    final GroupDuelStandingsDto? standings = _loaded<GroupDuelStandingsDto?>(
+      ref.watch(groupDuelStandingsProvider((groupId: group.id, cycleNo: null))),
+    );
+    if (standings == null) return null;
+    return leagueStandingsText(
+      groupName: group.name,
+      periodLabel: leagueCycleLabel(standings.cycleNo),
+      lines: <LeagueStandingLine>[
+        for (final GroupDuelStandingRowDto row in standings.rows)
+          LeagueStandingLine(
+            rank: row.rank,
+            name: row.name ?? '',
+            score:
+                '${row.leaguePoints} نقاط دوري · فوز ${row.wins} · '
+                'تعادل ${row.draws} · خسارة ${row.losses}',
+          ),
+      ],
       inviteLink: leagueLinkFor(group.inviteCode),
     );
   }

@@ -117,6 +117,69 @@ final class _Server {
         ).toJson(),
       );
     }
+    if (path.startsWith('/groups/g-1/duels-day/')) {
+      return okJsonObject(
+        const GroupDuelDayDto(
+          cycleNo: 2,
+          rosterSize: 2,
+          day: '2026-12-17',
+          status: GroupDuelDayDto.statusUpcoming,
+          duels: <GroupDuelDayPairDto>[
+            GroupDuelDayPairDto(
+              first: 'u-1',
+              firstName: 'Me',
+              firstPoints: 0,
+              second: 'u-2',
+              secondName: 'Friend',
+              secondPoints: 0,
+              result: GroupDuelDayPairDto.resultDraw,
+            ),
+          ],
+        ).toJson(),
+      );
+    }
+    if (path == '/groups/g-1/duels-standings') {
+      if (!ranked) {
+        return http.Response(
+          'null',
+          200,
+          headers: const {'content-type': 'application/json'},
+        );
+      }
+      return okJsonObject(
+        const GroupDuelStandingsDto(
+          cycleNo: 2,
+          startsOn: '2026-12-10',
+          daysInCycle: 11,
+          settledDays: 3,
+          isComplete: false,
+          rows: <GroupDuelStandingRowDto>[
+            GroupDuelStandingRowDto(
+              userId: 'u-1',
+              name: 'Me',
+              rank: 1,
+              played: 3,
+              wins: 2,
+              draws: 1,
+              losses: 0,
+              pointsFor: 20,
+              leaguePoints: 7,
+            ),
+            GroupDuelStandingRowDto(
+              userId: 'u-2',
+              name: 'Friend',
+              rank: 2,
+              played: 3,
+              wins: 1,
+              draws: 1,
+              losses: 1,
+              pointsFor: 15,
+              leaguePoints: 4,
+            ),
+          ],
+        ).toJson(),
+      );
+    }
     if (path == '/me/fixture-predictions') {
       return okJsonList(const []);
     }
@@ -246,5 +309,42 @@ void main() {
 
     expect(find.byKey(const Key('friends.share')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a duels league shares its cycle standings', (tester) async {
+    final List<String> shared = <String>[];
+    await _pump(tester, _Server(system: 'duels'), shared);
+
+    await tester.tap(find.byKey(const Key('friends.share')));
+    await tester.pump();
+
+    expect(shared, <String>[
+      'ترتيب شلة «Office» · الدورة 2\n'
+          '1. Me — 7 نقاط دوري · فوز 2 · تعادل 1 · خسارة 0\n'
+          '2. Friend — 4 نقاط دوري · فوز 1 · تعادل 1 · خسارة 1\n'
+          '\n'
+          'انضم: $_link',
+    ]);
+  });
+
+  testWidgets('the duels button leaves with the standings view', (
+    tester,
+  ) async {
+    await _pump(tester, _Server(system: 'duels'), <String>[]);
+    expect(find.byKey(const Key('friends.share')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('friends.view.1')));
+    await _settle(tester);
+    expect(find.byKey(const Key('friends.share')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('friends.view.0')));
+    await _settle(tester);
+    expect(find.byKey(const Key('friends.share')), findsOneWidget);
+  });
+
+  testWidgets('no duels button before a cycle has standings', (tester) async {
+    await _pump(tester, _Server(system: 'duels', ranked: false), <String>[]);
+
+    expect(find.byKey(const Key('friends.share')), findsNothing);
   });
 }
