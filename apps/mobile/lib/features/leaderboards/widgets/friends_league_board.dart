@@ -613,6 +613,42 @@ class _StartLeague extends StatelessWidget {
             ],
           ),
         ),
+        // NKwag04b: for whoever runs a predictions group in WhatsApp.
+        const SizedBox(height: AppSpacing.md),
+        Container(
+          key: Key('$keyPrefix.start.whatsapp'),
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          decoration: BoxDecoration(
+            color: tokens.surface,
+            borderRadius: AppRadius.brCard,
+            border: Border.all(color: tokens.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                'عندكم توقعات في الواتساب؟',
+                style: text.titleMedium?.copyWith(
+                  color: tokens.textPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'انقل لاعبي جروبك إلى شلة: ينضمون برابط واحد، وتُحسب '
+                'نقاطهم وترتيبهم عنك، فتلصق الترتيب في الجروب بضغطة '
+                'بدل الفرز اليدوي.',
+                style: text.bodyMedium?.copyWith(color: tokens.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              OutlinedButton(
+                key: Key('$keyPrefix.start.whatsapp.create'),
+                onPressed: onCreate,
+                child: const Text('أنشئ شلة لجروبك'),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

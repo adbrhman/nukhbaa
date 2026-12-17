@@ -9,6 +9,7 @@ import 'package:shared/shared.dart';
 import '../../core/config/web_links.dart';
 import '../../core/providers.dart';
 import '../../core/time/riyadh_day_turnover.dart';
+import 'group_system_options.dart';
 
 /// A group's board for a month contest.
 typedef GroupMonthBoardKey = ({String groupId, String seasonId});
@@ -71,8 +72,19 @@ final groupWeekBoardProvider = FutureProvider.autoDispose
 /// The link that opens the app on the invitation to [inviteCode]'s league.
 String leagueLinkFor(String inviteCode) => '$inviteWebBase?league=$inviteCode';
 
+/// What the invitation says the league competes on, by its system (NKwag04a):
+/// the month's ranking, the week's, the day's, or a duel each day. A system
+/// this app does not know gets the plain ranking.
+String _leagueGoal(String system) => switch (system) {
+  weeklyGroupSystem => 'ونتنافس على ترتيب الأسبوع.',
+  dailyGroupSystem => 'ونتنافس على ترتيب اليوم.',
+  duelsGroupSystem => 'ونتواجه كل يوم في مواجهات بين الأعضاء.',
+  GroupDto.defaultSystem => 'ونتنافس على ترتيب الشهر.',
+  _ => 'ونتنافس على الترتيب.',
+};
+
 /// What a player sends to invite a friend into [group].
 String leagueShareText(GroupDto group) =>
-    'انضم إلى شلة «${group.name}» في نُخبة، ونتنافس على ترتيب الشهر.\n'
+    'انضم إلى شلة «${group.name}» في نُخبة، ${_leagueGoal(group.system)}\n'
     '${leagueLinkFor(group.inviteCode)}\n'
     'أو أدخل الرمز: ${group.inviteCode}';
