@@ -31,13 +31,24 @@ String groupDuelCycleLine(int cycleNo, int settledDays, int daysInCycle) =>
 /// What the standings say while every day of the cycle is settled.
 const String groupDuelCycleComplete = 'اكتملت الدورة.';
 
+// NKsqd10r4
+/// Said of a member whose name is gone (they left the group): never the raw
+/// id.
+const String groupDuelFormerMember = 'عضو سابق';
+
+/// A member's name in words; a missing or blank one is [groupDuelFormerMember].
+String groupDuelMemberName(String? name) {
+  final String trimmed = (name ?? '').trim();
+  return trimmed.isEmpty ? groupDuelFormerMember : trimmed;
+}
+
 /// How the duel ended, in words: who won, or a level duel.
 String groupDuelOutcomeLabel(GroupDuelDayPairDto duel) {
   if (duel.firstPoints > duel.secondPoints) {
-    return 'فاز ${duel.firstName ?? duel.first}';
+    return 'فاز ${groupDuelMemberName(duel.firstName)}';
   }
   if (duel.secondPoints > duel.firstPoints) {
-    return 'فاز ${duel.secondName ?? duel.second}';
+    return 'فاز ${groupDuelMemberName(duel.secondName)}';
   }
   return 'تعادل';
 }
