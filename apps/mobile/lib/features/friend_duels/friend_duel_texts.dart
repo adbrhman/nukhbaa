@@ -264,3 +264,12 @@ String friendDuelErrorMessage(AppError error) => switch (error.code) {
   'friend_duel.not_team_room' => 'هذا الإجراء لغرف فرق النخبة فقط.',
   _ => ErrorPresenter.message(error),
 };
+
+/// How a round of a teams room is decided, in the words a player reads.
+const String friendDuelTeamsHowTo =
+    'كل لاعب يتوقع نتائج مباريات الجولة، ونقاط فريقك هي مجموع نقاط لاعبيه، '
+    'ومن لم يتوقع يأخذ صفراً. الفريق الأعلى مجموعاً يفوز بالجولة. '
+    'كل فريق يلاقي بقية الفرق مرة، ثم يلعب الأول ضد الثاني النهائي. '
+    'الرقم الظاهر في جولتك هو نقاط فريقك مقابل نقاط الخصم حتى هذه اللحظة، '
+    'ويتغير مع كل مباراة تنتهي. في قائمة التوقعات: (الخصم) لاعب من الفريق '
+    'المنافس، و(دبل) توقع اختاره صاحبه مضاعفاً.';

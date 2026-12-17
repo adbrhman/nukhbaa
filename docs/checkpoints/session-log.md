@@ -1573,3 +1573,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 2026-12-17 20:17 | ربط قارئي النقاط الحية في GetGroupDuelDay | apps/server/lib/composition/composition_root.dart | analyze واختبار المسار نجحا
 2026-12-17 20:21 | واجهة نقاط مواجهات اليوم الحية + إعادة الجلب كل 45 ثانية | apps/mobile/lib/features/leaderboards/widgets/group_duel_today_card.dart apps/mobile/lib/features/leaderboards/widgets/group_duel_day_board.dart apps/mobile/lib/features/leaderboards/group_duel_providers.dart | analyze واختبارات leaderboards نجحت
 2026-12-17 20:46 | عرض 0 - 0 للأزواج المتعادلة بعد حسم أول مباراة | apps/mobile/lib/features/leaderboards/widgets/group_duel_day_board.dart | analyze واختبارات leaderboards نجحت
+2026-12-17 20:53 | فقرة كيف تُحسم الجولة في غرف الفرق | apps/mobile/lib/features/friend_duels/friend_duel_screen.dart apps/mobile/lib/features/friend_duels/friend_duel_texts.dart | analyze واختبارات friend_duels نجحت
