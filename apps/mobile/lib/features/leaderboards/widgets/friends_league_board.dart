@@ -558,7 +558,12 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   /// The one page of a duels league (NKfrc01): the tabs and the view on
   /// screen as one scroll, so a short screen reaches the day and the
   /// standings by scrolling instead of squeezing them out.
-  List<Widget> _duelsPage(GroupDto group, String k, {required int view}) {
+  List<Widget> _duelsPage(
+    GroupDto group,
+    String k, {
+    required int view,
+    Widget? footer,
+  }) {
     final FriendDuelListDto? rooms = ref
         .watch(friendDuelsProvider(group.id))
         .value;
@@ -598,6 +603,8 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
             _openRooms(group, CreateFriendDuelScreen(groupId: group.id)),
           ),
         ),
+      // NKfrc02: the league's card (invite, share, members) closes the page.
+      ?footer,
       // NKfr01d: the last row clears the bottom bar.
       SizedBox(height: AppSpacing.md + MediaQuery.paddingOf(context).bottom),
     ];
@@ -787,8 +794,11 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                       // its boards are never squeezed out by the rows
                       // above them.
                       children: <Widget>[
-                        ...header,
-                        ..._duelsPage(group, k, view: view),
+                        // NKfrc02: invitations and the leagues row on top, the league's
+                        // card (header[2]) after the day's duels.
+                        header[0],
+                        header[1],
+                        ..._duelsPage(group, k, view: view, footer: header[2]),
                       ],
                     ),
                   )
