@@ -55,15 +55,18 @@ class GroupDuelTodayCard extends ConsumerWidget {
       opponent = first
           ? duel.secondName ?? duel.second
           : duel.firstName ?? duel.first;
+      final int mine = first ? duel.firstPoints : duel.secondPoints;
+      final int theirs = first ? duel.secondPoints : duel.firstPoints;
       if (!value.isUpcoming) {
-        final int mine = first ? duel.firstPoints : duel.secondPoints;
-        final int theirs = first ? duel.secondPoints : duel.firstPoints;
         final String outcome = mine > theirs
             ? 'فزت'
             : mine < theirs
             ? 'خسرت'
             : 'تعادلت';
         note = '$outcome: نقاطك $mine ونقاط خصمك $theirs';
+      } else if (mine > 0 || theirs > 0) {
+        // NKsqd10q5
+        note = 'الآن: نقاطك $mine ونقاط خصمك $theirs. تُحسم بعد آخر مباراة.';
       }
     }
     final bool resting = value.resting == me;

@@ -81,11 +81,14 @@ class GroupDuelDayBoard extends ConsumerWidget {
   Widget _upcomingDay(BuildContext context, GroupDuelDayDto value) {
     final AppTokens tokens = context.tokens;
     String? mine;
+    String note = _liveNote(0, 0); // NKsqd10q6
     for (final GroupDuelDayPairDto duel in value.duels) {
       if (duel.first == myUserId) {
         mine = 'خصمك اليوم: ${duel.secondName ?? duel.second}';
+        note = _liveNote(duel.firstPoints, duel.secondPoints);
       } else if (duel.second == myUserId) {
         mine = 'خصمك اليوم: ${duel.firstName ?? duel.first}';
+        note = _liveNote(duel.secondPoints, duel.firstPoints);
       }
     }
     if (myUserId != null && value.resting == myUserId) {
@@ -111,7 +114,7 @@ class GroupDuelDayBoard extends ConsumerWidget {
                     ),
                   ),
                 Text(
-                  'تُحسب النتيجة بعد انتهاء مباريات اليوم.',
+                  note,
                   textAlign: TextAlign.center,
                   style: context.text.bodySmall?.copyWith(
                     color: tokens.textSecondary,
@@ -277,7 +280,9 @@ class _DuelCard extends StatelessWidget {
                     ),
                     child: Text(
                       // NKsqd10p4
-                      upcoming
+                      upcoming &&
+                              duel.firstPoints == 0 &&
+                              duel.secondPoints == 0
                           ? 'ضد'
                           : '${duel.firstPoints} - ${duel.secondPoints}',
                       key: Key('$k.duel.${duel.first}.points'),
@@ -320,3 +325,10 @@ class _DuelCard extends StatelessWidget {
     );
   }
 }
+
+// NKsqd10q7
+/// The line under today's opponent: the live score once a match is settled,
+/// the waiting line before that.
+String _liveNote(int mine, int theirs) => mine > 0 || theirs > 0
+    ? 'الآن: نقاطك $mine ونقاط خصمك $theirs. تُحسم بعد آخر مباراة.'
+    : 'تُحسب النتيجة بعد انتهاء مباريات اليوم.';

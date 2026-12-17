@@ -7,6 +7,8 @@
 /// `null`s, never errors: the boards say so in words of their own.
 library;
 
+import 'dart:async';
+
 import 'package:contracts/contracts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared/shared.dart';
@@ -26,6 +28,16 @@ final groupDuelDayProvider = FutureProvider.autoDispose
       final api = ref.watch(groupsApiProvider);
       // NKsqd10n6
       final result = await api.duelsDay(key.groupId, key.day, upcoming: true);
+      // NKsqd10q8: an undecided day is read again while it is on screen.
+      if (result case Ok<GroupDuelDayDto?>(:final value)) {
+        if (value != null && value.isUpcoming) {
+          final Timer timer = Timer(
+            const Duration(seconds: 45),
+            ref.invalidateSelf,
+          );
+          ref.onDispose(timer.cancel);
+        }
+      }
       return switch (result) {
         Ok<GroupDuelDayDto?>(:final value) => value,
         Err<GroupDuelDayDto?>(:final error) => throw error,
