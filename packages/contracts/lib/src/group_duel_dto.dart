@@ -174,6 +174,68 @@ final class GroupDuelDayDto {
   };
 }
 
+/// A member's latest settled duel of the cycle, from that member's side.
+///
+/// Server-produced (Axioms 2/5): echoed from the stored duels the standings
+/// are counted from, so it can never disagree with them. The opponent's name
+/// is decoration and is absent when the opponent has none or has left the
+/// group.
+final class GroupDuelLastDuelDto {
+  /// Creates the duel.
+  const GroupDuelLastDuelDto({
+    required this.opponentId,
+    required this.outcome,
+    required this.ownPoints,
+    required this.opponentPoints,
+    this.opponentName,
+  });
+
+  /// Deserializes from a JSON map, tolerating missing keys.
+  factory GroupDuelLastDuelDto.fromJson(Map<String, Object?> json) =>
+      GroupDuelLastDuelDto(
+        opponentId: (json['opponent_id'] as String?) ?? '',
+        opponentName: json['opponent_name'] as String?,
+        outcome: (json['outcome'] as String?) ?? outcomeDraw,
+        ownPoints: (json['own_points'] as int?) ?? 0,
+        opponentPoints: (json['opponent_points'] as int?) ?? 0,
+      );
+
+  /// The token of a duel the member won.
+  static const String outcomeWin = 'win';
+
+  /// The token of a level duel.
+  static const String outcomeDraw = 'draw';
+
+  /// The token of a duel the member lost.
+  static const String outcomeLoss = 'loss';
+
+  /// The member who was faced.
+  final String opponentId;
+
+  /// The opponent's display name; null when the opponent has none or has
+  /// left the group.
+  final String? opponentName;
+
+  /// How the duel ended for the member: one of [outcomeWin], [outcomeDraw]
+  /// or [outcomeLoss].
+  final String outcome;
+
+  /// The member's points that day.
+  final int ownPoints;
+
+  /// The opponent's points that day.
+  final int opponentPoints;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'opponent_id': opponentId,
+    if (opponentName != null) 'opponent_name': opponentName,
+    'outcome': outcome,
+    'own_points': ownPoints,
+    'opponent_points': opponentPoints,
+  };
+}
+
 /// One member's line in the standings of a cycle, with the member's name.
 final class GroupDuelStandingRowDto {
   /// Creates the line.
@@ -187,6 +249,7 @@ final class GroupDuelStandingRowDto {
     required this.pointsFor,
     required this.leaguePoints,
     this.name,
+    this.lastDuel,
   });
 
   /// Deserializes from a JSON map, tolerating missing keys.
@@ -201,6 +264,12 @@ final class GroupDuelStandingRowDto {
         losses: (json['losses'] as int?) ?? 0,
         pointsFor: (json['points_for'] as int?) ?? 0,
         leaguePoints: (json['league_points'] as int?) ?? 0,
+        lastDuel: switch (json['last_duel']) {
+          final Map<String, Object?> duel => GroupDuelLastDuelDto.fromJson(
+            duel,
+          ),
+          _ => null,
+        },
       );
 
   /// The member.
@@ -232,6 +301,10 @@ final class GroupDuelStandingRowDto {
   /// The league points: 3 for a win, 1 for a draw, 0 for a loss.
   final int leaguePoints;
 
+  /// The member's latest settled duel of the cycle; null while the member
+  /// has played none.
+  final GroupDuelLastDuelDto? lastDuel;
+
   /// Serializes to a JSON-encodable map.
   Map<String, Object?> toJson() => <String, Object?>{
     'user_id': userId,
@@ -243,6 +316,8 @@ final class GroupDuelStandingRowDto {
     'losses': losses,
     'points_for': pointsFor,
     'league_points': leaguePoints,
+    if (lastDuel case final GroupDuelLastDuelDto last)
+      'last_duel': last.toJson(),
   };
 }
 

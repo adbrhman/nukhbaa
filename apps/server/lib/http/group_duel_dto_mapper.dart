@@ -60,6 +60,28 @@ GroupDuelDayDto duelDayToDto(GroupDuelDayView day) {
   );
 }
 
+/// The token of [outcome], as the wire carries it.
+String duelOutcomeToken(GroupDuelLastOutcome outcome) => switch (outcome) {
+  GroupDuelLastOutcome.win => GroupDuelLastDuelDto.outcomeWin,
+  GroupDuelLastOutcome.draw => GroupDuelLastDuelDto.outcomeDraw,
+  GroupDuelLastOutcome.loss => GroupDuelLastDuelDto.outcomeLoss,
+};
+
+/// Projects a member's latest duel onto [GroupDuelLastDuelDto]; a member who
+/// has played none stays null.
+GroupDuelLastDuelDto? duelLastDuelToDto(GroupDuelLastDuelView? duel) {
+  if (duel == null) {
+    return null;
+  }
+  return GroupDuelLastDuelDto(
+    opponentId: duel.opponentId.value,
+    opponentName: duel.opponentName,
+    outcome: duelOutcomeToken(duel.outcome),
+    ownPoints: duel.ownPoints,
+    opponentPoints: duel.opponentPoints,
+  );
+}
+
 /// Projects the standings of a cycle ([GroupDuelStandingsView]) onto
 /// [GroupDuelStandingsDto].
 GroupDuelStandingsDto duelStandingsToDto(GroupDuelStandingsView standings) {
@@ -81,6 +103,7 @@ GroupDuelStandingsDto duelStandingsToDto(GroupDuelStandingsView standings) {
           losses: row.losses,
           pointsFor: row.pointsFor,
           leaguePoints: row.leaguePoints,
+          lastDuel: duelLastDuelToDto(row.lastDuel),
         ),
     ],
   );

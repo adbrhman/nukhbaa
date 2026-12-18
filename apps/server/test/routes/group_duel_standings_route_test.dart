@@ -129,6 +129,38 @@ void main() {
     expect(rows.first['rank'], 1);
   });
 
+  test('each member gets the latest duel from their own side', () async {
+    final response = await get(root());
+
+    expect(response.statusCode, HttpStatus.ok);
+    final body = await decodeBody(response);
+    final rows = (body['rows']! as List<Object?>).cast<Map<String, Object?>>();
+    Map<String, Object?> lastOf(String userId) =>
+        (rows.singleWhere((r) => r['user_id'] == userId)['last_duel']!
+                as Map<Object?, Object?>)
+            .cast<String, Object?>();
+
+    final mine = lastOf(kUserId);
+    expect(mine['opponent_id'], kMemberUserId);
+    expect(mine['opponent_name'], 'Friend');
+    expect(mine['outcome'], 'win');
+    expect(mine['own_points'], 9);
+    expect(mine['opponent_points'], 4);
+
+    final theirs = lastOf(kMemberUserId);
+    expect(theirs['opponent_id'], kUserId);
+    expect(theirs['opponent_name'], 'Me');
+    expect(theirs['outcome'], 'loss');
+    expect(theirs['own_points'], 4);
+    expect(theirs['opponent_points'], 9);
+
+    // Neither of the level pair has a name in the roster.
+    final level = lastOf(kOwnerUserId);
+    expect(level['opponent_id'], kNonMemberUserId);
+    expect(level.containsKey('opponent_name'), isFalse);
+    expect(level['outcome'], 'draw');
+  });
+
   test('?cycle= travels to the use case and names the cycle read', () async {
     final response = await get(root(), cycle: '2');
 

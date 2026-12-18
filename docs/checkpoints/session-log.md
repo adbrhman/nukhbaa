@@ -1590,3 +1590,4 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 2026-12-18 13:31 | 14: latest duel of each member in the duel standings view (application) | packages/application/lib/src/group/get_group_duel_standings.dart
 packages/application/lib/src/group/ports/group_duel_cycle_reader.dart
 packages/application/test/group/get_group_duel_standings_test.dart | analyze, import_lint and application group tests passed
+2026-12-18 13:43 | 15: latest duel of each member on the wire (contract + server mapper) | packages/contracts/lib/src/group_duel_dto.dart apps/server/lib/http/group_duel_dto_mapper.dart packages/contracts/test/group_duel_dto_test.dart apps/server/test/routes/group_duel_standings_route_test.dart | analyze, import_lint, contracts and server duel tests passed

@@ -168,6 +168,69 @@ void main() {
       expect(back.rows.last.rank, 2);
     });
 
+    test('round-trips the latest duel of a member, absent when none', () {
+      const dto = GroupDuelStandingsDto(
+        cycleNo: 2,
+        startsOn: '2026-12-08',
+        daysInCycle: 3,
+        settledDays: 1,
+        isComplete: false,
+        rows: <GroupDuelStandingRowDto>[
+          GroupDuelStandingRowDto(
+            userId: 'u-1',
+            name: 'Me',
+            rank: 2,
+            played: 1,
+            wins: 0,
+            draws: 0,
+            losses: 1,
+            pointsFor: 3,
+            leaguePoints: 0,
+            lastDuel: GroupDuelLastDuelDto(
+              opponentId: 'u-2',
+              opponentName: 'Nasser',
+              outcome: GroupDuelLastDuelDto.outcomeLoss,
+              ownPoints: 3,
+              opponentPoints: 6,
+            ),
+          ),
+          GroupDuelStandingRowDto(
+            userId: 'u-3',
+            rank: 3,
+            played: 0,
+            wins: 0,
+            draws: 0,
+            losses: 0,
+            pointsFor: 0,
+            leaguePoints: 0,
+          ),
+        ],
+      );
+
+      final json = dto.toJson();
+      final rows = (json['rows']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      expect(rows.last.containsKey('last_duel'), isFalse);
+
+      final back = GroupDuelStandingsDto.fromJson(json);
+      final last = back.rows.first.lastDuel!;
+      expect(last.opponentId, 'u-2');
+      expect(last.opponentName, 'Nasser');
+      expect(last.outcome, GroupDuelLastDuelDto.outcomeLoss);
+      expect(last.ownPoints, 3);
+      expect(last.opponentPoints, 6);
+      expect(back.rows.last.lastDuel, isNull);
+    });
+
+    test('a latest duel without a name or keys reads as a level duel', () {
+      final dto = GroupDuelLastDuelDto.fromJson(const <String, Object?>{});
+
+      expect(dto.opponentId, '');
+      expect(dto.opponentName, isNull);
+      expect(dto.outcome, GroupDuelLastDuelDto.outcomeDraw);
+      expect(dto.toJson().containsKey('opponent_name'), isFalse);
+    });
+
     test('reads a legacy body with missing keys', () {
       final dto = GroupDuelStandingsDto.fromJson(const <String, Object?>{});
 
