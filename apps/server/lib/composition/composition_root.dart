@@ -5848,6 +5848,9 @@ final class CompositionRoot {
       // already reads; one player a request, audited before served.
       exportPlayerDetails: ExportPlayerDetails(
         users: userAdminRepository, // already built
+        participantUser: PostgresPlayerExportReader(
+          connection,
+        ).userOfParticipant,
         source: ReadPlayerExport(
           player: PostgresPlayerExportReader(connection).playerOf,
           months: PostgresPlayerExportReader(connection).monthsOf,

@@ -66,6 +66,43 @@ order by d.created_at, d.id
     }
   }
 
+  static const String _participantSql = '''
+select user_id
+from competition.participants
+where id = @participant_id::uuid
+''';
+
+  /// NK430: the account behind one season-participant id (the id the
+  /// boards carry), or null when no such participant exists. One select.
+  Future<Result<UserId?>> userOfParticipant(String participantId) async {
+    try {
+      final rows = await _connection.query(
+        _participantSql,
+        parameters: {'participant_id': participantId},
+      );
+      if (rows is Err<List<Map<String, dynamic>>>) {
+        return Result.err(rows.error);
+      }
+      final list = (rows as Ok<List<Map<String, dynamic>>>).value;
+      if (list.isEmpty) {
+        return const Result.ok(null);
+      }
+      final parsed = UserId.tryParse(list.first['user_id'] as String);
+      if (parsed is Err<UserId>) {
+        return Result.err(parsed.error);
+      }
+      return Result.ok((parsed as Ok<UserId>).value);
+    } on Object catch (cause) {
+      return Result.err(
+        AppError.transient(
+          'admin.export_unavailable',
+          'The read failed',
+          cause,
+        ),
+      );
+    }
+  }
+
   /// The head-to-head months he sat in, first days, oldest first.
   Future<Result<List<DateTime>>> monthsOf(UserId user) async {
     try {

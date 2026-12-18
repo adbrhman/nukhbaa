@@ -37,9 +37,20 @@ Future<Response> onRequest(RequestContext context, String id) async {
       body: 'scope and format are required',
     );
   }
+  // NK430: the boards carry a season-participant id; `id_kind=participant`
+  // says the path id is that one, resolved to the account on the server.
+  final idKind = context.request.uri.queryParameters['id_kind'];
+  if (idKind != null && idKind != 'user' && idKind != 'participant') {
+    return Response(
+      statusCode: HttpStatus.badRequest,
+      body: 'id_kind must be user or participant',
+    );
+  }
+  final byParticipant = idKind == 'participant';
   final result = await root.exportPlayerDetails(
     principal: principal,
     userId: id,
+    byParticipant: byParticipant,
     scope: scope,
     format: format,
   );

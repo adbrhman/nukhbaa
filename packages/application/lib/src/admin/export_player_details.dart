@@ -21,6 +21,7 @@ final class ExportPlayerDetails {
     required PlayerExportSource source,
     required OwnerNotices owners,
     required AuditRecorder auditRecorder,
+    this.participantUser,
   }) : _users = users,
        _source = source,
        _owners = owners,
@@ -30,6 +31,11 @@ final class ExportPlayerDetails {
   final PlayerExportSource _source;
   final OwnerNotices _owners;
   final AuditRecorder _audit;
+
+  /// NK430: the account behind a season-participant id, the id the boards
+  /// carry (null when no such participant). Read only for a call that says
+  /// `byParticipant`, and only AFTER the owner gate.
+  final Future<Result<UserId?>> Function(String participantId)? participantUser;
 
   static const Set<String> _scopes = {'h2h', 'monthly', 'friends', 'all'};
   static const Set<String> _formats = {'xlsx', 'pdf'};
@@ -42,6 +48,7 @@ final class ExportPlayerDetails {
     required String userId,
     required String scope,
     required String format,
+    bool byParticipant = false,
   }) async {
     final auth = Authorization.requireRole(principal, PlatformRole.admin);
     if (auth is Err<AuthenticatedUser>) {
@@ -67,7 +74,7 @@ final class ExportPlayerDetails {
     if (id is Err<UserId>) {
       return Result.err(id.error);
     }
-    final user = (id as Ok<UserId>).value;
+    var user = (id as Ok<UserId>).value;
     final isOwner = await _owners.isOwner(principal.userId);
     if (isOwner is Err<bool>) {
       return Result.err(isOwner.error);
@@ -79,6 +86,33 @@ final class ExportPlayerDetails {
           'Exporting a player details is for the owner alone',
         ),
       );
+    }
+    if (byParticipant) {
+      // NK430: the owner gate above has run, so an unknown participant
+      // answers the owner alone (no lookup oracle for any other caller).
+      final resolve = participantUser;
+      if (resolve == null) {
+        return const Result.err(
+          AppError.validation(
+            'admin.export_participant_unsupported',
+            'This export was not wired to read a participant id',
+          ),
+        );
+      }
+      final resolved = await resolve(userId);
+      if (resolved is Err<UserId?>) {
+        return Result.err(resolved.error);
+      }
+      final account = (resolved as Ok<UserId?>).value;
+      if (account == null) {
+        return const Result.err(
+          AppError.invariant(
+            'admin.participant_not_found',
+            'No such player to export',
+          ),
+        );
+      }
+      user = account;
     }
     final found = await _users.findUserById(user);
     if (found is Err<User?>) {
