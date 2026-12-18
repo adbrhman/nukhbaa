@@ -44,6 +44,61 @@ void main() {
     expect(second, isNot(contains('u-2')));
   });
 
+  // NKsqd16
+  test('the last duel is said from the member side, own points first', () {
+    GroupDuelLastDuelDto duel(
+      String outcome,
+      int own,
+      int other, {
+      String? name = 'ناصر',
+    }) => GroupDuelLastDuelDto(
+      opponentId: 'u-2',
+      opponentName: name,
+      outcome: outcome,
+      ownPoints: own,
+      opponentPoints: other,
+    );
+
+    expect(
+      groupDuelLastDuelLabel(duel(GroupDuelLastDuelDto.outcomeLoss, 3, 6)),
+      'آخر مواجهة: خسر أمام ناصر 3–6',
+    );
+    expect(
+      groupDuelLastDuelLabel(duel(GroupDuelLastDuelDto.outcomeWin, 9, 4)),
+      'آخر مواجهة: فاز على ناصر 9–4',
+    );
+    expect(
+      groupDuelLastDuelLabel(duel(GroupDuelLastDuelDto.outcomeDraw, 5, 5)),
+      'آخر مواجهة: تعادل مع ناصر 5–5',
+    );
+  });
+
+  // NKsqd16
+  test('the last duel never shows a raw id and says nothing when unknown', () {
+    final String? former = groupDuelLastDuelLabel(
+      const GroupDuelLastDuelDto(
+        opponentId: 'u-2',
+        outcome: GroupDuelLastDuelDto.outcomeWin,
+        ownPoints: 2,
+        opponentPoints: 1,
+      ),
+    );
+    expect(former, contains(groupDuelFormerMember));
+    expect(former, isNot(contains('u-2')));
+    expect(groupDuelLastDuelLabel(null), isNull);
+    expect(
+      groupDuelLastDuelLabel(
+        const GroupDuelLastDuelDto(
+          opponentId: 'u-2',
+          outcome: 'forfeit',
+          ownPoints: 0,
+          opponentPoints: 0,
+        ),
+      ),
+      isNull,
+    );
+  });
+
   test('the outcome names the winner when the name is known', () {
     expect(
       groupDuelOutcomeLabel(

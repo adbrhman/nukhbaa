@@ -168,11 +168,13 @@ class _StandingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppTokens tokens = context.tokens;
     final String k = keyPrefix;
+    final String? lastLine = groupDuelLastDuelLabel(row.lastDuel); // NKsqd16
     // NKsqd10r3: one sentence for a screen reader instead of five pieces.
     final String spoken =
         'المركز ${row.rank}${shared ? ' ($groupDuelSharedRank)' : ''}، ${groupDuelMemberName(row.name)}${mine ? ' (أنت)' : ''}، '
         'فوز ${row.wins}، تعادل ${row.draws}، خسارة ${row.losses}، '
-        'نقاط الدوري ${row.leaguePoints}، نقاط المباريات ${row.pointsFor}';
+        'نقاط الدوري ${row.leaguePoints}، نقاط المباريات ${row.pointsFor}'
+        '${lastLine == null ? '' : '، $lastLine'}';
     final Widget line = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -241,6 +243,18 @@ class _StandingRow extends StatelessWidget {
                         color: tokens.textSecondary,
                       ),
                     ),
+                    if (lastLine != null) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        lastLine,
+                        key: Key('$k.item.${row.userId}.lastDuel'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.bodySmall?.copyWith(
+                          color: tokens.textSecondary,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

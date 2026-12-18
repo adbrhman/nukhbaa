@@ -126,6 +126,63 @@ Map<String, Object?> _tiedCycle() => GroupDuelStandingsDto(
   ],
 ).toJson();
 
+// NKsqd16: the leader won 9-4, the second lost 4-9, the last has not played.
+Map<String, Object?> _dueledCycle() => GroupDuelStandingsDto(
+  cycleNo: 2,
+  startsOn: '2026-12-08',
+  daysInCycle: 4,
+  settledDays: 1,
+  isComplete: false,
+  rows: <GroupDuelStandingRowDto>[
+    GroupDuelStandingRowDto(
+      userId: 'u-2',
+      name: 'Friend',
+      rank: 1,
+      played: 1,
+      wins: 1,
+      draws: 0,
+      losses: 0,
+      pointsFor: 9,
+      leaguePoints: 3,
+      lastDuel: GroupDuelLastDuelDto(
+        opponentId: 'u-1',
+        opponentName: 'Me',
+        outcome: GroupDuelLastDuelDto.outcomeWin,
+        ownPoints: 9,
+        opponentPoints: 4,
+      ),
+    ),
+    GroupDuelStandingRowDto(
+      userId: 'u-1',
+      name: 'Me',
+      rank: 2,
+      played: 1,
+      wins: 0,
+      draws: 0,
+      losses: 1,
+      pointsFor: 4,
+      leaguePoints: 0,
+      lastDuel: GroupDuelLastDuelDto(
+        opponentId: 'u-2',
+        opponentName: 'Friend',
+        outcome: GroupDuelLastDuelDto.outcomeLoss,
+        ownPoints: 4,
+        opponentPoints: 9,
+      ),
+    ),
+    GroupDuelStandingRowDto(
+      userId: 'u-9',
+      rank: 3,
+      played: 0,
+      wins: 0,
+      draws: 0,
+      losses: 0,
+      pointsFor: 0,
+      leaguePoints: 0,
+    ),
+  ],
+).toJson();
+
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 8; i++) {
     await tester.pump(const Duration(milliseconds: 250));
@@ -234,6 +291,33 @@ void main() {
           .data,
       'مشترك',
     );
+  });
+
+  // NKsqd16
+  testWidgets('each member sees their latest duel from their own side', (
+    tester,
+  ) async {
+    await _pump(tester, _Server(standings: _dueledCycle()));
+
+    String lastOf(String id) =>
+        tester.widget<Text>(find.byKey(Key('duels.item.$id.lastDuel'))).data!;
+    expect(lastOf('u-2'), 'آخر مواجهة: فاز على Me 9–4');
+    expect(lastOf('u-1'), 'آخر مواجهة: خسر أمام Friend 4–9');
+    // Who has played none has no line at all.
+    expect(find.byKey(const Key('duels.item.u-9.lastDuel')), findsNothing);
+  });
+
+  // NKsqd16
+  testWidgets('the last duel line holds at 360px and text x2', (tester) async {
+    await _pump(
+      tester,
+      _Server(standings: _dueledCycle()),
+      size: const Size(360, 1200),
+      textScale: 2,
+    );
+
+    expect(find.byKey(const Key('duels.item.u-1.lastDuel')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a cycle that does not exist says so in words', (tester) async {

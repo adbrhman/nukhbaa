@@ -57,6 +57,27 @@ String groupDuelOutcomeLabel(GroupDuelDayPairDto duel) {
 String groupDuelRecordLabel(int wins, int draws, int losses) =>
     'فوز $wins · تعادل $draws · خسارة $losses';
 
+// NKsqd16
+/// The word before a member's latest duel in the standings.
+const String groupDuelLastDuelPrefix = 'آخر مواجهة';
+
+/// A member's latest duel from the member's side, own points first.
+///
+/// Null (no line) when the member has played none or the outcome token is
+/// one this build does not know.
+String? groupDuelLastDuelLabel(GroupDuelLastDuelDto? duel) {
+  if (duel == null) return null;
+  final String opponent = groupDuelMemberName(duel.opponentName);
+  final String score = '${duel.ownPoints}–${duel.opponentPoints}';
+  final String? said = switch (duel.outcome) {
+    GroupDuelLastDuelDto.outcomeWin => 'فاز على $opponent $score',
+    GroupDuelLastDuelDto.outcomeLoss => 'خسر أمام $opponent $score',
+    GroupDuelLastDuelDto.outcomeDraw => 'تعادل مع $opponent $score',
+    _ => null,
+  };
+  return said == null ? null : '$groupDuelLastDuelPrefix: $said';
+}
+
 // NKsqd12
 /// Names the big number of a standings line.
 const String groupDuelLeagueUnit = 'نقطة دوري';
