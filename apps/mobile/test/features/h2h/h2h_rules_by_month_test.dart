@@ -56,8 +56,9 @@ void main() {
 
     test('December 2026 and every later month read the December rules', () {
       expect(h2hRulesForMonth('2026-12-01'), same(h2hDecemberRules));
-      expect(h2hRulesForMonth('2027-01-01'), same(h2hDecemberRules));
-      expect(h2hRulesForMonth('2028-06-01'), same(h2hDecemberRules));
+      // NK428: January 2027 on read their own list.
+      expect(h2hRulesForMonth('2027-01-01'), same(h2hJanuaryRules));
+      expect(h2hRulesForMonth('2028-06-01'), same(h2hJanuaryRules));
     });
 
     // NK279: December tells the league going on past the month's end.

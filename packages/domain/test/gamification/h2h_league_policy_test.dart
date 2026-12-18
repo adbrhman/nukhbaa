@@ -457,6 +457,31 @@ void main() {
     });
 
     // NK172 December policy tests
+    test('NK428: from January 2027 a swap keeps every player his own '
+        'points, and November and December keep the seat-record rule', () {
+      final november = DateTime.utc(2026, 11, 10);
+      final december = DateTime.utc(2026, 12, 10);
+      final january = DateTime.utc(2027, 1, 10);
+      final february = DateTime.utc(2027, 2, 10);
+      expect(H2hLeaguePolicy.usesOwnRecordRules(november), isFalse);
+      expect(H2hLeaguePolicy.usesOwnRecordRules(december), isFalse);
+      expect(H2hLeaguePolicy.usesOwnRecordRules(january), isTrue);
+      expect(H2hLeaguePolicy.usesOwnRecordRules(february), isTrue);
+      // The gate holds for every round, not only round 7.
+      expect(
+        H2hLeaguePolicy.seatKeepsRecord(day: january, fromRound: 1),
+        isFalse,
+      );
+      expect(
+        H2hLeaguePolicy.seatKeepsRecord(day: january, fromRound: 10),
+        isFalse,
+      );
+      expect(
+        H2hLeaguePolicy.seatKeepsRecord(day: december, fromRound: 4),
+        isTrue,
+      );
+    });
+
     test('the month gate leaves November intact and begins in December', () {
       expect(
         H2hLeaguePolicy.usesDecemberRules(DateTime.utc(2026, 11, 30)),

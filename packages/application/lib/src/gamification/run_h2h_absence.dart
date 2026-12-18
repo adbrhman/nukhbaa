@@ -252,9 +252,11 @@ final class RunH2hAbsence {
 
   /// The push to a player of the waiting list who took a vacant seat, in
   /// group [group] from round [round].
-  static String filledBody(int group, int round) =>
+  /// NK428: [keepsRecord] false (January 2027 on) -- his own points go
+  /// with him to the new seat.
+  static String filledBody(int group, int round, {bool keepsRecord = false}) =>
       'لالتزامك انتقلت من قائمة الانتظار إلى المجموعة $group من الجولة '
-      '$round، وتأخذ نقاط المقعد الذي جلست فيه.';
+      '$round، ${keepsRecord ? 'وتأخذ نقاط المقعد الذي جلست فيه.' : 'ونقاطك معك.'}';
 
   /// The push to a relegated player.
   static const String relegatedTitle = 'هبطت من مجموعتك';
@@ -1004,7 +1006,15 @@ Future<void> _tellFill(
     await sender.send(
       tokens: tokens.value,
       title: RunH2hAbsence.promotedTitle(number),
-      body: RunH2hAbsence.filledBody(number, round),
+      // NK428: from January 2027 the vacancy fill keeps his own points.
+      body: RunH2hAbsence.filledBody(
+        number,
+        round,
+        keepsRecord: H2hLeaguePolicy.seatKeepsRecord(
+          day: state.monthStart,
+          fromRound: round,
+        ),
+      ),
       link: PushLink.h2h,
     );
   }

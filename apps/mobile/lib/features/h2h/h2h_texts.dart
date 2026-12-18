@@ -462,6 +462,18 @@ const List<String> h2hDecemberRules = <String>[
   'المجموعة التي تبدأ وقد بقي لها أقل من 7 جولات تلعبها وتُحفظ نتائجها.',
 ];
 
+/// NK428 (owner, 2026-12-18): the rules of January 2027 on, the December
+/// list with the one seat-record line replaced -- every player keeps his
+/// own points and continues from his new seat.
+final List<String> h2hJanuaryRules = List<String>.unmodifiable(<String>[
+  for (final line in h2hDecemberRules)
+    line.replaceAll(
+      'وتبقى نقاط المقعد مع المقعد: يأخذ نقاطك '
+          'وتأخذ نقاطه. ',
+      'ويحتفظ كل لاعب بنقاطه ويكمل من مقعده الجديد. ',
+    ),
+]);
+
 /// Rules of November 2026, the first month of the elite draw (NK182, NK183).
 const List<String> h2hNovemberRules = <String>[
   'في أول الشهر يُختار 80 لاعباً: الأقل غياباً عن توقّع مباريات الشهر '
@@ -501,7 +513,16 @@ bool h2hUsesDecemberRules(String monthStart) {
 /// The rules displayed for [monthStart]: December 2026 on read the eight even
 /// groups and the bracket cup (NK276, NK362C), November 2026 has the
 /// elite draw's rules, earlier months the ladder's.
+/// NK428: from January 2027 the own-record rules.
+bool h2hUsesJanuaryRules(String monthStart) {
+  final date = DateTime.tryParse(monthStart);
+  return date != null &&
+      (date.year > 2027 || (date.year == 2027 && date.month >= 1));
+}
+
 List<String> h2hRulesForMonth(String monthStart) {
+  // NK428: January 2027 on read their own list.
+  if (h2hUsesJanuaryRules(monthStart)) return h2hJanuaryRules;
   if (h2hUsesDecemberRules(monthStart)) return h2hDecemberRules;
   if (h2hUsesEliteDraw(monthStart)) return h2hNovemberRules;
   return h2hRules;

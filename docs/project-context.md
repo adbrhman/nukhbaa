@@ -10267,6 +10267,16 @@ The owner asked on 2026-12-04 for a "Week" tab on the leaderboards, a champion o
 
 <!-- NK_WAG_05 -->
 
+### Every player keeps his own month from January 2027 (script 428a, NK428, owner 2026-12-18)
+
+Owner decision 2026-12-18: from **January 2027** every seat swap -- up, down, by absence or by admin, any round, a waiting-list fill included -- passes **NO seat record** on. Each player keeps his own points, results and matches and continues from his new seat. November and December 2026 stay exactly as played; no data is migrated or rewritten.
+
+- **Domain**: `H2hLeaguePolicy.seatKeepsRecord` reads a new `usesOwnRecordRules(DateTime)` gate first (the same pattern as `usesDecemberRules`); the gate is judged by **the month being evaluated, never today** -- a December 2026 cycle settled late keeps the seat-record rule. The vacant-seat pass rule (NK278) reads the same gate: nothing passes on from January 2027.
+- **Consumers** (all inherit the fix through `seatRecords` / `H2hMonthBook.standings` / `placingsOf`): the tables of `GetMyH2hLeague`, the owner's cup `RunH2hCup`, `CloseH2hMonth`. `H2hStanding.counted` is null from January 2027 (the member's own matches are his whole month).
+- **Pushes**: `RunH2hAbsence.relegatedBody` / `promotedBody` already carried `keepsRecord`; `filledBody` (the waiting-list fill) now carries it too -- from January 2027 «ونقاطك معك» instead of «وتأخذ نقاط المقعد الذي جلست فيه».
+- **Mobile**: a `h2hJanuaryRules` list (the December list with the one seat-record line replaced) and `h2hRulesForMonth` returns it from January 2027; the hand-relegation dialog says both eras. The rules screen, the rounds screen and the table inherit it.
+- **Tests**: the gate's own domain test; the month book keeps his own month for January rounds 1/4/10 (`counted` null, the parts his own) and a January vacancy fill inherits nothing; `h2hRulesForMonth('2027-01-01')` is `h2hJanuaryRules`. The November and December tests stay as they are.
+
 ### Sharing a friends' league's standings, and a way in for WhatsApp predictions groups (scripts wag01 to wag05, 2026-12-17)
 
 - **Ask**: the owner of a predictions group in WhatsApp (six players or more) moves his players into a league, so he stops sorting by hand and pastes the ranking into WhatsApp with one tap. Plan and decisions: `docs/handoff/whatsapp-groups-plan.md`.

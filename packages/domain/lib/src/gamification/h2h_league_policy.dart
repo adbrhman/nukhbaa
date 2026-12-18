@@ -550,7 +550,23 @@ final class H2hLeaguePolicy {
   static bool seatKeepsRecord({
     required DateTime day,
     required int fromRound,
-  }) => usesWalkoverRule(day: day, round: fromRound);
+  }) =>
+      // NK428 (owner, 2026-12-18): from January 2027 a swap passes NO
+      // seat record on; every player keeps his own points and
+      // continues from his new seat. November and December 2026 keep
+      // the seat-record rule they were played under.
+      !usesOwnRecordRules(day) && usesWalkoverRule(day: day, round: fromRound);
+
+  /// NK428: from January 2027 every player keeps his own month. The
+  /// gate is the month being evaluated, never today: a December 2026
+  /// cycle played in January stays under the seat-record rule, and a
+  /// January cycle stays under the own-record rule however late it is
+  /// read.
+  static bool usesOwnRecordRules(DateTime day) {
+    final month = DateTime.utc(day.year, day.month);
+    final january2027 = DateTime.utc(2027, 1);
+    return !month.isBefore(january2027);
+  }
 
   /// Where each member's part of one group's table goes once the seats'
   /// records stay with their seats (NK216).
@@ -597,6 +613,8 @@ final class H2hLeaguePolicy {
             until != null &&
             (next.fromRound == until + 1 ||
                 (usesDecemberRules(day) && next.fromRound > until)) &&
+            // NK428: no record passes on from January 2027.
+            !usesOwnRecordRules(day) &&
             next.userId != holder.userId &&
             seatKeepsRecord(day: day, fromRound: next.fromRound);
         if (passes) {
