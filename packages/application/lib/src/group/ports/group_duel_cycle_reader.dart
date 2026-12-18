@@ -31,8 +31,8 @@ final class GroupDuelCycleRead {
   /// How many days of the cycle are settled (cancelled days take no number).
   final int settledDays;
 
-  /// Every duel played in the settled days of the cycle, with the points and
-  /// the result as stored.
+  /// Every duel played in the settled days of the cycle, oldest day first,
+  /// with the points and the result as stored.
   final List<GroupDuelMeeting> meetings;
 }
 

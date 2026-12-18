@@ -19,6 +19,7 @@ final class GroupDuelStandingRowView {
     required this.pointsFor,
     required this.leaguePoints,
     this.name,
+    this.lastDuel,
   });
 
   /// The member.
@@ -49,6 +50,53 @@ final class GroupDuelStandingRowView {
 
   /// The league points: 3 for a win, 1 for a draw, 0 for a loss.
   final int leaguePoints;
+
+  /// The member's latest settled duel of the cycle; null while the member
+  /// has played none.
+  final GroupDuelLastDuelView? lastDuel;
+}
+
+/// How a member's latest duel ended, from that member's own side.
+enum GroupDuelLastOutcome {
+  /// The member scored more.
+  win,
+
+  /// Both scored the same.
+  draw,
+
+  /// The member scored less.
+  loss,
+}
+
+/// A member's latest settled duel of the cycle, from that member's side.
+///
+/// It is read from the same stored duels the standings are counted from, so
+/// it can never disagree with them.
+final class GroupDuelLastDuelView {
+  /// Creates the view of one duel.
+  const GroupDuelLastDuelView({
+    required this.opponentId,
+    required this.outcome,
+    required this.ownPoints,
+    required this.opponentPoints,
+    this.opponentName,
+  });
+
+  /// The member who was faced.
+  final UserId opponentId;
+
+  /// The opponent's display name; null when the opponent has none or has
+  /// left the group.
+  final String? opponentName;
+
+  /// How the duel ended for the member.
+  final GroupDuelLastOutcome outcome;
+
+  /// The member's points that day.
+  final int ownPoints;
+
+  /// The opponent's points that day.
+  final int opponentPoints;
 }
 
 /// The standings of one cycle of a duels group as a member sees them.
@@ -187,6 +235,10 @@ final class GetGroupDuelStandings {
         (standings as Ok<List<GroupDuelStandingRow>>).value;
 
     final Map<String, String> names = await _names(group);
+    final Map<String, GroupDuelLastDuelView> lastDuels = _lastDuels(
+      cycle.meetings,
+      names,
+    );
     return Result.ok(
       GroupDuelStandingsView(
         groupId: cycle.groupId,
@@ -206,10 +258,48 @@ final class GetGroupDuelStandings {
               losses: row.losses,
               pointsFor: row.pointsFor,
               leaguePoints: row.leaguePoints,
+              lastDuel: lastDuels[row.userId.value],
             ),
         ],
       ),
     );
+  }
+
+  /// The latest duel of every member who played, from that member's side.
+  ///
+  /// The port lists the duels oldest first, so the last one met for a member
+  /// is the latest.
+  static Map<String, GroupDuelLastDuelView> _lastDuels(
+    List<GroupDuelMeeting> meetings,
+    Map<String, String> names,
+  ) {
+    final Map<String, GroupDuelLastDuelView> latest =
+        <String, GroupDuelLastDuelView>{};
+    for (final GroupDuelMeeting meeting in meetings) {
+      latest[meeting.first.value] = GroupDuelLastDuelView(
+        opponentId: meeting.second,
+        opponentName: names[meeting.second.value],
+        outcome: switch (meeting.result) {
+          GroupDuelResult.firstWins => GroupDuelLastOutcome.win,
+          GroupDuelResult.secondWins => GroupDuelLastOutcome.loss,
+          GroupDuelResult.draw => GroupDuelLastOutcome.draw,
+        },
+        ownPoints: meeting.firstPoints,
+        opponentPoints: meeting.secondPoints,
+      );
+      latest[meeting.second.value] = GroupDuelLastDuelView(
+        opponentId: meeting.first,
+        opponentName: names[meeting.first.value],
+        outcome: switch (meeting.result) {
+          GroupDuelResult.firstWins => GroupDuelLastOutcome.loss,
+          GroupDuelResult.secondWins => GroupDuelLastOutcome.win,
+          GroupDuelResult.draw => GroupDuelLastOutcome.draw,
+        },
+        ownPoints: meeting.secondPoints,
+        opponentPoints: meeting.firstPoints,
+      );
+    }
+    return latest;
   }
 
   Future<Map<String, String>> _names(GroupId group) async {

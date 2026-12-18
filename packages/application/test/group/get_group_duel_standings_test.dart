@@ -177,6 +177,91 @@ void main() {
       expect(gone.leaguePoints, 1);
     });
 
+    test('gives each member the latest duel from their own side', () async {
+      final _Cycles cycles = _Cycles(
+        read: _cycle(
+          settledDays: 2,
+          meetings: <GroupDuelMeeting>[
+            const GroupDuelMeeting(
+              first: UserId(_me),
+              second: UserId(_friend),
+              firstPoints: 9,
+              secondPoints: 4,
+              result: GroupDuelResult.firstWins,
+            ),
+            const GroupDuelMeeting(
+              first: UserId(_third),
+              second: UserId(_me),
+              firstPoints: 6,
+              secondPoints: 3,
+              result: GroupDuelResult.firstWins,
+            ),
+          ],
+        ),
+      );
+
+      final GroupDuelStandingsView view = _viewOf(
+        await _call(_useCase(cycles)),
+      );
+
+      GroupDuelStandingRowView rowOf(String id) => view.rows.firstWhere(
+        (GroupDuelStandingRowView r) => r.userId.value == id,
+      );
+      final GroupDuelLastDuelView mine = rowOf(_me).lastDuel!;
+      expect(mine.opponentId.value, _third);
+      expect(mine.opponentName, 'Third');
+      expect(mine.outcome, GroupDuelLastOutcome.loss);
+      expect(mine.ownPoints, 3);
+      expect(mine.opponentPoints, 6);
+      final GroupDuelLastDuelView theirs = rowOf(_third).lastDuel!;
+      expect(theirs.opponentId.value, _me);
+      expect(theirs.outcome, GroupDuelLastOutcome.win);
+      expect(theirs.ownPoints, 6);
+      expect(theirs.opponentPoints, 3);
+      final GroupDuelLastDuelView beaten = rowOf(_friend).lastDuel!;
+      expect(beaten.opponentId.value, _me);
+      expect(beaten.outcome, GroupDuelLastOutcome.loss);
+      expect(beaten.ownPoints, 4);
+      expect(beaten.opponentPoints, 9);
+      expect(rowOf(_left).lastDuel, isNull);
+    });
+
+    test(
+      'reports a level duel as a draw, and a left opponent unnamed',
+      () async {
+        final _Cycles cycles = _Cycles(read: _cycle());
+
+        final GroupDuelStandingsView view = _viewOf(
+          await _call(_useCase(cycles)),
+        );
+
+        final GroupDuelLastDuelView third = view.rows
+            .firstWhere(
+              (GroupDuelStandingRowView r) => r.userId.value == _third,
+            )
+            .lastDuel!;
+        expect(third.outcome, GroupDuelLastOutcome.draw);
+        expect(third.opponentId.value, _left);
+        expect(third.opponentName, isNull);
+        expect(third.ownPoints, 5);
+        expect(third.opponentPoints, 5);
+      },
+    );
+
+    test('gives nobody a latest duel before any duel is played', () async {
+      final _Cycles cycles = _Cycles(
+        read: _cycle(settledDays: 0, meetings: <GroupDuelMeeting>[]),
+      );
+
+      final GroupDuelStandingsView view = _viewOf(
+        await _call(_useCase(cycles)),
+      );
+
+      for (final GroupDuelStandingRowView row in view.rows) {
+        expect(row.lastDuel, isNull);
+      }
+    });
+
     test('gives a member who has not played a line of zeros', () async {
       final _Cycles cycles = _Cycles(
         read: _cycle(settledDays: 0, meetings: <GroupDuelMeeting>[]),

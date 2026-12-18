@@ -1587,3 +1587,6 @@ Supabase. لا كود. الحدّ أسبوع لا سنة.
 2026-12-17 21:50 | 10d2: صف ترتيب المواجهات يعرض عضو سابق بدل المعرّف الخام (واختباره يتوقعه) | apps/mobile/lib/features/leaderboards/widgets/group_duel_standings_board.dart apps/mobile/test/features/leaderboards/group_duel_standings_board_test.dart | analyze واختبارات leaderboards نجحت
 2026-12-18 13:19 | 12: duel standings name both numbers (league / match points) and say the tie-break once | apps/mobile/lib/features/leaderboards/group_duel_texts.dart apps/mobile/lib/features/leaderboards/widgets/group_duel_standings_board.dart apps/mobile/test/features/leaderboards/group_duel_standings_board_test.dart | analyze and duel tests passed
 2026-12-18 13:23 | 13: duel standings mark members who share a place | apps/mobile/lib/features/leaderboards/group_duel_texts.dart apps/mobile/lib/features/leaderboards/widgets/group_duel_standings_board.dart apps/mobile/test/features/leaderboards/group_duel_standings_board_test.dart | analyze and duel tests passed
+2026-12-18 13:31 | 14: latest duel of each member in the duel standings view (application) | packages/application/lib/src/group/get_group_duel_standings.dart
+packages/application/lib/src/group/ports/group_duel_cycle_reader.dart
+packages/application/test/group/get_group_duel_standings_test.dart | analyze, import_lint and application group tests passed
