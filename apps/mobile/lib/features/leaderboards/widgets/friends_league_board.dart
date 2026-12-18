@@ -361,6 +361,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
         ],
         byId: widget.myUserId,
         byName: widget.myDisplayName,
+        pointsLabel: _leaguePointsLabel,
       );
     }
     if (group.system == weeklyGroupSystem) {
@@ -852,6 +853,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   required List<_StatusRow> rows,
   String? byId,
   String? byName,
+  String Function(int points) pointsLabel = _pointsLabel,
 }) {
   if (byId == null && byName == null) return null;
   int index = -1;
@@ -880,12 +882,12 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   final _StatusRow mine = rows[index];
   if (mine.rank == 1) {
     return (
-      headline: 'أنت المتصدّر · ${_pointsLabel(mine.points)}',
+      headline: 'أنت المتصدّر · ${pointsLabel(mine.points)}',
       detail: null,
     );
   }
   final String headline =
-      'مركزك ${mine.rank} من ${rows.length} · ${_pointsLabel(mine.points)}';
+      'مركزك ${mine.rank} من ${rows.length} · ${pointsLabel(mine.points)}';
   if (index == 0) return (headline: headline, detail: null);
   final _StatusRow above = rows[index - 1];
   if (above.points == mine.points) {
@@ -894,7 +896,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   return (
     headline: headline,
     detail:
-        'الفارق عن المركز ${above.rank}: ${_pointsLabel(above.points - mine.points)}',
+        'الفارق عن المركز ${above.rank}: ${pointsLabel(above.points - mine.points)}',
   );
 }
 
@@ -931,6 +933,16 @@ String _pointsLabel(int points) {
   if (points == 2) return 'نقطتان';
   if (points <= 10) return '$points نقاط';
   return '$points نقطة';
+}
+
+/// League points in Arabic words (NKfrc03), for a duels league, whose points
+/// are the league's and not the matches': `نقطة دوري واحدة`, `نقطتا دوري`,
+/// `3 نقاط دوري`, `11 نقطة دوري`.
+String _leaguePointsLabel(int points) {
+  if (points == 1) return 'نقطة دوري واحدة';
+  if (points == 2) return 'نقطتا دوري';
+  if (points <= 10) return '$points نقاط دوري';
+  return '$points نقطة دوري';
 }
 
 /// Members in Arabic words (NKfrc01): `عضو واحد`, `عضوان`, `4 أعضاء`,
