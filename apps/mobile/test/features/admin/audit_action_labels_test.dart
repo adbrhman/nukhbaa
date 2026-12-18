@@ -31,6 +31,7 @@ const List<String> _domainTokens = <String>[
   'league_added',
   'fixtures_merged',
   'support_predictions_viewed',
+  'player_export_generated',
 ];
 
 void main() {

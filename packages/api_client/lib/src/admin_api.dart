@@ -682,6 +682,19 @@ final class AdminApi {
     );
   }
 
+  /// `GET /admin/participants/{id}/export?scope=&format=` -- the owner's
+  /// one-player export (NK429): the file's bytes. The query rides the
+  /// path because [ApiTransport.getBytes] takes no query map.
+  Future<Result<Uint8List?>> exportPlayerDetails(
+    String userId, {
+    required String scope,
+    required String format,
+  }) => _transport.getBytes(
+    '/admin/participants/${Uri.encodeComponent(userId)}'
+    '/export?scope=${Uri.encodeQueryComponent(scope)}'
+    '&format=${Uri.encodeQueryComponent(format)}',
+  );
+
   /// `GET /admin/fixture-score-counts?fixtures=` -- how many players were
   /// scored on each of [fixtureIds] (at most 200), in one query (batch
   /// 156).

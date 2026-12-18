@@ -562,5 +562,15 @@
   "problemCodeCopied": "تم نسخ رمز المشكلة",
   "accountTitle": "الحساب",
   "groupMembersSystemTooltip": "نظام الشلة",
-  "groupMembersSystemConfirm": "ثبَّت"
+  "groupMembersSystemConfirm": "ثبَّت",
+  "adminPlayerExportButton": "تصدير",
+  "adminPlayerExportScopeAll": "الكل",
+  "adminPlayerExportScopeH2h": "المواجهات",
+  "adminPlayerExportScopeMonthly": "الدوري الشهري",
+  "adminPlayerExportScopeFriends": "غرف التحدي",
+  "adminPlayerExportFormatExcel": "Excel",
+  "adminPlayerExportFormatPdf": "PDF",
+  "adminPlayerExportSheetTitle": "تصدير تفاصيل اللاعب",
+  "adminPlayerExportDone": "حُفظ الملف وحُل مشاركته",
+  "adminPlayerExportFailed": "تعذّر التصدير"
 }

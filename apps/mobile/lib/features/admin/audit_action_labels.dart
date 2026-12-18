@@ -31,6 +31,7 @@ const Map<String, String> auditActionLabels = <String, String>{
   'league_added': 'إضافة دوري إلى القائمة',
   'fixtures_merged': 'دمج نسختين من مباراة',
   'support_predictions_viewed': 'اطّلاع الدعم على توقعات لاعب قادمة',
+  'player_export_generated': 'تصدير تفاصيل لاعب',
 };
 
 /// The words of [action]; one this build predates reads as a plain admin

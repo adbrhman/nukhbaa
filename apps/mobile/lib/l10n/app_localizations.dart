@@ -3377,6 +3377,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Apply'**
   String get groupMembersSystemConfirm;
+
+  /// No description provided for @adminPlayerExportButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get adminPlayerExportButton;
+
+  /// No description provided for @adminPlayerExportScopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get adminPlayerExportScopeAll;
+
+  /// No description provided for @adminPlayerExportScopeH2h.
+  ///
+  /// In en, this message translates to:
+  /// **'Head-to-head'**
+  String get adminPlayerExportScopeH2h;
+
+  /// No description provided for @adminPlayerExportScopeMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly league'**
+  String get adminPlayerExportScopeMonthly;
+
+  /// No description provided for @adminPlayerExportScopeFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Challenge rooms'**
+  String get adminPlayerExportScopeFriends;
+
+  /// No description provided for @adminPlayerExportFormatExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel'**
+  String get adminPlayerExportFormatExcel;
+
+  /// No description provided for @adminPlayerExportFormatPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get adminPlayerExportFormatPdf;
+
+  /// No description provided for @adminPlayerExportSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export player details'**
+  String get adminPlayerExportSheetTitle;
+
+  /// No description provided for @adminPlayerExportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'File saved and shared'**
+  String get adminPlayerExportDone;
+
+  /// No description provided for @adminPlayerExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The export failed'**
+  String get adminPlayerExportFailed;
 }
 
 class _AppLocalizationsDelegate

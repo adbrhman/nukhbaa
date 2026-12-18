@@ -1959,4 +1959,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get groupMembersSystemConfirm => 'ثبَّت';
+
+  @override
+  String get adminPlayerExportButton => 'تصدير';
+
+  @override
+  String get adminPlayerExportScopeAll => 'الكل';
+
+  @override
+  String get adminPlayerExportScopeH2h => 'المواجهات';
+
+  @override
+  String get adminPlayerExportScopeMonthly => 'الدوري الشهري';
+
+  @override
+  String get adminPlayerExportScopeFriends => 'غرف التحدي';
+
+  @override
+  String get adminPlayerExportFormatExcel => 'Excel';
+
+  @override
+  String get adminPlayerExportFormatPdf => 'PDF';
+
+  @override
+  String get adminPlayerExportSheetTitle => 'تصدير تفاصيل اللاعب';
+
+  @override
+  String get adminPlayerExportDone => 'حُفظ الملف وحُل مشاركته';
+
+  @override
+  String get adminPlayerExportFailed => 'تعذّر التصدير';
 }

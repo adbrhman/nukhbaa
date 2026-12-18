@@ -17,6 +17,7 @@ export 'src/admin/postgres_owner_registry.dart';
 export 'src/admin/postgres_owner_switches.dart';
 export 'src/admin/postgres_person_link_store.dart';
 export 'src/admin/postgres_player_points_reader.dart';
+export 'src/admin/postgres_player_export_reader.dart';
 export 'src/admin/postgres_user_admin_repository.dart';
 export 'src/admin/user_cache_evicting_admin_repository.dart';
 export 'src/common/cache_epoch.dart';

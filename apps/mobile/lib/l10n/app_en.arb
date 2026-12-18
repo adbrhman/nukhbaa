@@ -1385,6 +1385,16 @@
     "description": "The owner button that changes the league system."
   },
   "groupMembersSystemConfirm": "Apply",
+  "adminPlayerExportButton": "Export",
+  "adminPlayerExportScopeAll": "Everything",
+  "adminPlayerExportScopeH2h": "Head-to-head",
+  "adminPlayerExportScopeMonthly": "Monthly league",
+  "adminPlayerExportScopeFriends": "Challenge rooms",
+  "adminPlayerExportFormatExcel": "Excel",
+  "adminPlayerExportFormatPdf": "PDF",
+  "adminPlayerExportSheetTitle": "Export player details",
+  "adminPlayerExportDone": "File saved and shared",
+  "adminPlayerExportFailed": "The export failed",
   "@groupMembersSystemConfirm": {
     "description": "The confirm action of the system change dialog."
   }

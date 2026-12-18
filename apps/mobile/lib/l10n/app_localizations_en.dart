@@ -1942,4 +1942,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupMembersSystemConfirm => 'Apply';
+
+  @override
+  String get adminPlayerExportButton => 'Export';
+
+  @override
+  String get adminPlayerExportScopeAll => 'Everything';
+
+  @override
+  String get adminPlayerExportScopeH2h => 'Head-to-head';
+
+  @override
+  String get adminPlayerExportScopeMonthly => 'Monthly league';
+
+  @override
+  String get adminPlayerExportScopeFriends => 'Challenge rooms';
+
+  @override
+  String get adminPlayerExportFormatExcel => 'Excel';
+
+  @override
+  String get adminPlayerExportFormatPdf => 'PDF';
+
+  @override
+  String get adminPlayerExportSheetTitle => 'Export player details';
+
+  @override
+  String get adminPlayerExportDone => 'File saved and shared';
+
+  @override
+  String get adminPlayerExportFailed => 'The export failed';
 }

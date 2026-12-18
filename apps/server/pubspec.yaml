@@ -20,6 +20,11 @@ dependencies:
   # time). Declared explicitly rather than relying on a transitive pull-in.
   meta: ^1.15.0
 
+  # NK429 (owner, 2026-12-18): the export's file formats, pinned exact.
+  # excel 4.0.6 and pdf 3.12.0 (pdf 3.13+ needs Dart 3.12, above this
+  # repo's floor). Server-only: the application layer stays pure.
+  excel: 4.0.6
+  pdf: 3.12.0
   http: any
 dev_dependencies:
   # NOTE: `dart_frog_gen` is intentionally NOT declared here. It is a build-time

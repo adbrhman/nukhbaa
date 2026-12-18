@@ -10267,6 +10267,19 @@ The owner asked on 2026-12-04 for a "Week" tab on the leaderboards, a champion o
 
 <!-- NK_WAG_05 -->
 
+### The owner exports one player's details to Excel or PDF (script 428b, NK429, owner 2026-12-18)
+
+Owner decision 2026-12-18: the owner picks ONE player and exports his details to **Excel (.xlsx)** or **PDF**, one scope a request: **h2h** (the head-to-head months, groups, places, every round with its named opponent, the seat moves), **monthly** (the monthly competition's ledger, a movement a line with its match named), **friends** (his challenge rooms, a round a line) or **all**. A narrow, itself-audited exception to the never-a-bulk-view rule: one player a request, the owner alone.
+
+- **Server**: `GET /admin/participants/{id}/export?scope=&format=`, beside the ledger route, the same middleware and error envelope. The id is the player's **user** id; an unknown player is `409 admin.participant_not_found`, a bad scope or format `400`, another admin `409 admin.owner_only`, a non-GET `405`. The file is `nukhbaa-player-<8>-<scope>-<yyyymmdd>.<ext>`. A cap of 5000 rows (decision 9) cuts the read and writes الملف مقتطع **inside** the file.
+- **Audit**: a new `AuditAction.playerExportGenerated` (`player_export_generated`, migration 0248), written BEFORE the bytes are served; a failed write refuses the export, exactly like the ledger read. The reason carries the scope and the format.
+- **Owner gate**: the same `OwnerNotices.isOwner` the hand relegation reads; the button hides for a non-owner session and the route still refuses him.
+- **Dependencies (decision 1)**: `excel 4.0.6` and `pdf 3.12.0`, pinned exact, `apps/server` only (pdf 3.13+ needs Dart 3.12, above this repo's floor); the app takes no new package (`share_plus` was already there). The PDF embeds **IBM Plex Sans Arabic** Regular and Bold (decision 3), the app's own font, copied to `apps/server/assets/fonts/` by the runner and loaded at boot; without the font files the PDF is refused `503` (decision 2-ج: never broken Arabic) while Excel always works. The license is noted in `docs/licenses/`.
+- **Application**: `ExportPlayerDetails` gates and audits; `ReadPlayerExport` composes the tested ports -- `H2hMonthBook`, `PlayerPointsReader`, `FriendDuelSheetReader`, `H2hSeatMoveStore`, `WeeklyLeagueProfileReader` for the names -- so only three small new SQL reads exist (the player's name, his h2h months, his rooms) in `PostgresPlayerExportReader`.
+- **Mobile**: a تصدير button on the admin player screens, owner sessions only, a bottom sheet (defaults: الكل and Excel), the file saved to the temporary directory and shared through `share_plus`. ARB texts in Arabic and English; the audit action's word added to `audit_action_labels` and its test.
+- **Tests**: application `export_player_details_test.dart` (the gate, the 400s, the not-found, the audit-before-serve, the failed write); server `admin_player_export_route_test.dart` (the bytes, the disposition, the refusals, the 405, the disabled-PDF 503) and `player_export_generator_test.dart` (the workbook opens, the cut note, the name); api_client `player_export_api_test.dart` (the query, the refused cases); mobile `player_export_button_test.dart` (the sheet, 360px text x2).
+- **No data changes**: the export only reads; nothing is scored, ranked or stored.
+
 ### Every player keeps his own month from January 2027 (script 428a, NK428, owner 2026-12-18)
 
 Owner decision 2026-12-18: from **January 2027** every seat swap -- up, down, by absence or by admin, any round, a waiting-list fill included -- passes **NO seat record** on. Each player keeps his own points, results and matches and continues from his new seat. November and December 2026 stay exactly as played; no data is migrated or rewritten.

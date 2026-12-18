@@ -38,6 +38,7 @@ void main() {
         'league_added',
         'fixtures_merged',
         'support_predictions_viewed',
+        'player_export_generated',
       });
     });
   });

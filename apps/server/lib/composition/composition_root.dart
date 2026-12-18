@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:infrastructure/infrastructure.dart';
 import 'package:meta/meta.dart';
 import 'package:server/http/maintenance_gate.dart';
+import 'package:server/http/player_export_generator.dart';
 import 'package:server/provider_sync/phase_one_rules.dart';
 import 'package:shared/shared.dart';
 
@@ -245,6 +246,8 @@ final class CompositionRoot {
     required this.adminListDuplicateNames,
     required this.listAuditLog,
     required this.viewParticipantLedger,
+    required this.exportPlayerDetails,
+    required this.exportFonts,
     required this.adminGetParticipantDisplayNames,
     required this.adminListRoundPredictions,
     required this.adminListFixturePredictions,
@@ -557,6 +560,8 @@ final class CompositionRoot {
     AdminListDuplicateNames? adminListDuplicateNames,
     ListAuditLog? listAuditLog,
     ViewParticipantLedger? viewParticipantLedger,
+    ExportPlayerDetails? exportPlayerDetails,
+    PlayerExportFonts? exportFonts,
     AdminGetParticipantDisplayNames? adminGetParticipantDisplayNames,
     AdminListRoundPredictions? adminListRoundPredictions,
     AdminListFixturePredictions? adminListFixturePredictions,
@@ -833,6 +838,9 @@ final class CompositionRoot {
        listAuditLog = listAuditLog ?? _absentListAuditLog(),
        viewParticipantLedger =
            viewParticipantLedger ?? _absentViewParticipantLedger(),
+       exportPlayerDetails =
+           exportPlayerDetails ?? _absentExportPlayerDetails(),
+       exportFonts = exportFonts ?? const PlayerExportFonts.empty(),
        adminListRoundPredictions =
            adminListRoundPredictions ?? _absentAdminListRoundPredictions(),
        adminListFixturePredictions =
@@ -1195,6 +1203,15 @@ final class CompositionRoot {
   /// a real database.
   static final LedgerRepository _unwiredLedgerRepository =
       _UnwiredLedgerRepository();
+
+  /// NK429: where the export's Arabic fonts live on the server image;
+  /// the copy from the app's assets is the runner script's step.
+  static const String _exportFontsDir = 'assets/fonts';
+
+  /// NK429: a stand-in source that fails loudly, so a test that reaches
+  /// the export without wiring it knows at once.
+  static final _UnwiredPlayerExportSource _unwiredPlayerExportSource =
+      _UnwiredPlayerExportSource();
 
   static final ParticipantReader _unwiredParticipantReader =
       _UnwiredParticipantReader();
@@ -2107,6 +2124,16 @@ final class CompositionRoot {
       ViewParticipantLedger(
         participantReader: _unwiredParticipantReader,
         ledgerRepository: _unwiredLedgerRepository,
+        auditRecorder: _absentAuditRecorder(),
+      );
+
+  /// NK429: the owner's one-player export stands in for tests that
+  /// never touch it; invoking it means the wiring was forgotten.
+  static ExportPlayerDetails _absentExportPlayerDetails() =>
+      ExportPlayerDetails(
+        users: _unwiredUserAdminRepository,
+        source: _unwiredPlayerExportSource,
+        owners: _UnwiredOwnerNotices(),
         auditRecorder: _absentAuditRecorder(),
       );
   static AdminListRoundPredictions _absentAdminListRoundPredictions() =>
@@ -3231,6 +3258,14 @@ final class CompositionRoot {
   /// participant's ledger by explicit id, the read itself audited (admin-only;
   /// never a bulk/export view — decision OPEN-A #3).
   final ViewParticipantLedger viewParticipantLedger;
+
+  /// The owner's one-player export (NK429); never the mobile route's
+  /// own caller, the owner seat alone.
+  final ExportPlayerDetails exportPlayerDetails;
+
+  /// The Arabic fonts of the export's PDF (NK429); empty disables the
+  /// PDF (Excel always works).
+  final PlayerExportFonts exportFonts;
 
   /// The admin round-report bulk read: every participant's raw prediction for
   /// one scored round, itself audited (admin-only — mirrors
@@ -5809,6 +5844,37 @@ final class CompositionRoot {
         ledgerRepository: ledgerRepository, // already built (Ledger slice)
         auditRecorder: auditRecorder,
       ),
+      // NK429: the owner's one-player export over the ports this slice
+      // already reads; one player a request, audited before served.
+      exportPlayerDetails: ExportPlayerDetails(
+        users: userAdminRepository, // already built
+        source: ReadPlayerExport(
+          player: PostgresPlayerExportReader(connection).playerOf,
+          months: PostgresPlayerExportReader(connection).monthsOf,
+          roomsOf: PostgresPlayerExportReader(connection).roomsOf,
+          seasons: () => competitionRepository.listMonthlySeasons(),
+          leagues: PostgresH2hLeagueStore(connection),
+          rounds: PostgresH2hRoundStore(connection),
+          sheets: h2hSheets, // already built (H2h slice)
+          moves: PostgresH2hSeatMoveStore(connection),
+          profiles: PostgresWeeklyLeagueProfileReader(connection),
+          points: PostgresPlayerPointsReader(connection),
+          duelSheets: PostgresFriendDuelSheetReader(connection),
+        ),
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+        auditRecorder: auditRecorder,
+      ),
+      exportFonts: PlayerExportFonts.load(_exportFontsDir),
       adminListRoundPredictions: AdminListRoundPredictions(
         competitionRepository: competitionRepository, // already built
         predictionRepository: predictionRepository, // already built
@@ -7852,4 +7918,21 @@ final class _UnwiredCrestUploader implements CrestFileUploader {
           'Crest files cannot be stored on this server',
         ),
       );
+}
+
+// NK429: the export's stand-in source, invoked only when the wiring
+// was forgotten.
+final class _UnwiredPlayerExportSource implements PlayerExportSource {
+  @override
+  Future<Result<(PlayerExportData, bool)>> read({
+    required UserId user,
+    required bool h2h,
+    required bool monthly,
+    required bool friends,
+  }) async => const Result.err(
+    AppError.transient(
+      'server.export_unwired',
+      'The player export was not wired into the composition root',
+    ),
+  );
 }

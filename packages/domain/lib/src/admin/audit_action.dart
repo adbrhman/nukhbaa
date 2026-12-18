@@ -118,7 +118,12 @@ enum AuditAction {
   /// from his support conversation (`SupportPeekPredictions`, migration
   /// 0208, script 261) -- the one reading of a prediction before its
   /// kickoff, by anyone; the target is the player, the reason the admin's.
-  supportPredictionsViewed;
+  supportPredictionsViewed,
+
+  /// The owner exported one player's details to a file (NK429, migration
+  /// 0248, script 428b) -- the owner alone, one player a request; the
+  /// target is the player, the reason the scope and the format.
+  playerExportGenerated;
 
   /// The stable wire/storage token for this action (snake_case, mirroring the
   /// migration's `admin.audit_action` enum values).
@@ -146,6 +151,7 @@ enum AuditAction {
     AuditAction.leagueAdded => 'league_added',
     AuditAction.fixturesMerged => 'fixtures_merged',
     AuditAction.supportPredictionsViewed => 'support_predictions_viewed',
+    AuditAction.playerExportGenerated => 'player_export_generated',
   };
 
   /// Parses an [AuditAction] from an untrusted [raw] token, returning a

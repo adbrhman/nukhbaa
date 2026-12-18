@@ -1,0 +1,11 @@
+IBM Plex Sans Arabic
+Copyright IBM Corp.
+
+Licensed under the SIL Open Font License 1.1 (OFL-1.1);
+https://openfontlicense.org
+
+Used by the app since its first release and by the owner's export PDF
+(NK429, script 428b): the same two faces -- Regular and Bold -- the app
+ships, copied to apps/server/assets/fonts/ by the runner script.
+The license's reserved-name clause: derived works must not use the
+names IBM or Plex.
