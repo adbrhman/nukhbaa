@@ -19,6 +19,10 @@ import 'package:shared/shared.dart';
 import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../core/error/error_presenter.dart';
+import '../admin/screens/sections/hidden_accounts_section.dart'
+    show isOwnerAdminSession;
+import '../admin/widgets/player_export_button.dart' show exportPlayerFile;
+import '../auth/session_controller.dart';
 import '../support/support_providers.dart';
 import 'blocked_players.dart';
 
@@ -52,7 +56,7 @@ const String playerBlockedMessage =
 /// What the snackbar says once a block is lifted.
 const String playerUnblockedMessage = 'تم إلغاء حظر اللاعب.';
 
-enum _PlayerAction { report, block, unblock }
+enum _PlayerAction { report, block, unblock, export }
 
 /// Opens the menu of the player called [displayName] (their participant id
 /// in the season shown is [participantId]) and carries out the choice.
@@ -60,6 +64,7 @@ Future<void> showPlayerActions(
   BuildContext context, {
   required String displayName,
   required String participantId,
+  bool exportByUserId = false,
 }) async {
   final ProviderContainer container = ProviderScope.containerOf(
     context,
@@ -69,11 +74,17 @@ Future<void> showPlayerActions(
   final bool blocked = container
       .read(blockedPlayersProvider)
       .containsKey(blockKeyOf(displayName));
+  final bool canExport = isOwnerAdminSession(
+    container.read(sessionControllerProvider).value,
+  );
   final _PlayerAction? action = await showModalBottomSheet<_PlayerAction>(
     context: context,
     showDragHandle: true,
-    builder: (BuildContext sheet) =>
-        _ActionsSheet(displayName: displayName, blocked: blocked),
+    builder: (BuildContext sheet) => _ActionsSheet(
+      displayName: displayName,
+      blocked: blocked,
+      canExport: canExport,
+    ),
   );
   if (action == null) return;
   switch (action) {
@@ -88,6 +99,14 @@ Future<void> showPlayerActions(
           .unblock(blockKeyOf(displayName));
       messenger.showSnackBar(
         const SnackBar(content: Text(playerUnblockedMessage)),
+      );
+    case _PlayerAction.export:
+      if (!context.mounted) return;
+      await exportPlayerFile(
+        context,
+        container: container,
+        id: participantId,
+        byParticipant: !exportByUserId,
       );
     case _PlayerAction.report:
       if (!context.mounted) return;
@@ -120,10 +139,15 @@ Future<void> showPlayerActions(
 }
 
 class _ActionsSheet extends StatelessWidget {
-  const _ActionsSheet({required this.displayName, required this.blocked});
+  const _ActionsSheet({
+    required this.displayName,
+    required this.blocked,
+    required this.canExport,
+  });
 
   final String displayName;
   final bool blocked;
+  final bool canExport;
 
   @override
   Widget build(BuildContext context) {
@@ -171,6 +195,16 @@ class _ActionsSheet extends StatelessWidget {
               title: const Text('حظر اللاعب'),
               subtitle: const Text('يختفي اسمه وصورته من شاشاتك'),
               onTap: () => Navigator.of(context).pop(_PlayerAction.block),
+            ),
+          if (canExport)
+            ListTile(
+              key: const Key('playerActions.export'),
+              leading: const Icon(Icons.file_download_outlined),
+              title: const Text(
+                '\u062a\u0635\u062f\u064a\u0631 \u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0644\u0627\u0639\u0628',
+              ),
+              subtitle: const Text('Excel \u0623\u0648 PDF'),
+              onTap: () => Navigator.of(context).pop(_PlayerAction.export),
             ),
         ],
       ),

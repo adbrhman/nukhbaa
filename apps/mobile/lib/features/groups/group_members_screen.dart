@@ -336,6 +336,7 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
                         PlayerMenuButton(
                           displayName: memberName,
                           participantId: member.userId,
+                          exportByUserId: true,
                           shownName:
                               blockedPlayers.containsKey(blockKeyOf(memberName))
                               ? blockedPlayerLabel

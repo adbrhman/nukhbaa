@@ -88,6 +88,52 @@ final class _PlayerExportButtonState extends ConsumerState<PlayerExportButton> {
   }
 }
 
+/// Exports one player from the player menu (NK430, script 430b): the same
+/// sheet and file as [PlayerExportButton], keyed by the id the screen has.
+/// [byParticipant] is true for a season-participant id (the boards) and
+/// false for an account id (a league's members). The caller gates on the
+/// owner session; the route refuses anyone else.
+Future<void> exportPlayerFile(
+  BuildContext context, {
+  required ProviderContainer container,
+  required String id,
+  required bool byParticipant,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final picked = await showModalBottomSheet<({String scope, String format})>(
+    context: context,
+    builder: (sheetContext) => _ExportSheet(l10n: l10n),
+  );
+  if (picked == null) return;
+  final result = await container
+      .read(adminApiProvider)
+      .exportPlayerDetails(
+        id,
+        scope: picked.scope,
+        format: picked.format,
+        byParticipant: byParticipant,
+      );
+  if (result is! Ok<Uint8List?> || result.value == null) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.adminPlayerExportFailed)),
+    );
+    return;
+  }
+  final stamp = DateTime.now().toUtc();
+  final short = id.length < 8 ? id : id.substring(0, 8);
+  final name =
+      'nukhbaa-player-$short-${picked.scope}-'
+      '${stamp.year}${stamp.month.toString().padLeft(2, '0')}'
+      '${stamp.day.toString().padLeft(2, '0')}.${picked.format}';
+  final path = '${Directory.systemTemp.path}/$name';
+  await File(path).writeAsBytes(result.value!, flush: true);
+  await SharePlus.instance.share(
+    ShareParams(files: [XFile(path)], fileNameOverrides: [name]),
+  );
+  messenger.showSnackBar(SnackBar(content: Text(l10n.adminPlayerExportDone)));
+}
+
 /// The scope and the format, one pick each (NK429). A tap on a scope
 /// pops with the default format; a tap on a format pops with the default
 /// scope -- one tap is enough for the common ask.

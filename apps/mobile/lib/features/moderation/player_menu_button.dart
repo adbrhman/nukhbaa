@@ -18,6 +18,7 @@ class PlayerMenuButton extends StatelessWidget {
     required this.participantId,
     this.size = 20,
     this.shownName,
+    this.exportByUserId = false,
   });
 
   /// The player's own name, not the label shown for a blocked one.
@@ -33,6 +34,10 @@ class PlayerMenuButton extends StatelessWidget {
   /// button's name, so each menu of a list reads its own player
   /// (Accessibility Scanner, script 272). Null reads [displayName].
   final String? shownName;
+
+  /// True when [participantId] is really an account id (a league's
+  /// members), so the owner's export reads it as one (NK430).
+  final bool exportByUserId;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +57,7 @@ class PlayerMenuButton extends StatelessWidget {
           context,
           displayName: displayName,
           participantId: participantId,
+          exportByUserId: exportByUserId,
         ),
       ),
     );
