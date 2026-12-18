@@ -82,6 +82,50 @@ Map<String, Object?> _cycle() => GroupDuelStandingsDto(
   ],
 ).toJson();
 
+// NKsqd13: two members share place 2; the leader and the last stand alone.
+Map<String, Object?> _tiedCycle() => GroupDuelStandingsDto(
+  cycleNo: 1,
+  startsOn: '2026-12-08',
+  daysInCycle: 4,
+  settledDays: 1,
+  isComplete: false,
+  rows: <GroupDuelStandingRowDto>[
+    GroupDuelStandingRowDto(
+      userId: 'u-3',
+      name: 'C',
+      rank: 1,
+      played: 1,
+      wins: 1,
+      draws: 0,
+      losses: 0,
+      pointsFor: 9,
+      leaguePoints: 3,
+    ),
+    GroupDuelStandingRowDto(
+      userId: 'u-1',
+      name: 'A',
+      rank: 2,
+      played: 1,
+      wins: 0,
+      draws: 1,
+      losses: 0,
+      pointsFor: 5,
+      leaguePoints: 1,
+    ),
+    GroupDuelStandingRowDto(
+      userId: 'u-2',
+      name: 'B',
+      rank: 2,
+      played: 1,
+      wins: 0,
+      draws: 1,
+      losses: 0,
+      pointsFor: 5,
+      leaguePoints: 1,
+    ),
+  ],
+).toJson();
+
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 8; i++) {
     await tester.pump(const Duration(milliseconds: 250));
@@ -171,6 +215,24 @@ void main() {
     expect(
       tester.widget<Text>(find.byKey(const Key('duels.item.u-1.record'))).data,
       'فوز 0 · تعادل 1 · خسارة 0',
+    );
+  });
+
+  // NKsqd13
+  testWidgets('members who share a place are marked, a lone place is not', (
+    tester,
+  ) async {
+    final _Server server = _Server(standings: _tiedCycle());
+    await _pump(tester, server);
+
+    expect(find.byKey(const Key('duels.item.u-1.sharedRank')), findsOneWidget);
+    expect(find.byKey(const Key('duels.item.u-2.sharedRank')), findsOneWidget);
+    expect(find.byKey(const Key('duels.item.u-3.sharedRank')), findsNothing);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('duels.item.u-1.sharedRank')))
+          .data,
+      'مشترك',
     );
   });
 

@@ -132,6 +132,15 @@ class GroupDuelStandingsBoard extends ConsumerWidget {
                     keyPrefix: k,
                     row: row,
                     mine: myUserId != null && row.userId == myUserId,
+                    // NKsqd13
+                    shared:
+                        value.rows
+                            .where(
+                              (GroupDuelStandingRowDto other) =>
+                                  other.rank == row.rank,
+                            )
+                            .length >
+                        1,
                   ),
               ],
             ),
@@ -145,11 +154,15 @@ class _StandingRow extends StatelessWidget {
     required this.keyPrefix,
     required this.row,
     required this.mine,
+    required this.shared,
   });
 
   final String keyPrefix;
   final GroupDuelStandingRowDto row;
   final bool mine;
+
+  /// True when another member holds the same place.
+  final bool shared;
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +170,7 @@ class _StandingRow extends StatelessWidget {
     final String k = keyPrefix;
     // NKsqd10r3: one sentence for a screen reader instead of five pieces.
     final String spoken =
-        'المركز ${row.rank}، ${groupDuelMemberName(row.name)}${mine ? ' (أنت)' : ''}، '
+        'المركز ${row.rank}${shared ? ' ($groupDuelSharedRank)' : ''}، ${groupDuelMemberName(row.name)}${mine ? ' (أنت)' : ''}، '
         'فوز ${row.wins}، تعادل ${row.draws}، خسارة ${row.losses}، '
         'نقاط الدوري ${row.leaguePoints}، نقاط المباريات ${row.pointsFor}';
     final Widget line = Padding(
@@ -177,14 +190,31 @@ class _StandingRow extends StatelessWidget {
           child: Row(
             children: <Widget>[
               SizedBox(
-                width: 32,
-                child: Text(
-                  '${row.rank}',
-                  key: Key('$k.item.${row.userId}.rank'),
-                  style: context.text.titleMedium?.copyWith(
-                    color: tokens.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
+                width: 40,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      '${row.rank}',
+                      key: Key('$k.item.${row.userId}.rank'),
+                      style: context.text.titleMedium?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (shared)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          groupDuelSharedRank,
+                          key: Key('$k.item.${row.userId}.sharedRank'),
+                          style: context.text.labelSmall?.copyWith(
+                            color: tokens.textSecondary,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),

@@ -69,6 +69,11 @@ String groupDuelMatchPointsLabel(int points) => '$points نقطة مباريات
 const String groupDuelStandingsLegend =
     'نقاط الدوري: فوز 3 · تعادل 1 · خسارة 0. عند التساوي: الأكثر فوزاً ثم الأكثر نقاط مباريات.';
 
+// NKsqd13
+/// Said under the place of a member who shares it with another: an equal
+/// place is not a mistake.
+const String groupDuelSharedRank = 'مشترك';
+
 /// A refused read or command in words; a code with no words of its own is
 /// left to [ErrorPresenter].
 String groupDuelErrorMessage(AppError error) => switch (error.code) {
