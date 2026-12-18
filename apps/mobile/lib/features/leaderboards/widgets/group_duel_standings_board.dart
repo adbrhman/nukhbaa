@@ -9,6 +9,8 @@
 /// error.
 library;
 
+import 'dart:async';
+
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +19,10 @@ import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../core/error/error_presenter.dart';
+import '../../admin/screens/sections/hidden_accounts_section.dart'
+    show isOwnerAdminSession;
+import '../../admin/widgets/player_export_button.dart' show exportPlayerFile;
+import '../../auth/session_controller.dart';
 import '../group_duel_providers.dart';
 import '../group_duel_texts.dart';
 
@@ -164,6 +170,27 @@ class _StandingRow extends StatelessWidget {
   /// True when another member holds the same place.
   final bool shared;
 
+  /// The owner's tap on a line (NK430c): the export sheet of this member,
+  /// keyed by the account id the standings carry. A non-owner's tap does
+  /// nothing, and the route refuses him anyway.
+  void _exportIfOwner(BuildContext context) {
+    final ProviderContainer container = ProviderScope.containerOf(
+      context,
+      listen: false,
+    );
+    if (!isOwnerAdminSession(container.read(sessionControllerProvider).value)) {
+      return;
+    }
+    unawaited(
+      exportPlayerFile(
+        context,
+        container: container,
+        id: row.userId,
+        byParticipant: false,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppTokens tokens = context.tokens;
@@ -307,7 +334,11 @@ class _StandingRow extends StatelessWidget {
       container: true,
       label: spoken,
       excludeSemantics: true,
-      child: line,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _exportIfOwner(context),
+        child: line,
+      ),
     );
   }
 }
