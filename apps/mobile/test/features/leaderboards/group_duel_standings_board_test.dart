@@ -151,6 +151,23 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('duels.item.u-2.points'))).data,
       '3',
     );
+    // NKsqd12: both numbers are named and the tie-break is said once.
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('duels.item.u-2.pointsUnit')))
+          .data,
+      'نقطة دوري',
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('duels.item.u-2.pointsFor')))
+          .data,
+      '9 نقطة مباريات',
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('duels.legend'))).data,
+      contains('عند التساوي'),
+    );
     expect(
       tester.widget<Text>(find.byKey(const Key('duels.item.u-1.record'))).data,
       'فوز 0 · تعادل 1 · خسارة 0',

@@ -120,7 +120,7 @@ class GroupDuelStandingsBoard extends ConsumerWidget {
                     horizontal: AppSpacing.md,
                   ),
                   child: Text(
-                    'الرقم الكبير نقاط الدوري: فوز 3 · تعادل 1 · خسارة 0.',
+                    groupDuelStandingsLegend, // NKsqd12
                     key: Key('$k.legend'),
                     style: context.text.bodySmall?.copyWith(
                       color: context.tokens.textSecondary,
@@ -159,7 +159,7 @@ class _StandingRow extends StatelessWidget {
     final String spoken =
         'المركز ${row.rank}، ${groupDuelMemberName(row.name)}${mine ? ' (أنت)' : ''}، '
         'فوز ${row.wins}، تعادل ${row.draws}، خسارة ${row.losses}، '
-        'نقاط الدوري ${row.leaguePoints}، ${row.pointsFor} نقطة';
+        'نقاط الدوري ${row.leaguePoints}، نقاط المباريات ${row.pointsFor}';
     final Widget line = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -215,25 +215,44 @@ class _StandingRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Text(
-                    '${row.leaguePoints}',
-                    key: Key('$k.item.${row.userId}.points'),
-                    style: context.text.titleMedium?.copyWith(
-                      color: tokens.textPrimary,
-                      fontWeight: FontWeight.w800,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 132),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          '${row.leaguePoints}',
+                          key: Key('$k.item.${row.userId}.points'),
+                          style: context.text.titleMedium?.copyWith(
+                            color: tokens.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Flexible(
+                          child: Text(
+                            groupDuelLeagueUnit,
+                            key: Key('$k.item.${row.userId}.pointsUnit'),
+                            style: context.text.bodySmall?.copyWith(
+                              color: tokens.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  Text(
-                    '${row.pointsFor} نقطة',
-                    key: Key('$k.item.${row.userId}.pointsFor'),
-                    style: context.text.bodySmall?.copyWith(
-                      color: tokens.textSecondary,
+                    Text(
+                      groupDuelMatchPointsLabel(row.pointsFor),
+                      key: Key('$k.item.${row.userId}.pointsFor'),
+                      textAlign: TextAlign.end,
+                      style: context.text.bodySmall?.copyWith(
+                        color: tokens.textSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),

@@ -57,6 +57,18 @@ String groupDuelOutcomeLabel(GroupDuelDayPairDto duel) {
 String groupDuelRecordLabel(int wins, int draws, int losses) =>
     'فوز $wins · تعادل $draws · خسارة $losses';
 
+// NKsqd12
+/// Names the big number of a standings line.
+const String groupDuelLeagueUnit = 'نقطة دوري';
+
+/// Names the small number of a standings line: the points of the matches.
+String groupDuelMatchPointsLabel(int points) => '$points نقطة مباريات';
+
+/// The one line above the standings: how the league points are given and how
+/// a tie is broken, in the order the server ranks.
+const String groupDuelStandingsLegend =
+    'نقاط الدوري: فوز 3 · تعادل 1 · خسارة 0. عند التساوي: الأكثر فوزاً ثم الأكثر نقاط مباريات.';
+
 /// A refused read or command in words; a code with no words of its own is
 /// left to [ErrorPresenter].
 String groupDuelErrorMessage(AppError error) => switch (error.code) {
