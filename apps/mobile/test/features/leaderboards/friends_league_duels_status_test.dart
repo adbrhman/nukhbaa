@@ -1,6 +1,6 @@
 /// The viewer's own line of a duels league, through the real friends' board
-/// and a fake server (NKfrc03): it names the league points, never a bare
-/// `point` that could be the matches' points.
+/// and a fake server (NKfrc03): the place only -- the rows carry the
+/// league points, so no second number is named here.
 library;
 
 import 'package:contracts/contracts.dart';
@@ -128,9 +128,7 @@ String _textOf(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data!;
 
 void main() {
-  testWidgets('the line names league points, one and the gap of two', (
-    tester,
-  ) async {
+  testWidgets('the line says the place and nothing more', (tester) async {
     await _pump(
       tester,
       _Server(<GroupDuelStandingRowDto>[
@@ -141,18 +139,12 @@ void main() {
       ]),
     );
 
-    expect(
-      _textOf(tester, 'friends.meStatus'),
-      'مركزك 3 من 4 · نقطة دوري واحدة',
-    );
-    expect(
-      _textOf(tester, 'friends.meStatus.detail'),
-      'الفارق عن المركز 2: نقطتا دوري',
-    );
+    expect(_textOf(tester, 'friends.meStatus'), 'مركزك 3 من 4');
+    expect(find.byKey(const Key('friends.meStatus.detail')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the leader line names league points too', (tester) async {
+  testWidgets('the leader line says only that they lead', (tester) async {
     await _pump(
       tester,
       _Server(<GroupDuelStandingRowDto>[
@@ -161,7 +153,7 @@ void main() {
       ]),
     );
 
-    expect(_textOf(tester, 'friends.meStatus'), 'أنت المتصدّر · 6 نقاط دوري');
+    expect(_textOf(tester, 'friends.meStatus'), 'أنت المتصدّر');
     expect(tester.takeException(), isNull);
   });
 }

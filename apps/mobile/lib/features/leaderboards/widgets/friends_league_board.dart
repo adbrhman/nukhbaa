@@ -361,7 +361,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
         ],
         byId: widget.myUserId,
         byName: widget.myDisplayName,
-        pointsLabel: _leaguePointsLabel,
+        brief: true,
       );
     }
     if (group.system == weeklyGroupSystem) {
@@ -666,6 +666,8 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                 : option.hint;
             final String subtitle = option == null
                 ? membersLine
+                : option.token == duelsGroupSystem && group.memberCount >= 6
+                ? '$membersLine · ${option.label}'
                 : '$membersLine · ${option.label}: $hint';
             final List<Widget> header = <Widget>[
               // NKfrc01: the invitations waiting for an answer come first.
@@ -854,6 +856,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   String? byId,
   String? byName,
   String Function(int points) pointsLabel = _pointsLabel,
+  bool brief = false,
 }) {
   if (byId == null && byName == null) return null;
   int index = -1;
@@ -882,13 +885,16 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   final _StatusRow mine = rows[index];
   if (mine.rank == 1) {
     return (
-      headline: 'أنت المتصدّر · ${pointsLabel(mine.points)}',
+      headline: brief
+          ? 'أنت المتصدّر'
+          : 'أنت المتصدّر · ${pointsLabel(mine.points)}',
       detail: null,
     );
   }
-  final String headline =
-      'مركزك ${mine.rank} من ${rows.length} · ${pointsLabel(mine.points)}';
-  if (index == 0) return (headline: headline, detail: null);
+  final String headline = brief
+      ? 'مركزك ${mine.rank} من ${rows.length}'
+      : 'مركزك ${mine.rank} من ${rows.length} · ${pointsLabel(mine.points)}';
+  if (brief || index == 0) return (headline: headline, detail: null);
   final _StatusRow above = rows[index - 1];
   if (above.points == mine.points) {
     return (headline: headline, detail: 'متساوٍ في النقاط مع من قبلك');
@@ -933,16 +939,6 @@ String _pointsLabel(int points) {
   if (points == 2) return 'نقطتان';
   if (points <= 10) return '$points نقاط';
   return '$points نقطة';
-}
-
-/// League points in Arabic words (NKfrc03), for a duels league, whose points
-/// are the league's and not the matches': `نقطة دوري واحدة`, `نقطتا دوري`,
-/// `3 نقاط دوري`, `11 نقطة دوري`.
-String _leaguePointsLabel(int points) {
-  if (points == 1) return 'نقطة دوري واحدة';
-  if (points == 2) return 'نقطتا دوري';
-  if (points <= 10) return '$points نقاط دوري';
-  return '$points نقطة دوري';
 }
 
 /// Members in Arabic words (NKfrc01): `عضو واحد`, `عضوان`, `4 أعضاء`,

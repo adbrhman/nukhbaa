@@ -106,31 +106,37 @@ class GroupDuelStandingsBoard extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
                   ),
-                  child: Text(
-                    value.isComplete
-                        ? '${groupDuelCycleLine(value.cycleNo, value.settledDays, value.daysInCycle)} · $groupDuelCycleComplete'
-                        : groupDuelCycleLine(
-                            value.cycleNo,
-                            value.settledDays,
-                            value.daysInCycle,
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          value.isComplete
+                              ? '${groupDuelCycleLine(value.cycleNo, value.settledDays, value.daysInCycle)} · $groupDuelCycleComplete'
+                              : groupDuelCycleLine(
+                                  value.cycleNo,
+                                  value.settledDays,
+                                  value.daysInCycle,
+                                ),
+                          key: Key('$k.cycle'),
+                          style: context.text.bodySmall?.copyWith(
+                            color: context.tokens.textSecondary,
                           ),
-                    key: Key('$k.cycle'),
-                    style: context.text.bodySmall?.copyWith(
-                      color: context.tokens.textSecondary,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: Text(
-                    groupDuelStandingsLegend, // NKsqd12
-                    key: Key('$k.legend'),
-                    style: context.text.bodySmall?.copyWith(
-                      color: context.tokens.textSecondary,
-                    ),
+                        ),
+                      ),
+                      IconButton(
+                        key: Key('$k.info'),
+                        tooltip: groupDuelRulesTitle,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.info_outline_rounded),
+                        onPressed: () => unawaited(
+                          showModalBottomSheet<void>(
+                            context: context,
+                            builder: (BuildContext sheetContext) =>
+                                _RulesSheet(keyPrefix: k),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 for (final GroupDuelStandingRowDto row in value.rows)
@@ -138,15 +144,6 @@ class GroupDuelStandingsBoard extends ConsumerWidget {
                     keyPrefix: k,
                     row: row,
                     mine: myUserId != null && row.userId == myUserId,
-                    // NKsqd13
-                    shared:
-                        value.rows
-                            .where(
-                              (GroupDuelStandingRowDto other) =>
-                                  other.rank == row.rank,
-                            )
-                            .length >
-                        1,
                   ),
               ],
             ),
@@ -154,21 +151,19 @@ class GroupDuelStandingsBoard extends ConsumerWidget {
   }
 }
 
-/// One member's line: the place, the name, the record and the league points.
+/// One member's line: the place, the name, the record and one number, the
+/// league points. Nothing else: the rules sit behind the info button and the
+/// day's duels have their own tab.
 class _StandingRow extends StatelessWidget {
   const _StandingRow({
     required this.keyPrefix,
     required this.row,
     required this.mine,
-    required this.shared,
   });
 
   final String keyPrefix;
   final GroupDuelStandingRowDto row;
   final bool mine;
-
-  /// True when another member holds the same place.
-  final bool shared;
 
   /// The owner's tap on a line (NK430c): the export sheet of this member,
   /// keyed by the account id the standings carry. A non-owner's tap does
@@ -195,13 +190,11 @@ class _StandingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppTokens tokens = context.tokens;
     final String k = keyPrefix;
-    final String? lastLine = groupDuelLastDuelLabel(row.lastDuel); // NKsqd16
     // NKsqd10r3: one sentence for a screen reader instead of five pieces.
     final String spoken =
-        'المركز ${row.rank}${shared ? ' ($groupDuelSharedRank)' : ''}، ${groupDuelMemberName(row.name)}${mine ? ' (أنت)' : ''}، '
-        'فوز ${row.wins}، تعادل ${row.draws}، خسارة ${row.losses}، '
-        'نقاط الدوري ${row.leaguePoints}، نقاط المباريات ${row.pointsFor}'
-        '${lastLine == null ? '' : '، $lastLine'}';
+        'المركز ${row.rank}، ${groupDuelMemberName(row.name)}${mine ? ' (أنت)' : ''}، '
+        '${groupDuelRecordLabel(row.wins, row.draws, row.losses)}، '
+        '${row.leaguePoints} $groupDuelLeagueUnit';
     final Widget line = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -220,30 +213,13 @@ class _StandingRow extends StatelessWidget {
             children: <Widget>[
               SizedBox(
                 width: 40,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      '${row.rank}',
-                      key: Key('$k.item.${row.userId}.rank'),
-                      style: context.text.titleMedium?.copyWith(
-                        color: tokens.textPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (shared)
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          groupDuelSharedRank,
-                          key: Key('$k.item.${row.userId}.sharedRank'),
-                          style: context.text.labelSmall?.copyWith(
-                            color: tokens.textSecondary,
-                          ),
-                        ),
-                      ),
-                  ],
+                child: Text(
+                  '${row.rank}',
+                  key: Key('$k.item.${row.userId}.rank'),
+                  style: context.text.titleMedium?.copyWith(
+                    color: tokens.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -270,60 +246,30 @@ class _StandingRow extends StatelessWidget {
                         color: tokens.textSecondary,
                       ),
                     ),
-                    if (lastLine != null) ...<Widget>[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        lastLine,
-                        key: Key('$k.item.${row.userId}.lastDuel'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.bodySmall?.copyWith(
-                          color: tokens.textSecondary,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 132),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: <Widget>[
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text(
-                          '${row.leaguePoints}',
-                          key: Key('$k.item.${row.userId}.points'),
-                          style: context.text.titleMedium?.copyWith(
-                            color: tokens.textPrimary,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Flexible(
-                          child: Text(
-                            groupDuelLeagueUnit,
-                            key: Key('$k.item.${row.userId}.pointsUnit'),
-                            style: context.text.bodySmall?.copyWith(
-                              color: tokens.textPrimary,
-                            ),
-                          ),
-                        ),
-                      ],
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  Text(
+                    '${row.leaguePoints}',
+                    key: Key('$k.item.${row.userId}.points'),
+                    style: context.text.titleLarge?.copyWith(
+                      color: tokens.textPrimary,
+                      fontWeight: FontWeight.w800,
                     ),
-                    Text(
-                      groupDuelMatchPointsLabel(row.pointsFor),
-                      key: Key('$k.item.${row.userId}.pointsFor'),
-                      textAlign: TextAlign.end,
-                      style: context.text.bodySmall?.copyWith(
-                        color: tokens.textSecondary,
-                      ),
+                  ),
+                  Text(
+                    groupDuelLeagueUnit,
+                    key: Key('$k.item.${row.userId}.pointsUnit'),
+                    style: context.text.bodySmall?.copyWith(
+                      color: tokens.textSecondary,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -338,6 +284,44 @@ class _StandingRow extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: () => _exportIfOwner(context),
         child: line,
+      ),
+    );
+  }
+}
+
+/// How the league works, said once: the sheet behind the info button.
+class _RulesSheet extends StatelessWidget {
+  const _RulesSheet({required this.keyPrefix});
+
+  final String keyPrefix;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppTokens tokens = context.tokens;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              groupDuelRulesTitle,
+              style: context.text.titleMedium?.copyWith(
+                color: tokens.textPrimary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              groupDuelRulesText,
+              key: Key('$keyPrefix.legend'),
+              style: context.text.bodyMedium?.copyWith(
+                color: tokens.textSecondary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

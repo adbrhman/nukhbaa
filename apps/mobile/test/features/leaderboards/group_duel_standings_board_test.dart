@@ -252,19 +252,17 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('duels.item.u-2.points'))).data,
       '3',
     );
-    // NKsqd12: both numbers are named and the tie-break is said once.
+    // One number per line, named once; the rules sit behind the info button.
     expect(
       tester
           .widget<Text>(find.byKey(const Key('duels.item.u-2.pointsUnit')))
           .data,
-      'نقطة دوري',
+      'نقاط',
     );
-    expect(
-      tester
-          .widget<Text>(find.byKey(const Key('duels.item.u-2.pointsFor')))
-          .data,
-      '9 نقطة مباريات',
-    );
+    expect(find.byKey(const Key('duels.item.u-2.pointsFor')), findsNothing);
+    expect(find.byKey(const Key('duels.legend')), findsNothing);
+    await tester.tap(find.byKey(const Key('duels.info')));
+    await _settle(tester);
     expect(
       tester.widget<Text>(find.byKey(const Key('duels.legend'))).data,
       contains('عند التساوي'),
@@ -275,40 +273,23 @@ void main() {
     );
   });
 
-  // NKsqd13
-  testWidgets('members who share a place are marked, a lone place is not', (
-    tester,
-  ) async {
-    final _Server server = _Server(standings: _tiedCycle());
-    await _pump(tester, server);
+  // NKsqd13: a shared place is the same number on both lines, no extra mark.
+  testWidgets('members who share a place show the same number', (tester) async {
+    await _pump(tester, _Server(standings: _tiedCycle()));
 
-    expect(find.byKey(const Key('duels.item.u-1.sharedRank')), findsOneWidget);
-    expect(find.byKey(const Key('duels.item.u-2.sharedRank')), findsOneWidget);
-    expect(find.byKey(const Key('duels.item.u-3.sharedRank')), findsNothing);
-    expect(
-      tester
-          .widget<Text>(find.byKey(const Key('duels.item.u-1.sharedRank')))
-          .data,
-      'مشترك',
-    );
+    String rankOf(String id) =>
+        tester.widget<Text>(find.byKey(Key('duels.item.$id.rank'))).data!;
+    expect(rankOf('u-1'), '2');
+    expect(rankOf('u-2'), '2');
+    expect(rankOf('u-3'), '1');
+    expect(find.byKey(const Key('duels.item.u-1.sharedRank')), findsNothing);
   });
 
-  // NKsqd16
-  testWidgets('each member sees their latest duel from their own side', (
+  // NKsqd16: a line no longer carries the latest duel (the day's duels tab
+  // does); it holds at 360px and text x2 with one number.
+  testWidgets('a line holds at 360px and text x2 with one number', (
     tester,
   ) async {
-    await _pump(tester, _Server(standings: _dueledCycle()));
-
-    String lastOf(String id) =>
-        tester.widget<Text>(find.byKey(Key('duels.item.$id.lastDuel'))).data!;
-    expect(lastOf('u-2'), 'آخر مواجهة: فاز على Me 9–4');
-    expect(lastOf('u-1'), 'آخر مواجهة: خسر أمام Friend 4–9');
-    // Who has played none has no line at all.
-    expect(find.byKey(const Key('duels.item.u-9.lastDuel')), findsNothing);
-  });
-
-  // NKsqd16
-  testWidgets('the last duel line holds at 360px and text x2', (tester) async {
     await _pump(
       tester,
       _Server(standings: _dueledCycle()),
@@ -316,7 +297,8 @@ void main() {
       textScale: 2,
     );
 
-    expect(find.byKey(const Key('duels.item.u-1.lastDuel')), findsOneWidget);
+    expect(find.byKey(const Key('duels.item.u-1.points')), findsOneWidget);
+    expect(find.byKey(const Key('duels.item.u-1.lastDuel')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

@@ -80,7 +80,7 @@ String? groupDuelLastDuelLabel(GroupDuelLastDuelDto? duel) {
 
 // NKsqd12
 /// Names the big number of a standings line.
-const String groupDuelLeagueUnit = 'نقطة دوري';
+const String groupDuelLeagueUnit = 'نقاط';
 
 /// Names the small number of a standings line: the points of the matches.
 String groupDuelMatchPointsLabel(int points) => '$points نقطة مباريات';
@@ -94,6 +94,16 @@ const String groupDuelStandingsLegend =
 /// Said under the place of a member who shares it with another: an equal
 /// place is not a mistake.
 const String groupDuelSharedRank = 'مشترك';
+
+/// The title of the sheet that says how the league works.
+const String groupDuelRulesTitle = 'كيف تعمل المواجهات؟';
+
+/// The league's rules, said once behind the info button of the standings:
+/// the lines themselves carry no rule.
+const String groupDuelRulesText =
+    'كل يوم تلاقي عضواً من الشلة، والأكثر نقاطاً في مباريات اليوم يفوز.\n'
+    'نقاط الدوري: فوز 3 · تعادل 1 · خسارة 0.\n'
+    'عند التساوي: الأكثر فوزاً ثم الأكثر نقاط مباريات.';
 
 /// A refused read or command in words; a code with no words of its own is
 /// left to [ErrorPresenter].
