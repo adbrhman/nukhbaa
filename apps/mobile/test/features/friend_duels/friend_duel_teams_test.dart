@@ -119,6 +119,18 @@ Future<void> _openTeam(WidgetTester tester, String name) async {
 }
 
 void main() {
+  testWidgets('the reader\'s own team is framed and named', (tester) async {
+    await _open(tester, me: 'u-1');
+    expect(find.byKey(const Key('duel.team.t-1.mine')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a team the reader is not in carries no mark', (tester) async {
+    await _open(tester, me: 'u-9');
+    expect(find.byKey(const Key('duel.team.t-1')), findsOneWidget);
+    expect(find.byKey(const Key('duel.team.t-1.mine')), findsNothing);
+  });
+
   testWidgets('a team room shows its teams and opens one', (tester) async {
     final posts = await _open(tester, me: 'u-9');
     expect(find.byKey(const Key('duel.team.t-1')), findsOneWidget);

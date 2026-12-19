@@ -91,6 +91,15 @@ class _FriendDuelTeamsState extends ConsumerState<FriendDuelTeams> {
     final TextStyle? soft = context.text.bodyMedium?.copyWith(
       color: t.textSecondary,
     );
+    // The reader's own team first, the others in the server's order.
+    final List<FriendDuelTeamDto> ordered = <FriendDuelTeamDto>[
+      ...teams.where(
+        (team) => friendDuelTeamIsMine(team, widget.sheet.members, me),
+      ),
+      ...teams.where(
+        (team) => !friendDuelTeamIsMine(team, widget.sheet.members, me),
+      ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -149,7 +158,7 @@ class _FriendDuelTeamsState extends ConsumerState<FriendDuelTeams> {
             key: const Key('duel.team.reserved'),
             style: soft,
           ),
-        for (final FriendDuelTeamDto team in teams)
+        for (final FriendDuelTeamDto team in ordered)
           FriendDuelTeamCard(
             key: Key('duel.team.${team.id}'),
             duel: duel,

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared/shared.dart';
 
+import '../../core/design/app_radius.dart';
 import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../core/error/error_presenter.dart';
@@ -14,6 +15,17 @@ import '../groups/groups_providers.dart';
 import '../h2h/widgets/h2h_parts.dart' show h2hNameOf;
 import 'friend_duel_providers.dart';
 import 'friend_duel_texts.dart';
+
+/// Whether [me] plays for [team]: its leader, or a seated player whose team
+/// it is.
+bool friendDuelTeamIsMine(
+  FriendDuelTeamDto team,
+  List<FriendDuelMemberDto> members,
+  String? me,
+) =>
+    me != null &&
+    (team.leaderId == me ||
+        members.any((m) => m.userId == me && m.teamId == team.id));
 
 // NKtmd11c
 /// The card of [team] in the room [duel], for the reader [me].
@@ -160,11 +172,33 @@ class _FriendDuelTeamCardState extends ConsumerState<FriendDuelTeamCard> {
         gathering || (duel.status == 'awaiting_approval' && !duel.suspended);
     final bool leads = me == team.leaderId;
     final bool mayLeave = open && !leads && players.any((m) => m.userId == me);
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md),
+    final bool mine = friendDuelTeamIsMine(team, widget.members, me);
+    return Container(
+      margin: const EdgeInsets.only(top: AppSpacing.md),
+      // The reader's own team is framed and named, like the reader's own duel
+      // on the league's day board.
+      padding: mine ? const EdgeInsets.all(AppSpacing.md) : null,
+      decoration: mine
+          ? BoxDecoration(
+              borderRadius: AppRadius.brCard,
+              border: Border.all(color: t.primaryText, width: 2),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          if (mine)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+              child: Text(
+                'فريقك',
+                key: Key('duel.team.${team.id}.mine'),
+                style: context.text.labelMedium?.copyWith(
+                  color: t.primaryText,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
           Text(
             team.name,
             style: context.text.titleSmall?.copyWith(
