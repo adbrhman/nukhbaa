@@ -57,6 +57,9 @@ RUN useradd --system --uid 10001 --create-home --shell /usr/sbin/nologin nukhba
 WORKDIR /app
 COPY --from=build --chown=nukhba:nukhba /app/apps/server/build/server ./server
 COPY --from=build --chown=nukhba:nukhba /app/apps/server/build/public ./public
+# The PDF export reads the Arabic fonts from ./assets/fonts at runtime
+# (PlayerExportFonts.load); without them the PDF route answers 503.
+COPY --from=build --chown=nukhba:nukhba /app/apps/server/assets ./assets
 USER nukhba
 
 ENV PORT=8080
