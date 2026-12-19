@@ -579,14 +579,17 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
     int shown = view;
     if (shown >= tabs.length) shown = tabs.length - 1;
     return <Widget>[
-      // NKfr01a: today's opponent, above the tabs.
-      GroupDuelTodayCard(
-        groupId: group.id,
-        day: RiyadhDayTurnover.dayKeyOf(widget.now?.call() ?? DateTime.now()),
-        myUserId: widget.myUserId,
-        keyPrefix: '$k.today',
-      ),
+      // The tabs stay where they are on every view; today's opponent sits
+      // under them, on the standings only: the day's own tab says who the
+      // opponent is, and the rooms have no use for it.
       if (tabs.length > 1) _viewPills(k, tabs, shown),
+      if (shown == 0)
+        GroupDuelTodayCard(
+          groupId: group.id,
+          day: RiyadhDayTurnover.dayKeyOf(widget.now?.call() ?? DateTime.now()),
+          myUserId: widget.myUserId,
+          keyPrefix: '$k.today',
+        ),
       if (shown == 0)
         _standingsTab(group, k, embedded: true)
       else if (shown == 1)
