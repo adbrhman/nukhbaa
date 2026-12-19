@@ -184,9 +184,11 @@ class _FriendDuelTeamCardState extends ConsumerState<FriendDuelTeamCard> {
                 children: <Widget>[
                   Expanded(
                     child: Text(
-                      '${h2hNameOf(m.displayName)}'
-                      '${m.userId == team.leaderId ? ' (المدرب)' : ''}'
-                      '${m.isCreator ? ' (صاحب الغرفة)' : ''}',
+                      _memberLine(
+                        h2hNameOf(m.displayName),
+                        leader: m.userId == team.leaderId,
+                        creator: m.isCreator,
+                      ),
                       style: context.text.bodyMedium?.copyWith(
                         color: t.textPrimary,
                       ),
@@ -267,4 +269,14 @@ class _PlayerPicker extends ConsumerWidget {
           },
         );
   }
+}
+
+/// A member's name with their roles in one bracket: `سليمان (المدرب · صاحب
+/// الغرفة)`, never two brackets in a row.
+String _memberLine(String name, {required bool leader, required bool creator}) {
+  final List<String> roles = <String>[
+    if (leader) 'المدرب',
+    if (creator) 'صاحب الغرفة',
+  ];
+  return roles.isEmpty ? name : '$name (${roles.join(' · ')})';
 }

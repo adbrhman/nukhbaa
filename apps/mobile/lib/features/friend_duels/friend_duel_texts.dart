@@ -16,9 +16,8 @@ const String friendDuelsTitle = 'تحدّي الغرف';
 
 /// NKfrc01: what the section is, under its name.
 const String friendDuelsSectionHint =
-    'منافسة داخل غرفة من أعضاء شلتك: فردية (من 10 إلى 20 لاعباً) أو فرق '
-    'النخبة (كل فريق من 6 إلى 30). تبدأ بعد اكتمالها وموافقة إدارة '
-    'التطبيق.';
+    'نافس أعضاء شلتك في غرفة: فردية أو بفرق. تبدأ بعد اكتمالها وموافقة '
+    'إدارة التطبيق.';
 
 /// In place of the list of a league with no room.
 const String friendDuelsEmpty =

@@ -85,18 +85,26 @@ class DayNavigator extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (day != lastDay)
-                    TextButton(
-                      key: Key('$keyPrefix.latest'),
-                      onPressed: () => onSelected(lastDay),
-                      style: TextButton.styleFrom(
-                        foregroundColor: tokens.primaryText,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      child: const FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text('أحدث يوم', maxLines: 1),
-                      ),
+                  // The row keeps its height on the latest day, so the list
+                  // under the bar does not jump when a day is walked back;
+                  // a league with a single day has nothing to walk to.
+                  if (firstDay != lastDay)
+                    SizedBox(
+                      height: 40,
+                      child: day == lastDay
+                          ? null
+                          : TextButton(
+                              key: Key('$keyPrefix.latest'),
+                              onPressed: () => onSelected(lastDay),
+                              style: TextButton.styleFrom(
+                                foregroundColor: tokens.primaryText,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              child: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('أحدث يوم', maxLines: 1),
+                              ),
+                            ),
                     ),
                 ],
               ),

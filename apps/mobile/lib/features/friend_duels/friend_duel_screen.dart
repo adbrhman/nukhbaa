@@ -180,12 +180,6 @@ class FriendDuelScreen extends ConsumerWidget {
       ],
       if (data.rounds.isNotEmpty) ...<Widget>[
         wide,
-        if (isTeams) ...<Widget>[
-          const H2hSectionTitle(text: 'كيف تُحسم الجولة؟'),
-          gap,
-          Text(friendDuelTeamsHowTo, style: soft),
-          wide,
-        ],
         const H2hSectionTitle(text: 'جولاتك'),
         gap,
         // The server sends the oldest first; the round being played is read
@@ -214,6 +208,14 @@ class FriendDuelScreen extends ConsumerWidget {
             child: H2hRoundTile(round: r, title: titleOf(r.round)),
           ),
           gap,
+        ],
+        // The rules come after the rounds: the round being played is what a
+        // member opens the room for, not seven lines of how it is decided.
+        if (isTeams) ...<Widget>[
+          wide,
+          const H2hSectionTitle(text: 'كيف تُحسم الجولة؟'),
+          gap,
+          Text(friendDuelTeamsHowTo, style: soft),
         ],
       ],
       wide,

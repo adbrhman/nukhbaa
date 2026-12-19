@@ -77,6 +77,11 @@ class GroupDuelDayBoard extends ConsumerWidget {
       embedded ? child : Expanded(child: child);
 
   // NKsqd10p2
+  /// Whether the signed-in member plays [duel]: their own row is marked, so
+  /// it is found at a glance among the day's duels.
+  bool _isMine(GroupDuelDayPairDto duel) =>
+      myUserId != null && (duel.first == myUserId || duel.second == myUserId);
+
   /// Today before it is decided: my opponent first, then every duel.
   Widget _upcomingDay(BuildContext context, GroupDuelDayDto value) {
     final AppTokens tokens = context.tokens;
@@ -134,6 +139,7 @@ class GroupDuelDayBoard extends ConsumerWidget {
               duel: duel,
               upcoming: true,
               live: anyScored,
+              mine: _isMine(duel),
             ),
           ),
       ],
@@ -218,7 +224,11 @@ class GroupDuelDayBoard extends ConsumerWidget {
                       for (final GroupDuelDayPairDto duel in value.duels)
                         Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                          child: _DuelCard(keyPrefix: k, duel: duel),
+                          child: _DuelCard(
+                            keyPrefix: k,
+                            duel: duel,
+                            mine: _isMine(duel),
+                          ),
                         ),
                     ],
                   )
@@ -229,8 +239,11 @@ class GroupDuelDayBoard extends ConsumerWidget {
                     ),
                     emptyMessage: groupDuelDayNone,
                     onRetry: () => ref.invalidate(groupDuelDayProvider(key)),
-                    itemBuilder: (context, duel) =>
-                        _DuelCard(keyPrefix: k, duel: duel),
+                    itemBuilder: (context, duel) => _DuelCard(
+                      keyPrefix: k,
+                      duel: duel,
+                      mine: _isMine(duel),
+                    ),
                   ),
           ),
         ),
@@ -246,7 +259,11 @@ class _DuelCard extends StatelessWidget {
     required this.duel,
     this.upcoming = false, // NKsqd10p3
     this.live = false,
+    this.mine = false,
   });
+
+  /// True for the signed-in member's own duel.
+  final bool mine;
 
   final bool upcoming;
 
@@ -274,13 +291,28 @@ class _DuelCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.brCard,
-          side: BorderSide(color: tokens.border),
+          side: BorderSide(
+            color: mine ? tokens.primaryText : tokens.border,
+            width: mine ? 2 : 1,
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              if (mine)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: Text(
+                    'مواجهتك',
+                    key: Key('$k.duel.${duel.first}.mine'),
+                    style: context.text.labelMedium?.copyWith(
+                      color: tokens.primaryText,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
               Row(
                 children: <Widget>[
                   Expanded(

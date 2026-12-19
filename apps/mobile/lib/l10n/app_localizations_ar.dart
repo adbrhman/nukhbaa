@@ -212,10 +212,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get myPredictions => 'توقعاتي';
 
   @override
-  String get createGroup => 'إنشاء مجموعة';
+  String get createGroup => 'إنشاء شلة';
 
   @override
-  String get joinGroup => 'الانضمام إلى مجموعة';
+  String get joinGroup => 'الانضمام إلى شلة';
 
   @override
   String get adminDashboard => 'إدارة النخبة';
@@ -875,16 +875,16 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get createGroupTitle => 'إنشاء مجموعة';
+  String get createGroupTitle => 'إنشاء شلة';
 
   @override
-  String get groupNameLabel => 'اسم المجموعة';
+  String get groupNameLabel => 'اسم الشلة';
 
   @override
   String get createGroupButton => 'إنشاء';
 
   @override
-  String get joinGroupTitle => 'الانضمام إلى مجموعة';
+  String get joinGroupTitle => 'الانضمام إلى شلة';
 
   @override
   String get inviteCodeLabel => 'رمز الدعوة';

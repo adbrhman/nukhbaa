@@ -118,7 +118,14 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   /// screen, the board itself, and -- outside the duels system -- the note
   /// of the period under it. [embedded] is true inside a page that scrolls.
   Widget _standingsTab(GroupDto group, String k, {required bool embedded}) {
-    final Widget? status = _myStatusCard(group, k);
+    // Outside the duels system the board's own summary card already says the
+    // place, the points and the gap: this line only speaks for a viewer the
+    // board does not rank, so the same numbers are never drawn twice.
+    final Widget? status = _myStatusCard(
+      group,
+      k,
+      onlyUnranked: group.system != duelsGroupSystem,
+    );
     if (group.system == duelsGroupSystem) {
       // A duels league under six members has no cycle: the design's own
       // words, instead of a board that can only say it is empty.
@@ -295,9 +302,10 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   /// The viewer's own line of the board on screen, as a card above it
   /// (NKfrc01), or null while the board is not loaded or the viewer cannot
   /// be told from the rows.
-  Widget? _myStatusCard(GroupDto group, String k) {
+  Widget? _myStatusCard(GroupDto group, String k, {bool onlyUnranked = false}) {
     final ({String headline, String? detail})? status = _myStatus(group);
     if (status == null) return null;
+    if (onlyUnranked && status.headline != _notRankedLine) return null;
     final AppTokens tokens = context.tokens;
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -559,12 +567,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   /// The one page of a duels league (NKfrc01): the tabs and the view on
   /// screen as one scroll, so a short screen reaches the day and the
   /// standings by scrolling instead of squeezing them out.
-  List<Widget> _duelsPage(
-    GroupDto group,
-    String k, {
-    required int view,
-    Widget? footer,
-  }) {
+  List<Widget> _duelsPage(GroupDto group, String k, {required int view}) {
     final FriendDuelListDto? rooms = ref
         .watch(friendDuelsProvider(group.id))
         .value;
@@ -604,8 +607,6 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
             _openRooms(group, CreateFriendDuelScreen(groupId: group.id)),
           ),
         ),
-      // NKfrc02: the league's card (invite, share, members) closes the page.
-      ?footer,
       // NKfr01d: the last row clears the bottom bar.
       SizedBox(height: AppSpacing.md + MediaQuery.paddingOf(context).bottom),
     ];
@@ -672,38 +673,65 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
             final List<Widget> header = <Widget>[
               // NKfrc01: the invitations waiting for an answer come first.
               GroupInvitationsCards(keyPrefix: k),
-              // NKfr01b: the leagues, and a new one at the end.
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: Row(
-                  children: <Widget>[
-                    for (final MyGroupEntryDto e in mine.groups)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          end: AppSpacing.xs,
-                        ),
-                        child: ChoiceChip(
-                          key: Key('$k.group.${e.group.id}'),
-                          label: Text(e.group.name),
-                          selected: e.group.id == group.id,
-                          onSelected: (_) => setState(() {
-                            _groupId = e.group.id;
-                            _week = null;
-                            _day = null;
-                            _view = 0;
-                          }),
-                        ),
+              // NKfr01b: the leagues, and a new one pinned beside them so it is
+              // never lost at the end of the scroll. The selected one is blue,
+              // like every other selection on this tab.
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: SingleChildScrollView(
+                      key: Key('$k.groups.scroll'),
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsetsDirectional.only(
+                        start: AppSpacing.md,
                       ),
-                    ActionChip(
+                      child: Row(
+                        children: <Widget>[
+                          for (final MyGroupEntryDto e in mine.groups)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                end: AppSpacing.xs,
+                              ),
+                              child: ChoiceChip(
+                                key: Key('$k.group.${e.group.id}'),
+                                label: Text(e.group.name),
+                                selected: e.group.id == group.id,
+                                showCheckmark: false,
+                                selectedColor: tokens.primary,
+                                labelStyle: TextStyle(
+                                  fontWeight: e.group.id == group.id
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: e.group.id == group.id
+                                      ? tokens.onPrimary
+                                      : tokens.textSecondary,
+                                ),
+                                onSelected: (_) => setState(() {
+                                  _groupId = e.group.id;
+                                  _week = null;
+                                  _day = null;
+                                  _view = 0;
+                                }),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: AppSpacing.xs,
+                      end: AppSpacing.md,
+                    ),
+                    child: ActionChip(
                       key: Key('$k.create'),
                       avatar: const Icon(Icons.add_rounded),
                       label: const Text('شلة جديدة'),
                       onPressed: () =>
                           unawaited(_open(const CreateGroupScreen())),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
               // NKfrc01: the league's card: its name, its members and how
               // it competes, and what a member does with it. The buttons
@@ -724,15 +752,40 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      Text(
-                        group.name,
-                        key: Key('$k.name'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.titleMedium?.copyWith(
-                          color: tokens.textPrimary,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      // The name and the members' page on one line: the card
+                      // stays short, so the board below it is what the eye
+                      // meets first.
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              group.name,
+                              key: Key('$k.name'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.titleMedium?.copyWith(
+                                color: tokens.textPrimary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          // Members, and leaving or deleting the league
+                          // (audit M-26, batch 141). Default density: a
+                          // compact button is a 40 dp target, under the 48 dp
+                          // the audit holds every tap target to.
+                          TextButton(
+                            key: Key('$k.members'),
+                            onPressed: () => unawaited(
+                              _open(
+                                GroupMembersScreen(
+                                  group: group,
+                                  isOwner: entry.role == 'owner',
+                                ),
+                              ),
+                            ),
+                            child: const Text('الأعضاء'),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
@@ -759,22 +812,8 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                               onPressed: () =>
                                   unawaited(_shareStandings(standingsText)),
                               icon: const Icon(Icons.ios_share_rounded),
-                              label: const Text('شارك الترتيب في واتساب'),
+                              label: const Text('شارك في واتساب'),
                             ),
-                          // Members, and leaving or deleting the league
-                          // (audit M-26, batch 141).
-                          TextButton(
-                            key: Key('$k.members'),
-                            onPressed: () => unawaited(
-                              _open(
-                                GroupMembersScreen(
-                                  group: group,
-                                  isOwner: entry.role == 'owner',
-                                ),
-                              ),
-                            ),
-                            child: const Text('عرض الأعضاء وإدارتهم'),
-                          ),
                         ],
                       ),
                     ],
@@ -811,11 +850,12 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                       // its boards are never squeezed out by the rows
                       // above them.
                       children: <Widget>[
-                        // NKfrc02: invitations and the leagues row on top, the league's
-                        // card (header[2]) after the day's duels.
+                        // Invitations, the leagues row and the league's card on
+                        // top, the same place for every system; then the page.
                         header[0],
                         header[1],
-                        ..._duelsPage(group, k, view: view, footer: header[2]),
+                        header[2],
+                        ..._duelsPage(group, k, view: view),
                       ],
                     ),
                   )
@@ -877,10 +917,7 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
     }
   }
   if (index == -1) {
-    return (
-      headline: 'لم تدخل الترتيب بعد. تظهر بعد أول نقاط لك.',
-      detail: null,
-    );
+    return (headline: _notRankedLine, detail: null);
   }
   final _StatusRow mine = rows[index];
   if (mine.rank == 1) {
@@ -905,6 +942,9 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
         'الفارق عن المركز ${above.rank}: ${pointsLabel(above.points - mine.points)}',
   );
 }
+
+/// What the viewer's line says while they are not among the ranked rows.
+const String _notRankedLine = 'لم تدخل الترتيب بعد. تظهر بعد أول نقاط لك.';
 
 /// One row of the board on screen, as the viewer's own line reads it.
 final class _StatusRow {
