@@ -156,6 +156,17 @@ void main() {
     );
   });
 
+  testWidgets('the four systems sit two to a row on a phone', (tester) async {
+    await _pump(tester, size: const Size(360, 1600));
+
+    double top(String token) =>
+        tester.getTopLeft(find.byKey(Key('createGroup.system.$token'))).dy;
+    expect(top('monthly'), top('weekly'));
+    expect(top('daily'), top('duels'));
+    expect(top('daily'), greaterThan(top('monthly')));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the form fits a 360px phone at text x2', (tester) async {
     await _pump(tester, size: const Size(360, 1600), textScale: 2);
 

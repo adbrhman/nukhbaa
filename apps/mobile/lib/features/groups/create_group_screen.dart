@@ -59,22 +59,38 @@ class _GroupSystemPicker extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: <Widget>[
-            for (final GroupSystemOption option in groupSystemOptions)
-              ChoiceChip(
-                key: Key('createGroup.system.${option.token}'),
-                label: Text(
-                  option.available ? option.label : '${option.label} · قريباً',
-                ),
-                selected: option.token == selected,
-                onSelected: enabled && option.available
-                    ? (bool _) => onSelected(option.token)
-                    : null,
-              ),
-          ],
+        // Two equal chips to a row: with four systems the last one no longer
+        // drops alone onto a second row. The width is floored so the pair
+        // never overshoots the row by a rounding error.
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints box) {
+            final double width = ((box.maxWidth - AppSpacing.sm) / 2)
+                .floorToDouble();
+            return Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: <Widget>[
+                for (final GroupSystemOption option in groupSystemOptions)
+                  SizedBox(
+                    width: width,
+                    child: ChoiceChip(
+                      key: Key('createGroup.system.${option.token}'),
+                      label: Center(
+                        child: Text(
+                          option.available
+                              ? option.label
+                              : '${option.label} · قريباً',
+                        ),
+                      ),
+                      selected: option.token == selected,
+                      onSelected: enabled && option.available
+                          ? (bool _) => onSelected(option.token)
+                          : null,
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
         if (chosen != null) ...<Widget>[
           const SizedBox(height: AppSpacing.xs),
