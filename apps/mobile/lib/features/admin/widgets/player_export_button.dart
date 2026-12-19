@@ -20,10 +20,14 @@ import '../screens/sections/hidden_accounts_section.dart'
 /// file lands in the temporary
 /// directory and leaves through `share_plus`.
 final class PlayerExportButton extends ConsumerStatefulWidget {
-  const PlayerExportButton({super.key, required this.userId});
+  const PlayerExportButton({super.key, required this.userId, this.now});
 
   /// The player's USER id, the key the admin tools pick players by.
   final String userId;
+
+  /// The day the month list is built from; null reads the device clock.
+  /// A test fixes it, as `RiyadhDayTurnover` does (436).
+  final DateTime? now;
 
   @override
   ConsumerState<PlayerExportButton> createState() => _PlayerExportButtonState();
@@ -31,6 +35,8 @@ final class PlayerExportButton extends ConsumerStatefulWidget {
 
 final class _PlayerExportButtonState extends ConsumerState<PlayerExportButton> {
   bool _busy = false;
+
+  DateTime _now() => widget.now ?? DateTime.now();
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +62,7 @@ final class _PlayerExportButtonState extends ConsumerState<PlayerExportButton> {
     final picked = await showModalBottomSheet<_ExportPick>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => _ExportSheet(l10n: l10n, now: DateTime.now()),
+      builder: (sheetContext) => _ExportSheet(l10n: l10n, now: _now()),
     );
     if (picked == null || !mounted) return;
     setState(() => _busy = true);

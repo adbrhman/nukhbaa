@@ -63,6 +63,29 @@ void main() {
     );
   });
 
+  test('a January 2027 pick and a December 2026 pick keep their year', () {
+    expect(
+      playerExportFileName(
+        '88888888',
+        'h2h',
+        'pdf',
+        DateTime.utc(2027, 1, 1),
+        month: DateTime.utc(2027, 1),
+      ),
+      'nukhbaa-player-88888888-h2h-2027-01-20270101.pdf',
+    );
+    expect(
+      playerExportFileName(
+        '88888888',
+        'all',
+        'pdf',
+        DateTime.utc(2027, 1, 2),
+        month: DateTime.utc(2026, 12),
+      ),
+      'nukhbaa-player-88888888-all-2026-12-20270102.pdf',
+    );
+  });
+
   test('the content types are the standards', () {
     expect(playerExportContentType('pdf'), 'application/pdf');
     expect(
