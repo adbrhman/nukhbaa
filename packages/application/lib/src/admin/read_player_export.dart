@@ -232,10 +232,13 @@ final class ReadPlayerExport implements PlayerExportSource {
     ));
   }
 
-  /// Whether [a] falls in the calendar month of [b] (UTC).
+  /// Whether [a] falls in the calendar month of [b], read on the Riyadh
+  /// clock (UTC+3): a month opens at 00:00 Riyadh, so a room made at 00:30
+  /// on 1 January belongs to January, not to the December of its UTC day.
+  /// [b] is a month's first day.
   static bool _sameMonth(DateTime a, DateTime b) {
-    final utc = a.toUtc();
-    return utc.year == b.year && utc.month == b.month;
+    final riyadh = a.toUtc().add(const Duration(hours: 3));
+    return riyadh.year == b.year && riyadh.month == b.month;
   }
 
   /// Whether [season] is the monthly season of [month]: the middle of that

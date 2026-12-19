@@ -332,6 +332,8 @@ Future<Uint8List> buildPlayerPdf(
       bold: true,
       top: 4,
     ),
+    if (month != null && (scope == 'friends' || scope == 'all'))
+      _rtlLine('غرف التحدي تُنسب إلى شهر إنشاء الغرفة', size: 10),
     if (truncated) _rtlLine(PlayerExportWords.cut, size: 11),
   ];
   var sections = 0;
