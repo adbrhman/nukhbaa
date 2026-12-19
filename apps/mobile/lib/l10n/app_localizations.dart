@@ -3437,6 +3437,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The export failed'**
   String get adminPlayerExportFailed;
+
+  /// No description provided for @adminPlayerExportReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is ready'**
+  String get adminPlayerExportReady;
+
+  /// No description provided for @adminPlayerExportDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The file was downloaded'**
+  String get adminPlayerExportDownloaded;
 }
 
 class _AppLocalizationsDelegate

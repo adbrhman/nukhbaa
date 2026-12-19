@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
@@ -80,14 +80,7 @@ final class _PlayerExportButtonState extends ConsumerState<PlayerExportButton> {
         '${picked.scope}-'
         '${stamp.year}${stamp.month.toString().padLeft(2, '0')}'
         '${stamp.day.toString().padLeft(2, '0')}.$ext';
-    final delivered = await _deliver(result.value!, name, ext);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          delivered ? l10n.adminPlayerExportDone : l10n.adminPlayerExportFailed,
-        ),
-      ),
-    );
+    await _deliver(messenger, l10n, result.value!, name, ext);
   }
 }
 
@@ -129,37 +122,74 @@ Future<void> exportPlayerFile(
       'nukhbaa-player-$short-${picked.scope}-'
       '${stamp.year}${stamp.month.toString().padLeft(2, '0')}'
       '${stamp.day.toString().padLeft(2, '0')}.${picked.format}';
-  final delivered = await _deliver(result.value!, name, picked.format);
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(
-        delivered ? l10n.adminPlayerExportDone : l10n.adminPlayerExportFailed,
-      ),
-    ),
-  );
+  await _deliver(messenger, l10n, result.value!, name, picked.format);
 }
 
 const String _xlsxMime =
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-/// Hands the file to the share sheet from memory (no temp directory: the web
-/// has none, and a throw there left the owner with no file and no message,
-/// NK429b). When the sheet refuses, the browser saves it instead. False only
-/// when neither worked -- never a throw.
-Future<bool> _deliver(Uint8List bytes, String name, String format) async {
+/// Delivers the exported file and tells the owner what happened (NK429c).
+/// Off the web the share sheet takes it at once. On the web the browser's
+/// share sheet refuses Excel (only audio, image, PDF, video and text files
+/// pass), so Excel is saved by the browser. A PDF waits behind a share
+/// button: the browser grants a share only to a fresh tap, and the request
+/// has long outlived the first one. Never a throw.
+Future<void> _deliver(
+  ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
+  Uint8List bytes,
+  String name,
+  String format,
+) async {
   final mime = format == 'pdf' ? 'application/pdf' : _xlsxMime;
-  try {
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile.fromData(bytes, mimeType: mime, name: name)],
-        fileNameOverrides: [name],
-      ),
-    );
-    return true;
-  } on Object catch (error) {
-    debugPrint('player export share: $error');
+  void say(String text, {SnackBarAction? action}) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          action: action,
+          duration: Duration(seconds: action == null ? 4 : 20),
+        ),
+      );
   }
-  return saveFileInBrowser(bytes, name, mime);
+
+  void saveInBrowser() => say(
+    saveFileInBrowser(bytes, name, mime)
+        ? l10n.adminPlayerExportDownloaded
+        : l10n.adminPlayerExportFailed,
+  );
+
+  Future<void> shareThenSave() async {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(bytes, mimeType: mime, name: name)],
+          fileNameOverrides: [name],
+        ),
+      );
+      say(l10n.adminPlayerExportDone);
+    } on Object catch (error) {
+      debugPrint('player export share: $error');
+      saveInBrowser();
+    }
+  }
+
+  if (!kIsWeb) {
+    await shareThenSave();
+    return;
+  }
+  if (format != 'pdf') {
+    saveInBrowser();
+    return;
+  }
+  say(
+    l10n.adminPlayerExportReady,
+    action: SnackBarAction(
+      label: l10n.shareHitShareButton,
+      onPressed: shareThenSave,
+    ),
+  );
 }
 
 /// The scope and the format, one pick each (NK429). A tap on a scope

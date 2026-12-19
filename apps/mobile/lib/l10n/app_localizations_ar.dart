@@ -1989,4 +1989,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adminPlayerExportFailed => 'تعذّر التصدير';
+
+  @override
+  String get adminPlayerExportReady => 'الملف جاهز — اضغط مشاركة';
+
+  @override
+  String get adminPlayerExportDownloaded => 'نُزِّل الملف إلى جهازك';
 }

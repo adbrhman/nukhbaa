@@ -1395,6 +1395,8 @@
   "adminPlayerExportSheetTitle": "Export player details",
   "adminPlayerExportDone": "File saved and shared",
   "adminPlayerExportFailed": "The export failed",
+  "adminPlayerExportReady": "The file is ready",
+  "adminPlayerExportDownloaded": "The file was downloaded",
   "@groupMembersSystemConfirm": {
     "description": "The confirm action of the system change dialog."
   }

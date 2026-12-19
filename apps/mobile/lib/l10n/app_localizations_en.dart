@@ -1972,4 +1972,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminPlayerExportFailed => 'The export failed';
+
+  @override
+  String get adminPlayerExportReady => 'The file is ready';
+
+  @override
+  String get adminPlayerExportDownloaded => 'The file was downloaded';
 }
