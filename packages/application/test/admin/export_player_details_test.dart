@@ -184,6 +184,7 @@ final class _Source implements PlayerExportSource {
     required bool h2h,
     required bool monthly,
     required bool friends,
+    DateTime? month,
   }) async {
     asked = true;
     if (!reads) {

@@ -690,11 +690,13 @@ final class AdminApi {
     required String scope,
     required String format,
     bool byParticipant = false,
+    String? month,
   }) => _transport.getBytes(
     '/admin/participants/${Uri.encodeComponent(userId)}'
     '/export?scope=${Uri.encodeQueryComponent(scope)}'
     '&format=${Uri.encodeQueryComponent(format)}'
-    '${byParticipant ? '&id_kind=participant' : ''}',
+    '${byParticipant ? '&id_kind=participant' : ''}'
+    '${month == null ? '' : '&month=${Uri.encodeQueryComponent(month)}'}',
   );
 
   /// `GET /admin/fixture-score-counts?fixtures=` -- how many players were

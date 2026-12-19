@@ -60,6 +60,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('admin.playerExport.scope.all')));
     await tester.pumpAndSettle();
+    // 435: a scope only picks; the confirm button builds the PDF.
+    await tester.ensureVisible(
+      find.byKey(const Key('admin.playerExport.confirm')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('admin.playerExport.confirm')));
+    await tester.pumpAndSettle();
     // The share plugin writes the file to disk in real time, one step per
     // round: give real time, then flush the fake microtasks, until the
     // owner's message is up.

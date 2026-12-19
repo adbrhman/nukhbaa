@@ -50,6 +50,19 @@ void main() {
     );
   });
 
+  test('a picked month is named in the file name', () {
+    expect(
+      playerExportFileName(
+        '88888888',
+        'h2h',
+        'pdf',
+        DateTime.utc(2026, 12, 19),
+        month: DateTime.utc(2026, 11),
+      ),
+      'nukhbaa-player-88888888-h2h-2026-11-20261219.pdf',
+    );
+  });
+
   test('the content types are the standards', () {
     expect(playerExportContentType('pdf'), 'application/pdf');
     expect(

@@ -7932,6 +7932,7 @@ final class _UnwiredPlayerExportSource implements PlayerExportSource {
     required bool h2h,
     required bool monthly,
     required bool friends,
+    DateTime? month,
   }) async => const Result.err(
     AppError.transient(
       'server.export_unwired',

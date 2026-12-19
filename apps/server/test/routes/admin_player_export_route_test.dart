@@ -111,6 +111,48 @@ void main() {
     expect(response.statusCode, HttpStatus.badRequest);
   });
 
+  test('a bad month is 400; a good month is audited and named', () async {
+    final s = setup();
+    final bad = await route.onRequest(
+      wireContext(
+        root: s.root,
+        principal: owner,
+        method: HttpMethod.get,
+        queryParameters: const {
+          'scope': 'h2h',
+          'format': 'xlsx',
+          'month': '2026-13',
+        },
+      ),
+      kUserId,
+    );
+    expect(bad.statusCode, HttpStatus.badRequest);
+    expect(s.audit.entries, isEmpty);
+
+    final good = await route.onRequest(
+      wireContext(
+        root: s.root,
+        principal: owner,
+        method: HttpMethod.get,
+        queryParameters: const {
+          'scope': 'h2h',
+          'format': 'xlsx',
+          'month': '2026-12',
+        },
+      ),
+      kUserId,
+    );
+    expect(good.statusCode, HttpStatus.ok);
+    expect(
+      good.headers['content-disposition'] ?? '',
+      contains('-h2h-2026-12-'),
+    );
+    expect(
+      s.audit.entries.single.reason,
+      'scope=h2h, format=xlsx, month=2026-12',
+    );
+  });
+
   test('a non-GET is 405', () async {
     final s = setup();
     final response = await route.onRequest(
@@ -176,6 +218,7 @@ final class _Source implements PlayerExportSource {
     required bool h2h,
     required bool monthly,
     required bool friends,
+    DateTime? month,
   }) async => const Result.ok((
     PlayerExportData(
       shortId: '88888888',

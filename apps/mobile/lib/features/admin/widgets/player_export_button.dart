@@ -16,7 +16,8 @@ import '../screens/sections/hidden_accounts_section.dart'
 /// The owner's export button (NK429): one player a request, the owner
 /// seat alone -- a non-owner session sees nothing, and the route still
 /// refuses him server-side. A bottom sheet picks the scope and the
-/// format (defaults: الكل and Excel); the file lands in the temporary
+/// month, then one button builds the PDF (435: Excel left the sheet); the
+/// file lands in the temporary
 /// directory and leaves through `share_plus`.
 final class PlayerExportButton extends ConsumerStatefulWidget {
   const PlayerExportButton({super.key, required this.userId});
@@ -52,9 +53,10 @@ final class _PlayerExportButtonState extends ConsumerState<PlayerExportButton> {
 
   Future<void> _export() async {
     final l10n = AppLocalizations.of(context);
-    final picked = await showModalBottomSheet<({String scope, String format})>(
+    final picked = await showModalBottomSheet<_ExportPick>(
       context: context,
-      builder: (sheetContext) => _ExportSheet(l10n: l10n),
+      isScrollControlled: true,
+      builder: (sheetContext) => _ExportSheet(l10n: l10n, now: DateTime.now()),
     );
     if (picked == null || !mounted) return;
     setState(() => _busy = true);
@@ -63,7 +65,8 @@ final class _PlayerExportButtonState extends ConsumerState<PlayerExportButton> {
     final result = await api.exportPlayerDetails(
       widget.userId,
       scope: picked.scope,
-      format: picked.format,
+      format: 'pdf',
+      month: _monthWire(picked.month),
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -73,14 +76,8 @@ final class _PlayerExportButtonState extends ConsumerState<PlayerExportButton> {
       );
       return;
     }
-    final ext = picked.format;
-    final stamp = DateTime.now().toUtc();
-    final name =
-        'nukhbaa-player-${widget.userId.substring(0, 8)}-'
-        '${picked.scope}-'
-        '${stamp.year}${stamp.month.toString().padLeft(2, '0')}'
-        '${stamp.day.toString().padLeft(2, '0')}.$ext';
-    await _deliver(messenger, l10n, result.value!, name, ext);
+    final name = _exportFileName(widget.userId, picked.scope, picked.month);
+    await _deliver(messenger, l10n, result.value!, name, 'pdf');
   }
 }
 
@@ -97,9 +94,10 @@ Future<void> exportPlayerFile(
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final picked = await showModalBottomSheet<({String scope, String format})>(
+  final picked = await showModalBottomSheet<_ExportPick>(
     context: context,
-    builder: (sheetContext) => _ExportSheet(l10n: l10n),
+    isScrollControlled: true,
+    builder: (sheetContext) => _ExportSheet(l10n: l10n, now: DateTime.now()),
   );
   if (picked == null) return;
   final result = await container
@@ -107,8 +105,9 @@ Future<void> exportPlayerFile(
       .exportPlayerDetails(
         id,
         scope: picked.scope,
-        format: picked.format,
+        format: 'pdf',
         byParticipant: byParticipant,
+        month: _monthWire(picked.month),
       );
   if (result is! Ok<Uint8List?> || result.value == null) {
     messenger.showSnackBar(
@@ -116,13 +115,8 @@ Future<void> exportPlayerFile(
     );
     return;
   }
-  final stamp = DateTime.now().toUtc();
-  final short = id.length < 8 ? id : id.substring(0, 8);
-  final name =
-      'nukhbaa-player-$short-${picked.scope}-'
-      '${stamp.year}${stamp.month.toString().padLeft(2, '0')}'
-      '${stamp.day.toString().padLeft(2, '0')}.${picked.format}';
-  await _deliver(messenger, l10n, result.value!, name, picked.format);
+  final name = _exportFileName(id, picked.scope, picked.month);
+  await _deliver(messenger, l10n, result.value!, name, 'pdf');
 }
 
 const String _xlsxMime =
@@ -192,25 +186,73 @@ Future<void> _deliver(
   );
 }
 
-/// The scope and the format, one pick each (NK429). A tap on a scope
-/// pops with the default format; a tap on a format pops with the default
-/// scope -- one tap is enough for the common ask.
-final class _ExportSheet extends StatelessWidget {
-  const _ExportSheet({required this.l10n});
+/// The owner's pick (435): the scope and the month (null = every month).
+typedef _ExportPick = ({String scope, DateTime? month});
+
+/// The wire form of a month, `2026-12`; null stays null.
+String? _monthWire(DateTime? month) => month == null
+    ? null
+    : '${month.year}-${month.month.toString().padLeft(2, '0')}';
+
+/// The file's name: the player, the scope, the month when one was picked,
+/// then the day it was made.
+String _exportFileName(String id, String scope, DateTime? month) {
+  final stamp = DateTime.now().toUtc();
+  final short = id.length < 8 ? id : id.substring(0, 8);
+  final picked = month == null ? '' : '${_monthWire(month)}-';
+  return 'nukhbaa-player-$short-$scope-$picked'
+      '${stamp.year}${stamp.month.toString().padLeft(2, '0')}'
+      '${stamp.day.toString().padLeft(2, '0')}.pdf';
+}
+
+const List<String> _exportMonthNames = <String>[
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+
+/// The scope and the month, picked on one sheet (435), then one button:
+/// the file is always a PDF. A tap on a scope or a month only picks; the
+/// «تصدير PDF» button closes the sheet with the pick. The months offered
+/// are this month and the eleven before it, and «كل الأشهر».
+final class _ExportSheet extends StatefulWidget {
+  const _ExportSheet({required this.l10n, required this.now});
 
   final AppLocalizations l10n;
 
+  /// The day the sheet opens on; this month is the first pick.
+  final DateTime now;
+
+  @override
+  State<_ExportSheet> createState() => _ExportSheetState();
+}
+
+final class _ExportSheetState extends State<_ExportSheet> {
+  String _scope = 'all';
+  late DateTime? _month = DateTime.utc(widget.now.year, widget.now.month);
+
   @override
   Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    final months = <DateTime>[
+      for (var i = 0; i < 12; i++)
+        DateTime.utc(widget.now.year, widget.now.month - i),
+    ];
     Widget scopeTile(String value, String label) => ListTile(
       key: Key('admin.playerExport.scope.$value'),
       title: Text(label),
-      onTap: () => Navigator.of(context).pop((scope: value, format: 'xlsx')),
-    );
-    Widget formatTile(String value, String label) => ListTile(
-      key: Key('admin.playerExport.format.$value'),
-      title: Text(label),
-      onTap: () => Navigator.of(context).pop((scope: 'all', format: value)),
+      selected: _scope == value,
+      trailing: _scope == value ? const Icon(Icons.check) : null,
+      onTap: () => setState(() => _scope = value),
     );
     return SafeArea(
       child: SingleChildScrollView(
@@ -230,8 +272,49 @@ final class _ExportSheet extends StatelessWidget {
             scopeTile('monthly', l10n.adminPlayerExportScopeMonthly),
             scopeTile('friends', l10n.adminPlayerExportScopeFriends),
             const Divider(),
-            formatTile('xlsx', l10n.adminPlayerExportFormatExcel),
-            formatTile('pdf', l10n.adminPlayerExportFormatPdf),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Text(
+                'الشهر',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    key: const Key('admin.playerExport.month.all'),
+                    label: const Text('كل الأشهر'),
+                    selected: _month == null,
+                    onSelected: (_) => setState(() => _month = null),
+                  ),
+                  for (final m in months)
+                    ChoiceChip(
+                      key: Key(
+                        'admin.playerExport.month.'
+                        '${m.year}-${m.month.toString().padLeft(2, '0')}',
+                      ),
+                      label: Text(
+                        '${_exportMonthNames[m.month - 1]} ${m.year}',
+                      ),
+                      selected: _month == m,
+                      onSelected: (_) => setState(() => _month = m),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: FilledButton(
+                key: const Key('admin.playerExport.confirm'),
+                onPressed: () =>
+                    Navigator.of(context).pop((scope: _scope, month: _month)),
+                child: const Text('تصدير PDF'),
+              ),
+            ),
           ],
         ),
       ),

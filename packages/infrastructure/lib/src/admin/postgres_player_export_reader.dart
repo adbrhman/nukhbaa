@@ -31,7 +31,8 @@ order by m.month_start
   static const String _roomsSql = '''
 select d.id as duel_id,
        d.name as room,
-       g.name as group_name
+       g.name as group_name,
+       d.created_at as created_at
 from gamification.friend_duel_members m
 join gamification.friend_duels d on d.id = m.duel_id
 join "group".groups g on g.id = d.group_id
@@ -132,10 +133,9 @@ where id = @participant_id::uuid
     }
   }
 
-  /// His challenge rooms: (duel id, room name, group name), oldest first.
-  Future<Result<List<({String duelId, String room, String group})>>> roomsOf(
-    UserId user,
-  ) async {
+  /// His challenge rooms: (duel id, room name, group name, creation
+  /// instant), oldest first.
+  Future<Result<List<PlayerExportRoomRef>>> roomsOf(UserId user) async {
     try {
       final rows = await _connection.query(
         _roomsSql,
@@ -145,12 +145,15 @@ where id = @participant_id::uuid
         return Result.err(rows.error);
       }
       final list = (rows as Ok<List<Map<String, dynamic>>>).value;
-      return Result.ok(<({String duelId, String room, String group})>[
+      return Result.ok(<PlayerExportRoomRef>[
         for (final row in list)
           (
             duelId: row['duel_id'] as String,
             room: row['room'] as String? ?? '',
             group: row['group_name'] as String? ?? '',
+            createdAt: row['created_at'] is DateTime
+                ? (row['created_at'] as DateTime).toUtc()
+                : DateTime.utc(1970),
           ),
       ]);
     } on Object catch (cause) {

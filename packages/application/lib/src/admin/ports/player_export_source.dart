@@ -7,6 +7,16 @@ import 'package:shared/shared.dart';
 /// request bounded and the file honest about what it cut.
 const int playerExportRowCap = 5000;
 
+/// One challenge room of a player, as the reader lists it (NK429, 435):
+/// the duel id, the room name, the group name and the instant the room was
+/// created (a month pick keeps the rooms made in that month).
+typedef PlayerExportRoomRef = ({
+  String duelId,
+  String room,
+  String group,
+  DateTime createdAt,
+});
+
 /// One round of one month of the head-to-head league, for the export
 /// (NK429). The opponent is the name read once per month, not his id.
 final class H2hExportRound {
@@ -117,11 +127,15 @@ final class PlayerExportData {
 /// boards already read. `Ok((data, truncated))`: truncated true when the
 /// [playerExportRowCap] cut a scope; the note is written INSIDE the
 /// file, never only in the response.
+///
+/// [month] (a UTC first-day instant) keeps that month only; null keeps
+/// every month (435). A challenge room belongs to the month it was made in.
 abstract interface class PlayerExportSource {
   Future<Result<(PlayerExportData, bool)>> read({
     required UserId user,
     required bool h2h,
     required bool monthly,
     required bool friends,
+    DateTime? month,
   });
 }

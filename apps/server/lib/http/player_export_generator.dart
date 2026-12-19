@@ -58,17 +58,20 @@ String _monthLabel(DateTime month) =>
     '${month.year}-${month.month.toString().padLeft(2, '0')}';
 
 /// The file's name, the owner's decided shape (decision 7):
-/// `nukhbaa-player-<8>-<scope>-<yyyymmdd>.<ext>`.
+/// `nukhbaa-player-<8>-<scope>-<yyyymmdd>.<ext>`, with the month picked
+/// (435) before the date: `...-<scope>-<yyyy-mm>-<yyyymmdd>.<ext>`.
 String playerExportFileName(
   String shortId,
   String scope,
   String format,
-  DateTime now,
-) {
+  DateTime now, {
+  DateTime? month,
+}) {
   final stamp =
       '${now.year}${now.month.toString().padLeft(2, '0')}'
       '${now.day.toString().padLeft(2, '0')}';
-  return 'nukhbaa-player-$shortId-$scope-$stamp.$format';
+  final picked = month == null ? '' : '${_monthLabel(month)}-';
+  return 'nukhbaa-player-$shortId-$scope-$picked$stamp.$format';
 }
 
 /// The response content type of [format].
@@ -251,28 +254,92 @@ final class PlayerExportFonts {
   }
 }
 
+/// The Arabic month names of the PDF's choice line (Gregorian, as the
+/// boards write them).
+const List<String> _arabicMonthNames = <String>[
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+
+String _pdfMonthTitle(DateTime? month) => month == null
+    ? 'كل الأشهر'
+    : '${_arabicMonthNames[month.month - 1]} ${month.year}';
+
+String _pdfScopeTitle(String scope) => switch (scope) {
+  'h2h' => PlayerExportWords.h2h,
+  'monthly' => PlayerExportWords.monthly,
+  'friends' => PlayerExportWords.friends,
+  _ => 'الكل',
+};
+
+/// One right-to-left line of the PDF (435). The plain `Header` and
+/// `Paragraph` widgets draw left-to-right, which turned the Arabic title
+/// and the player's name back to front; this line sets the direction and
+/// sits at the right edge.
+pw.Widget _rtlLine(
+  String text, {
+  double size = 12,
+  bool bold = false,
+  double top = 0,
+  double bottom = 4,
+}) => pw.Padding(
+  padding: pw.EdgeInsets.only(top: top, bottom: bottom),
+  child: pw.Align(
+    alignment: pw.Alignment.centerRight,
+    child: pw.Text(
+      text,
+      textDirection: pw.TextDirection.rtl,
+      style: pw.TextStyle(
+        fontSize: size,
+        fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+      ),
+    ),
+  ),
+);
+
 /// The A4 portrait PDF of [data], Arabic shaped and RTL. Never throws;
-/// the route refuses a PDF without fonts BEFORE calling this.
+/// the route refuses a PDF without fonts BEFORE calling this. [scope] and
+/// [month] only name the choice on the first lines (435): the reader has
+/// already cut [data] to them.
 Future<Uint8List> buildPlayerPdf(
   PlayerExportData data,
   bool truncated,
-  PlayerExportFonts fonts,
-) async {
+  PlayerExportFonts fonts, {
+  String scope = 'all',
+  DateTime? month,
+}) async {
   final regular = pw.Font.ttf(ByteData.sublistView(fonts.regular!));
   final bold = pw.Font.ttf(ByteData.sublistView(fonts.bold!));
   final theme = pw.ThemeData.withFont(base: regular, bold: bold);
   final doc = pw.Document(theme: theme, title: 'تفاصيل ${data.displayName}');
   final body = <pw.Widget>[
-    pw.Header(
-      level: 0,
-      text: 'تفاصيل اللاعب: ${data.displayName} (${data.shortId})',
+    _rtlLine('تفاصيل اللاعب', size: 20, bold: true, bottom: 6),
+    _rtlLine('${PlayerExportWords.player}: ${data.displayName}', size: 14),
+    _rtlLine('${PlayerExportWords.id}: ${data.shortId}', size: 11),
+    _rtlLine(
+      'الاختيار: ${_pdfScopeTitle(scope)} — ${_pdfMonthTitle(month)}',
+      size: 12,
+      bold: true,
+      top: 4,
     ),
-    if (truncated) pw.Paragraph(text: PlayerExportWords.cut),
+    if (truncated) _rtlLine(PlayerExportWords.cut, size: 11),
   ];
+  var sections = 0;
   void section(String title, List<List<String>> table) {
-    body.add(pw.Header(level: 1, text: title));
-    if (table.isEmpty) {
-      body.add(pw.Paragraph(text: PlayerExportWords.noData));
+    sections++;
+    body.add(_rtlLine(title, size: 15, bold: true, top: 14, bottom: 6));
+    if (table.length <= 1) {
+      body.add(_rtlLine(PlayerExportWords.noData, size: 11));
       return;
     }
     body.add(
@@ -287,7 +354,7 @@ Future<Uint8List> buildPlayerPdf(
     );
   }
 
-  if (data.h2hMonths.isNotEmpty) {
+  if (data.h2hMonths.isNotEmpty || scope == 'h2h') {
     final table = <List<String>>[
       <String>[
         PlayerExportWords.month,
@@ -310,7 +377,7 @@ Future<Uint8List> buildPlayerPdf(
     ];
     section(PlayerExportWords.h2h, table);
   }
-  if (data.monthlyMonths.isNotEmpty) {
+  if (data.monthlyMonths.isNotEmpty || scope == 'monthly') {
     final table = <List<String>>[
       <String>[
         PlayerExportWords.month,
@@ -327,7 +394,7 @@ Future<Uint8List> buildPlayerPdf(
     ];
     section(PlayerExportWords.monthly, table);
   }
-  if (data.rooms.isNotEmpty) {
+  if (data.rooms.isNotEmpty || scope == 'friends') {
     final table = <List<String>>[
       <String>[
         PlayerExportWords.room,
@@ -340,6 +407,9 @@ Future<Uint8List> buildPlayerPdf(
           <String>[room.room, room.groupName, '${r.round}', '${r.points}'],
     ];
     section(PlayerExportWords.friends, table);
+  }
+  if (sections == 0) {
+    body.add(_rtlLine(PlayerExportWords.noData, size: 12, top: 14));
   }
   doc.addPage(
     pw.MultiPage(

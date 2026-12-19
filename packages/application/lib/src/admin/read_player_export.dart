@@ -40,11 +40,9 @@ final class ReadPlayerExport implements PlayerExportSource {
   /// The head-to-head months he sat in (first days, oldest first).
   final Future<Result<List<DateTime>>> Function(UserId user) months;
 
-  /// His challenge rooms: (duel id, room name, group name), oldest
-  /// first.
-  final Future<Result<List<({String duelId, String room, String group})>>>
-  Function(UserId user)
-  roomsOf;
+  /// His challenge rooms: (duel id, room name, group name, creation
+  /// instant), oldest first.
+  final Future<Result<List<PlayerExportRoomRef>>> Function(UserId user) roomsOf;
 
   /// The monthly seasons, newest first.
   final Future<Result<List<CompetitionSeason>>> Function() seasons;
@@ -63,9 +61,13 @@ final class ReadPlayerExport implements PlayerExportSource {
     required bool h2h,
     required bool monthly,
     required bool friends,
+    DateTime? month,
   }) async {
     var left = playerExportRowCap;
     var truncated = false;
+    // 435: the month pick (null = every month); the loops below name their
+    // own `month`, so the pick is kept under another name.
+    final only = month;
 
     final name = await player(user);
     if (name is Err<String?>) {
@@ -88,6 +90,9 @@ final class ReadPlayerExport implements PlayerExportSource {
         return Result.err(monthList.error);
       }
       for (final month in (monthList as Ok<List<DateTime>>).value) {
+        if (only != null && !_sameMonth(month, only)) {
+          continue;
+        }
         final built = await _h2hMonth(user, month, () {
           if (left <= 0) {
             truncated = true;
@@ -111,6 +116,9 @@ final class ReadPlayerExport implements PlayerExportSource {
         return Result.err(seasonList.error);
       }
       for (final season in (seasonList as Ok<List<CompetitionSeason>>).value) {
+        if (only != null && !_seasonHolds(season, only)) {
+          continue;
+        }
         final month = await points.pointsOf(user: user, season: season.id);
         if (month is Err<PlayerMonthPoints>) {
           return Result.err(month.error);
@@ -149,13 +157,13 @@ final class ReadPlayerExport implements PlayerExportSource {
     final rooms = <FriendsExportRoom>[];
     if (friends) {
       final roomList = await roomsOf(user);
-      if (roomList is Err<List<({String duelId, String room, String group})>>) {
+      if (roomList is Err<List<PlayerExportRoomRef>>) {
         return Result.err(roomList.error);
       }
-      for (final room
-          in (roomList
-                  as Ok<List<({String duelId, String room, String group})>>)
-              .value) {
+      for (final room in (roomList as Ok<List<PlayerExportRoomRef>>).value) {
+        if (only != null && !_sameMonth(room.createdAt, only)) {
+          continue;
+        }
         final duelId = FriendDuelId.tryParse(room.duelId);
         if (duelId is Err<FriendDuelId>) {
           continue;
@@ -222,6 +230,20 @@ final class ReadPlayerExport implements PlayerExportSource {
       ),
       truncated,
     ));
+  }
+
+  /// Whether [a] falls in the calendar month of [b] (UTC).
+  static bool _sameMonth(DateTime a, DateTime b) {
+    final utc = a.toUtc();
+    return utc.year == b.year && utc.month == b.month;
+  }
+
+  /// Whether [season] is the monthly season of [month]: the middle of that
+  /// month lies inside the season, so a season that starts at a local
+  /// midnight is still found.
+  static bool _seasonHolds(CompetitionSeason season, DateTime month) {
+    final middle = DateTime.utc(month.year, month.month, 15, 12);
+    return !middle.isBefore(season.startAt) && middle.isBefore(season.endAt);
   }
 
   /// One head-to-head month of [user]: the month book over his groups

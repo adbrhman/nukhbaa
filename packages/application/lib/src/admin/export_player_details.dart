@@ -49,6 +49,7 @@ final class ExportPlayerDetails {
     required String scope,
     required String format,
     bool byParticipant = false,
+    DateTime? month,
   }) async {
     final auth = Authorization.requireRole(principal, PlatformRole.admin);
     if (auth is Err<AuthenticatedUser>) {
@@ -131,6 +132,7 @@ final class ExportPlayerDetails {
       h2h: scope == 'h2h' || scope == 'all',
       monthly: scope == 'monthly' || scope == 'all',
       friends: scope == 'friends' || scope == 'all',
+      month: month,
     );
     if (read is Err<(PlayerExportData, bool)>) {
       return Result.err(read.error);
@@ -140,7 +142,10 @@ final class ExportPlayerDetails {
       actorId: principal.userId,
       action: AuditAction.playerExportGenerated,
       targetRef: user.value,
-      reason: 'scope=$scope, format=$format',
+      reason: month == null
+          ? 'scope=$scope, format=$format'
+          : 'scope=$scope, format=$format, '
+                'month=${month.year}-${month.month.toString().padLeft(2, '0')}',
     );
     if (audited is Err<AuditEntry>) {
       return Result.err(audited.error);

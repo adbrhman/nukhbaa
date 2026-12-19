@@ -52,7 +52,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the sheet shows every scope and both formats', (tester) async {
+  testWidgets('the sheet shows every scope, the months and one PDF button', (
+    tester,
+  ) async {
     await pumpSheet(tester);
 
     expect(find.byKey(const Key('admin.playerExport.button')), findsOneWidget);
@@ -68,12 +70,28 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.byKey(const Key('admin.playerExport.format.pdf')),
+      find.byKey(const Key('admin.playerExport.month.all')),
       findsOneWidget,
     );
+    expect(find.byKey(const Key('admin.playerExport.confirm')), findsOneWidget);
+    // Excel left the sheet (435).
+    expect(
+      find.byKey(const Key('admin.playerExport.format.xlsx')),
+      findsNothing,
+    );
 
-    // A scope tap pops the sheet with the all/xlsx defaults carried.
-    await tester.tap(find.byKey(const Key('admin.playerExport.scope.all')));
+    // A scope tap only picks; the confirm button closes the sheet.
+    await tester.tap(find.byKey(const Key('admin.playerExport.scope.h2h')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('admin.playerExport.scope.h2h')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(
+      find.byKey(const Key('admin.playerExport.confirm')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('admin.playerExport.confirm')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('admin.playerExport.scope.h2h')), findsNothing);
   });

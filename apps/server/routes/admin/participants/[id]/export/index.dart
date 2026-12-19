@@ -47,15 +47,32 @@ Future<Response> onRequest(RequestContext context, String id) async {
     );
   }
   final byParticipant = idKind == 'participant';
+  // 435: `month=YYYY-MM` keeps one month; absent keeps every month.
+  DateTime? month;
+  final monthParam = context.request.uri.queryParameters['month'];
+  if (monthParam != null && monthParam.isNotEmpty) {
+    final match = RegExp(r'^(\d{4})-(0[1-9]|1[0-2])$').firstMatch(monthParam);
+    if (match == null) {
+      return Response(
+        statusCode: HttpStatus.badRequest,
+        body: 'month must be YYYY-MM',
+      );
+    }
+    month = DateTime.utc(
+      int.parse(match.group(1)!),
+      int.parse(match.group(2)!),
+    );
+  }
   final result = await root.exportPlayerDetails(
     principal: principal,
     userId: id,
     byParticipant: byParticipant,
     scope: scope,
     format: format,
+    month: month,
   );
   return switch (result) {
-    Ok(:final value) => await _file(root, value, scope, format),
+    Ok(:final value) => await _file(root, value, scope, format, month),
     Err(:final error) => errorResponse(error),
   };
 }
@@ -65,6 +82,7 @@ Future<Response> _file(
   (PlayerExportData, bool) read,
   String scope,
   String format,
+  DateTime? month,
 ) async {
   final (data, truncated) = read;
   final name = playerExportFileName(
@@ -72,6 +90,7 @@ Future<Response> _file(
     scope,
     format,
     DateTime.now().toUtc(),
+    month: month,
   );
   if (format == 'pdf') {
     if (!root.exportFonts.available) {
@@ -83,7 +102,13 @@ Future<Response> _file(
         ),
       );
     }
-    final bytes = await buildPlayerPdf(data, truncated, root.exportFonts);
+    final bytes = await buildPlayerPdf(
+      data,
+      truncated,
+      root.exportFonts,
+      scope: scope,
+      month: month,
+    );
     return Response.bytes(
       body: bytes,
       headers: {
