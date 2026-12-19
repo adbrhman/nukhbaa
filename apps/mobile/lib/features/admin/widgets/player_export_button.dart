@@ -1,11 +1,12 @@
-import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/platform/file_download.dart';
 import '../../../core/providers.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/session_controller.dart';
@@ -79,12 +80,14 @@ final class _PlayerExportButtonState extends ConsumerState<PlayerExportButton> {
         '${picked.scope}-'
         '${stamp.year}${stamp.month.toString().padLeft(2, '0')}'
         '${stamp.day.toString().padLeft(2, '0')}.$ext';
-    final path = '${Directory.systemTemp.path}/$name';
-    await File(path).writeAsBytes(result.value!, flush: true);
-    await SharePlus.instance.share(
-      ShareParams(files: [XFile(path)], fileNameOverrides: [name]),
+    final delivered = await _deliver(result.value!, name, ext);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          delivered ? l10n.adminPlayerExportDone : l10n.adminPlayerExportFailed,
+        ),
+      ),
     );
-    messenger.showSnackBar(SnackBar(content: Text(l10n.adminPlayerExportDone)));
   }
 }
 
@@ -126,12 +129,37 @@ Future<void> exportPlayerFile(
       'nukhbaa-player-$short-${picked.scope}-'
       '${stamp.year}${stamp.month.toString().padLeft(2, '0')}'
       '${stamp.day.toString().padLeft(2, '0')}.${picked.format}';
-  final path = '${Directory.systemTemp.path}/$name';
-  await File(path).writeAsBytes(result.value!, flush: true);
-  await SharePlus.instance.share(
-    ShareParams(files: [XFile(path)], fileNameOverrides: [name]),
+  final delivered = await _deliver(result.value!, name, picked.format);
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        delivered ? l10n.adminPlayerExportDone : l10n.adminPlayerExportFailed,
+      ),
+    ),
   );
-  messenger.showSnackBar(SnackBar(content: Text(l10n.adminPlayerExportDone)));
+}
+
+const String _xlsxMime =
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/// Hands the file to the share sheet from memory (no temp directory: the web
+/// has none, and a throw there left the owner with no file and no message,
+/// NK429b). When the sheet refuses, the browser saves it instead. False only
+/// when neither worked -- never a throw.
+Future<bool> _deliver(Uint8List bytes, String name, String format) async {
+  final mime = format == 'pdf' ? 'application/pdf' : _xlsxMime;
+  try {
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile.fromData(bytes, mimeType: mime, name: name)],
+        fileNameOverrides: [name],
+      ),
+    );
+    return true;
+  } on Object catch (error) {
+    debugPrint('player export share: $error');
+  }
+  return saveFileInBrowser(bytes, name, mime);
 }
 
 /// The scope and the format, one pick each (NK429). A tap on a scope
