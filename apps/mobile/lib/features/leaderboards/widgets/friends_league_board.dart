@@ -117,15 +117,23 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
   /// The standings tab (NKfrc01): the viewer's own line of the board on
   /// screen, the board itself, and -- outside the duels system -- the note
   /// of the period under it. [embedded] is true inside a page that scrolls.
-  Widget _standingsTab(GroupDto group, String k, {required bool embedded}) {
+  Widget _standingsTab(
+    GroupDto group,
+    String k, {
+    required bool embedded,
+    bool showStatus = true, // NKpg01a
+  }) {
     // Outside the duels system the board's own summary card already says the
     // place, the points and the gap: this line only speaks for a viewer the
     // board does not rank, so the same numbers are never drawn twice.
-    final Widget? status = _myStatusCard(
-      group,
-      k,
-      onlyUnranked: group.system != duelsGroupSystem,
-    );
+    // NKpg01a: a page that scrolls as one carries the line in its header.
+    final Widget? status = showStatus
+        ? _myStatusCard(
+            group,
+            k,
+            onlyUnranked: group.system != duelsGroupSystem,
+          )
+        : null;
     if (group.system == duelsGroupSystem) {
       // A duels league under six members has no cycle: the design's own
       // words, instead of a board that can only say it is empty.
@@ -824,47 +832,46 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                 ),
               ),
             ];
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (!duels) ...<Widget>[
-                  // NKfrc03: a cap, so a small screen or a large text size
-                  // scrolls the league's header instead of overflowing or
-                  // squeezing the board below it.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: MediaQuery.sizeOf(context).height * 0.45,
-                    ),
-                    child: SingleChildScrollView(
-                      key: Key('$k.header.scroll'),
+            // NKpg01b: every league scrolls as one page: the header, the
+            // tabs and the viewer's line go up with the finger, and the
+            // board takes the whole screen once they are gone.
+            if (duels) {
+              return ListView(
+                key: Key('$k.duelsGroup.scroll'),
+                // NKsqd10j2: a duels league scrolls as one page, so
+                // its boards are never squeezed out by the rows
+                // above them.
+                children: <Widget>[
+                  // Invitations, the leagues row and the league's card on
+                  // top, the same place for every system; then the page.
+                  header[0],
+                  header[1],
+                  header[2],
+                  ..._duelsPage(group, k, view: view),
+                ],
+              );
+            }
+            final bool roomsView = view != 0 && rooms != null;
+            final Widget? myStatus = roomsView
+                ? null
+                : _myStatusCard(group, k, onlyUnranked: true);
+            return NestedScrollView(
+              key: Key('$k.page.scroll'),
+              headerSliverBuilder:
+                  (BuildContext context, bool innerBoxIsScrolled) => <Widget>[
+                    SliverToBoxAdapter(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: header,
+                        children: <Widget>[
+                          ...header,
+                          if (tabs.length > 1) _viewPills(k, tabs, view),
+                          if (myStatus != null) myStatus,
+                        ],
                       ),
                     ),
-                  ),
-                  if (tabs.length > 1) _viewPills(k, tabs, view),
-                ],
-                if (duels)
-                  Expanded(
-                    child: ListView(
-                      key: Key('$k.duelsGroup.scroll'),
-                      // NKsqd10j2: a duels league scrolls as one page, so
-                      // its boards are never squeezed out by the rows
-                      // above them.
-                      children: <Widget>[
-                        // Invitations, the leagues row and the league's card on
-                        // top, the same place for every system; then the page.
-                        header[0],
-                        header[1],
-                        header[2],
-                        ..._duelsPage(group, k, view: view),
-                      ],
-                    ),
-                  )
-                else if (view != 0 && rooms != null)
-                  Expanded(
-                    child: FriendDuelsList(
+                  ],
+              body: roomsView
+                  ? FriendDuelsList(
                       groupId: group.id,
                       keyPrefix: k,
                       onOpen: (FriendDuelDto duel) => unawaited(
@@ -879,11 +886,8 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                           CreateFriendDuelScreen(groupId: group.id),
                         ),
                       ),
-                    ),
-                  )
-                else
-                  Expanded(child: _standingsTab(group, k, embedded: false)),
-              ],
+                    )
+                  : _standingsTab(group, k, embedded: false, showStatus: false),
             );
           },
         );
