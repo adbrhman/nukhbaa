@@ -318,10 +318,33 @@ Future<Uint8List> buildPlayerPdf(
   PlayerExportFonts fonts, {
   String scope = 'all',
   DateTime? month,
+}) async => (await buildPlayerPdfTimed(
+  data,
+  truncated,
+  fonts,
+  scope: scope,
+  month: month,
+)).$1;
+
+/// [buildPlayerPdf] with the time of each stage (tmo10b), in milliseconds:
+/// `font_ms` (parsing the two font files), `build_ms` (the widgets and
+/// the tables' strings), `save_ms` (layout, Arabic shaping, drawing and
+/// the file's bytes: the `pdf` package does all of it inside `save`) and
+/// `kb` (the size of the file). The bytes are the ones [buildPlayerPdf]
+/// returns; only the clock is new.
+Future<(Uint8List, Map<String, int>)> buildPlayerPdfTimed(
+  PlayerExportData data,
+  bool truncated,
+  PlayerExportFonts fonts, {
+  String scope = 'all',
+  DateTime? month,
 }) async {
+  final watch = Stopwatch()..start();
   final regular = pw.Font.ttf(ByteData.sublistView(fonts.regular!));
   final bold = pw.Font.ttf(ByteData.sublistView(fonts.bold!));
   final theme = pw.ThemeData.withFont(base: regular, bold: bold);
+  final fontMs = watch.elapsedMilliseconds;
+  watch.reset();
   final doc = pw.Document(theme: theme, title: 'تفاصيل ${data.displayName}');
   final body = <pw.Widget>[
     _rtlLine('تفاصيل اللاعب', size: 20, bold: true, bottom: 6),
@@ -422,7 +445,19 @@ Future<Uint8List> buildPlayerPdf(
       build: (context) => body,
     ),
   );
-  return doc.save();
+  final buildMs = watch.elapsedMilliseconds;
+  watch.reset();
+  final bytes = await doc.save();
+  final saveMs = watch.elapsedMilliseconds;
+  return (
+    bytes,
+    <String, int>{
+      'font_ms': fontMs,
+      'build_ms': buildMs,
+      'save_ms': saveMs,
+      'kb': bytes.length ~/ 1024,
+    },
+  );
 }
 
 /// The tail of the PDF queue (tmo09a): each build starts when the one
@@ -453,6 +488,121 @@ Future<Uint8List> buildPlayerPdfOffLoop(
   PlayerExportFonts fonts, {
   String scope = 'all',
   DateTime? month,
-}) => runPdfJobOffLoop<Uint8List>(
-  () => buildPlayerPdf(data, truncated, fonts, scope: scope, month: month),
-);
+}) async => (await buildPlayerPdfOffLoopTimed(
+  data,
+  truncated,
+  fonts,
+  scope: scope,
+  month: month,
+)).$1;
+
+// How many PDF builds were waiting or running when a new one came in.
+int _pdfAhead = 0;
+
+// The job, made here so that the closure carries only its own arguments to
+// the second isolate (not the clock and counters of the caller).
+Future<(Uint8List, Map<String, int>)> Function() _pdfJob(
+  PlayerExportData data,
+  bool truncated,
+  PlayerExportFonts fonts,
+  String scope,
+  DateTime? month,
+) =>
+    () => buildPlayerPdfTimed(data, truncated, fonts, scope: scope, month: month);
+
+/// [buildPlayerPdfOffLoop] with the clock (tmo10b): the stage times of
+/// [buildPlayerPdfTimed] plus `ahead` (builds in front of this one),
+/// `isolate_ms` (the whole call, queue included) and `overhead_ms`
+/// (`isolate_ms` minus the stages: the wait in the queue, starting the
+/// isolate and copying the data and the bytes between isolates).
+Future<(Uint8List, Map<String, int>)> buildPlayerPdfOffLoopTimed(
+  PlayerExportData data,
+  bool truncated,
+  PlayerExportFonts fonts, {
+  String scope = 'all',
+  DateTime? month,
+}) async {
+  final ahead = _pdfAhead;
+  _pdfAhead++;
+  final wall = Stopwatch()..start();
+  try {
+    final (bytes, parts) =
+        await runPdfJobOffLoop<(Uint8List, Map<String, int>)>(
+          _pdfJob(data, truncated, fonts, scope, month),
+        );
+    final wallMs = wall.elapsedMilliseconds;
+    final inside =
+        (parts['font_ms'] ?? 0) +
+        (parts['build_ms'] ?? 0) +
+        (parts['save_ms'] ?? 0);
+    return (
+      bytes,
+      <String, int>{
+        ...parts,
+        'ahead': ahead,
+        'isolate_ms': wallMs,
+        'overhead_ms': wallMs - inside,
+      },
+    );
+  } finally {
+    _pdfAhead--;
+  }
+}
+
+/// The rows the file will carry: every round, entry and room round of
+/// [data] (tmo10b).
+int playerExportRowCount(PlayerExportData data) {
+  var rows = 0;
+  for (final m in data.h2hMonths) {
+    rows += m.rounds.length;
+  }
+  for (final m in data.monthlyMonths) {
+    rows += m.entries.length;
+  }
+  for (final room in data.rooms) {
+    rows += room.rounds.length;
+  }
+  return rows;
+}
+
+/// The one log line of an export (tmo10b), beside `[slow-request]`:
+///
+/// `[export-timing] id=REQUEST_ID format=pdf scope=all rows=3309
+/// read_ms=21000 total_ms=53000 ahead=0 isolate_ms=31000 overhead_ms=900
+/// font_ms=120 build_ms=800 save_ms=29000 kb=398`
+///
+/// Numbers and fixed words only: no name, no id of a player, no row.
+String playerExportTimingLine({
+  required String requestId,
+  required String format,
+  required String scope,
+  required int rows,
+  required int readMs,
+  required int totalMs,
+  Map<String, int> parts = const <String, int>{},
+}) {
+  final safeId = RegExp(r'^[0-9a-f]{1,64}$').hasMatch(requestId)
+      ? requestId
+      : '-';
+  final safeFormat = format == 'pdf' ? 'pdf' : 'xlsx';
+  final safeScope = const <String>{'h2h', 'monthly', 'friends', 'all'}
+          .contains(scope)
+      ? scope
+      : '?';
+  const order = <String>[
+    'ahead',
+    'isolate_ms',
+    'overhead_ms',
+    'font_ms',
+    'build_ms',
+    'save_ms',
+    'kb',
+  ];
+  final tail = <String>[
+    for (final key in order)
+      if (parts.containsKey(key)) '$key=${parts[key]}',
+  ];
+  return '[export-timing] id=$safeId format=$safeFormat scope=$safeScope '
+      'rows=$rows read_ms=$readMs total_ms=$totalMs'
+      '${tail.isEmpty ? '' : ' ${tail.join(' ')}'}';
+}

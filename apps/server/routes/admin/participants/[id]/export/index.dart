@@ -6,6 +6,7 @@ import 'package:domain/domain.dart';
 import 'package:server/composition/composition_root.dart';
 import 'package:server/http/error_envelope.dart';
 import 'package:server/http/player_export_generator.dart';
+import 'package:server/http/request_scope.dart';
 import 'package:shared/shared.dart';
 
 /// `GET /admin/participants/{id}/export?scope=&format=` (NK429): the
@@ -63,6 +64,8 @@ Future<Response> onRequest(RequestContext context, String id) async {
       int.parse(match.group(2)!),
     );
   }
+  // tmo10b: the clock of the export, written as one `[export-timing]` line.
+  final total = Stopwatch()..start();
   final result = await root.exportPlayerDetails(
     principal: principal,
     userId: id,
@@ -71,10 +74,42 @@ Future<Response> onRequest(RequestContext context, String id) async {
     format: format,
     month: month,
   );
+  final readMs = total.elapsedMilliseconds;
   return switch (result) {
-    Ok(:final value) => await _file(root, value, scope, format, month),
+    Ok(:final value) => await _file(
+      root,
+      value,
+      scope,
+      format,
+      month,
+      total,
+      readMs,
+    ),
     Err(:final error) => errorResponse(error),
   };
+}
+
+// tmo10b: one line, numbers only, beside the `[slow-request]` one.
+void _logTiming(
+  PlayerExportData data,
+  String scope,
+  String format,
+  Stopwatch total,
+  int readMs,
+  Map<String, int> parts,
+) {
+  // ignore: avoid_print
+  print(
+    playerExportTimingLine(
+      requestId: RequestScope.current?.requestId ?? '-',
+      format: format,
+      scope: scope,
+      rows: playerExportRowCount(data),
+      readMs: readMs,
+      totalMs: total.elapsedMilliseconds,
+      parts: parts,
+    ),
+  );
 }
 
 Future<Response> _file(
@@ -83,6 +118,8 @@ Future<Response> _file(
   String scope,
   String format,
   DateTime? month,
+  Stopwatch total,
+  int readMs,
 ) async {
   final (data, truncated) = read;
   final name = playerExportFileName(
@@ -102,13 +139,14 @@ Future<Response> _file(
         ),
       );
     }
-    final bytes = await buildPlayerPdfOffLoop(
+    final (bytes, parts) = await buildPlayerPdfOffLoopTimed(
       data,
       truncated,
       root.exportFonts,
       scope: scope,
       month: month,
     );
+    _logTiming(data, scope, format, total, readMs, parts);
     return Response.bytes(
       body: bytes,
       headers: {
@@ -117,7 +155,12 @@ Future<Response> _file(
       },
     );
   }
+  final build = Stopwatch()..start();
   final bytes = buildPlayerExcel(data, truncated);
+  _logTiming(data, scope, format, total, readMs, <String, int>{
+    'build_ms': build.elapsedMilliseconds,
+    'kb': bytes.length ~/ 1024,
+  });
   return Response.bytes(
     body: bytes,
     headers: {

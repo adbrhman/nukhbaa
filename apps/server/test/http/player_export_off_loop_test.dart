@@ -96,4 +96,79 @@ void main() {
         ? false
         : 'the Arabic font files are not under the working directory',
   );
+
+  test('the row count adds every round, entry and room round', () {
+    expect(playerExportRowCount(data), 1);
+  });
+
+  test('the timing line is one line of fixed words and numbers', () {
+    final line = playerExportTimingLine(
+      requestId: 'ab12cd',
+      format: 'pdf',
+      scope: 'all',
+      rows: 3309,
+      readMs: 21000,
+      totalMs: 53000,
+      parts: <String, int>{
+        'ahead': 0,
+        'isolate_ms': 31000,
+        'overhead_ms': 900,
+        'font_ms': 120,
+        'build_ms': 800,
+        'save_ms': 29000,
+        'kb': 398,
+      },
+    );
+
+    expect(
+      line,
+      '[export-timing] id=ab12cd format=pdf scope=all rows=3309 '
+      'read_ms=21000 total_ms=53000 ahead=0 isolate_ms=31000 '
+      'overhead_ms=900 font_ms=120 build_ms=800 save_ms=29000 kb=398',
+    );
+  });
+
+  test('the timing line hides what is not a request id, format or scope', () {
+    final line = playerExportTimingLine(
+      requestId: 'x\n[slow-request] y',
+      format: 'evil',
+      scope: 'evil',
+      rows: 0,
+      readMs: 1,
+      totalMs: 2,
+    );
+
+    expect(line.contains('\n'), isFalse);
+    expect(line, contains('id=- format=xlsx scope=?'));
+  });
+
+  test(
+    'the timed PDF carries the stage times and the same kind of bytes',
+    () async {
+      final (bytes, parts) = await buildPlayerPdfOffLoopTimed(
+        data,
+        false,
+        fonts,
+        scope: 'h2h',
+        month: DateTime.utc(2026, 12),
+      );
+
+      expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+      for (final key in <String>[
+        'font_ms',
+        'build_ms',
+        'save_ms',
+        'kb',
+        'ahead',
+        'isolate_ms',
+        'overhead_ms',
+      ]) {
+        expect(parts.containsKey(key), isTrue, reason: key);
+      }
+      expect(parts['ahead'], 0);
+    },
+    skip: fonts.available
+        ? false
+        : 'the Arabic font files are not under the working directory',
+  );
 }
