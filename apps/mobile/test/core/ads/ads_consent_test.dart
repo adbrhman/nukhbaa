@@ -8,6 +8,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/ads/ads_consent.dart';
+import 'package:mobile/core/ads/ads_diagnostics.dart';
+import 'package:mobile/core/ads/consent_retry.dart';
 
 void main() {
   group('gatherAdsConsent', () {
@@ -267,6 +269,249 @@ void main() {
         start: () async => true,
       );
       expect(started, isFalse);
+    });
+  });
+
+  group('late consent refresh', () {
+    setUp(resetAdsStartForTest);
+
+    Future<bool> gatherLate({
+      required Future<void> Function() updateInfo,
+      required Future<bool> Function() canRequestAds,
+      required Future<void> Function(Duration delay) wait,
+      required void Function() onLateConsent,
+      Future<void> Function()? showFormIfRequired,
+      List<Object>? sent,
+    }) {
+      final List<Object> sink = sent ?? <Object>[];
+      return gatherAdsConsent(
+        isWeb: false,
+        platform: TargetPlatform.android,
+        updateInfo: updateInfo,
+        showFormIfRequired: showFormIfRequired ?? () async {},
+        canRequestAds: canRequestAds,
+        consentState: () async => 'required',
+        diagnostics: AdsDiagnostics(
+          sink: (Object failure, String where) => sink.add(failure),
+        ),
+        onLateConsent: onLateConsent,
+        wait: wait,
+      );
+    }
+
+    test('a refusal after a failed update tries again later', () async {
+      final List<Duration> waits = <Duration>[];
+      final List<String> calls = <String>[];
+      int updates = 0;
+      int lateCalls = 0;
+      final bool first = await gatherLate(
+        updateInfo: () async {
+          updates++;
+          calls.add('update $updates');
+          if (updates == 1) throw StateError('The server timed out.');
+        },
+        showFormIfRequired: () async => calls.add('form'),
+        canRequestAds: () async {
+          calls.add('can');
+          return updates > 1;
+        },
+        wait: (Duration delay) async => waits.add(delay),
+        onLateConsent: () => lateCalls++,
+      );
+      expect(first, isFalse);
+      await pumpEventQueue();
+      expect(calls, <String>['update 1', 'can', 'update 2', 'form', 'can']);
+      expect(waits, const <Duration>[Duration(seconds: 30)]);
+      expect(lateCalls, 1);
+    });
+
+    test('the first answer does not wait for the retries', () async {
+      final Completer<void> gate = Completer<void>();
+      int lateCalls = 0;
+      final bool first = await gatherLate(
+        updateInfo: () async => throw StateError('timed out'),
+        canRequestAds: () async => false,
+        wait: (Duration delay) => gate.future,
+        onLateConsent: () => lateCalls++,
+      );
+      expect(first, isFalse, reason: 'answered while the wait never ended');
+      gate.complete();
+      await pumpEventQueue();
+      expect(lateCalls, 0);
+    });
+
+    test('an update that works at once is never retried', () async {
+      final List<Duration> waits = <Duration>[];
+      int updates = 0;
+      int lateCalls = 0;
+      final bool first = await gatherLate(
+        updateInfo: () async {
+          updates++;
+        },
+        canRequestAds: () async => true,
+        wait: (Duration delay) async => waits.add(delay),
+        onLateConsent: () => lateCalls++,
+      );
+      await pumpEventQueue();
+      expect(first, isTrue);
+      expect(updates, 1);
+      expect(waits, isEmpty);
+      expect(lateCalls, 0);
+    });
+
+    test('a failed update with ads already allowed is not retried', () async {
+      final List<Duration> waits = <Duration>[];
+      int updates = 0;
+      int lateCalls = 0;
+      final bool first = await gatherLate(
+        updateInfo: () async {
+          updates++;
+          throw StateError('offline');
+        },
+        canRequestAds: () async => true,
+        wait: (Duration delay) async => waits.add(delay),
+        onLateConsent: () => lateCalls++,
+      );
+      await pumpEventQueue();
+      expect(first, isTrue);
+      expect(updates, 1);
+      expect(waits, isEmpty);
+      expect(lateCalls, 0);
+    });
+
+    test('six attempts at most, with the waits of the schedule', () async {
+      final List<Duration> waits = <Duration>[];
+      int updates = 0;
+      int lateCalls = 0;
+      await gatherLate(
+        updateInfo: () async {
+          updates++;
+          throw StateError('timed out');
+        },
+        canRequestAds: () async => false,
+        wait: (Duration delay) async => waits.add(delay),
+        onLateConsent: () => lateCalls++,
+      );
+      await pumpEventQueue();
+      expect(updates, 6);
+      expect(waits, adsRetryDelays);
+      expect(lateCalls, 0);
+    });
+
+    test('a late update that still gets a no starts nothing', () async {
+      int updates = 0;
+      int forms = 0;
+      int lateCalls = 0;
+      await gatherLate(
+        updateInfo: () async {
+          updates++;
+          if (updates == 1) throw StateError('timed out');
+        },
+        showFormIfRequired: () async {
+          forms++;
+        },
+        canRequestAds: () async => false,
+        wait: (Duration delay) async {},
+        onLateConsent: () => lateCalls++,
+      );
+      await pumpEventQueue();
+      expect(updates, 2);
+      expect(forms, 1);
+      expect(lateCalls, 0);
+    });
+
+    test('a late message that fails is reported and ads still asked', () async {
+      final List<Object> sent = <Object>[];
+      int updates = 0;
+      int lateCalls = 0;
+      await gatherLate(
+        updateInfo: () async {
+          updates++;
+          if (updates == 1) throw StateError('timed out');
+        },
+        showFormIfRequired: () async => throw StateError('no form'),
+        canRequestAds: () async => updates > 1,
+        wait: (Duration delay) async {},
+        onLateConsent: () => lateCalls++,
+        sent: sent,
+      );
+      await pumpEventQueue();
+      expect(
+        sent.map((Object e) => e.toString()),
+        contains('consent-form: Bad state: no form'),
+      );
+      expect(lateCalls, 1);
+    });
+
+    test('a second call does not start a second loop', () async {
+      final Completer<void> gate = Completer<void>();
+      final List<Duration> waits = <Duration>[];
+      int updates = 0;
+      Future<bool> call() => gatherLate(
+        updateInfo: () async {
+          updates++;
+          throw StateError('timed out');
+        },
+        canRequestAds: () async => false,
+        wait: (Duration delay) {
+          waits.add(delay);
+          return gate.future;
+        },
+        onLateConsent: () {},
+      );
+      await call();
+      await pumpEventQueue();
+      await call();
+      await pumpEventQueue();
+      expect(waits.length, 1, reason: 'one loop, waiting at its first wait');
+      expect(updates, 2, reason: 'one launch update per call, no retry yet');
+      gate.complete();
+      await pumpEventQueue();
+    });
+  });
+
+  group('startAdsLate', () {
+    setUp(resetAdsStartForTest);
+
+    test('a late start answers later callers and tells the banner', () async {
+      final int before = adsStartedLate.value;
+      int gathers = 0;
+      await startAdsLate(start: () async => true);
+      expect(adsStartedLate.value, before + 1);
+      final bool started = await startAdsWithConsent(
+        isWeb: false,
+        platform: TargetPlatform.android,
+        gather: () async {
+          gathers++;
+          return true;
+        },
+        start: () async => true,
+      );
+      expect(started, isTrue);
+      expect(gathers, 0);
+    });
+
+    test('a start that did not happen changes nothing', () async {
+      final int before = adsStartedLate.value;
+      int gathers = 0;
+      await startAdsLate(start: () async => false);
+      expect(adsStartedLate.value, before);
+      await startAdsWithConsent(
+        isWeb: false,
+        platform: TargetPlatform.android,
+        gather: () async {
+          gathers++;
+          return false;
+        },
+        start: () async => true,
+      );
+      expect(gathers, 1);
+    });
+
+    test('a start that throws changes nothing and throws nothing', () async {
+      final int before = adsStartedLate.value;
+      await startAdsLate(start: () async => throw StateError('plugin failed'));
+      expect(adsStartedLate.value, before);
     });
   });
 }

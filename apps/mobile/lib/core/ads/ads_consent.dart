@@ -20,6 +20,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'ads_bootstrap.dart';
 import 'ads_diagnostics.dart';
 import 'ads_reporting.dart';
+import 'consent_retry.dart';
 
 Future<void> _updateConsentInfo() {
   final Completer<void> done = Completer<void>();
@@ -80,6 +81,12 @@ void _reportStep(
   unawaited(send());
 }
 
+// The background retry of a consent update that failed (adf03c1). One at a
+// time: a second call that finds it running does not start another.
+Future<void>? _lateRefresh;
+
+Future<void> _pause(Duration delay) => Future<void>.delayed(delay);
+
 /// Reads the consent state, shows the consent message when the law asks for
 /// one, and says whether ads may be requested.
 ///
@@ -87,6 +94,14 @@ void _reportStep(
 /// replace the plugin calls in tests. A failed step goes to [diagnostics]
 /// (the shared one of this run when absent) with the state [consentState]
 /// reads.
+///
+/// When the update failed and the answer is no, the update is tried again in
+/// the background after the waits of [retryDelays] ([adsRetryDelays] when
+/// absent; [wait] replaces the real wait in tests), one loop at a time. The
+/// answer of this call never waits for it. When a later update works, the
+/// message is shown if the law asks for it, and [onLateConsent] is told if
+/// ads may be requested now. Where the answer is already yes, nothing is
+/// retried: the earlier answer decides and the next launch updates again.
 Future<bool> gatherAdsConsent({
   bool isWeb = kIsWeb,
   TargetPlatform? platform,
@@ -95,6 +110,9 @@ Future<bool> gatherAdsConsent({
   Future<bool> Function()? canRequestAds,
   AdsDiagnostics? diagnostics,
   Future<String?> Function()? consentState,
+  void Function()? onLateConsent,
+  List<Duration>? retryDelays,
+  Future<void> Function(Duration delay)? wait,
 }) {
   if (!adsSupported(isWeb: isWeb, platform: platform)) {
     return Future<bool>.value(false);
@@ -104,6 +122,55 @@ Future<bool> gatherAdsConsent({
   final Completer<bool> result = Completer<bool>();
   void finish(bool mayRequest) {
     if (!result.isCompleted) result.complete(mayRequest);
+  }
+
+  Future<void> refreshLater() async {
+    final List<Duration> delays = retryDelays ?? adsRetryDelays;
+    if (delays.isEmpty) return;
+    final Future<void> Function(Duration delay) pause = wait ?? _pause;
+    try {
+      // The update that failed just now was the first attempt: wait, then
+      // try again, so the attempts of a run stay at the cap of the delays.
+      await pause(delays.first);
+      await retryWithBackoff<void>(
+        updateInfo ?? _updateConsentInfo,
+        delays: delays.sublist(1),
+        wait: pause,
+      );
+    } on Object catch (error) {
+      debugPrint('ads: the consent state never updated: $error');
+      return;
+    }
+    try {
+      await (showFormIfRequired ?? _showConsentFormIfRequired)();
+    } on Object catch (error) {
+      debugPrint('ads: the late consent message did not complete: $error');
+      _reportStep(reporter, AdsStep.consentForm, state, cause: error);
+    }
+    bool mayRequest = false;
+    try {
+      mayRequest = await (canRequestAds ?? _canRequestAds)();
+    } on Object catch (error) {
+      debugPrint('ads: the late consent check failed: $error');
+      _reportStep(reporter, AdsStep.consentCheck, state, cause: error);
+    }
+    if (!mayRequest) return;
+    try {
+      onLateConsent?.call();
+    } on Object catch (error) {
+      debugPrint('ads: the late start failed: $error');
+    }
+  }
+
+  void startLate() {
+    if (_lateRefresh != null) return;
+    final Future<void> job = refreshLater();
+    _lateRefresh = job;
+    unawaited(
+      job.whenComplete(() {
+        if (identical(_lateRefresh, job)) _lateRefresh = null;
+      }),
+    );
   }
 
   Future<void> run() async {
@@ -136,6 +203,7 @@ Future<bool> gatherAdsConsent({
         );
       }
       finish(mayRequest);
+      if (!updated && !mayRequest) startLate();
     } on Object catch (error) {
       debugPrint('ads: the consent check failed: $error');
       _reportStep(reporter, AdsStep.consentCheck, state, cause: error);
@@ -189,9 +257,31 @@ Future<bool> startAdsWithConsent({
 
 // Plain no-argument forms of the two real steps, so `gather ?? _gatherDefault`
 // is one function type and a call through it is checked.
-Future<bool> _gatherDefault() => gatherAdsConsent();
+Future<bool> _gatherDefault() =>
+    gatherAdsConsent(onLateConsent: () => unawaited(startAdsLate()));
 
 Future<bool> _startDefault() => startAdsSdk();
+
+/// Rises by one each time the SDK started late, after a consent update that
+/// failed at launch worked in the background (adf03c1). The banner listens
+/// and asks for its ad again.
+final ValueNotifier<int> adsStartedLate = ValueNotifier<int>(0);
+
+/// Starts the SDK once a late consent update let ads be requested, makes
+/// every later [startAdsWithConsent] answer yes without asking again, and
+/// raises [adsStartedLate].
+///
+/// Never throws. [start] replaces the real SDK start in tests.
+Future<void> startAdsLate({Future<bool> Function()? start}) async {
+  try {
+    final bool started = await (start ?? _startDefault)();
+    if (!started) return;
+    _running = Future<bool>.value(true);
+    adsStartedLate.value++;
+  } on Object catch (error) {
+    debugPrint('ads: the late start failed: $error');
+  }
+}
 
 Future<bool> _consentThenStart({
   required bool isWeb,
@@ -212,4 +302,7 @@ Future<bool> _consentThenStart({
 
 /// Forgets the answer shared by [startAdsWithConsent], so a test starts clean.
 @visibleForTesting
-void resetAdsStartForTest() => _running = null;
+void resetAdsStartForTest() {
+  _running = null;
+  _lateRefresh = null;
+}
