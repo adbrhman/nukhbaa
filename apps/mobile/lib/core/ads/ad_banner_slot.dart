@@ -41,14 +41,43 @@ class AdBannerSlot extends StatefulWidget {
 class _AdBannerSlotState extends State<AdBannerSlot> {
   BannerAd? _ad;
   bool _loaded = false;
+  bool _loading = false;
+  bool _again = false;
 
   @override
   void initState() {
     super.initState();
+    adsStartedLate.addListener(_onStartedLate);
+    unawaited(_load());
+  }
+
+  // The SDK started late, after a consent update that failed at launch worked
+  // in the background (adf03c2): ask for the ad again. Only the consent is
+  // retried; a banner that failed to load is never asked for again here.
+  void _onStartedLate() {
+    if (!mounted || _ad != null) return;
+    if (_loading) {
+      _again = true;
+      return;
+    }
     unawaited(_load());
   }
 
   Future<void> _load() async {
+    if (_loading) return;
+    _loading = true;
+    try {
+      await _request();
+    } finally {
+      _loading = false;
+    }
+    if (_again) {
+      _again = false;
+      if (mounted && _ad == null) unawaited(_load());
+    }
+  }
+
+  Future<void> _request() async {
     final bool started = await widget.start();
     if (!started || !mounted) return;
     final BannerAd ad = BannerAd(
@@ -81,6 +110,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
 
   @override
   void dispose() {
+    adsStartedLate.removeListener(_onStartedLate);
     _ad?.dispose();
     super.dispose();
   }
