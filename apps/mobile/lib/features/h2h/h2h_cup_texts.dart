@@ -431,6 +431,10 @@ const String h2hCupTreeUndecided = 'لم يُحسم بعد';
 /// Under the tree: a box opens the fixtures of its pair.
 const String h2hCupTreeTapHint = 'اضغط أي مربع لترى مبارياته';
 
+// NK370_02
+/// Under the day's name: each pair of the day opens its details.
+const String h2hCupDaysTapHint = 'اضغط أي مواجهة لترى تفاصيلها ومبارياتها';
+
 /// An opened pair that has no fixture registered.
 const String h2hCupTreeNoFixtures = 'لا مباريات مسجّلة لهذه المواجهة بعد';
 

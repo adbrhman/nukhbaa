@@ -59,6 +59,11 @@ class _H2hCupTreeViewState extends State<H2hCupTreeView> {
   /// المربع المفتوح: رقم المرحلة في المسار ورقم الزوج فيها.
   ({int stage, int slot})? _open;
 
+  // NK370_03
+  /// مكان تفاصيل المربع المفتوح تحت الشجرة، لينزلق إليها العرض حين يفتحها
+  /// اللاعب فلا يبحث عنها تحت شجرة طويلة.
+  final GlobalKey _detailsKey = GlobalKey();
+
   /// مسار الشجرة: ما ضغطه اللاعب، وإلا مساره هو، وإلا الأول. وما ضغطه إن
   /// غاب عن اللوحة الجديدة يُترك.
   H2hCupBoardPathDto _selected(H2hCupBoardDto board) {
@@ -91,6 +96,18 @@ class _H2hCupTreeViewState extends State<H2hCupTreeView> {
       final bool same =
           open != null && open.stage == stage && open.slot == slot;
       _open = same ? null : (stage: stage, slot: slot);
+    });
+    if (_open == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      final BuildContext? target = _detailsKey.currentContext;
+      if (!mounted || target == null || _open == null) return;
+      // يتحرك العرض بقدر ما يلزم ليظهر آخر التفاصيل، وإن ظهرت فلا يتحرك.
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
     });
   }
 
@@ -159,7 +176,7 @@ class _H2hCupTreeViewState extends State<H2hCupTreeView> {
           const SizedBox(height: AppSpacing.md),
           _TreeCard(path: path, open: _open, onToggle: _toggle),
           const SizedBox(height: AppSpacing.sm),
-          below,
+          KeyedSubtree(key: _detailsKey, child: below),
         ],
       ),
     );

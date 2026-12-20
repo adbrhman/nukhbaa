@@ -16,6 +16,7 @@ import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../h2h_cup_texts.dart';
 import '../h2h_texts.dart';
+import 'h2h_cup_pair_sheet.dart';
 
 // NK335_02
 /// «جدول الأيام» في تبويب الكأس (سكربت 335): شريط أيام الكأس بتواريخها، وتحته
@@ -102,6 +103,17 @@ class _H2hCupDaysViewState extends State<H2hCupDaysView> {
               fontWeight: FontWeight.w800,
             ),
           ),
+          if (selected.slots.any((H2hCupDaySlot s) => s.stage.pairs.isNotEmpty))
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Text(
+                h2hCupDaysTapHint,
+                key: const Key('h2h.cupDays.hint'),
+                style: context.text.labelMedium?.copyWith(
+                  color: t.textSecondary,
+                ),
+              ),
+            ),
           for (final H2hCupDaySlot slot in selected.slots)
             _DaySlotView(slot: slot),
         ],
@@ -257,52 +269,64 @@ class _DayPairRow extends StatelessWidget {
     final AppTokens t = context.tokens;
     final String prefix = 'h2h.cupDays.pair.$place.${stage.round}.${pair.slot}';
     final bool mine = pair.home.isMe || pair.away.isMe;
+    void open() => showH2hCupPairSheet(context, stage: stage, pair: pair);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.sm),
       child: Semantics(
         container: true,
+        button: true,
         label: h2hCupDayPairLabel(stage, pair),
+        onTap: open,
         child: ExcludeSemantics(
           child: Container(
             key: Key(prefix),
-            padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
               color: t.backgroundElevated,
               borderRadius: AppRadius.brMd,
               border: Border.all(color: mine ? t.primary : t.border),
             ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: _DayPlayerName(
-                    keyName: '$prefix.home',
-                    player: pair.home,
-                    pair: pair,
-                    alignEnd: false,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: AppRadius.brMd,
+                onTap: open,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: _DayPlayerName(
+                          keyName: '$prefix.home',
+                          player: pair.home,
+                          pair: pair,
+                          alignEnd: false,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 110),
+                          child: _DayPairMiddle(
+                            prefix: prefix,
+                            stage: stage,
+                            pair: pair,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: _DayPlayerName(
+                          keyName: '$prefix.away',
+                          player: pair.away,
+                          pair: pair,
+                          alignEnd: true,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 110),
-                    child: _DayPairMiddle(
-                      prefix: prefix,
-                      stage: stage,
-                      pair: pair,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: _DayPlayerName(
-                    keyName: '$prefix.away',
-                    player: pair.away,
-                    pair: pair,
-                    alignEnd: true,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
