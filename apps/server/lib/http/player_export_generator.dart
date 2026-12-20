@@ -508,7 +508,8 @@ Future<(Uint8List, Map<String, int>)> Function() _pdfJob(
   String scope,
   DateTime? month,
 ) =>
-    () => buildPlayerPdfTimed(data, truncated, fonts, scope: scope, month: month);
+    () =>
+        buildPlayerPdfTimed(data, truncated, fonts, scope: scope, month: month);
 
 /// [buildPlayerPdfOffLoop] with the clock (tmo10b): the stage times of
 /// [buildPlayerPdfTimed] plus `ahead` (builds in front of this one),
@@ -526,10 +527,12 @@ Future<(Uint8List, Map<String, int>)> buildPlayerPdfOffLoopTimed(
   _pdfAhead++;
   final wall = Stopwatch()..start();
   try {
-    final (bytes, parts) =
-        await runPdfJobOffLoop<(Uint8List, Map<String, int>)>(
-          _pdfJob(data, truncated, fonts, scope, month),
-        );
+    final (
+      bytes,
+      parts,
+    ) = await runPdfJobOffLoop<(Uint8List, Map<String, int>)>(
+      _pdfJob(data, truncated, fonts, scope, month),
+    );
     final wallMs = wall.elapsedMilliseconds;
     final inside =
         (parts['font_ms'] ?? 0) +
@@ -585,8 +588,8 @@ String playerExportTimingLine({
       ? requestId
       : '-';
   final safeFormat = format == 'pdf' ? 'pdf' : 'xlsx';
-  final safeScope = const <String>{'h2h', 'monthly', 'friends', 'all'}
-          .contains(scope)
+  final safeScope =
+      const <String>{'h2h', 'monthly', 'friends', 'all'}.contains(scope)
       ? scope
       : '?';
   const order = <String>[
