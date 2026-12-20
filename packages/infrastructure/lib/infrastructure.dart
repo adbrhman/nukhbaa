@@ -66,6 +66,7 @@ export 'src/identity/postgres_install_account_gate.dart';
 export 'src/identity/postgres_user_directory.dart';
 export 'src/identity/cached_user_directory.dart';
 export 'src/identity/cached_token_verifier.dart';
+export 'src/identity/supabase_admin_password_setter.dart';
 export 'src/identity/supabase_auth_client.dart';
 
 /// (postgres). Nothing depends on this package except the composition root

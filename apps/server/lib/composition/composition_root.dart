@@ -221,6 +221,7 @@ final class CompositionRoot {
     required this.registerDeviceToken,
     this.deleteMyAccount,
     this.ownerHiddenAccounts,
+    this.ownerResetPassword,
     this.supportPeekPredictions,
     this.ownerPersonLinks,
     this.getCrestManifest,
@@ -511,6 +512,7 @@ final class CompositionRoot {
     this.readWeekChampionPhoto,
     this.deleteMyAccount,
     this.ownerHiddenAccounts,
+    this.ownerResetPassword,
     this.supportPeekPredictions,
     this.ownerPersonLinks,
     this.getCrestManifest,
@@ -2947,6 +2949,12 @@ final class CompositionRoot {
   /// admin alone. Null in tests that do not provide one.
   final OwnerHiddenAccounts? ownerHiddenAccounts;
 
+  /// The owner admin's reset of a lost password: a temporary one, set
+  /// from the app (`POST /owner/password-resets/{id}`, script 439). Null
+  /// without NUKHBA_SUPABASE_SERVICE_KEY and in tests that do not provide
+  /// one.
+  final OwnerResetPassword? ownerResetPassword;
+
   /// Support reads one player's predictions of the matches not yet started,
   /// from his conversation, with a reason; audited, and the player is told
   /// (`POST /admin/support/conversations/{id}/predictions`, script 261,
@@ -3417,6 +3425,11 @@ final class CompositionRoot {
     final verifyRecoveryCode = VerifyRecoveryCode(authGateway);
     final signInWithGoogle = SignInWithGoogle(authGateway);
     final refreshSession = RefreshSession(authGateway);
+
+    // NK439_02: the owner's reset of a lost password needs the project's
+    // secret key; without it the route answers 503.
+    final SupabaseAdminPasswordSetter? passwordSetter =
+        SupabaseAdminPasswordSetter.fromEnv(env, http.Client());
 
     // Competition slice: the Postgres-backed repository, the configured
     // ruleset provider (the placeholder-free Scoring seam), and the shared
@@ -4352,6 +4365,25 @@ final class CompositionRoot {
           clock: clock,
         ),
       ),
+      // The owner admin alone sets a temporary password for an account that
+      // lost its own, from the app (script 439).
+      ownerResetPassword: passwordSetter == null
+          ? null
+          : OwnerResetPassword(
+              setter: passwordSetter,
+              users: directory,
+              owner: OwnerInbox(
+                owners: PostgresOwnerRegistry(connection),
+                announcements: announcementRepository,
+                notify: CreateNotification(
+                  notifications: notificationRepository,
+                  idGenerator: idGenerator,
+                  clock: clock,
+                ),
+                idGenerator: idGenerator,
+                clock: clock,
+              ),
+            ),
       // The month crowns itself once its last match is over, as the owner,
       // through the admin's own crowning and podium (script 204, migration
       // 0199); the owner alone is told, in his inbox. The board is read

@@ -24,6 +24,7 @@ import 'screens/sections/admin_support_section.dart';
 import 'screens/sections/fixtures_admin_section.dart';
 import 'screens/sections/club_crests_section.dart';
 import 'screens/sections/hidden_accounts_section.dart';
+import 'screens/sections/password_reset_section.dart';
 import 'screens/sections/h2h_admin_section.dart';
 import 'screens/sections/ledger_lookup_section.dart';
 import 'screens/sections/new_players_section.dart';
@@ -487,6 +488,8 @@ class OwnerGeneralSection extends ConsumerWidget {
         ('سجلي', OwnerAuditSection()),
         ('الشعارات', ClubCrestsSection()),
         ('المخفيون', HiddenAccountsSection()),
+        // script 439: a temporary password for an account that lost its own.
+        ('كلمة المرور', PasswordResetSection()),
         ('الأشخاص', PersonLinksSection()),
         // script 304: the head-to-head league in the owners' hands.
         ('المواجهات', OwnerH2hSection()),

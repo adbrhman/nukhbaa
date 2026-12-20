@@ -229,6 +229,17 @@ final class AdminApi {
         : _transport.deleteObject<bool>(path, parse: parse);
   }
 
+  /// `POST /owner/password-resets/{id}` (script 439): sets a fresh temporary
+  /// password for the account [userId] and answers it, once. The owner admin
+  /// alone; an owner seat's account is refused (`admin.cannot_reset_owner`).
+  Future<Result<OwnerPasswordResetDto>> resetAccountPassword(String userId) {
+    return _transport.postObject<OwnerPasswordResetDto>(
+      '/owner/password-resets/${Uri.encodeComponent(userId)}',
+      body: const <String, Object?>{},
+      parse: OwnerPasswordResetDto.fromJson,
+    );
+  }
+
   /// `GET /owner/crests` -- every club crest, the switch and the latest
   /// changes (script 265). The owner admin alone.
   Future<Result<AdminCrestsDto>> adminCrests() {
