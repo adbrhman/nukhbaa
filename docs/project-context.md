@@ -10221,6 +10221,28 @@ The owner asked on 2026-12-04 for a "Week" tab on the leaderboards, a champion o
 
 <!-- NK_ADS_10 -->
 
+### AdMob: the banner does not show because the account is not approved (script adf04, 2026-12-20)
+
+- **Symptom and cause**: no banner. The error log (read in adf03a) shows `banner-load: code 3: Account not approved yet`, 673 times, last 2026-12-20 12:40 UTC, build `5fef3a4`. The requests reach AdMob and are refused for the account, not for the app. No code change fixes it, and `banner-load` is not retried.
+- **What the code does (adf02 to adf03, all in `apps/mobile/lib/core/ads/`)**: `ads_diagnostics.dart` reports six steps to the owner-only error log (`consent-update`, `consent-form`, `consent-check`, `consent-refused`, `sdk-start`, `banner-load`); `gatherAdsConsent` retries a failed consent update in the background with growing waits (30 s, 2 min, 10 min, then 30 min twice) through `retryWithBackoff`; `AdBannerSlot` asks for the ad again when ads start late (`adsStartedLate`). adf03 is pushed and green in CI (run 979).
+- **AdMob status (owner, 2026-12-20)**: the console changed from "being verified" to "Your account wasn't approved - Check account information: the account details you entered are inaccurate or incomplete" (policy named: Dishonest declarations). The owner pressed Resubmit once; the console then showed "Your app is being reviewed", and later the same day the rejection page again.
+- **What the owner changed in AdMob > Payments > Settings**: the name and the address now match the verified Google Payments profile exactly, and a phone number was added. The values are not written here on purpose (personal data); the payments profile ids are left out too.
+- **The one known difference left**: the account type. The AdMob payments profile is Organization (named Nukhba); the verified Google Payments profile is Individual. The console refuses to change the type ("subject to specific tax laws ... contact support"), and Google's help page says the type cannot be changed once chosen.
+- **Support request (owner, 2026-12-20)**: sent through the AdMob help contact form (category Google Mobile Ads SDK, platform Flutter, package `app.nukhbaa`, the banner unit id). It asks to change the type to Individual, or to link the account to the verified Individual profile, or to name the supported way if the type cannot change. The reply comes to the owner's Google account email. Open.
+- **Do not**: create a new AdMob account or cancel this one; change the name or address of the verified Google Payments profile; change the AdMob ids in code; press Resubmit again before the support answer; retry `banner-load`.
+- **After approval**: no code change. The owner runs the query below; `code 3` stops appearing once the account is approved and a new banner request is made. The console's app-ads.txt page starts its check only after ad requests are served.
+
+```sql
+select id, error_code, message, last_build, occurrences, last_seen_at
+from ops.error_groups
+where message ilike '%banner%' or message ilike '%ads %' or message ilike '%consent%'
+order by last_seen_at desc limit 20;
+```
+
+- **Not verified here**: which field Google rejected (the policy page is generic, and the text behind "inaccurate or incomplete" was not read); whether support can change the type or link the profile; a real ad on a device. Dart was not run in the writing environment (docs only).
+
+<!-- NK_ADF_04 -->
+
 ### Who reacted to my prediction (scripts rxr01b and rxr01c, 2026-12-09)
 
 - **Ask**: the owner (2026-12-08) wanted to know who reacted to his prediction. Until now a player saw only counts per kind in the sheet of his own prediction, and the `prediction_reaction` inbox row had no name. Plan: `docs/handoff/prediction-reactors-plan.md`.
