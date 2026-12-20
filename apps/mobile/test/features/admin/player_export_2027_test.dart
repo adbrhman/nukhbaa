@@ -9,6 +9,7 @@ import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/admin_harness.dart';
 import '../../support/auth_harness.dart' show okMe;
+import '../../support/export_job_fake.dart';
 
 /// The export sheet across the new year (436). The months offered are the
 /// one of the fixed "today" and the eleven before it, each with its own
@@ -32,10 +33,11 @@ void main() {
           ),
         );
       }
-      if (request.url.path.endsWith('/export')) {
-        requests.add(request.url);
-        return http.Response.bytes(<int>[1, 2, 3, 4], 200);
-      }
+      final job = exportJobAnswer(
+        request,
+        onStart: (start) => requests.add(start.url),
+      );
+      if (job != null) return job;
       return http.Response('not found', 404);
     });
     addTearDown(harness.dispose);

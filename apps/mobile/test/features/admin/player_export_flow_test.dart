@@ -11,6 +11,7 @@ import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/admin_harness.dart';
 import '../../support/auth_harness.dart' show okMe;
+import '../../support/export_job_fake.dart';
 
 /// The export end to end (NK429b): button -> sheet -> the request -> the
 /// file leaves through the share sheet. When the share sheet refuses, the
@@ -32,9 +33,8 @@ void main() {
           ),
         );
       }
-      if (request.url.path.endsWith('/export')) {
-        return http.Response.bytes(<int>[1, 2, 3, 4], 200);
-      }
+      final job = exportJobAnswer(request);
+      if (job != null) return job;
       return http.Response('not found', 404);
     });
     addTearDown(harness.dispose);

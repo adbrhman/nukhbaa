@@ -31,7 +31,8 @@ void main() {
           ),
         );
       }
-      if (request.url.path.endsWith('/export')) {
+      if (request.method == 'POST' &&
+          request.url.path.endsWith('/export/jobs')) {
         exportRequests++;
         return gate.future;
       }

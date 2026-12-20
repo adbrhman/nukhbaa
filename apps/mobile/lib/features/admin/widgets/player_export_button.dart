@@ -68,7 +68,7 @@ final class _PlayerExportButtonState extends ConsumerState<PlayerExportButton> {
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     final api = ref.read(adminApiProvider);
-    final result = await api.exportPlayerDetails(
+    final result = await api.exportPlayerFile(
       widget.userId,
       scope: picked.scope,
       format: 'pdf',
@@ -119,7 +119,7 @@ Future<void> exportPlayerFile(
     l10n,
     () => container
         .read(adminApiProvider)
-        .exportPlayerDetails(
+        .exportPlayerFile(
           id,
           scope: picked.scope,
           format: 'pdf',

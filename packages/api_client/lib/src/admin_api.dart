@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:api_client/src/api_error.dart';
 import 'package:api_client/src/api_transport.dart';
 import 'package:contracts/contracts.dart';
 import 'package:shared/shared.dart';
@@ -714,6 +715,145 @@ final class AdminApi {
     timeout: const Duration(seconds: 120),
   );
 
+  /// `POST /admin/participants/{id}/export/jobs?scope=&format=` (tmo10c):
+  /// starts the export as a job on the server and answers at once with the
+  /// job's id. The query is the one of [exportPlayerDetails].
+  Future<Result<String>> startPlayerExport(
+    String userId, {
+    required String scope,
+    required String format,
+    bool byParticipant = false,
+    String? month,
+  }) => _transport.postObject<String>(
+    '/admin/participants/${Uri.encodeComponent(userId)}'
+    '/export/jobs?scope=${Uri.encodeQueryComponent(scope)}'
+    '&format=${Uri.encodeQueryComponent(format)}'
+    '${byParticipant ? '&id_kind=participant' : ''}'
+    '${month == null ? '' : '&month=${Uri.encodeQueryComponent(month)}'}',
+    body: const <String, Object?>{},
+    parse: (json) => (json['job_id'] ?? '').toString(),
+  );
+
+  /// `GET /admin/participants/{id}/export/jobs/{jobId}` (tmo10c): where the
+  /// job stands, in a few bytes.
+  Future<Result<PlayerExportJobStatus>> playerExportStatus(
+    String userId,
+    String jobId,
+  ) => _transport.getObject<PlayerExportJobStatus>(
+    '/admin/participants/${Uri.encodeComponent(userId)}'
+    '/export/jobs/${Uri.encodeComponent(jobId)}',
+    parse: PlayerExportJobStatus.fromJson,
+  );
+
+  /// `GET /admin/participants/{id}/export/jobs/{jobId}/file` (tmo10c): the
+  /// finished file; `Ok(null)` when the server no longer has the job.
+  Future<Result<Uint8List?>> playerExportFile(String userId, String jobId) =>
+      _transport.getBytes(
+        '/admin/participants/${Uri.encodeComponent(userId)}'
+        '/export/jobs/${Uri.encodeComponent(jobId)}/file',
+        timeout: const Duration(seconds: 60),
+      );
+
+  /// The one-player export as a job (tmo10c): starts it, asks every
+  /// [pollEvery] whether it is ready, then fetches the file. Same result as
+  /// [exportPlayerDetails] (the file's bytes), but no request stays silent
+  /// longer than one short answer, so a phone on mobile data no longer
+  /// loses the one long request while the server builds the PDF.
+  ///
+  /// A network failure of the start or of the file fetch is tried again
+  /// (the start is safe to repeat: the same ask is the same job on the
+  /// server), and so is one of the status questions (up to five in a row).
+  /// A job the server reports failed or gone, or one still running after
+  /// [giveUpAfter], ends as an error. Never throws.
+  Future<Result<Uint8List?>> exportPlayerFile(
+    String userId, {
+    required String scope,
+    required String format,
+    bool byParticipant = false,
+    String? month,
+    Duration pollEvery = const Duration(seconds: 3),
+    Duration giveUpAfter = const Duration(minutes: 5),
+  }) async {
+    final started = await _retrying<String>(
+      () => startPlayerExport(
+        userId,
+        scope: scope,
+        format: format,
+        byParticipant: byParticipant,
+        month: month,
+      ),
+      pollEvery,
+    );
+    if (started is Err<String>) return Result.err(started.error);
+    final jobId = (started as Ok<String>).value;
+    if (jobId.isEmpty) {
+      return const Result.err(
+        AppError.transient('admin.export_job_missing', 'No export job'),
+      );
+    }
+    final clock = Stopwatch()..start();
+    var failedAsks = 0;
+    while (clock.elapsed < giveUpAfter) {
+      final status = await playerExportStatus(userId, jobId);
+      if (status is Err<PlayerExportJobStatus>) {
+        failedAsks++;
+        if (failedAsks >= 5 || !_isNetworkFailure(status.error)) {
+          return Result.err(status.error);
+        }
+      } else {
+        failedAsks = 0;
+        final job = (status as Ok<PlayerExportJobStatus>).value;
+        switch (job.state) {
+          case 'ready':
+            return _retrying<Uint8List?>(
+              () => playerExportFile(userId, jobId),
+              pollEvery,
+            );
+          case 'failed':
+            return Result.err(
+              AppError.transient(
+                job.code ?? 'admin.export_failed',
+                job.message ?? 'The export failed',
+              ),
+            );
+          case 'gone':
+            return const Result.err(
+              AppError.transient(
+                'admin.export_job_gone',
+                'The export is no longer on the server',
+              ),
+            );
+        }
+      }
+      await Future<void>.delayed(pollEvery);
+    }
+    return const Result.err(
+      AppError.transient(
+        'admin.export_job_slow',
+        'The export is taking too long',
+      ),
+    );
+  }
+
+  static bool _isNetworkFailure(AppError error) =>
+      error.code == apiErrorNetworkUnreachable || error.code == apiErrorTimeout;
+
+  // [call] again (up to [attempts] in all, [pause] apart) while it fails on
+  // the network; any other answer, good or bad, is final.
+  static Future<Result<T>> _retrying<T>(
+    Future<Result<T>> Function() call,
+    Duration pause, {
+    int attempts = 3,
+  }) async {
+    var result = await call();
+    for (var i = 1; i < attempts; i++) {
+      if (result is! Err<T> || !_isNetworkFailure(result.error)) return result;
+      await Future<void>.delayed(pause);
+      result = await call();
+    }
+    return result;
+  }
+
   /// `GET /admin/fixture-score-counts?fixtures=` -- how many players were
   /// scored on each of [fixtureIds] (at most 200), in one query (batch
   /// 156).
@@ -1237,4 +1377,22 @@ final class AdminApi {
       parse: (json) => json['changed'] == true,
     );
   }
+}
+
+/// Where an export job stands (tmo10c): [state] is `running`, `ready`,
+/// `failed` or `gone`; a failed job carries the server's [code] and
+/// [message].
+final class PlayerExportJobStatus {
+  const PlayerExportJobStatus({required this.state, this.code, this.message});
+
+  factory PlayerExportJobStatus.fromJson(Map<String, Object?> json) =>
+      PlayerExportJobStatus(
+        state: (json['status'] ?? 'running').toString(),
+        code: json['code']?.toString(),
+        message: json['message']?.toString(),
+      );
+
+  final String state;
+  final String? code;
+  final String? message;
 }
