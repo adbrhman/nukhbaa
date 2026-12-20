@@ -10,6 +10,7 @@
 library;
 
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:excel/excel.dart';
@@ -423,3 +424,35 @@ Future<Uint8List> buildPlayerPdf(
   );
   return doc.save();
 }
+
+/// The tail of the PDF queue (tmo09a): each build starts when the one
+/// before it has ended.
+Future<void> _pdfQueueTail = Future<void>.value();
+
+/// Runs [job] in a second isolate, one job at a time (tmo09a, 2026-12-20).
+///
+/// The PDF build is pure CPU (Arabic shaping and a table of up to 5000
+/// rows) and the server has 0.2 vCPU: on the main isolate one export held
+/// the event loop for 22 s on 2026-12-19 (`[loop-lag]` 22261 ms at the
+/// instant its `[slow-request]` line ended, 8208 ms of its 30593 ms in the
+/// database), so every other request waited. A second isolate has its own
+/// event loop; the queue keeps two exports from running at once. A failed
+/// job reaches its own caller and does not stop the next one. [job] and
+/// everything it captures must be sendable between isolates.
+Future<R> runPdfJobOffLoop<R>(Future<R> Function() job) {
+  final run = _pdfQueueTail.then((_) => Isolate.run<R>(job));
+  _pdfQueueTail = run.then<void>((_) {}, onError: (Object _) {});
+  return run;
+}
+
+/// [buildPlayerPdf] in a second isolate (tmo09a), through the queue above.
+/// Same arguments, same bytes; [data] and [fonts] are copied to the isolate.
+Future<Uint8List> buildPlayerPdfOffLoop(
+  PlayerExportData data,
+  bool truncated,
+  PlayerExportFonts fonts, {
+  String scope = 'all',
+  DateTime? month,
+}) => runPdfJobOffLoop<Uint8List>(
+  () => buildPlayerPdf(data, truncated, fonts, scope: scope, month: month),
+);

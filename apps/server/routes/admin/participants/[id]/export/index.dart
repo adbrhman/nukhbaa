@@ -102,7 +102,7 @@ Future<Response> _file(
         ),
       );
     }
-    final bytes = await buildPlayerPdf(
+    final bytes = await buildPlayerPdfOffLoop(
       data,
       truncated,
       root.exportFonts,
