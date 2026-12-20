@@ -708,6 +708,10 @@ final class AdminApi {
     '&format=${Uri.encodeQueryComponent(format)}'
     '${byParticipant ? '&id_kind=participant' : ''}'
     '${month == null ? '' : '&month=${Uri.encodeQueryComponent(month)}'}',
+    // The PDF takes about 35 s to build on the server's 0.2 vCPU, and a
+    // second export waits behind the first (tmo10a), so the default 35 s
+    // cuts a heavy export off while the server is still working on it.
+    timeout: const Duration(seconds: 120),
   );
 
   /// `GET /admin/fixture-score-counts?fixtures=` -- how many players were

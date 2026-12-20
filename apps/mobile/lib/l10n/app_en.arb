@@ -1397,6 +1397,7 @@
   "adminPlayerExportFailed": "The export failed",
   "adminPlayerExportReady": "The file is ready",
   "adminPlayerExportDownloaded": "The file was downloaded",
+  "adminPlayerExportPreparing": "Preparing the file. This can take up to two minutes.",
   "@groupMembersSystemConfirm": {
     "description": "The confirm action of the system change dialog."
   }

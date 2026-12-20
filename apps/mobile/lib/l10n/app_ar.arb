@@ -574,5 +574,6 @@
   "adminPlayerExportDone": "حُفظ الملف وحُل مشاركته",
   "adminPlayerExportFailed": "تعذّر التصدير",
   "adminPlayerExportReady": "الملف جاهز — اضغط مشاركة",
-  "adminPlayerExportDownloaded": "نُزِّل الملف إلى جهازك"
+  "adminPlayerExportDownloaded": "نُزِّل الملف إلى جهازك",
+  "adminPlayerExportPreparing": "جارٍ تجهيز الملف، وقد يستغرق حتى دقيقتين"
 }

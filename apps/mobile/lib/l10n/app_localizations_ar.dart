@@ -1995,4 +1995,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adminPlayerExportDownloaded => 'نُزِّل الملف إلى جهازك';
+
+  @override
+  String get adminPlayerExportPreparing =>
+      'جارٍ تجهيز الملف، وقد يستغرق حتى دقيقتين';
 }

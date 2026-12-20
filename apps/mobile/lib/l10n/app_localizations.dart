@@ -3449,6 +3449,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file was downloaded'**
   String get adminPlayerExportDownloaded;
+
+  /// No description provided for @adminPlayerExportPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the file. This can take up to two minutes.'**
+  String get adminPlayerExportPreparing;
 }
 
 class _AppLocalizationsDelegate

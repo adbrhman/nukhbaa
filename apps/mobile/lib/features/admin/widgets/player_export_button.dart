@@ -100,21 +100,33 @@ Future<void> exportPlayerFile(
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
+  if (_menuExportRunning) {
+    _sayPreparing(messenger, l10n);
+    return;
+  }
   final picked = await showModalBottomSheet<_ExportPick>(
     context: context,
     isScrollControlled: true,
     builder: (sheetContext) => _ExportSheet(l10n: l10n, now: DateTime.now()),
   );
   if (picked == null) return;
-  final result = await container
-      .read(adminApiProvider)
-      .exportPlayerDetails(
-        id,
-        scope: picked.scope,
-        format: 'pdf',
-        byParticipant: byParticipant,
-        month: _monthWire(picked.month),
-      );
+  if (_menuExportRunning) {
+    _sayPreparing(messenger, l10n);
+    return;
+  }
+  final Result<Uint8List?> result = await _runMenuExport(
+    messenger,
+    l10n,
+    () => container
+        .read(adminApiProvider)
+        .exportPlayerDetails(
+          id,
+          scope: picked.scope,
+          format: 'pdf',
+          byParticipant: byParticipant,
+          month: _monthWire(picked.month),
+        ),
+  );
   if (result is! Ok<Uint8List?> || result.value == null) {
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.adminPlayerExportFailed)),
@@ -123,6 +135,40 @@ Future<void> exportPlayerFile(
   }
   final name = _exportFileName(id, picked.scope, picked.month);
   await _deliver(messenger, l10n, result.value!, name, 'pdf');
+}
+
+/// True while one export started from a player menu is in flight. The
+/// server builds one PDF at a time, so a second tap would only queue behind
+/// the first and wait twice as long (tmo10a).
+bool _menuExportRunning = false;
+
+void _sayPreparing(ScaffoldMessengerState messenger, AppLocalizations l10n) {
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(l10n.adminPlayerExportPreparing),
+        duration: const Duration(minutes: 3),
+      ),
+    );
+}
+
+/// Runs [run] with the "preparing" message up and the running flag set;
+/// both are cleared whatever [run] does, so one failure never blocks the
+/// next export.
+Future<Result<Uint8List?>> _runMenuExport(
+  ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
+  Future<Result<Uint8List?>> Function() run,
+) async {
+  _menuExportRunning = true;
+  _sayPreparing(messenger, l10n);
+  try {
+    return await run();
+  } finally {
+    _menuExportRunning = false;
+    messenger.hideCurrentSnackBar();
+  }
 }
 
 const String _xlsxMime =

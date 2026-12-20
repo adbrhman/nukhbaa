@@ -1978,4 +1978,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminPlayerExportDownloaded => 'The file was downloaded';
+
+  @override
+  String get adminPlayerExportPreparing =>
+      'Preparing the file. This can take up to two minutes.';
 }

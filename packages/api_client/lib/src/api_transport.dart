@@ -354,10 +354,15 @@ final class ApiTransport {
   /// dropped on Flutter web (the browser's own `<img>` loader fetches the
   /// URL), so a widget that reached for the network directly could not
   /// authenticate at all there.
-  Future<Result<Uint8List?>> getBytes(String path) async {
+  ///
+  /// [timeout] replaces the default for this one call (the one-player
+  /// export builds a PDF that outlives it). A transport built without a
+  /// timeout stays without one: the override only ever applies on top of a
+  /// default.
+  Future<Result<Uint8List?>> getBytes(String path, {Duration? timeout}) async {
     final sent = await _sendRenewing(
       path: path,
-      send: () => _rawSend(method: 'GET', path: path),
+      send: () => _rawSend(method: 'GET', path: path, callTimeout: timeout),
     );
     if (sent is Err<http.Response>) return Result.err(sent.error);
     final response = (sent as Ok<http.Response>).value;
@@ -503,6 +508,7 @@ final class ApiTransport {
     List<int>? requestBytes,
     String? requestContentType,
     String? overrideToken,
+    Duration? callTimeout,
   }) async {
     final uri = _resolve(path, query);
 
@@ -535,7 +541,10 @@ final class ApiTransport {
         'DELETE' => _httpClient.delete(uri, headers: headers),
         _ => throw ArgumentError.value(method, 'method', 'unsupported'),
       };
-      final timeout = _requestTimeout;
+      final Duration? defaultTimeout = _requestTimeout;
+      final Duration? timeout = defaultTimeout == null
+          ? null
+          : (callTimeout ?? defaultTimeout);
       response = timeout == null
           ? await pending
           : await pending.timeout(timeout);
