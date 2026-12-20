@@ -20,6 +20,7 @@ import 'package:shared/shared.dart';
 
 import '../../../../core/design/app_spacing.dart';
 import '../../../../core/design/app_tokens.dart';
+import '../../../../core/design/app_typography.dart';
 import '../../../../core/error/error_presenter.dart';
 import '../../../../core/providers.dart';
 import '../../../auth/session_controller.dart';
@@ -143,7 +144,7 @@ class _PasswordResetSectionState extends ConsumerState<PasswordResetSection> {
               textDirection: TextDirection.ltr,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 22,
+                fontSize: AppFontSize.s22,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.5,
                 fontFamily: 'monospace',
