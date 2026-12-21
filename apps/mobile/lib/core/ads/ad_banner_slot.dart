@@ -17,7 +17,7 @@ import 'ads_reporting.dart';
 /// The owner's own AdMob banner unit (script 03, 2026-12-04), a unit of the
 /// AdMob app whose id the CI step writes to the manifest. Before it this was
 /// Google's published SAMPLE unit (test ads only).
-const String bannerUnitId = 'ca-app-pub-7361358458126788/4086046558';
+const String bannerUnitId = 'ca-app-pub-2242687232215802/4085444886';
 
 class AdBannerSlot extends StatefulWidget {
   const AdBannerSlot({
