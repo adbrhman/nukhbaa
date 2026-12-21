@@ -16,6 +16,9 @@ import '../../core/ui/app_skeleton.dart';
 import '../../core/ui/app_tab_header.dart';
 import '../../core/ui/segmented_pills.dart';
 import '../../l10n/app_localizations.dart';
+import '../admin/screens/sections/hidden_accounts_section.dart'
+    show isOwnerAdminSession;
+import '../auth/session_controller.dart';
 import '../competition/competition_providers.dart';
 import '../fixture_prediction/current_month_fixtures_providers.dart';
 import 'champions_providers.dart';
@@ -30,6 +33,7 @@ import 'widgets/dismiss_keyboard_on_tap.dart';
 import 'widgets/fixture_standings_board.dart';
 import 'widgets/friends_league_board.dart';
 import 'widgets/hall_entry_card.dart';
+import 'widgets/leaderboard_board.dart' show BoardSearchScope, foldBoardSearch;
 import 'widgets/sporting_season_standings_board.dart';
 import 'widgets/week_champion_spotlight.dart';
 import 'widgets/week_standings_board.dart';
@@ -310,6 +314,8 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
   LeaderboardScope _scope = LeaderboardScope.month;
   late DateTime _day;
   late String _week;
+  final TextEditingController _searchController = TextEditingController();
+  String _search = '';
 
   @override
   void initState() {
@@ -318,6 +324,12 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
     _day = _clamp(_today(), first, last);
     // The week bar opens on the week of now, Riyadh time (script 419d).
     _week = WeekKeys.mondayKeyOf(DateTime.now());
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   static DateTime _today() => RiyadhDayTurnover.dayKeyOf(DateTime.now());
@@ -398,6 +410,10 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
     final AppTokens tokens = context.tokens;
     final AppLocalizations l10n = AppLocalizations.of(context);
     final String locale = Localizations.localeOf(context).toString();
+    // The owner seat alone searches the board (GET /me `is_owner`).
+    final bool owner = isOwnerAdminSession(
+      ref.watch(sessionControllerProvider).value,
+    );
 
     final String subtitle = switch (_scope) {
       LeaderboardScope.month => l10n.leaderboardSubtitleMonth,
@@ -592,7 +608,24 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
                     ),
             ),
           ],
-          Expanded(child: board),
+          if (owner) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: _OwnerSearchField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _search = value),
+              ),
+            ),
+          ],
+          Expanded(
+            child: owner
+                ? BoardSearchScope(
+                    query: foldBoardSearch(_search),
+                    child: board,
+                  )
+                : board,
+          ),
         ],
       ),
     );
@@ -614,6 +647,43 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
         ),
         content,
       ],
+    );
+  }
+}
+
+/// The owner's search box over the board below it: a name contains.
+class _OwnerSearchField extends StatelessWidget {
+  const _OwnerSearchField({required this.controller, required this.onChanged});
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      key: const Key('leaderboards.search'),
+      controller: controller,
+      onChanged: onChanged,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: 'ابحث عن لاعب بالاسم',
+        prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (context, value, _) => value.text.isEmpty
+              ? const SizedBox.shrink()
+              : IconButton(
+                  key: const Key('leaderboards.search.clear'),
+                  tooltip: 'مسح',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () {
+                    controller.clear();
+                    onChanged('');
+                  },
+                ),
+        ),
+      ),
     );
   }
 }

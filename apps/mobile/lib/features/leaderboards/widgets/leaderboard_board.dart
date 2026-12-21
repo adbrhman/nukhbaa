@@ -91,6 +91,71 @@ enum BoardOutcome {
   relegated,
 }
 
+/// Folds a name for searching: lower case, no Arabic marks or tatweel, and
+/// the usual spelling variants (أ إ آ, ى, ة) read as one letter each.
+String foldBoardSearch(String input) {
+  final StringBuffer out = StringBuffer();
+  for (final int unit in input.trim().toLowerCase().runes) {
+    if ((unit >= 0x064B && unit <= 0x065F) ||
+        unit == 0x0670 ||
+        unit == 0x0640) {
+      continue;
+    }
+    switch (unit) {
+      case 0x0622:
+      case 0x0623:
+      case 0x0625:
+        out.writeCharCode(0x0627);
+      case 0x0649:
+        out.writeCharCode(0x064A);
+      case 0x0629:
+        out.writeCharCode(0x0647);
+      default:
+        out.writeCharCode(unit);
+    }
+  }
+  return out.toString();
+}
+
+/// The owner's search over the board beneath it: [query] is already folded
+/// by [foldBoardSearch]. Only boards inside this scope filter; a board on a
+/// pushed route never sees it.
+class BoardSearchScope extends InheritedWidget {
+  const BoardSearchScope({
+    required this.query,
+    required super.child,
+    super.key,
+  });
+
+  final String query;
+
+  /// The folded query in force at [context], or empty outside any scope.
+  static String queryOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BoardSearchScope>()?.query ??
+      '';
+
+  @override
+  bool updateShouldNotify(BoardSearchScope oldWidget) =>
+      query != oldWidget.query;
+}
+
+class _NoSearchResults extends StatelessWidget {
+  const _NoSearchResults();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Text(
+        'لا يوجد لاعب بهذا الاسم',
+        key: const Key('leaderboards.search.empty'),
+        textAlign: TextAlign.center,
+        style: TextStyle(color: context.tokens.textSecondary),
+      ),
+    );
+  }
+}
+
 class LeaderboardBoard extends StatelessWidget {
   const LeaderboardBoard({
     required this.entries,
@@ -120,8 +185,18 @@ class LeaderboardBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final BoardEntry? viewer = _findViewer();
-    final List<BoardEntry> podium = entries.take(3).toList(growable: false);
-    final List<BoardEntry> rest = entries.skip(3).toList(growable: false);
+    // The owner's search (BoardSearchScope): while a name is typed, the
+    // podium gives way to every match, each with its real rank.
+    final String query = BoardSearchScope.queryOf(context);
+    final bool searching = query.isNotEmpty;
+    final List<BoardEntry> podium = searching
+        ? const <BoardEntry>[]
+        : entries.take(3).toList(growable: false);
+    final List<BoardEntry> rest = searching
+        ? entries
+              .where((e) => foldBoardSearch(e.displayName).contains(query))
+              .toList(growable: false)
+        : entries.skip(3).toList(growable: false);
     // Competition ranking (1-1-1-4): everyone tied on the top total holds
     // rank 1, so a rank-1 viewer is the leader and every other viewer is
     // measured to the leader -- never to the row above, which may be a tie
@@ -169,7 +244,7 @@ class LeaderboardBoard extends StatelessWidget {
     // summary), who leads (the podium), then everyone else (the table).
     final Widget? lead = header;
     final List<Widget> leading = <Widget>[
-      if (lead != null) ...<Widget>[
+      if (lead != null && !searching) ...<Widget>[
         lead,
         const SizedBox(height: AppSpacing.lg),
       ],
@@ -196,6 +271,7 @@ class LeaderboardBoard extends StatelessWidget {
       ],
       // nk-board-cards: the rest are cards of their own, no table header.
       if (rest.isNotEmpty) const SizedBox(height: AppSpacing.lg),
+      if (searching && rest.isEmpty) const _NoSearchResults(),
     ];
 
     return ListView.builder(
