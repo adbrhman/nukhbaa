@@ -356,6 +356,7 @@ ON CONFLICT DO NOTHING
             place,
             round,
             bracket: H2hCupPolicy.isBracket(monthStart),
+            from32: H2hCupPolicy.isRound32(monthStart),
           ),
           attempt: attempt,
           day: day,

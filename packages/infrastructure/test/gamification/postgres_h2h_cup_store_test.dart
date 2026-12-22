@@ -121,7 +121,7 @@ void main() {
         {
           'id': _stage,
           'place': 1,
-          'stage': 'round32',
+          'stage': 'round64',
           'attempt': 1,
           'day': '2026-11-20',
           'fixture_count': 9,

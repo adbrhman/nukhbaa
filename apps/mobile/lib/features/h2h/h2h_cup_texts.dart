@@ -12,13 +12,14 @@ import 'h2h_texts.dart';
 /// The card's title.
 const String h2hCupTitle = 'كأس النخبة';
 
-/// A cup day (1 to 4, the match days of the cup, not the calendar's) by its
+/// A cup day (1 to 5, the match days of the cup, not the calendar's) by its
 /// number.
 String h2hCupDayName(int day) => switch (day) {
   1 => 'اليوم الأول',
   2 => 'اليوم الثاني',
   3 => 'اليوم الثالث',
   4 => 'اليوم الرابع',
+  5 => 'اليوم الخامس',
   _ => 'اليوم $day',
 };
 
@@ -37,8 +38,9 @@ String h2hCupPathName(int place) => switch (place) {
 /// Whether [rounds] are the rounds of the single bracket cup (December 2026
 /// on): only that cup has a round of 16 and a quarter-final. The three-path
 /// months have the semi-final and the final alone.
-bool h2hCupRoundsAreBracket(Iterable<String> rounds) =>
-    rounds.any((String r) => r == 'round16' || r == 'quarter');
+bool h2hCupRoundsAreBracket(Iterable<String> rounds) => rounds.any(
+  (String r) => r == 'round32' || r == 'round16' || r == 'quarter',
+);
 
 /// Whether [path] is the one path of the bracket cup.
 bool h2hCupIsBracket(H2hCupBoardPathDto path) =>
@@ -53,6 +55,7 @@ String h2hCupBoardPathName(H2hCupBoardPathDto path) =>
 
 /// A stage by its round wire value.
 String h2hCupRoundName(String round) => switch (round) {
+  'round32' => 'دور الـ32',
   'round16' => 'دور الـ16',
   'quarter' => 'ربع النهائي',
   'semi' => 'نصف النهائي',
@@ -129,9 +132,10 @@ String h2hCupBoardStageEmpty(
   String phase, {
   String round = '',
   bool bracket = false,
+  String firstRound = 'round16',
 }) {
   if (phase == 'skipped') return 'لا تُلعب هذه المرحلة في هذا المسار';
-  if (bracket && round != 'round16') {
+  if (bracket && round != firstRound) {
     return 'تتحدد المواجهات بفائزي المرحلة السابقة';
   }
   return 'تُسحب المواجهات عند جدولة المرحلة';
@@ -442,10 +446,14 @@ const String h2hCupTreeNoFixtures = 'لا مباريات مسجّلة لهذه �
 /// What a stage's box says in place of players it does not have yet: a
 /// skipped stage, else the winner of the stage before (the final of the three
 /// paths; every round after the first of the [bracket] cup), else the draw.
-String h2hCupTreeSlotText(H2hCupBoardStageDto stage, {bool bracket = false}) {
+String h2hCupTreeSlotText(
+  H2hCupBoardStageDto stage, {
+  bool bracket = false,
+  String firstRound = 'round16',
+}) {
   if (stage.phase == 'skipped') return h2hCupTreeNotPlayed;
   final bool waitsWinner = bracket
-      ? stage.round != 'round16'
+      ? stage.round != firstRound
       : stage.round == 'final';
   return waitsWinner ? h2hCupTreeWaitingWinner : h2hCupTreeWaitingDraw;
 }

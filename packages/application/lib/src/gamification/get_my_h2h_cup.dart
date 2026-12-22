@@ -278,7 +278,11 @@ final class GetMyH2hCup {
     final bracket = H2hCupPolicy.isBracket(month);
     final path = bracket ? 1 : place;
     final entries = bracket ? state.entries : state.entriesOf(path);
-    final steps = stepsOf(path, bracket: bracket);
+    final steps = stepsOf(
+      path,
+      bracket: bracket,
+      round32: H2hCupPolicy.isRound32(month),
+    );
     final title = state.titleOf(path);
 
     final ids = <UserId>{for (final e in entries) e.userId};
@@ -408,9 +412,16 @@ final class GetMyH2hCup {
   /// semi-finals, then its final; or, for the bracket of December 2026 on
   /// ([bracket]), the bracket's four rounds, all on the place 1. Shared with
   /// the owners' cup (`GetOwnerH2hCup`).
-  static List<H2hCupStep> stepsOf(int place, {required bool bracket}) {
+  static List<H2hCupStep> stepsOf(
+    int place, {
+    required bool bracket,
+    bool round32 = false,
+  }) {
     if (bracket) {
-      return <H2hCupStep>[for (final day in H2hCupPolicy.bracketDays) ...day];
+      final days = round32
+          ? H2hCupPolicy.round32Days
+          : H2hCupPolicy.bracketDays;
+      return <H2hCupStep>[for (final day in days) ...day];
     }
     return <H2hCupStep>[
       H2hCupStep(place, H2hCupRound.semi),

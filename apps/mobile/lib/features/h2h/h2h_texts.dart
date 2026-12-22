@@ -504,6 +504,22 @@ final List<String> h2hJanuaryRules = List<String>.unmodifiable(<String>[
     _januaryChanges.fold(line, (text, c) => text.replaceAll(c.$1, c.$2)),
 ]);
 
+// NK446: January 2027 alone, the bracket of thirty-two.
+final List<String> h2hRound32Rules = List<String>.unmodifiable(<String>[
+  for (final line in h2hJanuaryRules)
+    if (line.startsWith('كأس النخبة بعد الجولة 19'))
+      'كأس النخبة بعد الجولة 19 شجرة واحدة من 32 لاعبًا: أول اثنين من كل '
+          'مجموعة من المجموعات 1 إلى 16، في 5 أيام مباريات ودور في كل يوم: '
+          'دور الـ32 ثم دور الـ16 ثم ربع النهائي ثم نصف النهائي ثم النهائي، '
+          'ويُتوَّج بطل كأس النخبة بلقب واحد.'
+    else if (line.startsWith('يُسحب دور الـ16'))
+      'يُسحب دور الـ32 بقرعة متباعدة: أول المجموعة يلاقي ثاني مجموعة أخرى، '
+          'فلا يلتقي لاعبان من مجموعة واحدة في الدور الأول. ومن يبقى بلا '
+          'خصم في دور يمرّ إلى الذي بعده.'
+    else
+      line,
+]);
+
 /// Rules of November 2026, the first month of the elite draw (NK182, NK183).
 const List<String> h2hNovemberRules = <String>[
   'في أول الشهر يُختار 80 لاعباً: الأقل غياباً عن توقّع مباريات الشهر '
@@ -551,6 +567,11 @@ bool h2hUsesJanuaryRules(String monthStart) {
 }
 
 List<String> h2hRulesForMonth(String monthStart) {
+  // NK446: January 2027 alone has its own cup lines.
+  final date = DateTime.tryParse(monthStart);
+  if (date != null && date.year == 2027 && date.month == 1) {
+    return h2hRound32Rules;
+  }
   // NK428: January 2027 on read their own list.
   if (h2hUsesJanuaryRules(monthStart)) return h2hJanuaryRules;
   if (h2hUsesDecemberRules(monthStart)) return h2hDecemberRules;

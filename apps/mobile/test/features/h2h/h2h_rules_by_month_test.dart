@@ -57,7 +57,13 @@ void main() {
     test('December 2026 and every later month read the December rules', () {
       expect(h2hRulesForMonth('2026-12-01'), same(h2hDecemberRules));
       // NK428: January 2027 on read their own list.
-      expect(h2hRulesForMonth('2027-01-01'), same(h2hJanuaryRules));
+      // NK446: January 2027 alone reads the bracket of thirty-two.
+      expect(h2hRulesForMonth('2027-01-01'), same(h2hRound32Rules));
+      expect(h2hRulesForMonth('2027-02-01'), same(h2hJanuaryRules));
+      final String january = h2hRound32Rules.join('\n');
+      expect(january, contains('من المجموعات 1 إلى 16'));
+      expect(january, contains('يُسحب دور الـ32'));
+      expect(january, isNot(contains('وأفضل 7')));
       expect(h2hRulesForMonth('2028-06-01'), same(h2hJanuaryRules));
     });
 

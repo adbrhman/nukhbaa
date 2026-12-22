@@ -135,7 +135,7 @@ select pg_temp.check(
   'a bracket runs round16, quarter, semi, final in order');
 
 select pg_temp.refused($q$execute cup_stage('c2280000-0000-4000-8000-0000000005a5', '2099-11-01', 1, 'round32', 1, '2099-11-24', 0)$q$,
-  'h2h_cup_stages_stage_known', 'an unknown stage is still refused');
+  'h2h_cup_stages_round32_month', 'a round of 32 outside January 2027 is refused');
 select pg_temp.refused($q$execute cup_stage('c2280000-0000-4000-8000-0000000005a6', '2099-11-01', 1, 'round16', 2, '2099-11-24', 0)$q$,
   'h2h_cup_stages_in_order', 'a round of sixteen after the final is refused');
 select pg_temp.refused($q$execute cup_stage('c2280000-0000-4000-8000-0000000005a7', '2099-11-01', 1, 'semi', 2, '2099-11-23', 0)$q$,
@@ -169,16 +169,16 @@ select pg_temp.check(
     where stage_id = 'c2280000-0000-4000-8000-0000000005a1') = 8,
   'slot 8 is a pair of the round of sixteen');
 
-select pg_temp.refused($q$execute cup_pair('c2280000-0000-4000-8000-0000000005a1', 9, '00000000-0228-4000-8228-000000000001', '00000000-0228-4000-8228-000000000002')$q$,
-  'h2h_cup_pairs_slot_range', 'a ninth slot is refused');
+select pg_temp.refused($q$execute cup_pair('c2280000-0000-4000-8000-0000000005a1', 17, '00000000-0228-4000-8228-000000000001', '00000000-0228-4000-8228-000000000002')$q$,
+  'h2h_cup_pairs_slot_range', 'a seventeenth slot is refused');
 select pg_temp.refused($q$execute cup_pair('c2280000-0000-4000-8000-0000000005a1', 0, '00000000-0228-4000-8228-000000000001', '00000000-0228-4000-8228-000000000002')$q$,
   'h2h_cup_pairs_slot_range', 'slot 0 is refused');
 select pg_temp.refused($q$execute cup_pair('c2280000-0000-4000-8000-0000000005a2', 2, '00000000-0228-4000-8228-000000000003', '00000000-0228-4000-8228-000000000003')$q$,
   'h2h_cup_pairs_two_players', 'a player is still not paired with himself');
 
 -- Entries keep 0227's ranges.
-select pg_temp.refused($q$execute cup_enter('2099-11-01', 2, '00000000-0228-4000-8228-000000000001', 10, 1, 1, 1)$q$,
-  'h2h_cup_entries_group_range', 'group 10 is still not a cup group');
+select pg_temp.refused($q$execute cup_enter('2099-11-01', 2, '00000000-0228-4000-8228-000000000001', 17, 1, 1, 1)$q$,
+  'h2h_cup_entries_group_range', 'group 17 is still not a cup group');
 select pg_temp.refused($q$execute cup_enter('2099-11-01', 4, '00000000-0228-4000-8228-000000000001', 1, 1, 1, 1)$q$,
   'h2h_cup_entries_place_range', 'a fourth place still does not qualify');
 

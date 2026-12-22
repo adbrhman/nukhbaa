@@ -10337,6 +10337,22 @@ the month when the player's group has a seat swap, so each 60-second expiry
 re-read them all. A score or result write and a `ops.cache_epoch` move still
 drop the sheets; a seat swap or a newly seated player shows within 5 minutes.
 
+### NK446 (2026-12-23): the Elite Cup of January 2027, a bracket of 32
+
+Owner decision, for `month_start = 2027-01-01` only; December 2026 and
+February 2027 on are unchanged.
+
+- The first and second of المجموعة 1 to 16 qualify (1-9 are `division = 1`,
+  10-16 are `division = 2`, `group_index` 0-6; the January draw was entered
+  by hand). A group the app opens later (17 on) does not.
+- Five cup days: `round32`, `round16`, `quarter`, `semi`, `final`; one title.
+- `H2hCupPolicy.isRound32` / `isCupGroup` / `bracketDaysOf`;
+  `H2hCupStep.from32` numbers the cup days; `cupZoneOf(inCup:)`.
+- January's rules list is `h2hRound32Rules`.
+- **Migration 0250** (additive): groups 1-16, slots 1-16, stage `round32`
+  (January 2027 only), five cup days for January in the stage trigger.
+  Apply it after the owner's review, before pushing.
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source

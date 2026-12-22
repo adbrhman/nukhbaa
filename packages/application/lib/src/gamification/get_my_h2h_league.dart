@@ -473,6 +473,12 @@ final class GetMyH2hLeague {
                 size,
                 // NK362D_01
                 qualifiers: H2hCupPolicy.qualifiersOf(month),
+                // NK446
+                inCup: H2hCupPolicy.isCupGroup(
+                  month,
+                  division: seat.division,
+                  groupIndex: seat.groupIndex,
+                ),
               )
             : _promotionZone(seat, size),
         relegationZone: H2hLeaguePolicy.usesEliteDraw(month)

@@ -228,6 +228,7 @@ class _DaySlotView extends StatelessWidget {
                   stage.phase,
                   round: stage.round,
                   bracket: h2hCupIsBracket(slot.path),
+                  firstRound: slot.path.stages.first.round,
                 ),
               ),
             ),

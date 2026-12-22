@@ -100,7 +100,8 @@ void main() {
       expect(H2hCupRound.fromWire('final'), H2hCupRound.finale);
       expect(H2hCupRound.fromWire('round16'), H2hCupRound.round16);
       expect(H2hCupRound.fromWire('quarter'), H2hCupRound.quarter);
-      expect(H2hCupRound.fromWire('round32'), isNull);
+      expect(H2hCupRound.fromWire('round32'), H2hCupRound.round32);
+      expect(H2hCupRound.fromWire('round64'), isNull);
     });
   });
 

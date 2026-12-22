@@ -297,6 +297,12 @@ final class AdminGetH2hGroups {
                   size,
                   // NK362D_01
                   qualifiers: H2hCupPolicy.qualifiersOf(month),
+                  // NK446
+                  inCup: H2hCupPolicy.isCupGroup(
+                    month,
+                    division: ref.division,
+                    groupIndex: ref.groupIndex,
+                  ),
                 )
               : (divisionGroups <= 1
                     ? single

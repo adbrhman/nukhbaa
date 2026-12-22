@@ -280,6 +280,12 @@ final class H2hCupBoardBuilder {
     H2hCupRound.finale,
   ];
 
+  /// NK446: January 2027 opens the bracket with the round of thirty-two.
+  static const List<H2hCupRound> _round32Rounds = <H2hCupRound>[
+    H2hCupRound.round32,
+    ..._bracketRounds,
+  ];
+
   /// Builds the board of [state], the cup of [monthStart], as [caller] reads
   /// it. [readFixtures] reads the fixtures of the stages, once, and is the
   /// only place a pick comes from.
@@ -299,11 +305,14 @@ final class H2hCupBoardBuilder {
     // four rounds of the bracket; before it, three paths of a semi-final and
     // a final. The month decides, never today's date.
     final bracket = H2hCupPolicy.isBracket(monthStart);
-    final rounds = bracket ? _bracketRounds : _rounds;
+    final from32 = H2hCupPolicy.isRound32(monthStart);
+    final rounds = !bracket
+        ? _rounds
+        : (from32 ? _round32Rounds : _bracketRounds);
     List<H2hCupEntry> entriesOf(int place) =>
         bracket ? state.entries : state.entriesOf(place);
     H2hCupStep stepOf(int place, H2hCupRound round) =>
-        H2hCupStep(place, round, bracket: bracket);
+        H2hCupStep(place, round, bracket: bracket, from32: from32);
     final places = <int>[
       for (final place in bracket ? const <int>[1] : H2hCupPolicy.places)
         if (entriesOf(place).isNotEmpty || state.titleOf(place) != null) place,

@@ -435,7 +435,8 @@ final class RunH2hCup {
     var alive = <UserId>[for (final e in state.entries) e.userId];
     var drawn = false;
     var lastDay = rounds.isEmpty ? null : rounds.last.day;
-    for (var turn = 0; turn <= H2hCupPolicy.bracketDays.length; turn++) {
+    final turns = H2hCupPolicy.bracketDaysOf(month).length;
+    for (var turn = 0; turn <= turns; turn++) {
       final kind = H2hCupPolicy.roundFor(alive.length);
       if (kind == null) {
         // One player left, or none: the champion, or nobody.
@@ -450,7 +451,12 @@ final class RunH2hCup {
       }
       final players = alive;
       final first = !drawn;
-      final step = H2hCupStep(1, kind, bracket: true);
+      final step = H2hCupStep(
+        1,
+        kind,
+        bracket: true,
+        from32: H2hCupPolicy.isRound32(month),
+      );
       final moved = await _advance(
         month: month,
         step: step,
@@ -747,10 +753,22 @@ final class RunH2hCup {
       return Result.err(bookResult.error);
     }
     final book = (bookResult as Ok<H2hMonthBook>).value;
+    // NK446: January 2027 takes المجموعة 1 to 16, of both divisions.
+    final eliteCount = H2hLeaguePolicy.eliteGroupsOf(month);
+    int numberOf(H2hGroupRef g) => H2hLeaguePolicy.groupNumberOf(
+      division: g.division,
+      groupIndex: g.groupIndex,
+      eliteGroupCount: eliteCount,
+    );
     final elite = [
       for (final g in book.groups)
-        if (g.division == H2hLeaguePolicy.eliteDivision) g,
-    ]..sort((a, b) => a.groupIndex.compareTo(b.groupIndex));
+        if (H2hCupPolicy.isCupGroup(
+          month,
+          division: g.division,
+          groupIndex: g.groupIndex,
+        ))
+          g,
+    ]..sort((a, b) => numberOf(a).compareTo(numberOf(b)));
     if (elite.isEmpty) {
       return const Result.ok(<H2hCupEntry>[]);
     }
@@ -777,7 +795,9 @@ final class RunH2hCup {
     // NK358_01d: the elite groups and the places that qualify follow the month:
     // four groups and three places up to November 2026, eight groups and two
     // places (the bracket's sixteen) from December 2026.
-    final groupCount = H2hLeaguePolicy.eliteGroupsOf(month);
+    final groupCount = H2hCupPolicy.isRound32(month)
+        ? H2hCupPolicy.round32Groups
+        : eliteCount;
     final placeCount = H2hCupPolicy.isBracket(month)
         ? H2hCupPolicy.bracketQualifiers
         : H2hCupPolicy.places.length;
@@ -789,7 +809,7 @@ final class RunH2hCup {
           H2hCupEntry(
             userId: standing.userId,
             place: i + 1,
-            groupNumber: group.groupIndex + 1,
+            groupNumber: numberOf(group),
             leaguePoints: standing.leaguePoints,
             pointsFor: standing.pointsFor,
             exactCount: standing.exactCount,
@@ -800,7 +820,10 @@ final class RunH2hCup {
     // NK440_03: nine groups give eighteen; the bracket takes sixteen.
     return Result.ok(
       H2hCupPolicy.isBracket(month)
-          ? H2hCupPolicy.bracketEntries(entries)
+          ? H2hCupPolicy.bracketEntries(
+              entries,
+              size: H2hCupPolicy.bracketSizeOf(month),
+            )
           : entries,
     );
   }

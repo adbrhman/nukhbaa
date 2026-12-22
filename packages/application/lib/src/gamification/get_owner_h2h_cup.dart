@@ -227,7 +227,15 @@ final class GetOwnerH2hCup {
       // with every qualifier and its four rounds; before it, three paths.
       final bracket = H2hCupPolicy.isBracket(shown);
       for (final place in bracket ? const <int>[1] : H2hCupPolicy.places) {
-        paths.add(_path(place, state, player, bracket: bracket));
+        paths.add(
+          _path(
+            place,
+            state,
+            player,
+            bracket: bracket,
+            round32: H2hCupPolicy.isRound32(shown),
+          ),
+        );
       }
     }
 
@@ -255,12 +263,18 @@ final class GetOwnerH2hCup {
     H2hCupState state,
     MyH2hCupPlayer Function(UserId) player, {
     required bool bracket,
+    required bool round32,
   }) {
     final entries = bracket ? state.entries : state.entriesOf(place);
     final title = state.titleOf(place);
     final stages = <MyH2hCupStage>[];
     var alive = bracket ? <UserId>[for (final e in entries) e.userId] : null;
-    for (final step in GetMyH2hCup.stepsOf(place, bracket: bracket)) {
+    final steps = GetMyH2hCup.stepsOf(
+      place,
+      bracket: bracket,
+      round32: round32,
+    );
+    for (final step in steps) {
       final stage = state.stageOf(step);
       final bye = GetMyH2hCup.byeOf(
         bracket: bracket,

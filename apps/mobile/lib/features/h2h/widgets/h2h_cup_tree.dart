@@ -584,7 +584,12 @@ class _SlotBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppTokens t = context.tokens;
     // NK362B_08
-    final String text = h2hCupTreeSlotText(stage, bracket: bracket);
+    // NK446: the first column is the bracket's opening round.
+    final String text = h2hCupTreeSlotText(
+      stage,
+      bracket: bracket,
+      firstRound: index == 0 ? stage.round : '',
+    );
     final TextStyle? style = context.text.labelSmall?.copyWith(
       color: t.textSecondary,
     );

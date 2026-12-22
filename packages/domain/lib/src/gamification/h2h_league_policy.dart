@@ -708,13 +708,16 @@ final class H2hLeaguePolicy {
   /// The top places of a group shown as the Elite Cup's places: [qualifiers]
   /// in an elite group (three, [cupQualifiers], unless the month's cup is the
   /// bracket: `H2hCupPolicy.qualifiersOf`), none in an extra group.
+  /// NK446: [inCup] (`H2hCupPolicy.isCupGroup`) names the month's cup groups
+  /// when they are not the elite ones alone.
   static int cupZoneOf(
     H2hDivision division,
     int size, {
     int qualifiers = cupQualifiers,
+    bool? inCup,
   }) {
     // NK362D_01
-    if (division != eliteDivision) {
+    if (!(inCup ?? division == eliteDivision)) {
       return 0;
     }
     return size < qualifiers ? size : qualifiers;

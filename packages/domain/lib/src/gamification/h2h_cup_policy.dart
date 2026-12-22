@@ -33,6 +33,11 @@
 /// ([H2hCupPolicy.drawBracket]): a group's first place meets the second place
 /// of another group. The three-path cup above is unchanged for every month
 /// before December 2026.
+///
+/// NK446 (owner decision 2026-12-23): January 2027 alone is a bracket of
+/// thirty-two -- the first and the second place of the groups 1 to 16 of
+/// both divisions -- played on five days, the round of thirty-two first
+/// ([H2hCupPolicy.round32Days]).
 library;
 
 import 'dart:math';
@@ -64,6 +69,9 @@ final class H2hCupStageId extends EntityId {
 
 /// A round of a path.
 enum H2hCupRound {
+  /// The round of thirty-two (January 2027 alone): sixteen pairs.
+  round32('round32'),
+
   // NK357_01b
   /// The round of sixteen of the bracket (December 2026 on): eight pairs.
   round16('round16'),
@@ -85,6 +93,7 @@ enum H2hCupRound {
   /// The round stored as [wire], or null for a value this build does not
   /// know.
   static H2hCupRound? fromWire(String wire) => switch (wire) {
+    'round32' => H2hCupRound.round32,
     'round16' => H2hCupRound.round16,
     'quarter' => H2hCupRound.quarter,
     'semi' => H2hCupRound.semi,
@@ -96,7 +105,19 @@ enum H2hCupRound {
 /// One step of the cup's order: a path (the place 1, 2 or 3) and a round.
 final class H2hCupStep {
   /// Creates a step.
-  const H2hCupStep(this.place, this.round, {this.bracket = false});
+  const H2hCupStep(
+    this.place,
+    this.round, {
+    this.bracket = false,
+    this.from32 = false,
+  });
+
+  /// Whether the step belongs to the bracket that opens with the round of
+  /// thirty-two (January 2027): its later rounds are one cup day further on.
+  final bool from32;
+
+  /// [from32], or the round only that bracket has.
+  bool get inRound32Bracket => from32 || round == H2hCupRound.round32;
 
   /// The place in the elite groups the path is for: 1, 2 or 3.
   final int place;
@@ -113,21 +134,26 @@ final class H2hCupStep {
 
   /// [bracket], or a round only the bracket has.
   bool get inBracket =>
-      bracket || round == H2hCupRound.round16 || round == H2hCupRound.quarter;
+      bracket ||
+      inRound32Bracket ||
+      round == H2hCupRound.round16 ||
+      round == H2hCupRound.quarter;
 
-  /// The cup day the step is played on, 1 to 4. Three-path cup
+  /// The cup day the step is played on, 1 to 4 (1 to 5 in the bracket of
+  /// thirty-two). Three-path cup
   /// ([H2hCupPolicy.days]): path 1's semi-finals, path 1's final, the
   /// semi-finals of paths 2 and 3, the finals of paths 2 and 3. Bracket
   /// ([H2hCupPolicy.bracketDays]): the round of sixteen, the quarter-finals,
   /// the semi-finals, the final.
   int get cupDay {
     if (inBracket) {
-      return switch (round) {
-        H2hCupRound.round16 => 1,
+      final day = switch (round) {
+        H2hCupRound.round32 || H2hCupRound.round16 => 1,
         H2hCupRound.quarter => 2,
         H2hCupRound.semi => 3,
         H2hCupRound.finale => 4,
       };
+      return inRound32Bracket && round != H2hCupRound.round32 ? day + 1 : day;
     }
     return place == 1
         ? (round == H2hCupRound.semi ? 1 : 2)
@@ -142,10 +168,11 @@ final class H2hCupStep {
       other is H2hCupStep &&
       other.place == place &&
       other.round == round &&
-      other.inBracket == inBracket;
+      other.inBracket == inBracket &&
+      other.inRound32Bracket == inRound32Bracket;
 
   @override
-  int get hashCode => Object.hash(place, round, inBracket);
+  int get hashCode => Object.hash(place, round, inBracket, inRound32Bracket);
 
   @override
   String toString() => 'H2hCupStep($place, ${round.wire})';
@@ -192,7 +219,8 @@ final class H2hCupPair {
   });
 
   /// 1 or 2 for the semi-finals, 1 for the final; NK357_01d: 1 to 8 in the
-  /// bracket's round of sixteen, 1 to 4 in its quarter-finals.
+  /// bracket's round of sixteen, 1 to 4 in its quarter-finals; 1 to 16 in
+  /// the round of thirty-two.
   final int slot;
 
   /// The first side.
@@ -329,6 +357,45 @@ abstract final class H2hCupPolicy {
   /// elite groups.
   static const int bracketSize = H2hLeaguePolicy.fairGroups * bracketQualifiers;
 
+  // NK446
+  /// The groups of the cup of January 2027: المجموعة 1 to 16.
+  static const int round32Groups = 16;
+
+  /// The players of the bracket of thirty-two.
+  static const int round32Size = round32Groups * bracketQualifiers;
+
+  /// Whether the cup of [month] is the bracket of thirty-two: January 2027
+  /// alone. Selected from the month itself, never today's date.
+  static bool isRound32(DateTime month) =>
+      month.year == 2027 && month.month == 1;
+
+  /// The players of a full bracket of [month].
+  static int bracketSizeOf(DateTime month) =>
+      isRound32(month) ? round32Size : bracketSize;
+
+  /// Whether the group at [groupIndex] of [division] plays for the cup of
+  /// [month]: an elite group; in January 2027, المجموعة 1 to 16 of both
+  /// divisions.
+  static bool isCupGroup(
+    DateTime month, {
+    required H2hDivision division,
+    required int groupIndex,
+  }) {
+    if (!isRound32(month)) {
+      return division == H2hLeaguePolicy.eliteDivision;
+    }
+    if (division != H2hLeaguePolicy.eliteDivision &&
+        division != H2hLeaguePolicy.extraDivision) {
+      return false;
+    }
+    final number = H2hLeaguePolicy.groupNumberOf(
+      division: division,
+      groupIndex: groupIndex,
+      eliteGroupCount: H2hLeaguePolicy.eliteGroupsOf(month),
+    );
+    return number <= round32Groups;
+  }
+
   // NK362D_01
   /// The places of each elite group that go to the cup of [month]: the first
   /// [bracketQualifiers] for a bracket month (see [isBracket]), else the first
@@ -347,10 +414,32 @@ abstract final class H2hCupPolicy {
     <H2hCupStep>[H2hCupStep(1, H2hCupRound.finale, bracket: true)],
   ];
 
-  /// The days of the cup of [month]: [bracketDays] for a bracket month (see
-  /// [isBracket]), else the three paths' [days].
+  /// The days of the bracket of thirty-two (January 2027): five rounds.
+  static const List<List<H2hCupStep>> round32Days = <List<H2hCupStep>>[
+    <H2hCupStep>[
+      H2hCupStep(1, H2hCupRound.round32, bracket: true, from32: true),
+    ],
+    <H2hCupStep>[
+      H2hCupStep(1, H2hCupRound.round16, bracket: true, from32: true),
+    ],
+    <H2hCupStep>[
+      H2hCupStep(1, H2hCupRound.quarter, bracket: true, from32: true),
+    ],
+    <H2hCupStep>[H2hCupStep(1, H2hCupRound.semi, bracket: true, from32: true)],
+    <H2hCupStep>[
+      H2hCupStep(1, H2hCupRound.finale, bracket: true, from32: true),
+    ],
+  ];
+
+  /// The bracket's days of [month]: [round32Days] in January 2027, else
+  /// [bracketDays].
+  static List<List<H2hCupStep>> bracketDaysOf(DateTime month) =>
+      isRound32(month) ? round32Days : bracketDays;
+
+  /// The days of the cup of [month]: [bracketDaysOf] for a bracket month
+  /// (see [isBracket]), else the three paths' [days].
   static List<List<H2hCupStep>> daysOf(DateTime month) =>
-      isBracket(month) ? bracketDays : days;
+      isBracket(month) ? bracketDaysOf(month) : days;
 
   /// The titles the cup of [month] ends with: one, the bracket's champion,
   /// for a bracket month; else one for each of the [places].
@@ -358,12 +447,15 @@ abstract final class H2hCupPolicy {
       isBracket(month) ? 1 : places.length;
 
   /// The round a stage plays when [survivors] players are left: more than
-  /// eight, the round of sixteen; five to eight, the quarter-finals; three or
+  /// sixteen, the round of thirty-two; more than eight, the round of sixteen; five to eight, the quarter-finals; three or
   /// four, the semi-finals; two, the final; fewer than two, none (the one
   /// left is the champion, or nobody). A full bracket goes 16, 8, 4, 2, 1; a
   /// pair nobody played leaves fewer, and the round follows the players left,
   /// never the day.
   static H2hCupRound? roundFor(int survivors) {
+    if (survivors > 16) {
+      return H2hCupRound.round32;
+    }
     if (survivors > 8) {
       return H2hCupRound.round16;
     }
@@ -473,10 +565,13 @@ abstract final class H2hCupPolicy {
   // NK440_02 (owner, 2026-12-22): nine groups, a bracket of sixteen.
   /// The qualifiers who enter the bracket out of [entries] (the first two of
   /// every elite group): every first place, then the best second places by
-  /// [compareLeague] until [bracketSize] is reached. With eight groups that
+  /// [compareLeague] until [size] is reached. With eight groups that
   /// is all sixteen; with nine it is nine firsts and seven seconds. The
   /// order of [entries] is kept.
-  static List<H2hCupEntry> bracketEntries(List<H2hCupEntry> entries) {
+  static List<H2hCupEntry> bracketEntries(
+    List<H2hCupEntry> entries, {
+    int size = bracketSize,
+  }) {
     var firsts = 0;
     final seconds = <H2hCupEntry>[];
     for (final e in entries) {
@@ -487,7 +582,7 @@ abstract final class H2hCupPolicy {
       }
     }
     seconds.sort(compareLeague);
-    final room = bracketSize > firsts ? bracketSize - firsts : 0;
+    final room = size > firsts ? size - firsts : 0;
     final kept = <UserId>{for (final e in seconds.take(room)) e.userId};
     return [
       for (final e in entries)

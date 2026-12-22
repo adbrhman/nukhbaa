@@ -1,5 +1,5 @@
-/// NK440: January 2027 through the real draw and cup job: nine elite groups,
-/// sixteen qualifiers.
+/// NK440: nine elite groups through the real draw and cup job: sixteen
+/// qualifiers (from February 2027; January is NK446's bracket of 32).
 library;
 
 import 'dart:math';
@@ -13,6 +13,9 @@ import 'h2h_fakes.dart';
 
 final _january = DateTime.utc(2027);
 
+/// NK446: the first month of nine groups and a bracket of sixteen.
+final _february = DateTime.utc(2027, 2);
+
 H2hLeagueId _group(int g) =>
     H2hLeagueId('11111111-1111-4111-8111-00000000000$g');
 
@@ -23,7 +26,7 @@ H2hRoundId _rid(int n) =>
 UserId _p(int g, int s) => userNo(g * 10 + s);
 
 /// Kickoff of a cup day: 15:00 UTC (18:00 Riyadh).
-DateTime _kick(int day) => DateTime.utc(2027, 1, day, 15);
+DateTime _kick(int day) => DateTime.utc(2027, 2, day, 15);
 
 final class _Cups implements H2hCupStore {
   final List<H2hCupEntry> entries = <H2hCupEntry>[];
@@ -114,7 +117,7 @@ final class _Cups implements H2hCupStore {
     required DateTime day,
   }) async {
     final i = stages.indexWhere((s) => s.id == stageId);
-    stages[i] = _replace(stages[i], lockedAt: DateTime.utc(2027, 1, 1));
+    stages[i] = _replace(stages[i], lockedAt: DateTime.utc(2027, 2, 1));
     return const Result.ok(8);
   }
 
@@ -177,17 +180,17 @@ final class _Controls implements H2hControlStore {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// January drawn in nine elite groups of four; 19 rounds approved, locked
+/// February drawn in nine elite groups of four; 19 rounds approved, locked
 /// and [judged] of them judged; in every group slot 0 is first, slot 1
 /// second, slot 2 third and slot 3 fourth.
 final class _World {
   _World({int judged = 19}) {
-    leagues.months[_january] = H2hMonthInfo(
-      monthStart: _january,
+    leagues.months[_february] = H2hMonthInfo(
+      monthStart: _february,
       isPilot: false,
       seatedCount: 36,
     );
-    leagues.drawn[_january] = [
+    leagues.drawn[_february] = [
       for (var g = 1; g <= 9; g++)
         H2hDrawnGroup(
           leagueId: _group(g),
@@ -205,12 +208,12 @@ final class _World {
       roundStore.addRound(
         H2hRound(
           id: _rid(n),
-          monthStart: _january,
+          monthStart: _february,
           number: n,
-          day: DateTime.utc(2027, 1, n),
+          day: DateTime.utc(2027, 2, n),
           fixtureCount: 8,
           approvedBy: null,
-          lockedAt: DateTime.utc(2027, 1, n, 12),
+          lockedAt: DateTime.utc(2027, 2, n, 12),
         ),
       );
     }
@@ -218,7 +221,7 @@ final class _World {
       sheets.sheets[_group(g)] = H2hGroupSheet(
         members: [
           for (var s = 0; s < 4; s++)
-            H2hMember(userId: _p(g, s), slot: s, joinedAt: _january),
+            H2hMember(userId: _p(g, s), slot: s, joinedAt: _february),
         ],
         scores: [
           for (var n = 1; n <= 19; n++)
@@ -236,7 +239,7 @@ final class _World {
       );
     }
     for (var d = 20; d <= 30; d++) {
-      roundStore.dayOf(DateTime.utc(2027, 1, d), 8, _kick(d));
+      roundStore.dayOf(DateTime.utc(2027, 2, d), 8, _kick(d));
     }
   }
 
@@ -299,7 +302,7 @@ void main() {
   test('nine groups: nine firsts and seven seconds, eight pairs', () async {
     final w = _World();
 
-    final run = await w.run(DateTime.utc(2027, 1, 19, 21, 30));
+    final run = await w.run(DateTime.utc(2027, 2, 19, 21, 30));
 
     expect(run.entered, 16);
     expect(w.cups.entries.where((e) => e.place == 1), hasLength(9));
