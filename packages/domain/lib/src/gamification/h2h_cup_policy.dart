@@ -470,6 +470,31 @@ abstract final class H2hCupPolicy {
     ];
   }
 
+  // NK440_02 (owner, 2026-12-22): nine groups, a bracket of sixteen.
+  /// The qualifiers who enter the bracket out of [entries] (the first two of
+  /// every elite group): every first place, then the best second places by
+  /// [compareLeague] until [bracketSize] is reached. With eight groups that
+  /// is all sixteen; with nine it is nine firsts and seven seconds. The
+  /// order of [entries] is kept.
+  static List<H2hCupEntry> bracketEntries(List<H2hCupEntry> entries) {
+    var firsts = 0;
+    final seconds = <H2hCupEntry>[];
+    for (final e in entries) {
+      if (e.place == 1) {
+        firsts++;
+      } else {
+        seconds.add(e);
+      }
+    }
+    seconds.sort(compareLeague);
+    final room = bracketSize > firsts ? bracketSize - firsts : 0;
+    final kept = <UserId>{for (final e in seconds.take(room)) e.userId};
+    return [
+      for (final e in entries)
+        if (e.place == 1 || kept.contains(e.userId)) e,
+    ];
+  }
+
   /// The pairs of a later round of the bracket: [survivors], in the order of
   /// the slots they won, two at a time (the first with the second, the third
   /// with the fourth, and so on). An odd one out has a bye and goes through

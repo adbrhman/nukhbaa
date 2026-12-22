@@ -797,7 +797,12 @@ final class RunH2hCup {
         );
       }
     }
-    return Result.ok(entries);
+    // NK440_03: nine groups give eighteen; the bracket takes sixteen.
+    return Result.ok(
+      H2hCupPolicy.isBracket(month)
+          ? H2hCupPolicy.bracketEntries(entries)
+          : entries,
+    );
   }
 
   /// The days a stage may be given now, and the admin's controls.

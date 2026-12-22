@@ -35,12 +35,14 @@ void main() {
         'from 9', () {
       expect(h2hEliteGroupCount('2026-11-01'), 4);
       expect(h2hEliteGroupCount('2026-12-01'), 8);
-      expect(h2hEliteGroupCount('2027-01-01'), 8);
+      // NK440_08
+      expect(h2hEliteGroupCount('2027-01-01'), 9);
       expect(h2hGroupTitle('2026-12-01', 1, 0), 'المجموعة 1');
       expect(h2hGroupTitle('2026-12-01', 1, 7), 'المجموعة 8');
       expect(h2hGroupTitle('2026-12-01', 2, 0), 'المجموعة 9');
       expect(h2hGroupTitle('2026-12-01', 2, 2), 'المجموعة 11');
-      expect(h2hGroupTitle('2027-01-01', 2, 0), 'المجموعة 9');
+      // NK440_09
+      expect(h2hGroupTitle('2027-01-01', 2, 0), 'المجموعة 10');
     });
 
     test('before November the division and the group, as always', () {

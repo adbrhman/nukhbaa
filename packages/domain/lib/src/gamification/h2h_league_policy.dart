@@ -661,10 +661,18 @@ final class H2hLeaguePolicy {
   static const int absorbedGroupSeats = 22;
 
   /// How many elite groups the draw of [monthOrDay] opens: [eliteGroups]
-  /// before December 2026, [fairGroups] from then on. Selected from the
-  /// month itself, never today's date.
-  static int eliteGroupsOf(DateTime monthOrDay) =>
-      usesDecemberRules(monthOrDay) ? fairGroups : eliteGroups;
+  /// before December 2026, [fairGroups] in December 2026, [nineGroups] from
+  /// January 2027. Selected from the month itself, never today's date.
+  static int eliteGroupsOf(DateTime monthOrDay) {
+    // NK440_01 (owner, 2026-12-22): from January 2027, nine.
+    if (monthOrDay.year >= 2027) {
+      return nineGroups;
+    }
+    return usesDecemberRules(monthOrDay) ? fairGroups : eliteGroups;
+  }
+
+  /// NK440: the elite groups from January 2027 (180 players).
+  static const int nineGroups = 9;
 
   /// The division the four elite groups are stored under
   /// (`h2h_leagues.division`). Shown as المجموعة 1 .. 4.

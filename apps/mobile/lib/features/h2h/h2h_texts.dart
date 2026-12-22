@@ -35,8 +35,11 @@ bool h2hUsesEliteDraw(String monthStart) {
 // NK362C_group
 /// How many elite groups the draw of [monthStart] opens: four before
 /// December 2026, eight from it (`H2hLeaguePolicy.eliteGroupsOf`).
-int h2hEliteGroupCount(String monthStart) =>
-    h2hUsesDecemberRules(monthStart) ? 8 : 4;
+int h2hEliteGroupCount(String monthStart) {
+  // NK440_04: nine from January 2027.
+  if (h2hUsesJanuaryRules(monthStart)) return 9;
+  return h2hUsesDecemberRules(monthStart) ? 8 : 4;
+}
 
 /// The group's number in a month of the elite draw: the elite groups
 /// (division 1) are groups 1 to [eliteGroups], and the extra groups
@@ -69,7 +72,12 @@ String h2hEliteRangeLabel(String monthStart) =>
 
 /// The same groups counted in words: `الأربع` or `الثماني`.
 String h2hEliteCountWords(String monthStart) =>
-    h2hEliteGroupCount(monthStart) == 8 ? 'الثماني' : 'الأربع';
+    switch (h2hEliteGroupCount(monthStart)) {
+      // NK440_05
+      9 => 'التسع',
+      8 => 'الثماني',
+      _ => 'الأربع',
+    };
 
 /// The admin's absence tab, its status line: where the absence rules run.
 String h2hAbsenceActiveNote(String monthStart) =>
@@ -465,13 +473,35 @@ const List<String> h2hDecemberRules = <String>[
 /// NK428 (owner, 2026-12-18): the rules of January 2027 on, the December
 /// list with the one seat-record line replaced -- every player keeps his
 /// own points and continues from his new seat.
+// NK440_06: what January 2027 changes in December's lines.
+const List<(String, String)> _januaryChanges = <(String, String)>[
+  (
+    'وتبقى نقاط المقعد مع المقعد: يأخذ نقاطك وتأخذ نقاطه. ',
+    'ويحتفظ كل لاعب بنقاطه ويكمل من مقعده الجديد. ',
+  ),
+  ('المجموعات 1 إلى 8 تضم 160 لاعبًا', 'المجموعات 1 إلى 9 تضم 180 لاعبًا'),
+  ('تبدأ بالمجموعة 9', 'تبدأ بالمجموعة 10'),
+  (
+    '(من المجموعات 1 إلى 8 إلى المجموعة 9)',
+    '(من المجموعات 1 إلى 9 إلى المجموعة 10)',
+  ),
+  (
+    'أول اثنين من كل مجموعة من المجموعات 1 إلى 8',
+    'أوائل المجموعات 1 إلى 9 وأفضل 7 من أصحاب المركز الثاني (بنقاط التوقع، ثم الإصابات الدقيقة، ثم نقاط الدوري)',
+  ),
+  (
+    'أول المجموعة يلاقي ثاني مجموعة أخرى، فلا يلتقي',
+    'سبعة من الأوائل يلاقون الثواني من مجموعات أخرى والأولان الباقيان يلتقيان، فلا يلتقي',
+  ),
+  (
+    'ويُوزَّع أول 160 على المجموعات الثماني',
+    'ويُوزَّع أول 180 على المجموعات التسع',
+  ),
+];
+
 final List<String> h2hJanuaryRules = List<String>.unmodifiable(<String>[
   for (final line in h2hDecemberRules)
-    line.replaceAll(
-      'وتبقى نقاط المقعد مع المقعد: يأخذ نقاطك '
-          'وتأخذ نقاطه. ',
-      'ويحتفظ كل لاعب بنقاطه ويكمل من مقعده الجديد. ',
-    ),
+    _januaryChanges.fold(line, (text, c) => text.replaceAll(c.$1, c.$2)),
 ]);
 
 /// Rules of November 2026, the first month of the elite draw (NK182, NK183).

@@ -61,6 +61,17 @@ void main() {
       expect(h2hRulesForMonth('2028-06-01'), same(h2hJanuaryRules));
     });
 
+    // NK440_11
+    test('January says nine groups and seven second places', () {
+      final String all = h2hJanuaryRules.join('\n');
+      expect(all, contains('المجموعات 1 إلى 9 تضم 180 لاعبًا'));
+      expect(all, contains('تبدأ بالمجموعة 10'));
+      expect(all, contains('وأفضل 7 من أصحاب المركز الثاني'));
+      expect(all, contains('أول 180 على المجموعات التسع'));
+      expect(all, isNot(contains('1 إلى 8')));
+      expect(all, isNot(contains('160')));
+    });
+
     // NK279: December tells the league going on past the month's end.
     test('December says the 19 rounds are all played, past the month\'s '
         'end if need be, and the month\'s champion stays the calendar\'s', () {

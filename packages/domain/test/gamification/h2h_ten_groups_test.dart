@@ -114,7 +114,8 @@ void main() {
       expect(H2hLeaguePolicy.eliteGroupsOf(DateTime.utc(2026, 11)), 4);
       expect(H2hLeaguePolicy.eliteGroupsOf(DateTime.utc(2026, 11, 30)), 4);
       expect(H2hLeaguePolicy.eliteGroupsOf(DateTime.utc(2026, 12)), 8);
-      expect(H2hLeaguePolicy.eliteGroupsOf(DateTime.utc(2027, 1)), 8);
+      // NK440_07: nine from January 2027.
+      expect(H2hLeaguePolicy.eliteGroupsOf(DateTime.utc(2027, 1)), 9);
       expect(H2hLeaguePolicy.fairSeats, 160);
     });
 
