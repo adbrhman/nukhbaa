@@ -177,8 +177,8 @@ select pg_temp.refused($q$execute cup_pair('c2280000-0000-4000-8000-0000000005a2
   'h2h_cup_pairs_two_players', 'a player is still not paired with himself');
 
 -- Entries keep 0227's ranges.
-select pg_temp.refused($q$execute cup_enter('2099-11-01', 2, '00000000-0228-4000-8228-000000000001', 9, 1, 1, 1)$q$,
-  'h2h_cup_entries_group_range', 'group 9 is still not a cup group');
+select pg_temp.refused($q$execute cup_enter('2099-11-01', 2, '00000000-0228-4000-8228-000000000001', 10, 1, 1, 1)$q$,
+  'h2h_cup_entries_group_range', 'group 10 is still not a cup group');
 select pg_temp.refused($q$execute cup_enter('2099-11-01', 4, '00000000-0228-4000-8228-000000000001', 1, 1, 1, 1)$q$,
   'h2h_cup_entries_place_range', 'a fourth place still does not qualify');
 

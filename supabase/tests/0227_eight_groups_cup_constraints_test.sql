@@ -99,8 +99,8 @@ select pg_temp.check(
     where month_start = '2099-11-01') = 8,
   'group 8 is a cup group');
 
-select pg_temp.refused($q$execute cup_enter('2099-11-01', 2, '00000000-0227-4000-8227-000000000001', 9, 1, 1, 1)$q$,
-  'h2h_cup_entries_group_range', 'group 9 is not a cup group');
+select pg_temp.refused($q$execute cup_enter('2099-11-01', 2, '00000000-0227-4000-8227-000000000001', 10, 1, 1, 1)$q$,
+  'h2h_cup_entries_group_range', 'group 10 is not a cup group');
 select pg_temp.refused($q$execute cup_enter('2099-11-01', 2, '00000000-0227-4000-8227-000000000001', 0, 1, 1, 1)$q$,
   'h2h_cup_entries_group_range', 'group 0 is not a cup group');
 select pg_temp.refused($q$execute cup_enter('2099-11-01', 4, '00000000-0227-4000-8227-000000000001', 1, 1, 1, 1)$q$,
