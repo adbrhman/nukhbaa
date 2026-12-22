@@ -133,6 +133,41 @@ final class H2hCupBoardFixtureDto {
   };
 }
 
+// NK441_05
+/// One player's month in the league, over the league's rounds only: what the
+/// cup compares when a pair is level on the stage's fixtures.
+final class H2hCupMonthDto {
+  /// Creates the month's figures.
+  const H2hCupMonthDto({
+    required this.points,
+    required this.exact,
+    required this.leaguePoints,
+  });
+
+  /// Deserializes from a JSON map, tolerating missing keys.
+  factory H2hCupMonthDto.fromJson(Map<String, Object?> json) => H2hCupMonthDto(
+    points: (json['points'] as int?) ?? 0,
+    exact: (json['exact'] as int?) ?? 0,
+    leaguePoints: (json['league_points'] as int?) ?? 0,
+  );
+
+  /// Prediction points.
+  final int points;
+
+  /// Exact scorelines.
+  final int exact;
+
+  /// League points (3 a win, 1 a draw).
+  final int leaguePoints;
+
+  /// Serializes to a JSON-encodable map.
+  Map<String, Object?> toJson() => {
+    'points': points,
+    'exact': exact,
+    'league_points': leaguePoints,
+  };
+}
+
 /// One pair of a stage, with the fixtures both players predicted.
 final class H2hCupBoardPairDto {
   /// Creates the pair.
@@ -145,6 +180,12 @@ final class H2hCupBoardPairDto {
     this.winnerUserId,
     this.homePoints,
     this.awayPoints,
+    // NK441_01
+    this.outcome,
+    this.homeExact,
+    this.awayExact,
+    this.homeMonth,
+    this.awayMonth,
   });
 
   /// Deserializes from a JSON map, tolerating missing keys.
@@ -157,6 +198,12 @@ final class H2hCupBoardPairDto {
         winnerUserId: json['winner_user_id'] as String?,
         homePoints: json['home_points'] as int?,
         awayPoints: json['away_points'] as int?,
+        // NK441_02
+        outcome: json['outcome'] as String?,
+        homeExact: json['home_exact'] as int?,
+        awayExact: json['away_exact'] as int?,
+        homeMonth: _month(json['home_month']),
+        awayMonth: _month(json['away_month']),
         fixtures: [
           for (final Object? f in (json['fixtures'] as List<Object?>?) ?? [])
             if (f is Map<String, Object?>) H2hCupBoardFixtureDto.fromJson(f),
@@ -188,6 +235,25 @@ final class H2hCupBoardPairDto {
   /// The second player's prediction points, as [homePoints].
   final int? awayPoints;
 
+  // NK441_03
+  /// Why the pair went one way: `points`, `exact`, `direction`, `league`,
+  /// `walkover` or `both_absent`; null until [decided].
+  final String? outcome;
+
+  /// The first player's exact scorelines on the stage's fixtures; null until
+  /// [decided].
+  final int? homeExact;
+
+  /// The second player's exact scorelines, as [homeExact].
+  final int? awayExact;
+
+  /// The first player's league month, the cup's last tie-break, or null when
+  /// not sent.
+  final H2hCupMonthDto? homeMonth;
+
+  /// The second player's league month, as [homeMonth].
+  final H2hCupMonthDto? awayMonth;
+
   /// The stage's fixtures, by kickoff, with each player's side.
   final List<H2hCupBoardFixtureDto> fixtures;
 
@@ -200,6 +266,12 @@ final class H2hCupBoardPairDto {
     if (winnerUserId != null) 'winner_user_id': winnerUserId,
     if (homePoints != null) 'home_points': homePoints,
     if (awayPoints != null) 'away_points': awayPoints,
+    // NK441_04
+    if (outcome != null) 'outcome': outcome,
+    if (homeExact != null) 'home_exact': homeExact,
+    if (awayExact != null) 'away_exact': awayExact,
+    if (homeMonth != null) 'home_month': homeMonth!.toJson(),
+    if (awayMonth != null) 'away_month': awayMonth!.toJson(),
     'fixtures': [for (final H2hCupBoardFixtureDto f in fixtures) f.toJson()],
   };
 }
@@ -350,6 +422,10 @@ final class H2hCupBoardDto {
 H2hCupBoardSideDto _side(Object? raw) => raw is Map<String, Object?>
     ? H2hCupBoardSideDto.fromJson(raw)
     : const H2hCupBoardSideDto.hidden();
+
+// NK441_06
+H2hCupMonthDto? _month(Object? raw) =>
+    raw is Map<String, Object?> ? H2hCupMonthDto.fromJson(raw) : null;
 
 H2hCupPlayerDto _player(Object? raw) => H2hCupPlayerDto.fromJson(
   raw is Map<String, Object?> ? raw : const <String, Object?>{},
