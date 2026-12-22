@@ -765,4 +765,116 @@ void main() {
       expect(pair.awayPoints, 0);
     });
   });
+
+  // NK442_08
+  group('GetH2hCupBoard: why a pair went one way', () {
+    test('a pair level on the stage carries the league month that decided '
+        'it', () async {
+      // The quarter-final of 2026-12-21 as the owner checked it: level on
+      // prediction points, one exact scoreline apart, league points the
+      // other way round.
+      final homeEntry = H2hCupEntry(
+        userId: userNo(1),
+        place: 1,
+        groupNumber: 1,
+        leaguePoints: 36,
+        pointsFor: 102,
+        exactCount: 33,
+      );
+      final awayEntry = H2hCupEntry(
+        userId: userNo(3),
+        place: 1,
+        groupNumber: 3,
+        leaguePoints: 41,
+        pointsFor: 102,
+        exactCount: 32,
+      );
+      const side = H2hCupSide(points: 9, exact: 1, predicted: 6);
+      final decision = H2hCupPolicy.decide(
+        home: side,
+        away: side,
+        homeEntry: homeEntry,
+        awayEntry: awayEntry,
+      );
+      final board = await _read(
+        H2hCupState(
+          entries: [homeEntry, awayEntry],
+          stages: [
+            _stage(
+              id: _stageOne,
+              round: H2hCupRound.semi,
+              pairs: [H2hCupPair(slot: 1, home: userNo(1), away: userNo(3))],
+              results: [
+                H2hCupResult(
+                  slot: 1,
+                  winner: decision.winner,
+                  outcome: decision.outcome.wire,
+                  home: side,
+                  away: side,
+                ),
+              ],
+            ),
+          ],
+          titles: const <H2hCupTitle>[],
+        ),
+        _Picks({_stageOne: <H2hCupStageFixture>[]}),
+      );
+
+      final pair = _path(board, 1).stages.first.pairs.single;
+      expect(pair.winner, userNo(1));
+      expect(pair.outcome, H2hCupOutcome.league.wire);
+      expect(pair.homeExact, 1);
+      expect(pair.awayExact, 1);
+      expect(pair.homeMonth?.pointsFor, 102);
+      expect(pair.homeMonth?.exactCount, 33);
+      expect(pair.homeMonth?.leaguePoints, 36);
+      expect(pair.awayMonth?.pointsFor, 102);
+      expect(pair.awayMonth?.exactCount, 32);
+      expect(pair.awayMonth?.leaguePoints, 41);
+    });
+
+    test('an undecided pair carries no reason, exact count or month', () async {
+      final board = await _read(
+        _state([_pathOneSemi()]),
+        _Picks({_stageOne: <H2hCupStageFixture>[]}),
+      );
+
+      final pair = _path(board, 1).stages.first.pairs.first;
+      expect(pair.decided, isFalse);
+      expect(pair.outcome, isNull);
+      expect(pair.homeExact, isNull);
+      expect(pair.awayExact, isNull);
+      expect(pair.homeMonth, isNull);
+      expect(pair.awayMonth, isNull);
+    });
+
+    test(
+      'a player with no stored entry has no month, not a zero one',
+      () async {
+        // Three qualifiers on path 1: user 4 is paired but has no entry.
+        final board = await _read(
+          _state([
+            _pathOneSemi(
+              results: [
+                H2hCupResult(
+                  slot: 2,
+                  winner: userNo(2),
+                  outcome: H2hCupOutcome.walkover.wire,
+                  home: const H2hCupSide(points: 4, exact: 0, predicted: 6),
+                  away: H2hCupSide.absent,
+                ),
+              ],
+            ),
+          ], pathOne: 3),
+          _Picks({_stageOne: <H2hCupStageFixture>[]}),
+        );
+
+        final pair = _path(board, 1).stages.first.pairs.last;
+        expect(pair.outcome, H2hCupOutcome.walkover.wire);
+        expect(pair.homeMonth?.userId, userNo(2));
+        expect(pair.awayMonth, isNull);
+        expect(pair.awayExact, 0);
+      },
+    );
+  });
 }

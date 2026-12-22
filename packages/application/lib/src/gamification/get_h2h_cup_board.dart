@@ -110,7 +110,21 @@ final class H2hCupBoardPairView {
     required this.homePoints,
     required this.awayPoints,
     required this.fixtures,
-  });
+    // NK442_01
+    this.outcome,
+    this.homeExact,
+    this.awayExact,
+    this.homeMonth,
+    this.awayMonth,
+  }) : assert(
+         decided ||
+             (outcome == null &&
+                 homeExact == null &&
+                 awayExact == null &&
+                 homeMonth == null &&
+                 awayMonth == null),
+         'an undecided pair carries no reason',
+       );
 
   /// The pair's slot.
   final int slot;
@@ -136,6 +150,26 @@ final class H2hCupBoardPairView {
 
   /// The second player's prediction points, as [homePoints].
   final int awayPoints;
+
+  // NK442_02
+  /// Why the pair went one way, as `H2hCupOutcome.wire` stores it; null
+  /// until [decided].
+  final String? outcome;
+
+  /// The first player's exact scorelines on the stage's fixtures; null until
+  /// [decided].
+  final int? homeExact;
+
+  /// The second player's exact scorelines, as [homeExact].
+  final int? awayExact;
+
+  /// The first player's entry, whose league month is the cup's last
+  /// tie-break ([H2hCupPolicy.compareLeague]); null until [decided], and for
+  /// a player with no stored entry.
+  final H2hCupEntry? homeMonth;
+
+  /// The second player's entry, as [homeMonth].
+  final H2hCupEntry? awayMonth;
 
   /// The stage's fixtures, by kickoff, with each player's side.
   final List<H2hCupBoardFixtureView> fixtures;
@@ -321,13 +355,15 @@ final class H2hCupBoardBuilder {
       return Result.err(named.error);
     }
     final names = (named as Ok<Map<UserId, WeeklyLeagueMemberProfile>>).value;
-    final groups = <UserId, int>{
-      for (final entry in state.entries) entry.userId: entry.groupNumber,
+    // NK442_03
+    final entryOf = <UserId, H2hCupEntry>{
+      for (final entry in state.entries) entry.userId: entry,
     };
     MyH2hCupPlayer player(UserId id) => MyH2hCupPlayer(
       userId: id,
       displayName: names[id]?.displayName ?? '',
-      groupNumber: groups[id] ?? 0,
+      // NK442_04
+      groupNumber: entryOf[id]?.groupNumber ?? 0,
       isMe: id == caller,
     );
 
@@ -381,6 +417,8 @@ final class H2hCupBoardBuilder {
                         nowUtc: nowUtc,
                         unmasked: unmasked,
                         player: player,
+                        // NK442_05
+                        entryOf: entryOf,
                       ),
                   ],
             bye: bye == null ? null : player(bye),
@@ -418,6 +456,8 @@ final class H2hCupBoardBuilder {
     required DateTime nowUtc,
     required bool unmasked,
     required MyH2hCupPlayer Function(UserId) player,
+    // NK442_06
+    required Map<UserId, H2hCupEntry> entryOf,
   }) {
     final views = <H2hCupBoardFixtureView>[
       for (final fixture in fixtures)
@@ -439,6 +479,12 @@ final class H2hCupBoardBuilder {
       homePoints: result?.home.points ?? _pointsOf(views, home: true),
       awayPoints: result?.away.points ?? _pointsOf(views, home: false),
       fixtures: views,
+      // NK442_07
+      outcome: result?.outcome,
+      homeExact: result?.home.exact,
+      awayExact: result?.away.exact,
+      homeMonth: result == null ? null : entryOf[pair.home],
+      awayMonth: result == null ? null : entryOf[pair.away],
     );
   }
 
