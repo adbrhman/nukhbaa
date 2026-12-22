@@ -10328,6 +10328,14 @@ Owner decision 2026-12-18: from **January 2027** every seat swap -- up, down, by
 - **Not verified here**: Dart was not run in the writing environment; the share sheet was not tried on a phone.
 - **Next**: nothing queued; nothing pushed.
 
+### Egress: the h2h group sheets held 5 minutes (owner 2026-12-22)
+
+`CachedH2hSheetReader` is built with `ttl: 5 minutes` in the composition root
+(the class default stays 60 seconds). `GetMyH2hLeague` reads every group of
+the month when the player's group has a seat swap, so each 60-second expiry
+re-read them all. A score or result write and a `ops.cache_epoch` move still
+drop the sheets; a seat swap or a newly seated player shows within 5 minutes.
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source

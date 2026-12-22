@@ -13,7 +13,8 @@ import 'package:shared/shared.dart';
 /// shows a group asked for it again. One shared instance holds a sheet for
 /// [ttl] (60 seconds, the owner's decision of 2026-12-11), keyed by the
 /// league and by the rounds asked for (number, day, lock, fixture count),
-/// and merges concurrent identical reads into one.
+/// and merges concurrent identical reads into one. Since 2026-12-22 the
+/// composition root passes 5 minutes (egress, the owner's decision).
 ///
 /// A sheet is dropped by [forget]: the composition root calls it when a
 /// fixture score is written and when `ops.cache_epoch` moves. Anything else

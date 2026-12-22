@@ -3475,12 +3475,15 @@ final class CompositionRoot {
     // A player's own points (GET /me/fixture-scores), held until a result
     // or a score is written (script 192).
     // The head-to-head sheet read once for every route (script db03e):
-    // held 60 seconds, dropped when a score or a result is written and
+    // held 5 minutes, dropped when a score or a result is written and
     // when the cache epoch moves.
     final h2hSheetSource = PostgresH2hSheetReader(connection);
     final h2hSheets = CachedH2hSheetReader(
       sheets: h2hSheetSource,
       outcomes: h2hSheetSource,
+      // Egress (2026-12-22, the owner): a player's screen may read every
+      // group of the month, so a sheet is held 5 minutes, not 60 seconds.
+      ttl: const Duration(minutes: 5),
     );
     // egr10: the two board sums, held 10 minutes and dropped on a score, on
     // a result and when the cache epoch moves; a suspended or hidden account
