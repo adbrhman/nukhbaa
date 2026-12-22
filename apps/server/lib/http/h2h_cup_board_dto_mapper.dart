@@ -10,6 +10,8 @@ library;
 
 import 'package:application/application.dart';
 import 'package:contracts/contracts.dart';
+// NK443_01
+import 'package:domain/domain.dart';
 import 'package:server/http/h2h_cup_dto_mapper.dart';
 
 String _day(DateTime day) {
@@ -53,6 +55,15 @@ H2hCupBoardFixtureDto _fixture(H2hCupBoardFixtureView fixture) =>
       awaySide: _side(fixture.awaySide),
     );
 
+// NK443_02
+H2hCupMonthDto? _leagueMonth(H2hCupEntry? entry) => entry == null
+    ? null
+    : H2hCupMonthDto(
+        points: entry.pointsFor,
+        exact: entry.exactCount,
+        leaguePoints: entry.leaguePoints,
+      );
+
 H2hCupBoardPairDto _pair(H2hCupBoardPairView pair) => H2hCupBoardPairDto(
   slot: pair.slot,
   home: h2hCupPlayerToDto(pair.home),
@@ -61,6 +72,12 @@ H2hCupBoardPairDto _pair(H2hCupBoardPairView pair) => H2hCupBoardPairDto(
   winnerUserId: pair.winner?.value,
   homePoints: pair.homePoints,
   awayPoints: pair.awayPoints,
+  // NK443_03
+  outcome: pair.outcome,
+  homeExact: pair.homeExact,
+  awayExact: pair.awayExact,
+  homeMonth: _leagueMonth(pair.homeMonth),
+  awayMonth: _leagueMonth(pair.awayMonth),
   fixtures: [for (final f in pair.fixtures) _fixture(f)],
 );
 

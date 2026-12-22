@@ -37,6 +37,11 @@ final _november = DateTime.utc(2026, 11);
 final _now = DateTime.utc(2026, 11, 22, 12);
 
 final class _Cups implements H2hCupStore {
+  // NK443_04
+  _Cups({this.results = const <H2hCupResult>[]});
+
+  final List<H2hCupResult> results;
+
   @override
   Future<Result<H2hCupState>> stateOf(DateTime monthStart) async {
     if (monthStart != _november) {
@@ -51,9 +56,10 @@ final class _Cups implements H2hCupStore {
               userId: UserId(ids[i]),
               place: 1,
               groupNumber: i + 1,
-              leaguePoints: 40,
-              pointsFor: 100,
-              exactCount: 10,
+              // NK443_05: distinct figures, so a swapped side shows.
+              leaguePoints: 40 - i,
+              pointsFor: 100 + i,
+              exactCount: 10 + i,
             ),
         ],
         stages: [
@@ -69,7 +75,8 @@ final class _Cups implements H2hCupStore {
               H2hCupPair(slot: 1, home: UserId(_me), away: UserId(_c)),
               H2hCupPair(slot: 2, home: UserId(_b), away: UserId(_d)),
             ],
-            results: const <H2hCupResult>[],
+            // NK443_06
+            results: results,
           ),
         ],
         titles: const <H2hCupTitle>[],
@@ -147,9 +154,13 @@ final class _Profiles implements WeeklyLeagueProfileReader {
   });
 }
 
-CompositionRoot _root({DateTime? now}) => CompositionRoot.forTesting(
+// NK443_07
+CompositionRoot _root({
+  DateTime? now,
+  List<H2hCupResult> results = const <H2hCupResult>[],
+}) => CompositionRoot.forTesting(
   getH2hCupBoard: GetH2hCupBoard(
-    cups: _Cups(),
+    cups: _Cups(results: results),
     picks: _LeakyPicks(),
     profiles: _Profiles(),
     clock: FixedClock(now ?? _now),
@@ -298,6 +309,58 @@ void main() {
       expect(first['home_points'], 4);
       expect(first['away_points'], 6);
       expect(jsonEncode(body), isNot(contains('_points":77')));
+    });
+
+    // NK443_08
+    test('a decided pair carries why it went one way; an undecided one '
+        'carries none of it', () async {
+      final response = await board_route.onRequest(
+        wireContext(
+          root: _root(
+            results: [
+              H2hCupResult(
+                slot: 1,
+                winner: const UserId(_me),
+                outcome: H2hCupOutcome.exact.wire,
+                home: const H2hCupSide(points: 9, exact: 2, predicted: 2),
+                away: const H2hCupSide(points: 9, exact: 1, predicted: 2),
+              ),
+            ],
+          ),
+          principal: userPrincipal(),
+          method: HttpMethod.get,
+        ),
+      );
+      expect(response.statusCode, HttpStatus.ok);
+      final body = await decodeBody(response);
+      final stage = _list(_list(body['paths']).single['stages']).first;
+      final pairs = _list(stage['pairs']);
+
+      final first = pairs.singleWhere((p) => p['slot'] == 1);
+      expect(first['outcome'], 'exact');
+      expect(first['home_exact'], 2);
+      expect(first['away_exact'], 1);
+      expect(first['home_month'], {
+        'points': 100,
+        'exact': 10,
+        'league_points': 40,
+      });
+      expect(first['away_month'], {
+        'points': 102,
+        'exact': 12,
+        'league_points': 38,
+      });
+
+      final second = pairs.singleWhere((p) => p['slot'] == 2);
+      for (final key in const [
+        'outcome',
+        'home_exact',
+        'away_exact',
+        'home_month',
+        'away_month',
+      ]) {
+        expect(second.containsKey(key), isFalse, reason: key);
+      }
     });
 
     test('a POST is 405', () async {
