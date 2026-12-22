@@ -23,6 +23,8 @@ import '../../../core/design/app_tokens.dart';
 import '../../../core/ui/app_card.dart';
 import '../h2h_cup_texts.dart';
 import 'h2h_cup_now.dart' show H2hCupFixturesCard;
+// NK444_07
+import 'h2h_cup_why_card.dart';
 
 /// قطر دائرة البطل.
 const double _championSize = 54;
@@ -176,7 +178,16 @@ class _H2hCupTreeViewState extends State<H2hCupTreeView> {
           const SizedBox(height: AppSpacing.md),
           _TreeCard(path: path, open: _open, onToggle: _toggle),
           const SizedBox(height: AppSpacing.sm),
-          KeyedSubtree(key: _detailsKey, child: below),
+          // NK444_08: the reason comes first, and is what the view scrolls
+          // to when there is one.
+          if (open != null && h2hCupDecidingStep(open) != null) ...<Widget>[
+            KeyedSubtree(
+              key: _detailsKey,
+              child: H2hCupWhyCard(pair: open, keyPrefix: 'h2h.cupTree.why'),
+            ),
+            below,
+          ] else
+            KeyedSubtree(key: _detailsKey, child: below),
         ],
       ),
     );

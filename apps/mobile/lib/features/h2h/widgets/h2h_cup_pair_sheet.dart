@@ -17,6 +17,8 @@ import '../../../core/design/app_tokens.dart';
 import '../h2h_cup_texts.dart';
 import '../h2h_texts.dart';
 import 'h2h_cup_now.dart' show H2hCupFixturesCard;
+// NK444_03
+import 'h2h_cup_why_card.dart';
 
 /// يفتح ورقة تفاصيل [pair] من مرحلة [stage]. تُغلق بالسحب لأسفل أو بالضغط
 /// خارجها.
@@ -81,6 +83,8 @@ class H2hCupPairDetails extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           _Scoreboard(stage: stage, pair: pair),
           const SizedBox(height: AppSpacing.md),
+          // NK444_04
+          H2hCupWhyCard(pair: pair, keyPrefix: 'h2h.cupPairSheet.why'),
           if (pair.fixtures.isEmpty)
             Text(
               h2hCupTreeNoFixtures,

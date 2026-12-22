@@ -584,3 +584,170 @@ String h2hCupDayPairLabel(H2hCupBoardStageDto stage, H2hCupBoardPairDto pair) {
   final String score = home == null || away == null ? '' : ' · $home : $away';
   return '$duel$score · ${h2hCupPairStatus(stage, pair)}';
 }
+
+// NK444_01
+/// «بماذا فاز» (script 444): the words and pure helpers that explain a
+/// decided pair, in the order the server applies the tie-breaks
+/// (`H2hCupPolicy.decide`). Nothing here decides anything: the outcome, the
+/// winner and every figure are the server's.
+const String h2hCupWhyHeading = 'بماذا فاز';
+
+/// The heading when neither player predicted and both went out.
+const String h2hCupWhyNobodyHeading = 'لماذا خرج الطرفان';
+
+/// Said to a screen reader of a step the decision never reached.
+const String h2hCupWhyNotNeeded = 'لم يُحتج إليها';
+
+/// Under the league step: its figures count the league's rounds alone.
+const String h2hCupWhyLeagueNote =
+    'أرقام جولات دوري المواجهات وحدها، وقد تختلف عن «المتصدرون».';
+
+/// Under the league step when even the group number is level.
+const String h2hCupWhyTieNote = 'تساويا في كل المعايير، فتقدم المذكور أولاً.';
+
+/// A step of the decision, first to last.
+enum H2hCupWhyStep { predicted, points, exact, direction, league }
+
+/// The step that decided [pair], or null while it is undecided, or from a
+/// server that does not say, or for a value this build does not know.
+H2hCupWhyStep? h2hCupDecidingStep(H2hCupBoardPairDto pair) {
+  if (!pair.decided) return null;
+  return switch (pair.outcome) {
+    'walkover' || 'both_absent' => H2hCupWhyStep.predicted,
+    'points' => H2hCupWhyStep.points,
+    'exact' => H2hCupWhyStep.exact,
+    'direction' => H2hCupWhyStep.direction,
+    'league' => H2hCupWhyStep.league,
+    _ => null,
+  };
+}
+
+/// A step by its name.
+String h2hCupWhyStepName(H2hCupWhyStep step) => switch (step) {
+  H2hCupWhyStep.predicted => 'من توقّع',
+  H2hCupWhyStep.points => 'نقاط يوم الكأس',
+  H2hCupWhyStep.exact => 'النتائج الدقيقة',
+  H2hCupWhyStep.direction => 'الاتجاهات الصحيحة',
+  H2hCupWhyStep.league => 'دوري المواجهات',
+};
+
+/// The card's heading for [pair].
+String h2hCupWhyTitle(H2hCupBoardPairDto pair) =>
+    pair.outcome == 'both_absent' ? h2hCupWhyNobodyHeading : h2hCupWhyHeading;
+
+/// The winner of [pair], or null when it has none.
+H2hCupPlayerDto? h2hCupWinnerOf(H2hCupBoardPairDto pair) {
+  if (h2hCupPairWon(pair, pair.home)) return pair.home;
+  if (h2hCupPairWon(pair, pair.away)) return pair.away;
+  return null;
+}
+
+/// What the deciding step concludes.
+String h2hCupWhyVerdict(H2hCupBoardPairDto pair) {
+  final H2hCupPlayerDto? winner = h2hCupWinnerOf(pair);
+  return winner == null ? 'هنا خرج الطرفان' : 'هنا فاز ${h2hCupNameOf(winner)}';
+}
+
+/// The two figures of [step] as the server sent them, or null for a step
+/// that has none. The count of right directions is not stored, so that step
+/// never carries a figure.
+({int home, int away})? h2hCupWhyFigures(
+  H2hCupBoardPairDto pair,
+  H2hCupWhyStep step,
+) {
+  final (int?, int?) sent = switch (step) {
+    H2hCupWhyStep.points => (pair.homePoints, pair.awayPoints),
+    H2hCupWhyStep.exact => (pair.homeExact, pair.awayExact),
+    _ => (null, null),
+  };
+  final int? home = sent.$1;
+  final int? away = sent.$2;
+  return home == null || away == null ? null : (home: home, away: away);
+}
+
+/// The words under [step] when [deciding] decided the pair: a step before it
+/// was level, and a step after it says nothing.
+String? h2hCupWhyStepNote(
+  H2hCupBoardPairDto pair,
+  H2hCupWhyStep step, {
+  required H2hCupWhyStep deciding,
+}) {
+  if (step.index > deciding.index) return null;
+  final bool decisive = step == deciding;
+  final H2hCupPlayerDto? winner = h2hCupWinnerOf(pair);
+  switch (step) {
+    case H2hCupWhyStep.predicted:
+      if (!decisive) return 'توقّع الطرفان';
+      if (winner == null) return 'لم يتوقع أحد منهما';
+      final H2hCupPlayerDto other = winner.userId == pair.home.userId
+          ? pair.away
+          : pair.home;
+      return 'لم يتوقع ${h2hCupNameOf(other)}';
+    case H2hCupWhyStep.points:
+    case H2hCupWhyStep.exact:
+      return decisive ? null : 'متساويان';
+    case H2hCupWhyStep.direction:
+      if (!decisive) return 'متساويان';
+      return winner == null ? null : 'أكثر عند ${h2hCupNameOf(winner)}';
+    case H2hCupWhyStep.league:
+      return null;
+  }
+}
+
+/// One criterion of the league tie-break.
+typedef H2hCupLeagueRow = ({String id, String label, int home, int away});
+
+/// The league criteria of [pair] in the order the server compares them, or
+/// none when a month was not sent. The group number is listed only when the
+/// three figures before it are level; the lower one goes through.
+List<H2hCupLeagueRow> h2hCupLeagueRows(H2hCupBoardPairDto pair) {
+  final H2hCupMonthDto? home = pair.homeMonth;
+  final H2hCupMonthDto? away = pair.awayMonth;
+  if (home == null || away == null) return const <H2hCupLeagueRow>[];
+  final List<H2hCupLeagueRow> rows = <H2hCupLeagueRow>[
+    (id: 'points', label: 'نقاط التوقّع', home: home.points, away: away.points),
+    (id: 'exact', label: 'النتائج الدقيقة', home: home.exact, away: away.exact),
+    (
+      id: 'leaguePoints',
+      label: 'نقاط الدوري',
+      home: home.leaguePoints,
+      away: away.leaguePoints,
+    ),
+  ];
+  if (rows.every((H2hCupLeagueRow r) => r.home == r.away)) {
+    rows.add((
+      id: 'group',
+      label: 'رقم المجموعة (الأصغر يتقدم)',
+      home: pair.home.groupNumber,
+      away: pair.away.groupNumber,
+    ));
+  }
+  return rows;
+}
+
+/// The row that decided, or -1 when every row is level.
+int h2hCupLeagueDecidingRow(List<H2hCupLeagueRow> rows) =>
+    rows.indexWhere((H2hCupLeagueRow r) => r.home != r.away);
+
+/// A step in one sentence for a screen reader.
+String h2hCupWhyStepLabel(
+  H2hCupBoardPairDto pair,
+  H2hCupWhyStep step, {
+  required H2hCupWhyStep deciding,
+}) {
+  final String home = h2hCupNameOf(pair.home);
+  final String away = h2hCupNameOf(pair.away);
+  final ({int home, int away})? figures = h2hCupWhyFigures(pair, step);
+  final String? note = h2hCupWhyStepNote(pair, step, deciding: deciding);
+  final bool decisive = step == deciding;
+  return <String>[
+    '${step.index + 1}. ${h2hCupWhyStepName(step)}',
+    if (figures != null) '$home ${figures.home}، $away ${figures.away}',
+    ?note,
+    if (decisive && step == H2hCupWhyStep.league)
+      for (final H2hCupLeagueRow row in h2hCupLeagueRows(pair))
+        '${row.label}: $home ${row.home}، $away ${row.away}',
+    if (decisive) h2hCupWhyVerdict(pair),
+    if (step.index > deciding.index) h2hCupWhyNotNeeded,
+  ].join(' · ');
+}
