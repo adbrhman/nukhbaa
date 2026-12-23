@@ -1321,6 +1321,37 @@ final class AdminApi {
     );
   }
 
+  // NK452b
+  /// `GET /owner/h2h-points` -- the moved players of [month] (`YYYY-MM-01`)
+  /// and the points the owner added to them. Owner only.
+  Future<Result<H2hOwnerPointsDto>> ownerH2hPoints({required String month}) {
+    return _transport.getObject<H2hOwnerPointsDto>(
+      '/owner/h2h-points',
+      query: <String, String>{'month': month},
+      parse: H2hOwnerPointsDto.fromJson,
+    );
+  }
+
+  /// `POST /owner/h2h-points` -- adds [points] league points to [userId] in
+  /// [month] for [reason]. Owner only.
+  Future<Result<bool>> addOwnerH2hPoints({
+    required String month,
+    required String userId,
+    required int points,
+    required String reason,
+  }) {
+    return _transport.postObject<bool>(
+      '/owner/h2h-points',
+      body: H2hOwnerPointsRequestDto(
+        month: month,
+        userId: userId,
+        points: points,
+        reason: reason,
+      ).toJson(),
+      parse: (json) => json['added'] == true,
+    );
+  }
+
   /// `POST /admin/h2h/extra-groups` -- adds [groups] groups (1..10) to
   /// the month open now, from the players waiting for a seat, most
   /// days of predictions first, twenty to a group.
