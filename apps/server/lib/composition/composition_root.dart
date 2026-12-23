@@ -222,6 +222,7 @@ final class CompositionRoot {
     this.deleteMyAccount,
     this.ownerHiddenAccounts,
     this.ownerH2hReserves,
+    this.ownerH2hPoints,
     this.ownerResetPassword,
     this.supportPeekPredictions,
     this.ownerPersonLinks,
@@ -514,6 +515,7 @@ final class CompositionRoot {
     this.deleteMyAccount,
     this.ownerHiddenAccounts,
     this.ownerH2hReserves,
+    this.ownerH2hPoints,
     this.ownerResetPassword,
     this.supportPeekPredictions,
     this.ownerPersonLinks,
@@ -2955,6 +2957,10 @@ final class CompositionRoot {
   /// (`/owner/h2h-reserves`). Null in tests that do not provide one.
   final OwnerH2hReserves? ownerH2hReserves;
 
+  /// The owner's added league points (`/owner/h2h-points`). Null in tests
+  /// that do not provide one.
+  final OwnerH2hPoints? ownerH2hPoints;
+
   /// The owner admin's reset of a lost password: a temporary one, set
   /// from the app (`POST /owner/password-resets/{id}`, script 439). Null
   /// without NUKHBA_SUPABASE_SERVICE_KEY and in tests that do not provide
@@ -4360,6 +4366,21 @@ final class CompositionRoot {
       // The owner admin alone hides an account from every board -- first
       // the account Google Play's reviewers sign in with (script 258,
       // migration 0207).
+      ownerH2hPoints: OwnerH2hPoints(
+        store: PostgresH2hOwnerPointsStore(connection),
+        owner: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+        idGenerator: idGenerator,
+      ),
       ownerH2hReserves: OwnerH2hReserves(
         roster: PostgresH2hReserveRoster(connection),
         owner: OwnerInbox(

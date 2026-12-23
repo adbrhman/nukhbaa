@@ -132,7 +132,13 @@ SELECT h.user_id::text AS user_id,
        h.slot          AS slot,
        h.joined_at     AS joined_at,
        GREATEST(h.from_round, gate.first_round) AS from_round,
-       h.until_round   AS until_round
+       h.until_round   AS until_round,
+       CASE WHEN h.until_round IS NULL THEN COALESCE((
+         SELECT sum(op.points)
+         FROM gamification.h2h_owner_points op
+         JOIN gamification.h2h_leagues ol ON ol.month_start = op.month_start
+         WHERE ol.id = @league_id::uuid AND op.user_id = h.user_id
+       ), 0)::integer ELSE 0 END AS bonus_points
 FROM held h
 CROSS JOIN gate
 JOIN identity.users u ON u.id = h.user_id AND u.status <> 'suspended' AND u.hidden_at IS NULL
@@ -346,6 +352,7 @@ GROUP BY p.user_id
           joinedAt: joinedAt,
           fromRound: fromRound,
           untilRound: untilRound,
+          bonusPoints: _int(row['bonus_points']) ?? 0,
         ),
       );
     }

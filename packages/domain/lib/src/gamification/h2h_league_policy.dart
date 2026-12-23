@@ -126,7 +126,12 @@ final class H2hMember {
     required this.joinedAt,
     this.fromRound = 1,
     this.untilRound,
+    this.bonusPoints = 0,
   });
+
+  /// NK451b: league points the owner added to this player for the month.
+  /// Carried by the seat he holds now only, so they are counted once.
+  final int bonusPoints;
 
   /// The platform user who holds the seat.
   final UserId userId;
@@ -262,8 +267,12 @@ final class H2hStanding {
     required this.presentRounds,
     required this.matches,
     this.counted,
+    this.bonusPoints = 0,
   });
   // NK216_1
+
+  /// NK451b: league points the owner added ([H2hMember.bonusPoints]).
+  final int bonusPoints;
 
   /// The member.
   final UserId userId;
@@ -310,8 +319,8 @@ final class H2hStanding {
   /// Rounds played.
   int get played => won + drawn + lost;
 
-  /// Three for a win, one for a draw.
-  int get leaguePoints => won * 3 + drawn;
+  /// Three for a win, one for a draw, and what the owner added.
+  int get leaguePoints => won * 3 + drawn + bonusPoints;
 }
 
 /// Where the parts of one group's table go when a seat's record stays with
@@ -1406,6 +1415,10 @@ final class H2hLeaguePolicy {
     var pointsFor = 0;
     var exact = 0;
     var present = 0;
+    var bonus = 0;
+    for (final part in parts) {
+      bonus += part.bonusPoints;
+    }
     final matches = <H2hMatch>[];
     final counted = <H2hMatch>[];
     for (final part in [...parts, ...taken]) {
@@ -1436,6 +1449,7 @@ final class H2hLeaguePolicy {
       presentRounds: present,
       matches: List<H2hMatch>.unmodifiable(matches),
       counted: moved ? List<H2hMatch>.unmodifiable(counted) : null,
+      bonusPoints: bonus,
     );
   }
 
@@ -1808,5 +1822,6 @@ final class _Tally {
     exactCount: exactCount,
     presentRounds: presentRounds,
     matches: List<H2hMatch>.unmodifiable(matches),
+    bonusPoints: member.bonusPoints,
   );
 }

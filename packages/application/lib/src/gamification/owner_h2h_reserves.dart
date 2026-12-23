@@ -34,7 +34,7 @@ final class OwnerH2hReserves {
   }) async {
     final gate = await _ownerOnly(principal);
     if (gate is Err<UserId>) return Result.err(gate.error);
-    final parsed = _month(month);
+    final parsed = monthOf(month);
     if (parsed is Err<DateTime>) return Result.err(parsed.error);
     return _roster.listOf((parsed as Ok<DateTime>).value);
   }
@@ -67,7 +67,7 @@ final class OwnerH2hReserves {
   ) async {
     final gate = await _ownerOnly(principal);
     if (gate is Err<UserId>) return Result.err(gate.error);
-    final parsed = _month(month);
+    final parsed = monthOf(month);
     if (parsed is Err<DateTime>) return Result.err(parsed.error);
     final address = email?.trim() ?? '';
     if (!address.contains('@') || address.length > 254) {
@@ -87,7 +87,7 @@ final class OwnerH2hReserves {
   }
 
   /// The first day of a month from January 2027 on.
-  static Result<DateTime> _month(String? raw) {
+  static Result<DateTime> monthOf(String? raw) {
     final match = RegExp(r'^(\d{4})-(\d{2})-01$').firstMatch(raw ?? '');
     if (match != null) {
       final year = int.parse(match.group(1)!);

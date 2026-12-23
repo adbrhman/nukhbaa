@@ -143,7 +143,10 @@ enum H2hAdminActionKind {
   reserveAdded('reserve_added'),
 
   /// Took a reserve off before round 1.
-  reserveRemoved('reserve_removed');
+  reserveRemoved('reserve_removed'),
+
+  /// Added league points to a moved player.
+  pointsAdded('points_added');
 
   const H2hAdminActionKind(this.wireName);
 

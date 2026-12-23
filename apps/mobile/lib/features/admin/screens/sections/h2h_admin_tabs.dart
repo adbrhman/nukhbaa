@@ -92,6 +92,7 @@ String h2hAdminActionLabel(String action) => switch (action) {
   'round_excused' => 'إعفاء جولة من حساب الغياب',
   'reserve_added' => 'إضافة احتياط',
   'reserve_removed' => 'حذف احتياط',
+  'points_added' => 'إضافة نقاط دوري',
   _ => action,
 };
 
