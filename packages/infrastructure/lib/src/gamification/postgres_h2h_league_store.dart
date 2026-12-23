@@ -106,6 +106,17 @@ WITH held AS (
   FROM gamification.h2h_late_seats ls
   WHERE ls.user_id = @user_id::uuid
     AND ls.month_start = @month::date
+  UNION ALL
+  SELECT rm.league_id, rm.slot, rm.created_at, rm.from_round
+  FROM gamification.h2h_reserve_moves rm
+  WHERE rm.in_user = @user_id::uuid
+    AND rm.month_start = @month::date
+  UNION ALL
+  SELECT rm.landing_league_id, rm.landing_slot, rm.created_at,
+         rm.from_round
+  FROM gamification.h2h_reserve_moves rm
+  WHERE rm.out_user = @user_id::uuid
+    AND rm.month_start = @month::date
 ),
 seat AS (
   SELECT * FROM held

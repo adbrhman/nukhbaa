@@ -104,6 +104,14 @@ WITH seats AS (
   FROM gamification.h2h_vacancy_fills f
   JOIN gamification.h2h_seat_vacancies v ON v.id = f.vacancy_id
   WHERE v.league_id = @league_id::uuid
+  UNION ALL
+  SELECT rm.in_user, rm.slot, rm.created_at, rm.from_round
+  FROM gamification.h2h_reserve_moves rm
+  WHERE rm.league_id = @league_id::uuid
+  UNION ALL
+  SELECT rm.out_user, rm.landing_slot, rm.created_at, rm.from_round
+  FROM gamification.h2h_reserve_moves rm
+  WHERE rm.landing_league_id = @league_id::uuid
 ),
 held AS (
   SELECT s.user_id, s.slot, s.joined_at, s.from_round,
@@ -162,6 +170,14 @@ WITH members AS (
     SELECT ls.user_id
     FROM gamification.h2h_late_seats ls
     WHERE ls.league_id = @league_id::uuid
+    UNION
+    SELECT rm.in_user
+    FROM gamification.h2h_reserve_moves rm
+    WHERE rm.league_id = @league_id::uuid
+    UNION
+    SELECT rm.out_user
+    FROM gamification.h2h_reserve_moves rm
+    WHERE rm.landing_league_id = @league_id::uuid
   ) x
   JOIN identity.users u ON u.id = x.user_id AND u.status <> 'suspended' AND u.hidden_at IS NULL
 ),

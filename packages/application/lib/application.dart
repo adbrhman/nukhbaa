@@ -180,6 +180,7 @@ export 'src/gamification/ports/h2h_league_store.dart';
 export 'src/gamification/ports/h2h_month_report_reader.dart';
 export 'src/gamification/ports/h2h_newcomer_store.dart';
 export 'src/gamification/ports/h2h_outcome_reader.dart';
+export 'src/gamification/ports/h2h_reserve_store.dart';
 export 'src/gamification/ports/h2h_round_fixture_reader.dart';
 export 'src/gamification/ports/h2h_round_store.dart';
 export 'src/gamification/ports/h2h_seat_move_store.dart';

@@ -1612,3 +1612,4 @@ packages/application/test/group/get_group_duel_standings_test.dart | analyze, im
 - [script 445] NK445 اختبارات SQL (0190 و0227 و0228) تتبع 0249: المرفوضة المجموعة 10 بدل 9 | لم يُدفع شيء
 - [script 446] NK446 كأس يناير 2027 من 32 (المالك 2026-12-23): أول وثاني المجموعات 1-16، خمسة أيام؛ migration 0250 بانتظار المراجعة | لم يُدفع شيء | NK446
 - [script 449a] NK449a إصلاح `0251`: المجموعة 17 تبدأ من الفهرس 7 (9 مجموعات نخبة) لا من 12؛ migration `0253` واختبارها؛ لا Dart | تطبق في SQL Editor قبل الدفع | لم يدفع شيء | NK449a
+- [script 449b] NK449b قراءة حركات الاحتياط في أصحاب المقاعد (المقعد، اللوحة، النقاط، المقعد الشاغر) ومحوّل الاحتياط `PostgresH2hReserveStore` مع منفذه؛ لا SQL ولا ربط بالخادم بعد (449c) | لم يُشغَّل Dart في بيئة الكتابة | اختبار: packages/infrastructure/test/gamification/postgres_h2h_reserve_store_test.dart | لم يُدفع شيء | NK449b

@@ -120,6 +120,17 @@ WITH history AS (
   FROM gamification.h2h_vacancy_fills f
   JOIN gamification.h2h_seat_vacancies v ON v.id = f.vacancy_id
   WHERE f.month_start = @month::date AND f.in_user = @user_id::uuid
+  UNION
+  SELECT rm.league_id
+  FROM gamification.h2h_reserve_moves rm
+  WHERE rm.month_start = @month::date
+    AND @user_id::uuid IN (rm.in_user, rm.out_user)
+  UNION
+  SELECT rm.landing_league_id
+  FROM gamification.h2h_reserve_moves rm
+  WHERE rm.month_start = @month::date
+    AND rm.out_user = @user_id::uuid
+    AND rm.landing_league_id IS NOT NULL
 ),
 playing AS (
   SELECT l.id, l.division, l.group_index, l.capacity
