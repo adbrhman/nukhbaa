@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:application/application.dart';
 import 'package:dart_frog/dart_frog.dart';
 import 'package:domain/domain.dart';
 import 'package:server/composition/composition_root.dart';
@@ -31,6 +32,13 @@ Future<Response> onRequest(RequestContext context) async {
     limit: limit,
   );
 
+  // NK453a: read only once the use-case's admin gate let the caller through.
+  final concealed = result is Ok<List<User>>
+      ? await root.concealOwnerAccounts.concealedFrom(principal)
+      : const Result<Set<UserId>>.ok(<UserId>{});
+  if (concealed is Err<Set<UserId>>) return errorResponse(concealed.error);
+  final Set<UserId> hidden = (concealed as Ok<Set<UserId>>).value;
+
   // R4 (d5): only an owner seat reads other accounts' e-mail in full.
   // NKSEC06D_03
   final fullEmail =
@@ -39,7 +47,10 @@ Future<Response> onRequest(RequestContext context) async {
 
   return switch (result) {
     Ok<List<User>>(:final value) => Response.json(
-      body: userListJson(value, fullEmail: fullEmail),
+      body: userListJson(
+        ConcealOwnerAccounts.visible(value, hidden),
+        fullEmail: fullEmail,
+      ),
     ),
     Err<List<User>>(:final error) => errorResponse(error),
   };

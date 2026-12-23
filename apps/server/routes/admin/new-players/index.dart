@@ -35,6 +35,13 @@ Future<Response> onRequest(RequestContext context) async {
       int.tryParse(context.request.uri.queryParameters['days'] ?? '') ?? 7;
   final result = await list(principal: principal, days: days);
 
+  // NK453a: read only once the use-case's admin gate let the caller through.
+  final concealed = result is Ok<List<NewPlayer>>
+      ? await root.concealOwnerAccounts.concealedFrom(principal)
+      : const Result<Set<UserId>>.ok(<UserId>{});
+  if (concealed is Err<Set<UserId>>) return errorResponse(concealed.error);
+  final Set<UserId> hidden = (concealed as Ok<Set<UserId>>).value;
+
   // R4 (d5): only an owner seat reads other accounts' e-mail in full.
   // NKSEC06D_06
   final fullEmail =
@@ -50,7 +57,9 @@ Future<Response> onRequest(RequestContext context) async {
                   ? AdminListNewPlayers.maxDays
                   : days),
         players: [
-          for (final NewPlayer player in value)
+          for (final NewPlayer player in value.where(
+            (player) => !hidden.contains(player.user.id),
+          ))
             NewPlayerDto(
               user: userSummaryToDto(player.user, fullEmail: fullEmail),
               joinedAt: player.joinedAt,

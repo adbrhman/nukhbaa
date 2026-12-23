@@ -23,6 +23,13 @@ Future<Response> onRequest(RequestContext context) async {
 
   final result = await root.adminListDuplicateNames(principal: principal);
 
+  // NK453a: read only once the use-case's admin gate let the caller through.
+  final concealed = result is Ok<List<DuplicateNameGroup>>
+      ? await root.concealOwnerAccounts.concealedFrom(principal)
+      : const Result<Set<UserId>>.ok(<UserId>{});
+  if (concealed is Err<Set<UserId>>) return errorResponse(concealed.error);
+  final Set<UserId> hidden = (concealed as Ok<Set<UserId>>).value;
+
   // R4 (d5): only an owner seat reads other accounts' e-mail in full.
   // NKSEC06D_05
   final fullEmail =
@@ -34,10 +41,14 @@ Future<Response> onRequest(RequestContext context) async {
       body: DuplicateNamesDto(
         groups: [
           for (final group in value)
-            [
-              for (final user in group.users)
-                userSummaryToDto(user, fullEmail: fullEmail),
-            ],
+            if (ConcealOwnerAccounts.keepsGroup(group.users, hidden))
+              [
+                for (final user in ConcealOwnerAccounts.visible(
+                  group.users,
+                  hidden,
+                ))
+                  userSummaryToDto(user, fullEmail: fullEmail),
+              ],
         ],
       ).toJson(),
     ),

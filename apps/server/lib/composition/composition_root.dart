@@ -262,6 +262,7 @@ final class CompositionRoot {
     required this.listLeagues,
     required this.listMonthlySeasons,
     required this.adminEmailAccess,
+    required this.concealOwnerAccounts,
     this.advanceFriendDuels,
     this.listFriendDuels,
     this.createFriendDuel,
@@ -579,9 +580,12 @@ final class CompositionRoot {
     ListLeagues? listLeagues,
     ListMonthlySeasons? listMonthlySeasons,
     AdminEmailAccess? adminEmailAccess,
+    ConcealOwnerAccounts? concealOwnerAccounts,
   }) : checkHealth = checkHealth ?? _absentCheckHealth(),
        adminEmailAccess =
            adminEmailAccess ?? const AdminEmailAccess.alwaysMasked(),
+       concealOwnerAccounts =
+           concealOwnerAccounts ?? const ConcealOwnerAccounts.none(),
        getLatestBuild = getLatestBuild ?? _absentGetLatestBuild(),
        setMinSupportedBuild =
            setMinSupportedBuild ?? _absentSetMinSupportedBuild(),
@@ -3020,6 +3024,9 @@ final class CompositionRoot {
   // NKSEC06B_03
   final AdminEmailAccess adminEmailAccess;
 
+  /// The owner's accounts hidden from the other admins' lists (NK453).
+  final ConcealOwnerAccounts concealOwnerAccounts;
+
   /// The owners' own audit log (script 287, migration 0219): every change
   /// made under `/owner`, apart from the admins' log. Null in tests that do
   /// not provide one.
@@ -4217,6 +4224,21 @@ final class CompositionRoot {
         ),
       ),
       appModeCache: AppModeCache(PostgresAppModeStore(connection)),
+      // NK453a: the owner's phone accounts, hidden from the other admins.
+      concealOwnerAccounts: ConcealOwnerAccounts(
+        phones: PostgresOwnerPhoneReader(connection),
+        owners: OwnerInbox(
+          owners: PostgresOwnerRegistry(connection),
+          announcements: announcementRepository,
+          notify: CreateNotification(
+            notifications: notificationRepository,
+            idGenerator: idGenerator,
+            clock: clock,
+          ),
+          idGenerator: idGenerator,
+          clock: clock,
+        ),
+      ),
       // NKSEC06B_04: the owner seats read e-mail in full, nobody else.
       adminEmailAccess: AdminEmailAccess(
         owners: OwnerInbox(

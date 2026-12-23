@@ -33,6 +33,13 @@ Future<Response> onRequest(RequestContext context) async {
   }
   final result = await list(principal: principal);
 
+  // NK453a: read only once the use-case's admin gate let the caller through.
+  final concealed = result is Ok<List<SharedDeviceGroup>>
+      ? await root.concealOwnerAccounts.concealedFrom(principal)
+      : const Result<Set<UserId>>.ok(<UserId>{});
+  if (concealed is Err<Set<UserId>>) return errorResponse(concealed.error);
+  final Set<UserId> hidden = (concealed as Ok<Set<UserId>>).value;
+
   // R4 (d5): only an owner seat reads other accounts' e-mail in full.
   // NKSEC06D_04
   final fullEmail =
@@ -44,13 +51,17 @@ Future<Response> onRequest(RequestContext context) async {
       body: SharedDevicesDto(
         devices: [
           for (final group in value)
-            SharedDeviceDto(
-              users: [
-                for (final user in group.users)
-                  userSummaryToDto(user, fullEmail: fullEmail),
-              ],
-              lastSeen: group.lastSeen,
-            ),
+            if (ConcealOwnerAccounts.keepsGroup(group.users, hidden))
+              SharedDeviceDto(
+                users: [
+                  for (final user in ConcealOwnerAccounts.visible(
+                    group.users,
+                    hidden,
+                  ))
+                    userSummaryToDto(user, fullEmail: fullEmail),
+                ],
+                lastSeen: group.lastSeen,
+              ),
         ],
       ).toJson(),
     ),

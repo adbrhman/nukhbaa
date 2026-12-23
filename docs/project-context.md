@@ -10616,3 +10616,9 @@ material — mitigating algorithm-confusion / `alg`-substitution (CWE-347).
 - Complete one file before moving to the next; maintain CI compatibility.
 - Before context runs low: save all generated files, update §2 and §4 in this
   file, then stop with "Checkpoint Saved."
+
+<!-- NK453a -->
+
+### Owner accounts concealed from other admins (script 453a, 2026-12-24)
+
+Owner decision: an admin without an owner seat does not see, in the admin lists, any account seen on a phone of the primary owner, other than the primary owner's own, now or later (`ConcealOwnerAccounts`, `OwnerPhoneReader`, `PostgresOwnerPhoneReader`). Filtered in the server: `GET /admin/users`, `/admin/duplicate-names`, `/admin/shared-devices`, `/admin/new-players`. It fails closed. No migration, contract or dependency change. Points and boards are untouched. Left for 453b: the other admin screens that name accounts, and the reads by account id.
