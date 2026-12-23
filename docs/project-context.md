@@ -10353,6 +10353,19 @@ February 2027 on are unchanged.
   (January 2027 only), five cup days for January in the stage trigger.
   Apply it after the owner's review, before pushing.
 
+### NK447a (2026-12-23): absence in groups 1-16 from January 2027, the domain verdict
+
+Owner decisions and the phases are in `docs/handoff/absence-relegation-plan.md`.
+
+- `H2hJanuaryAbsencePolicy.absenceOf` (new file): a missed round 1 is
+  `relegateOpening` and stays due until the player is moved; from round 2 one
+  missed round is `warn`, two counted rounds in a row are `relegate`. Only
+  the January-onwards month's rounds from the seat's first round count;
+  nothing carries from December.
+- Gates: `appliesTo` (month year 2027 on) and `isTopGroup` (1-16).
+- **Not wired yet**: `RunH2hAbsence` still runs the December rules; no
+  behaviour, database or screen changes. Next: 447b (substitute order).
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source
