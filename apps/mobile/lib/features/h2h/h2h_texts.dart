@@ -80,14 +80,23 @@ String h2hEliteCountWords(String monthStart) =>
     };
 
 /// The admin's absence tab, its status line: where the absence rules run.
+// NK452a_active
 String h2hAbsenceActiveNote(String monthStart) =>
-    'الهبوط بالغياب يعمل في ${h2hEliteRangeLabel(monthStart)}.';
+    h2hUsesJanuaryRules(monthStart)
+    ? 'الهبوط بالغياب يعمل في المجموعات 1 إلى 16.'
+    : 'الهبوط بالغياب يعمل في ${h2hEliteRangeLabel(monthStart)}.';
 
 /// The admin's absence tab, its rule line: from December 2026 the absent
 /// player falls to the group below and the top of its table takes the
 /// seat (NK388, owner 2026-11-30); before it a substitute comes from the
 /// extra groups, which begin after the elite ones.
-String h2hAbsenceRuleNote(String monthStart) => h2hUsesDecemberRules(monthStart)
+// NK452a_note
+String h2hAbsenceRuleNote(String monthStart) => h2hUsesJanuaryRules(monthStart)
+    ? 'من لم يتوقّع الجولة 1 يهبط منها. ومن الجولة 2 غياب جولة '
+          'تنبيه، وغياب التالية هبوط إلى المجموعة 17 فما بعدها. البديل '
+          'من 17 فما بعدها، وفي الجولة 1 من الاحتياط أولًا. لا هبوط '
+          'بعد الجولة 19.'
+    : h2hUsesDecemberRules(monthStart)
     ? 'تنبيه بعد غيابين متتاليين، وهبوط بعد الثالث إلى المجموعة التي '
           'تلي مجموعته، ويأخذ مقعده أعلى لاعب في جدولها لعب آخر 3 جولات. '
           'لا هبوط بعد الجولة 19.'
@@ -471,20 +480,14 @@ const List<String> h2hDecemberRules = <String>[
 ];
 
 /// NK428 (owner, 2026-12-18): the rules of January 2027 on, the December
-/// list with the one seat-record line replaced -- every player keeps his
-/// own points and continues from his new seat.
+/// list with its group numbers moved and its absence lines replaced
+/// (NK452a) -- every player keeps his own points.
 // NK440_06: what January 2027 changes in December's lines.
 const List<(String, String)> _januaryChanges = <(String, String)>[
-  (
-    'وتبقى نقاط المقعد مع المقعد: يأخذ نقاطك وتأخذ نقاطه. ',
-    'ويحتفظ كل لاعب بنقاطه ويكمل من مقعده الجديد. ',
-  ),
+  // NK452a_vacant
+  ('مقعدًا تركه غائب', 'مقعدًا شاغرًا'),
   ('المجموعات 1 إلى 8 تضم 160 لاعبًا', 'المجموعات 1 إلى 9 تضم 180 لاعبًا'),
   ('تبدأ بالمجموعة 9', 'تبدأ بالمجموعة 10'),
-  (
-    '(من المجموعات 1 إلى 8 إلى المجموعة 9)',
-    '(من المجموعات 1 إلى 9 إلى المجموعة 10)',
-  ),
   (
     'أول اثنين من كل مجموعة من المجموعات 1 إلى 8',
     'أوائل المجموعات 1 إلى 9 وأفضل 7 من أصحاب المركز الثاني (بنقاط التوقع، ثم الإصابات الدقيقة، ثم نقاط الدوري)',
@@ -499,9 +502,43 @@ const List<(String, String)> _januaryChanges = <(String, String)>[
   ),
 ];
 
-final List<String> h2hJanuaryRules = List<String>.unmodifiable(<String>[
-  for (final line in h2hDecemberRules)
+// NK452a_list: the absence rules the server runs from January 2027
+// (`H2hJanuaryAbsencePolicy`, `H2hJanuaryPlanner`, the NK450 stand-in).
+const String _januaryStandInRule =
+    'في المجموعات 1 إلى 16 من الجولة 2: إذا كان غياب خصمك هو الأول (لعب '
+    'جولته السابقة) فلا تُحسم لك تلقائيًا، بل تواجه نقاط لاعب حاضر '
+    'بمستواه من مجموعتك، فتفوز أو تتعادل أو تخسر، والنتيجة لك وحدك.';
+
+const List<String> _januaryAbsenceRules = <String>[
+  'الغياب في المجموعات 1 إلى 16: من لم يتوقّع في الجولة 1 يهبط، ويلعب '
+      'بديله من الجولة 1. ومن الجولة 2: غياب جولة يصلك بعده تنبيه، وإن '
+      'غبت الجولة التالية مباشرة تهبط. الهابط ينتقل إلى المجموعة 17 فما '
+      'بعدها، ويحتفظ كل لاعب بنقاطه.',
+  'البديل لاعب من المجموعة 17 فما بعدها توقّع في الجولة 1، بترتيب الشهر '
+      'السابق: الأقل غيابًا، ثم الأكثر توقّعات، ثم الأكثر إصابات دقيقة، '
+      'ثم الأكثر نتائج صحيحة. وفي غياب الجولة 1 يُقدَّم الاحتياط. لا '
+      'هبوط بالغياب بعد الجولة 19، ولا يهبط أحد أكثر من مرة في الشهر.',
+];
+
+List<String> _januaryLine(String line) {
+  if (line.startsWith('إذا غاب خصمك وأنت توقّعت')) {
+    return <String>[line, _januaryStandInRule];
+  }
+  if (line.startsWith('الغياب في كل المجموعات')) {
+    return _januaryAbsenceRules;
+  }
+  // No group of the absent from January: nobody past group 16 moves.
+  if (line.startsWith('في آخر مجموعة تلعب') ||
+      line.startsWith('من انتقل إلى مجموعة الغائبين')) {
+    return const <String>[];
+  }
+  return <String>[
     _januaryChanges.fold(line, (text, c) => text.replaceAll(c.$1, c.$2)),
+  ];
+}
+
+final List<String> h2hJanuaryRules = List<String>.unmodifiable(<String>[
+  for (final line in h2hDecemberRules) ..._januaryLine(line),
 ]);
 
 // NK446: January 2027 alone, the bracket of thirty-two.
