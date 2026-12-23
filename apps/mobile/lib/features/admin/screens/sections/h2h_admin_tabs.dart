@@ -90,6 +90,8 @@ String h2hAdminActionLabel(String action) => switch (action) {
   'groups_added' => 'إضافة مجموعات',
   'seat_moved' => 'تبديل مقعد (هبوط وصعود)',
   'round_excused' => 'إعفاء جولة من حساب الغياب',
+  'reserve_added' => 'إضافة احتياط',
+  'reserve_removed' => 'حذف احتياط',
   _ => action,
 };
 

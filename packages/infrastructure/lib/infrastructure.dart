@@ -127,6 +127,7 @@ export 'src/gamification/postgres_h2h_inactive_reader.dart';
 export 'src/gamification/postgres_h2h_league_store.dart';
 export 'src/gamification/postgres_h2h_month_report_reader.dart';
 export 'src/gamification/postgres_h2h_newcomer_store.dart';
+export 'src/gamification/postgres_h2h_reserve_roster.dart';
 export 'src/gamification/postgres_h2h_reserve_store.dart';
 export 'src/gamification/postgres_h2h_round_fixture_reader.dart';
 export 'src/gamification/postgres_h2h_round_store.dart';

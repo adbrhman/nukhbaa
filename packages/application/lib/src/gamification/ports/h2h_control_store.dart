@@ -137,7 +137,13 @@ enum H2hAdminActionKind {
   seatMoved('seat_moved'),
 
   /// Took a round out of the absence count (migration 0189).
-  roundExcused('round_excused');
+  roundExcused('round_excused'),
+
+  /// Named a reserve (migration 0251).
+  reserveAdded('reserve_added'),
+
+  /// Took a reserve off before round 1.
+  reserveRemoved('reserve_removed');
 
   const H2hAdminActionKind(this.wireName);
 
