@@ -1617,3 +1617,4 @@ packages/application/test/group/get_group_duel_standings_test.dart | analyze, im
 - [script 450] NK450 الخصم البديل للغائب لأول مرة في المجموعات 1–16 من يناير 2027 (النتيجة للخصم وحده)، في حساب الجدول؛ لا SQL | اختبار: packages/domain/test/gamification/h2h_stand_in_test.dart | لم يُدفع شيء | NK450
 - [script 452a] NK452a قواعد يناير 2027 المعروضة للاعبين تطابق قاعدة الغياب في السيرفر (الهبوط، البديل، الخصم البديل) وسطرا تبويب المشرف؛ لا SQL | الملفات: h2h_texts.dart | اختبار: h2h_january_rules_test.dart | لم يُدفع شيء | NK452a
 - 2026-12-23 13:21 PST [script 452b] NK452b contracts + api_client لنقاط المالك `/owner/h2h-points` | الملفات: owner_h2h_points_dto.dart, admin_api.dart | اختبار: owner_h2h_points_api_test.dart | NK452b
+- 2026-12-23 13:47 PST [script 452c] NK452c شاشة المالك «نقاط المنقولين» وزرها في تبويب المواجهات | الملفات: owner_h2h_points_screen.dart, owner_h2h_section.dart | اختبار: owner_h2h_points_screen_test.dart | NK452c

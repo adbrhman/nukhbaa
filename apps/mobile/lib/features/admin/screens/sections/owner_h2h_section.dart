@@ -25,6 +25,7 @@ import '../../../competition/team_registry.dart';
 import '../../../h2h/h2h_cup_texts.dart';
 import '../../../h2h/h2h_texts.dart';
 import '../../widgets/admin_ui_kit.dart';
+import 'owner_h2h_points_screen.dart';
 import 'owner_switches_section.dart';
 
 /// `GET /owner/h2h-cup?month=` -- the whole cup of a month; the latest month
@@ -211,6 +212,20 @@ class _OwnerH2hSectionState extends ConsumerState<OwnerH2hSection> {
           icon: Icons.play_arrow_rounded,
           loading: _busy,
           onPressed: _busy ? null : () => unawaited(_runJobs()),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        // NK452c
+        AdminSecondaryButton(
+          key: const Key('owner.h2h.points'),
+          label: 'نقاط المنقولين',
+          icon: Icons.add_circle_outline_rounded,
+          onPressed: () => unawaited(
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => const OwnerH2hPointsScreen(),
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: AppSpacing.md),
         cup.when(
