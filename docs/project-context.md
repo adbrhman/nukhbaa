@@ -10383,6 +10383,31 @@ Owner decisions and the phases are in `docs/handoff/absence-relegation-plan.md`.
   seat (`downSlot` null) in the last group. **Not wired yet.** Next: 448
   (migration 0251); absence past group 16 is still the owner's open question.
 
+### NK448 to NK452 (2026-12-23 and 24): the January absence rules, wired
+
+Plan and owner decisions: `docs/handoff/absence-relegation-plan.md`. This
+closes the "not wired yet" notes of NK447a to NK447c above.
+
+- **Database**: `0251` (moves from round 1, groups 1-16 to 17 and up,
+  reserves, owner points), `0252` (reserve seats), `0253` (nine elite
+  groups, so group 17 starts at division 2 index 7).
+- **Server**: `RunH2hAbsence` runs `runH2hJanuary` from January 2027
+  (NK449c): warning at any hour, moves in the hour before the next round,
+  reserves first for round 1, a new last group when no seat is vacant.
+  The first absence in groups 1-16 gets a stand-in opponent, and that
+  result counts for the opponent alone (NK450).
+- **Owner routes**: `/owner/h2h-reserves` (by email, NK451a, no app screen)
+  and `/owner/h2h-points` (NK451b).
+- **App** (NK452a to NK452c): January rule texts, `AdminApi.ownerH2hPoints`
+  and `addOwnerH2hPoints`, and `OwnerH2hPointsScreen`, opened from the
+  owner's head-to-head tab. Points count in the duel table only, need a
+  reason, and are never deleted (a negative number takes back).
+- **Notifications**: the warning, relegation and promotion pushes are
+  January's own. Adding owner points sends none (owner, 2026-12-24).
+- **Known gaps**: a called-up reserve does not see the group chat; the
+  absent list skips a player moved down by a reserve with no seat; the
+  stand-in treats an excused round as any round.
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source
