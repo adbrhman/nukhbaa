@@ -10366,6 +10366,14 @@ Owner decisions and the phases are in `docs/handoff/absence-relegation-plan.md`.
 - **Not wired yet**: `RunH2hAbsence` still runs the December rules; no
   behaviour, database or screen changes. Next: 447b (substitute order).
 
+### NK447b (2026-12-23): the substitutes from groups 17 and up, domain only
+
+- `H2hJanuarySubstitutes.rank` (new file): holders of seats past group 16
+  who predicted the month's first counted round, ordered by their December
+  record (`H2hEliteCarry.compareCommitment`); no record comes last.
+- No other condition. **Not wired yet.** Next: 447c (the round's plan:
+  reserves first, then 17 and up, and the relegated player's seat).
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source
