@@ -25,6 +25,12 @@ Future<Response> onRequest(RequestContext context, String id) async {
 
   final root = await context.read<Future<CompositionRoot>>();
   final principal = context.read<AuthenticatedUser>();
+  // NK453b: an account concealed from this admin is not found by its id.
+  final guard = await root.concealOwnerAccounts.guardTarget(
+    principal: principal,
+    targetUserId: id,
+  );
+  if (guard is Err<void>) return errorResponse(guard.error);
 
   final result = await root.adminViewPlayerPoints(
     principal: principal,

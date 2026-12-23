@@ -10622,3 +10622,9 @@ material — mitigating algorithm-confusion / `alg`-substitution (CWE-347).
 ### Owner accounts concealed from other admins (script 453a, 2026-12-24)
 
 Owner decision: an admin without an owner seat does not see, in the admin lists, any account seen on a phone of the primary owner, other than the primary owner's own, now or later (`ConcealOwnerAccounts`, `OwnerPhoneReader`, `PostgresOwnerPhoneReader`). Filtered in the server: `GET /admin/users`, `/admin/duplicate-names`, `/admin/shared-devices`, `/admin/new-players`. It fails closed. No migration, contract or dependency change. Points and boards are untouched. Left for 453b: the other admin screens that name accounts, and the reads by account id.
+
+<!-- NK453b -->
+
+### Concealed accounts are not found by id (script 453b, 2026-12-24)
+
+`ConcealOwnerAccounts.guardTarget` answers `admin.user_not_found` to an admin without an owner seat on `/admin/users/{id}/points`, `/fixture-predictions`, `/suspend`, `/reinstate` and `/display-name`. It fails closed. No migration, contract or dependency change. Left for 453c: player names in the match predictions and scores lists and in the support inbox.

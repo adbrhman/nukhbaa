@@ -1,4 +1,5 @@
 import 'package:application/src/admin/ports/owner_phone_reader.dart';
+import 'package:application/src/identity/authorization.dart';
 import 'package:application/src/notification/owner_inbox.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
@@ -41,6 +42,29 @@ final class ConcealOwnerAccounts {
         value.difference(<UserId>{principal.userId}),
       ),
       Err<Set<UserId>>(:final error) => Result.err(error),
+    };
+  }
+
+  /// Refuses [targetUserId] as an account that does not exist when
+  /// [principal] may not be shown it (NK453b). A non-admin and a malformed
+  /// id are left to the use-case behind the route.
+  Future<Result<void>> guardTarget({
+    required AuthenticatedUser principal,
+    required String targetUserId,
+  }) async {
+    final role = Authorization.requireRole(principal, PlatformRole.admin);
+    if (role is Err<AuthenticatedUser>) return const Result.ok(null);
+    final parsed = UserId.tryParse(targetUserId);
+    if (parsed is Err<UserId>) return const Result.ok(null);
+    final String target = (parsed as Ok<UserId>).value.value.toLowerCase();
+    return switch (await concealedFrom(principal)) {
+      Err<Set<UserId>>(:final error) => Result.err(error),
+      Ok<Set<UserId>>(:final value) =>
+        value.any((id) => id.value.toLowerCase() == target)
+            ? const Result.err(
+                AppError.invariant('admin.user_not_found', 'No such user'),
+              )
+            : const Result.ok(null),
     };
   }
 
