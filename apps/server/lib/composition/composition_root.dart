@@ -5088,6 +5088,10 @@ final class CompositionRoot {
             sender: pushSender,
             idGenerator: idGenerator,
             relegate: env['NUKHBA_H2H_ABSENCE_RELEGATION'] != 'off',
+            // NK449c: the January 2027 rules.
+            reserves: PostgresH2hReserveStore(connection),
+            newcomers: PostgresH2hNewcomerStore(connection),
+            outcomes: h2hSheetSource,
             vacancies: PostgresH2hVacancyStore(connection),
           ),
           runCup: RunH2hCup(
@@ -5140,6 +5144,10 @@ final class CompositionRoot {
         sender: pushSender,
         idGenerator: idGenerator,
         relegate: env['NUKHBA_H2H_ABSENCE_RELEGATION'] != 'off',
+        // NK449c: the January 2027 rules.
+        reserves: PostgresH2hReserveStore(connection),
+        newcomers: PostgresH2hNewcomerStore(connection),
+        outcomes: h2hSheetSource,
         // NK278: from December 2026 absence counts in every group.
         vacancies: PostgresH2hVacancyStore(connection),
       ),

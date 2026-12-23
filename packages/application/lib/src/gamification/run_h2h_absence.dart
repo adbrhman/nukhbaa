@@ -8,10 +8,14 @@ import 'package:application/src/football_data/provider_sync_rules.dart'
 import 'package:application/src/gamification/h2h_cycle.dart';
 import 'package:application/src/gamification/h2h_month_book.dart';
 import 'package:application/src/gamification/ports/h2h_league_store.dart';
+import 'package:application/src/gamification/ports/h2h_newcomer_store.dart';
+import 'package:application/src/gamification/ports/h2h_outcome_reader.dart';
+import 'package:application/src/gamification/ports/h2h_reserve_store.dart';
 import 'package:application/src/gamification/ports/h2h_round_store.dart';
 import 'package:application/src/gamification/ports/h2h_seat_move_store.dart';
 import 'package:application/src/gamification/ports/h2h_sheet_reader.dart';
 import 'package:application/src/gamification/ports/h2h_vacancy_store.dart';
+import 'package:application/src/gamification/run_h2h_january_absence.dart';
 import 'package:application/src/notification/ports/push_sender.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
@@ -203,6 +207,9 @@ final class RunH2hAbsence {
     required IdGenerator idGenerator,
     bool relegate = true,
     H2hVacancyStore? vacancies,
+    H2hReserveStore? reserves,
+    H2hNewcomerStore? newcomers,
+    H2hOutcomeReader? outcomes,
   }) : _leagues = leagues,
        _rounds = rounds,
        _sheets = sheets,
@@ -210,7 +217,10 @@ final class RunH2hAbsence {
        _sender = sender,
        _ids = idGenerator,
        _relegate = relegate,
-       _vacancies = vacancies;
+       _vacancies = vacancies,
+       _reserves = reserves,
+       _newcomers = newcomers,
+       _outcomes = outcomes;
 
   final H2hLeagueStore _leagues;
   final H2hRoundStore _rounds;
@@ -224,6 +234,12 @@ final class RunH2hAbsence {
   /// 2026 or later is run by the December rules (absence in every group);
   /// without it, as before.
   final H2hVacancyStore? _vacancies;
+
+  /// NK449c: with these two, a month of January 2027 or later is run by the
+  /// January rules.
+  final H2hReserveStore? _reserves;
+  final H2hNewcomerStore? _newcomers;
+  final H2hOutcomeReader? _outcomes;
 
   /// The warning push.
   static const String warningTitle = 'تنبيه غياب ⚠️';
@@ -307,6 +323,26 @@ final class RunH2hAbsence {
     final state = (stateResult as Ok<H2hAbsenceState?>).value;
     if (state == null) {
       return const Result.ok(H2hAbsenceRun());
+    }
+    final reserves = _reserves;
+    final newcomers = _newcomers;
+    if (reserves != null &&
+        newcomers != null &&
+        H2hJanuaryAbsencePolicy.appliesTo(state.monthStart)) {
+      return runH2hJanuary(
+        state: state,
+        leagues: _leagues,
+        rounds: _rounds,
+        sheets: _sheets,
+        moves: _moves,
+        reserves: reserves,
+        newcomers: newcomers,
+        outcomes: _outcomes,
+        sender: _sender,
+        ids: _ids,
+        relegate: _relegate,
+        now: now,
+      );
     }
     // NK278: from December 2026 absence counts in every group.
     final vacancies = _vacancies;
