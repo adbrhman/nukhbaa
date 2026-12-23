@@ -56,6 +56,7 @@ export 'src/gamification/h2h_chat.dart';
 export 'src/gamification/h2h_cup_policy.dart';
 export 'src/gamification/h2h_elite_carry.dart';
 export 'src/gamification/h2h_january_absence_policy.dart';
+export 'src/gamification/h2h_january_plan.dart';
 export 'src/gamification/h2h_january_substitutes.dart';
 export 'src/gamification/h2h_league_id.dart';
 export 'src/gamification/h2h_league_policy.dart';

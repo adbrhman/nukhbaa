@@ -10374,6 +10374,15 @@ Owner decisions and the phases are in `docs/handoff/absence-relegation-plan.md`.
 - No other condition. **Not wired yet.** Next: 447c (the round's plan:
   reserves first, then 17 and up, and the relegated player's seat).
 
+### NK447c (2026-12-23): the January round plan, domain only
+
+- `H2hJanuaryPlanner.plan` (new file): moves, warnings and unfilled seats for
+  groups 1-16. A missed round 1 takes a reserve first, then past group 16;
+  two missed rounds in a row take past group 16 only.
+- A reserve's counterpart goes to the first vacant seat past 16, else a new
+  seat (`downSlot` null) in the last group. **Not wired yet.** Next: 448
+  (migration 0251); absence past group 16 is still the owner's open question.
+
 ## 3. Version-Verification Log
 
 Per ADR 0007 §8: every external version/API verified against current source
