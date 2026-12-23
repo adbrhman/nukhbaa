@@ -44,7 +44,10 @@ List<H2hMember> h2hCurrentMembers(H2hGroupSheet sheet) => [
 /// readers keep reading one sheet; this book is loaded only when the
 /// group read has a swap ([h2hSheetHasSwaps]).
 final class H2hMonthBook {
-  H2hMonthBook._(this.groups, this.sheets);
+  H2hMonthBook._(this.groups, this.sheets, this.monthStart);
+
+  /// NK450: the month, for the January 2027 stand-ins; null when unknown.
+  final DateTime? monthStart;
 
   /// The groups of the month.
   final List<H2hGroupRef> groups;
@@ -56,9 +59,11 @@ final class H2hMonthBook {
   factory H2hMonthBook.of({
     required List<H2hGroupRef> groups,
     required Map<H2hLeagueId, H2hGroupSheet> sheets,
+    DateTime? monthStart,
   }) => H2hMonthBook._(
     List<H2hGroupRef>.unmodifiable(groups),
     Map<H2hLeagueId, H2hGroupSheet>.unmodifiable(sheets),
+    monthStart,
   );
 
   /// How many groups' sheets one [load] reads at the same time (tmo03a,
@@ -127,7 +132,7 @@ final class H2hMonthBook {
       }
       sheets[group.leagueId] = (sheetResult as Ok<H2hGroupSheet>).value;
     }
-    return Result.ok(H2hMonthBook._(groups, sheets));
+    return Result.ok(H2hMonthBook._(groups, sheets, monthStart));
   }
 
   /// Every player's month over [rounds], put together from every group he
@@ -147,7 +152,15 @@ final class H2hMonthBook {
       if (sheet == null) {
         continue;
       }
+      final month = monthStart ?? (rounds.isEmpty ? null : rounds.first.day);
       final table = H2hLeaguePolicy.table(
+        standIns:
+            month != null &&
+            H2hLeaguePolicy.usesStandIns(
+              monthStart: month,
+              division: group.division,
+              groupIndex: group.groupIndex,
+            ),
         capacity: group.capacity,
         members: sheet.members,
         rounds: rounds,

@@ -296,6 +296,7 @@ final class ReadPlayerExport implements PlayerExportSource {
     final book = H2hMonthBook.of(
       groups: [hisGroup],
       sheets: {hisGroup.leagueId: monthSheets[hisGroup.leagueId]!},
+      monthStart: month,
     );
     final table = book.standings(refs);
     final placings = book.placingsOf(hisGroup.leagueId, refs, merged: table);

@@ -24,6 +24,8 @@ List<H2hGroupPair> h2hGroupPairs({
   required List<H2hRoundScore> scores,
   UserId? first,
   List<int> turns = const <int>[],
+  List<H2hMember>? history,
+  bool standIns = false,
 }) {
   final ordered = List<H2hMember>.of(members)
     ..sort((a, b) => a.slot.compareTo(b.slot));
@@ -35,7 +37,9 @@ List<H2hGroupPair> h2hGroupPairs({
   if (started) {
     for (final standing in H2hLeaguePolicy.table(
       capacity: capacity,
-      members: ordered,
+      // NK450: the stand-ins read every holder of the month's seats.
+      members: history ?? ordered,
+      standIns: standIns,
       rounds: [round],
       scores: scores,
       turns: turns,
@@ -174,12 +178,17 @@ H2hGroupPair _pair({
   } else {
     winner = H2hPairWinner.none;
   }
+  // NK450: beating no stand-in gives the absent side nothing.
+  final lostToStandIn =
+      settled &&
+      ((homeMatch.standInId != null && winner == H2hPairWinner.away) ||
+          (awayMatch?.standInId != null && winner == H2hPairWinner.home));
   return H2hGroupPair(
     home: home,
     away: away,
     homePoints: homePoints,
     awayPoints: awayPoints,
-    winner: winner,
+    winner: lostToStandIn ? H2hPairWinner.none : winner,
     awayAbsent: awayAbsent,
   );
   // NK172_023

@@ -239,7 +239,7 @@ final class CloseH2hMonth {
     // NK183: with a seat swap in the month, a group is judged on the
     // players who hold its seats at the end, each with his whole month.
     final book = sheets.values.any(h2hSheetHasSwaps)
-        ? H2hMonthBook.of(groups: groups, sheets: sheets)
+        ? H2hMonthBook.of(groups: groups, sheets: sheets, monthStart: month)
         : null;
     for (final group in groups) {
       final sheet = sheets[group.leagueId]!;
@@ -248,6 +248,11 @@ final class CloseH2hMonth {
           ? book.placingsOf(group.leagueId, played)
           : H2hLeaguePolicy.order(
               H2hLeaguePolicy.table(
+                standIns: H2hLeaguePolicy.usesStandIns(
+                  monthStart: month,
+                  division: group.division,
+                  groupIndex: group.groupIndex,
+                ),
                 capacity: group.capacity,
                 members: sheet.members,
                 rounds: played,

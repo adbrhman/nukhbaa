@@ -217,7 +217,12 @@ final class GetMyH2hGroupRound {
     if (started) {
       for (final standing in H2hLeaguePolicy.table(
         capacity: seat.capacity,
-        members: members,
+        members: sheet.members,
+        standIns: H2hLeaguePolicy.usesStandIns(
+          monthStart: seat.monthStart,
+          division: seat.division,
+          groupIndex: seat.groupIndex,
+        ),
         rounds: [view.round.ref],
         scores: sheet.scores,
         turns: sheet.turns,
@@ -367,12 +372,17 @@ final class GetMyH2hGroupRound {
     } else {
       winner = H2hPairWinner.none;
     }
+    // NK450: beating no stand-in gives the absent side nothing.
+    final lostToStandIn =
+        settled &&
+        ((homeMatch.standInId != null && winner == H2hPairWinner.away) ||
+            (awayMatch?.standInId != null && winner == H2hPairWinner.home));
     return H2hGroupPair(
       home: home,
       away: away,
       homePoints: homePoints,
       awayPoints: awayPoints,
-      winner: winner,
+      winner: lostToStandIn ? H2hPairWinner.none : winner,
       awayAbsent: awayAbsent,
     );
     // NK172_019

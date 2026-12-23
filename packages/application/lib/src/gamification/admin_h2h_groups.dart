@@ -255,7 +255,7 @@ final class AdminGetH2hGroups {
     // NK183: with a seat swap anywhere in the month, every group is read
     // with the whole month (a player who moved keeps his own month).
     final book = sheets.values.any(h2hSheetHasSwaps)
-        ? H2hMonthBook.of(groups: refs, sheets: sheets)
+        ? H2hMonthBook.of(groups: refs, sheets: sheets, monthStart: month)
         : null;
     Map<UserId, H2hStanding>? merged;
 
@@ -283,6 +283,11 @@ final class AdminGetH2hGroups {
                 )
               : H2hLeaguePolicy.order(
                   H2hLeaguePolicy.table(
+                    standIns: H2hLeaguePolicy.usesStandIns(
+                      monthStart: month,
+                      division: ref.division,
+                      groupIndex: ref.groupIndex,
+                    ),
                     capacity: ref.capacity,
                     members: sheet.members,
                     rounds: settled,
@@ -467,6 +472,12 @@ final class AdminGetH2hGroupRound {
             : h2hGroupPairs(
                 // NK183: the seats' holders in that round.
                 members: h2hMembersIn(sheet, target.number),
+                history: sheet.members,
+                standIns: H2hLeaguePolicy.usesStandIns(
+                  monthStart: month,
+                  division: ref.division,
+                  groupIndex: ref.groupIndex,
+                ),
                 capacity: ref.capacity,
                 round: target.ref,
                 status: status,

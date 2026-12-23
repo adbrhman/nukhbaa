@@ -1,3 +1,4 @@
+import 'package:domain/src/gamification/h2h_january_absence_policy.dart';
 import 'package:domain/src/identity/user_id.dart';
 
 /// The divisions of the monthly head-to-head league (decided 2026-10-09).
@@ -213,6 +214,7 @@ final class H2hMatch {
     required this.present,
     required this.opponentPresent,
     required this.result,
+    this.standInId,
   });
 
   /// The round's number.
@@ -239,6 +241,10 @@ final class H2hMatch {
 
   /// What the round gave the member.
   final H2hMatchResult result;
+
+  /// NK450: who played in place of the absent [opponentId]; then
+  /// [opponentPoints] are his, and the result is this member's alone.
+  final UserId? standInId;
 }
 
 /// One member's month so far.
@@ -1082,10 +1088,26 @@ final class H2hLeaguePolicy {
     required List<H2hRoundRef> rounds,
     required List<H2hRoundScore> scores,
     List<int> turns = const <int>[],
+    bool standIns = false,
   }) {
     final byKey = <String, H2hRoundScore>{
       for (final score in scores) _key(score.userId, score.round): score,
     };
+    var lastRound = 0;
+    for (final round in rounds) {
+      if (round.number > lastRound) {
+        lastRound = round.number;
+      }
+    }
+    final substitutes = standIns
+        ? _standIns(
+            capacity: capacity,
+            members: members,
+            byKey: byKey,
+            turns: turns,
+            lastRound: lastRound,
+          )
+        : const <(int, UserId), H2hRoundScore>{};
     final tallies = <UserId, _Tally>{
       for (final member in members) member.userId: _Tally(),
     };
@@ -1129,7 +1151,25 @@ final class H2hLeaguePolicy {
             : null;
 
         final H2hMatch match;
-        if (opponent != null) {
+        final standIn = substitutes[(round.number, member.userId)];
+        if (opponent != null && standIn != null) {
+          match = H2hMatch(
+            round: round.number,
+            day: day,
+            opponentId: opponent.userId,
+            points: points,
+            opponentPoints: standIn.points.toDouble(),
+            present: present,
+            opponentPresent: true,
+            result: _versus(
+              points: points,
+              present: present,
+              opponentPoints: standIn.points,
+              opponentPresent: true,
+            ),
+            standInId: standIn.userId,
+          );
+        } else if (opponent != null) {
           final theirs = byKey[_key(opponent.userId, round.number)];
           final theirPoints = theirs?.points ?? 0;
           final theyPlayed = theirs?.present ?? false;
@@ -1206,6 +1246,140 @@ final class H2hLeaguePolicy {
         if (written.add(member.userId))
           tallies[member.userId]!.toStanding(lastSeat[member.userId]!),
     ]);
+  }
+
+  /// NK450: whether a group's absent member has a stand-in: groups 1 to 16
+  /// from January 2027.
+  static bool usesStandIns({
+    required DateTime monthStart,
+    required H2hDivision division,
+    required int groupIndex,
+  }) =>
+      H2hJanuaryAbsencePolicy.appliesTo(monthStart) &&
+      H2hJanuaryAbsencePolicy.isTopGroup(
+        groupNumberOf(
+          division: division,
+          groupIndex: groupIndex,
+          eliteGroupCount: eliteGroupsOf(monthStart),
+        ),
+      );
+
+  /// NK450: the stand-ins of a group up to [lastRound], keyed by (round,
+  /// the member who faces the absent one).
+  ///
+  /// From round 2, a member absent for the first time running (he played his
+  /// last round) is replaced, for his opponent only, by a member who played:
+  /// the one used least so far, then the nearest to him in the table before
+  /// the round. A round nobody played is not a round. It reads only [byKey],
+  /// so every view of the group answers the same.
+  static Map<(int, UserId), H2hRoundScore> _standIns({
+    required int capacity,
+    required List<H2hMember> members,
+    required Map<String, H2hRoundScore> byKey,
+    required List<int> turns,
+    required int lastRound,
+  }) {
+    final chosen = <(int, UserId), H2hRoundScore>{};
+    final league = <UserId, int>{};
+    final scored = <UserId, int>{};
+    final used = <UserId, int>{};
+    final cameLast = <UserId, bool>{};
+    for (var round = 1; round <= lastRound; round++) {
+      H2hRoundScore? scoreOf(H2hMember m) => byKey[_key(m.userId, round)];
+      bool came(H2hMember m) => scoreOf(m)?.present ?? false;
+      final active = <H2hMember>[
+        for (final member in members)
+          if (member.activeIn(round)) member,
+      ];
+      if (!active.any(came)) {
+        continue;
+      }
+      final bySlot = <int, H2hMember>{for (final m in active) m.slot: m};
+      H2hMember? facing(H2hMember m) {
+        final other =
+            bySlot[opponentSlot(
+              slot: m.slot,
+              round: turnOf(round: round, turns: turns),
+              capacity: capacity,
+            )];
+        return other != null && other.userId != m.userId ? other : null;
+      }
+
+      final ranked = List<H2hMember>.of(active)
+        ..sort((a, b) {
+          final byLeague = (league[b.userId] ?? 0).compareTo(
+            league[a.userId] ?? 0,
+          );
+          if (byLeague != 0) {
+            return byLeague;
+          }
+          final byPoints = (scored[b.userId] ?? 0).compareTo(
+            scored[a.userId] ?? 0,
+          );
+          return byPoints != 0 ? byPoints : a.slot.compareTo(b.slot);
+        });
+      final rank = <UserId, int>{
+        for (var i = 0; i < ranked.length; i++) ranked[i].userId: i,
+      };
+
+      for (final absent in ranked) {
+        if (round < 2 || came(absent) || !(cameLast[absent.userId] ?? true)) {
+          continue;
+        }
+        final opponent = facing(absent);
+        if (opponent == null || !came(opponent)) {
+          continue;
+        }
+        final place = rank[absent.userId]!;
+        int distance(H2hMember m) => (rank[m.userId]! - place).abs();
+        final candidates =
+            <H2hMember>[
+              for (final m in ranked)
+                if (came(m) && m.userId != opponent.userId) m,
+            ]..sort((a, b) {
+              final byUse = (used[a.userId] ?? 0).compareTo(
+                used[b.userId] ?? 0,
+              );
+              if (byUse != 0) {
+                return byUse;
+              }
+              final byDistance = distance(a).compareTo(distance(b));
+              return byDistance != 0
+                  ? byDistance
+                  : rank[a.userId]!.compareTo(rank[b.userId]!);
+            });
+        if (candidates.isEmpty) {
+          continue;
+        }
+        final standIn = candidates.first;
+        used[standIn.userId] = (used[standIn.userId] ?? 0) + 1;
+        chosen[(round, opponent.userId)] = scoreOf(standIn)!;
+      }
+
+      for (final member in active) {
+        final other = facing(member);
+        final theirs =
+            chosen[(round, member.userId)] ??
+            (other == null ? null : scoreOf(other));
+        final result = _versus(
+          points: scoreOf(member)?.points ?? 0,
+          present: came(member),
+          opponentPoints: theirs?.points ?? 0,
+          opponentPresent: theirs?.present ?? false,
+          walkover: true,
+        );
+        final gained = switch (result) {
+          H2hMatchResult.win => 3,
+          H2hMatchResult.draw => 1,
+          H2hMatchResult.loss => 0,
+        };
+        league[member.userId] = (league[member.userId] ?? 0) + gained;
+        scored[member.userId] =
+            (scored[member.userId] ?? 0) + (scoreOf(member)?.points ?? 0);
+        cameLast[member.userId] = came(member);
+      }
+    }
+    return chosen;
   }
 
   /// One player's month put together from the parts he played in several

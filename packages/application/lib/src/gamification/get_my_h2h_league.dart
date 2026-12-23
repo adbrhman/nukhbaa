@@ -344,6 +344,11 @@ final class GetMyH2hLeague {
         ? book.placingsOf(seat.leagueId, settled)
         : H2hLeaguePolicy.order(
             H2hLeaguePolicy.table(
+              standIns: H2hLeaguePolicy.usesStandIns(
+                monthStart: seat.monthStart,
+                division: seat.division,
+                groupIndex: seat.groupIndex,
+              ),
               capacity: seat.capacity,
               members: sheet.members,
               rounds: settled,
@@ -364,6 +369,11 @@ final class GetMyH2hLeague {
     final myStandings = book != null
         ? [?book.standings(started)[reader]]
         : H2hLeaguePolicy.table(
+            standIns: H2hLeaguePolicy.usesStandIns(
+              monthStart: seat.monthStart,
+              division: seat.division,
+              groupIndex: seat.groupIndex,
+            ),
             capacity: seat.capacity,
             members: sheet.members,
             rounds: started,
