@@ -54,6 +54,11 @@ per AS (
     WHERE m.month_start = @month::date
       AND m.user_id = p.user_id
   )
+  -- NK448a: a reserve of the month is never seated.
+  AND NOT EXISTS (
+    SELECT 1 FROM gamification.h2h_reserves r
+    WHERE r.month_start = @month::date AND r.user_id = p.user_id
+  )
   GROUP BY p.user_id
 )
 SELECT user_id::text AS user_id

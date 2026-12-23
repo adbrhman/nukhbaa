@@ -55,6 +55,11 @@ WHERE mo.month_start = @month::date
   AND NOT mo.is_pilot
   AND fs.hidden_at IS NULL
   AND NOT fs.is_test
+  -- NK448a: a reserve of the month is never seated.
+  AND NOT EXISTS (
+    SELECT 1 FROM gamification.h2h_reserves r
+    WHERE r.month_start = mo.month_start AND r.user_id = p.user_id
+  )
   AND NOT EXISTS (
     SELECT 1 FROM gamification.h2h_waiting_seats ws
     WHERE ws.month_start = mo.month_start AND ws.user_id = p.user_id

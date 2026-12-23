@@ -54,6 +54,11 @@ per AS (
     ON fp.fixture_id = fx.fixture_id AND fp.participant_id = p.id
   LEFT JOIN scoring.fixture_scores s
     ON s.fixture_id = fx.fixture_id AND s.participant_id = p.id
+  -- NK448a: a reserve of the month is never seated.
+  WHERE NOT EXISTS (
+    SELECT 1 FROM gamification.h2h_reserves r
+    WHERE r.month_start = (@month::date + interval '1 month')::date AND r.user_id = p.user_id
+  )
   GROUP BY p.user_id
 )
 SELECT user_id::text AS user_id
