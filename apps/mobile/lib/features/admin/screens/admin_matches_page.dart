@@ -25,13 +25,13 @@ enum AdminMatchesSegment {
   final String label;
 }
 
-/// The rows of «المسابقات». The predictions stay here until the match's own
-/// sheet opens them (adm05b).
+// NKadm05ba_12
+/// The rows of «المسابقات».
 const List<AdminSection> adminCompetitionSections = <AdminSection>[
   AdminSection.monthlyCompetitions,
   AdminSection.champions,
   AdminSection.h2hLeague,
-  AdminSection.predictions,
+  // NKadm05ba_13
 ];
 
 /// The segment showing [section]; null when the matches page does not.

@@ -19,7 +19,7 @@ enum AdminSection {
   dashboard(icon: Icons.dashboard_rounded),
   monthlyCompetitions(icon: Icons.calendar_month_rounded),
   fixtures(icon: Icons.sports_soccer_rounded),
-  predictions(icon: Icons.rule_folder_rounded),
+  // NKadm05ba_07: the predictions are in the match's sheet.
   // countedFixtures is a tab of resultsScoring (script 124).
   resultsScoring(icon: Icons.scoreboard_rounded),
   // userNames is a tab of users (script 124: merged).

@@ -10683,3 +10683,9 @@ The owners' switches page draws no `Switch`: a card has the name, a state pill, 
 ### The matches tab's segments (script adm05ab, 2026-12-25)
 
 The matches tab no longer opens a list of six sections. `AdminMatchesPage` has a segmented control: المباريات (the fixtures page), النتائج (recording and counted results) and المسابقات, a list of monthly competitions, champions, the duels league and predictions (predictions stays there until the match sheet opens it, adm05b). The segment is kept while the panel is open; a section opened as fixtures or results lands on its segment. Presentation only: no server, contract, permission or dependency change.
+
+<!-- NKadm05ba -->
+
+### The match's sheet (script adm05ba, 2026-12-25)
+
+A fixtures row has no buttons of its own: a tap opens the match's sheet (edit, predictions, hide or show, merge, and delete set apart). Delete confirms in `showAdminConfirmSheet`. `AdminSection.predictions` and its competition and season pickers are gone; `AdminFixturePredictionsView` shows one match's predictions, opened from the sheet. Presentation only: no server, contract, permission or dependency change.

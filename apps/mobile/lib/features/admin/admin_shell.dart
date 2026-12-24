@@ -12,7 +12,7 @@ import 'admin_providers.dart';
 import 'admin_sections.dart';
 import 'screens/sections/admin_analytics_section.dart';
 import 'screens/sections/admin_home_section.dart';
-import 'screens/sections/admin_predictions_section.dart';
+// NKadm05ba_09
 import 'screens/sections/announcement_section.dart';
 import 'screens/sections/admin_counted_fixtures_section.dart';
 import 'screens/sections/audit_log_section.dart';
@@ -39,7 +39,7 @@ String adminSectionLabel(AdminSection section, AppLocalizations l10n) {
     AdminSection.dashboard => l10n.adminDashboardTab,
     AdminSection.monthlyCompetitions => l10n.adminMonthlyCompetitionsTab,
     AdminSection.fixtures => 'المباريات',
-    AdminSection.predictions => l10n.adminPredictionsTab,
+    // NKadm05ba_10
     AdminSection.resultsScoring => l10n.adminResultsScoringTab,
     AdminSection.users => l10n.adminUsersTab,
     AdminSection.announcements => 'إرسال إشعار',
@@ -178,7 +178,7 @@ class AdminShell extends StatelessWidget {
           ('المحتسبة', AdminCountedFixturesSection()),
         ],
       ),
-      AdminSection.predictions => const AdminPredictionsSection(),
+      // NKadm05ba_11
       // script 241: tabs -- the month's champion, then the Elite Cup's;
       // script 421 adds the week's for an owner seat.
       AdminSection.champions => const AdminChampionsSection(),

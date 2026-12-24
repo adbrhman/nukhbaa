@@ -38,7 +38,7 @@ List<AdminSection> adminTabSections(AdminTab tab, {required bool owner}) {
     AdminTab.matches => const <AdminSection>[
       AdminSection.fixtures,
       AdminSection.resultsScoring,
-      AdminSection.predictions,
+      // NKadm05ba_08
       AdminSection.monthlyCompetitions,
       AdminSection.champions,
       AdminSection.h2hLeague,

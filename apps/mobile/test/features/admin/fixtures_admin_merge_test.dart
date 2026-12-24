@@ -155,6 +155,11 @@ Future<void> _open(WidgetTester tester, _Server server) async {
 }
 
 Future<void> _tap(WidgetTester tester, String key) async {
+  // NKadm05ba_17
+  if (key == 'admin.matches.merge.$_copy') {
+    await tester.tap(find.byKey(const Key('admin.matches.open.$_copy')));
+    await tester.pumpAndSettle();
+  }
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
 }
@@ -168,7 +173,11 @@ void main() {
     final _Server server = _Server();
     await _open(tester, server);
 
+    // NKadm05ba_16: the actions are in the row's sheet.
+    await _tap(tester, 'admin.matches.open.$_test');
     expect(find.byKey(const Key('admin.matches.merge.$_test')), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     await _tap(tester, 'admin.matches.merge.$_copy');
     expect(find.byKey(const Key('admin.merge.dialog')), findsOneWidget);
     expect(server.to('/admin/fixtures/$_copy/copies'), hasLength(1));

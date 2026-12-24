@@ -63,6 +63,13 @@ final class _Server {
         _fixture(_test, 'Test', 18),
       ]);
     }
+    // NKadm05ba_14
+    if (path == '/admin/fixtures/$_real/predictions') {
+      return _json(<Object?>[]);
+    }
+    if (request.method == 'DELETE') {
+      return _json(<String, Object?>{'schema_version': 1, 'removed': true});
+    }
     if (path == '/admin/fixture-visibility') {
       final Map<String, Object?> body =
           jsonDecode(request.body) as Map<String, Object?>;
@@ -120,6 +127,65 @@ Future<void> _tap(WidgetTester tester, String key) async {
 }
 
 void main() {
+  // NKadm05ba_15
+  testWidgets('a row opens its sheet; a test match has no merge', (
+    tester,
+  ) async {
+    final _Server server = _Server();
+    await _open(tester, server);
+    expect(find.byKey(const Key('admin.matches.sheet')), findsNothing);
+
+    await _tap(tester, 'admin.matches.open.$_test');
+    expect(find.byKey(const Key('admin.matches.edit.$_test')), findsOneWidget);
+    expect(find.byKey(const Key('admin.matches.merge.$_test')), findsNothing);
+  });
+
+  testWidgets('the sheet opens the match\'s predictions', (tester) async {
+    final _Server server = _Server();
+    await _open(tester, server);
+
+    await _tap(tester, 'admin.matches.open.$_real');
+    await _tap(tester, 'admin.matches.predictions.$_real');
+
+    expect(server.to('/admin/fixtures/$_real/predictions'), hasLength(1));
+  });
+
+  testWidgets('deleting asks in a sheet and sends only when confirmed', (
+    tester,
+  ) async {
+    final _Server server = _Server();
+    await _open(tester, server);
+    const String path = '/seasons/m-10/fixtures/$_real';
+
+    await _tap(tester, 'admin.matches.open.$_real');
+    await _tap(tester, 'admin.matches.delete.$_real');
+    await _tap(tester, 'admin.confirm.cancel');
+    expect(server.to(path), isEmpty);
+
+    await _tap(tester, 'admin.matches.open.$_real');
+    await _tap(tester, 'admin.matches.delete.$_real');
+    await _tap(tester, 'admin.confirm.ok');
+    expect(server.to(path).single.method, 'DELETE');
+  });
+
+  testWidgets('the sheet holds up on a phone at text x2', (tester) async {
+    final _Server server = _Server();
+    await _open(tester, server);
+    tester.view.physicalSize = const Size(360, 800);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+
+    final Finder row = find.byKey(const Key('admin.matches.open.$_real'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('admin.matches.sheet')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('opens on the month with every fixture, hidden and test ones '
       'flagged, and the filters narrow the list', (tester) async {
     final _Server server = _Server();
@@ -157,6 +223,7 @@ void main() {
     final _Server server = _Server();
     await _open(tester, server);
 
+    await _tap(tester, 'admin.matches.open.$_real'); // NKadm05ba_real
     await _tap(tester, 'admin.matches.toggle.$_real');
     expect(find.byKey(const Key('admin.matches.bulkConfirm')), findsOneWidget);
     expect(find.textContaining('Real'), findsWidgets);
@@ -176,6 +243,7 @@ void main() {
       findsNWidgets(2),
     );
 
+    await _tap(tester, 'admin.matches.open.$_hidden'); // NKadm05ba_hidden
     await _tap(tester, 'admin.matches.toggle.$_hidden');
     expect(
       jsonDecode(server.to('/admin/fixture-visibility').last.body),

@@ -2,7 +2,7 @@
 ///
 /// الإضافة والتعديل والحذف والإخفاء أزرار هنا، لا أقسام مستقلة في القائمة:
 /// قائمة مباريات الشهر، ومرشّح «الكل | ظاهرة | مخفية | تجريبية»، وإخفاء
-/// مباراة أو إظهارها من سطرها فورًا، وتحديد عدة مباريات (أو كل ما يعرضه
+/// مباراة أو إظهارها من ورقتها، وتحديد عدة مباريات (أو كل ما يعرضه
 /// المرشّح) لإخفائها أو إظهارها دفعة واحدة بعد تأكيد.
 ///
 /// الحماية في الخادم لا هنا (الترحيل 0098): المخفية لا تصل إلى لاعب ولا
@@ -20,6 +20,10 @@ import '../../../../core/design/app_tokens.dart';
 import '../../../../core/error/error_presenter.dart';
 import '../../../../core/time/riyadh_day_turnover.dart';
 import '../../../../core/ui/app_badge.dart';
+// NKadm05ba_01
+import '../../widgets/admin_confirm_sheet.dart';
+import '../../widgets/admin_fixture_sheet.dart';
+import 'admin_predictions_section.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../competition/competition_providers.dart';
 import '../../admin_providers.dart';
@@ -369,18 +373,8 @@ class _FixturesAdminSectionState extends ConsumerState<FixturesAdminSection> {
                       _selected.remove(fixture.fixtureId);
                     }
                   }),
-                  onEdit: () => _openEdit(seasonId, fixture),
-                  // Hiding asks first, as a selection does (audit L-11);
-                  // showing back is harmless and immediate.
-                  onToggleHidden: () => fixture.hidden
-                      ? _setHidden(seasonId, [fixture.fixtureId], hidden: false)
-                      : _confirmBulk(seasonId, [fixture], hidden: true),
-                  onDelete: () => _confirmDelete(seasonId, fixture),
-                  // A copy of a match is merged into the copy kept
-                  // (script 95); a test fixture never is.
-                  onMerge: fixture.isTest
-                      ? null
-                      : () => _openMerge(seasonId, fixture),
+                  // NKadm05ba_02: the actions are in the match's sheet.
+                  onOpen: () => _openSheet(seasonId, fixture),
                 ),
                 const SizedBox(height: AppSpacing.sm),
               ],
@@ -470,37 +464,69 @@ class _FixturesAdminSectionState extends ConsumerState<FixturesAdminSection> {
     ], hidden: hidden);
   }
 
+  // NKadm05ba_03
+  /// The match's sheet; what was picked there runs once it has closed.
+  Future<void> _openSheet(String seasonId, SeasonFixtureCardDto fixture) async {
+    final AdminFixtureAction? action = await showAdminFixtureSheet(
+      context,
+      fixtureId: fixture.fixtureId,
+      title: _title(fixture),
+      subtitle: _kickoffLine(context, fixture),
+      hidden: fixture.hidden,
+      // A test fixture is never merged (script 95).
+      canMerge: !fixture.isTest,
+    );
+    if (action == null || !mounted) return;
+    switch (action) {
+      case AdminFixtureAction.edit:
+        await _openEdit(seasonId, fixture);
+      case AdminFixtureAction.predictions:
+        await _openPredictions(fixture);
+      case AdminFixtureAction.toggleHidden:
+        // Hiding asks first, as a selection does (audit L-11); showing back
+        // is harmless and immediate.
+        if (fixture.hidden) {
+          await _setHidden(seasonId, [fixture.fixtureId], hidden: false);
+        } else {
+          await _confirmBulk(seasonId, [fixture], hidden: true);
+        }
+      case AdminFixtureAction.merge:
+        await _openMerge(seasonId, fixture);
+      case AdminFixtureAction.delete:
+        await _confirmDelete(seasonId, fixture);
+    }
+  }
+
+  Future<void> _openPredictions(SeasonFixtureCardDto fixture) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => _AdminSubPage(
+            title: 'التوقعات',
+            child: AdminFixturePredictionsView(
+              fixtureId: fixture.fixtureId,
+              title: _title(fixture),
+            ),
+          ),
+        ),
+      );
+
   Future<void> _confirmDelete(
     String seasonId,
     SeasonFixtureCardDto fixture,
   ) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        key: const Key('admin.matches.deleteConfirm'),
-        title: Text(l10n.adminRemoveFixtureFromSeasonButton),
-        content: Text(
-          l10n.adminRemoveFixtureFromSeasonConfirm(
-            fixture.homeTeam ?? '',
-            fixture.awayTeam ?? '',
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            key: const Key('admin.matches.deleteConfirm.cancel'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.adminRemoveFixtureCancelButton),
-          ),
-          TextButton(
-            key: const Key('admin.matches.deleteConfirm.ok'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.adminRemoveFixtureFromSeasonButton),
-          ),
-        ],
+    // NKadm05ba_04
+    final String? confirmed = await showAdminConfirmSheet(
+      context,
+      title: l10n.adminRemoveFixtureFromSeasonButton,
+      impact: l10n.adminRemoveFixtureFromSeasonConfirm(
+        fixture.homeTeam ?? '',
+        fixture.awayTeam ?? '',
       ),
+      confirmLabel: l10n.adminRemoveFixtureFromSeasonButton,
+      destructive: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed == null || !mounted) return;
     await ref
         .read(removeFixtureControllerProvider.notifier)
         .remove(seasonId: seasonId, fixtureId: fixture.fixtureId);
@@ -705,44 +731,38 @@ class _DayHeader extends StatelessWidget {
   }
 }
 
-/// One fixture of the list: its teams, kickoff and flags, a selection box
-/// and its actions (merging since script 95).
+/// The kickoff and the league under a match's name.
+String _kickoffLine(BuildContext context, SeasonFixtureCardDto fixture) {
+  final DateTime? kickoff = DateTime.tryParse(
+    fixture.kickoffAt ?? '',
+  )?.toUtc().add(const Duration(hours: 3));
+  // NK299_11 Riyadh's 24-hour clock (script 299).
+  final String? league = fixture.leagueName;
+  if (kickoff == null) return league ?? '';
+  final String locale = Localizations.localeOf(context).toString();
+  final String when =
+      '${intl.DateFormat('EEEE d MMMM', locale).format(kickoff)} - '
+      '${intl.DateFormat.Hm(locale).format(kickoff)}';
+  return league == null ? when : '$when · $league';
+}
+
+// NKadm05ba_05
+/// One fixture of the list: a selection box, and its teams, kickoff and
+/// flags; a tap on them opens its sheet (adm05ba).
 class _FixtureRow extends StatelessWidget {
   const _FixtureRow({
     required this.fixture,
     required this.selected,
     required this.enabled,
     required this.onSelected,
-    required this.onEdit,
-    required this.onToggleHidden,
-    required this.onDelete,
-    required this.onMerge,
+    required this.onOpen,
   });
 
   final SeasonFixtureCardDto fixture;
   final bool selected;
   final bool enabled;
   final ValueChanged<bool> onSelected;
-  final VoidCallback onEdit;
-  final VoidCallback onToggleHidden;
-  final VoidCallback onDelete;
-
-  /// Merges this copy into another; null for a test fixture.
-  final VoidCallback? onMerge;
-
-  String _kickoffLine(BuildContext context) {
-    final DateTime? kickoff = DateTime.tryParse(
-      fixture.kickoffAt ?? '',
-    )?.toUtc().add(const Duration(hours: 3));
-    // NK299_11 Riyadh's 24-hour clock (script 299).
-    final String? league = fixture.leagueName;
-    if (kickoff == null) return league ?? '';
-    final String locale = Localizations.localeOf(context).toString();
-    final String when =
-        '${intl.DateFormat('EEEE d MMMM', locale).format(kickoff)} - '
-        '${intl.DateFormat.Hm(locale).format(kickoff)}';
-    return league == null ? when : '$when · $league';
-  }
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -751,102 +771,82 @@ class _FixtureRow extends StatelessWidget {
     return AdminCard(
       key: Key('admin.matches.row.$id'),
       padding: const EdgeInsets.all(AppSpacing.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Checkbox(
-                key: Key('admin.matches.select.$id'),
-                semanticLabel: _title(fixture),
-                value: selected,
-                onChanged: enabled
-                    ? (bool? value) => onSelected(value ?? false)
-                    : null,
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      _title(fixture),
-                      style: context.text.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: fixture.hidden ? t.textMuted : t.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      _kickoffLine(context),
-                      style: context.text.bodySmall?.copyWith(
-                        color: t.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Checkbox(
+            key: Key('admin.matches.select.$id'),
+            semanticLabel: _title(fixture),
+            value: selected,
+            onChanged: enabled
+                ? (bool? value) => onSelected(value ?? false)
+                : null,
           ),
-          if (fixture.hidden || fixture.isTest)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: AppSpacing.xl,
-                top: AppSpacing.xs,
-              ),
-              child: Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: <Widget>[
-                  if (fixture.hidden)
-                    const AppBadge(
-                      key: Key('admin.matches.hiddenBadge'),
-                      label: adminFixtureHiddenLabel,
-                      tone: AppBadgeTone.danger,
-                      icon: Icons.visibility_off_outlined,
-                    ),
-                  if (fixture.isTest)
-                    const AppBadge(
-                      key: Key('admin.matches.testBadge'),
-                      label: adminFixtureTestLabel,
-                      tone: AppBadgeTone.gold,
-                      icon: Icons.science_outlined,
-                    ),
-                ],
+          Expanded(
+            // Transparent: the card's colour would hide the ink.
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: Key('admin.matches.open.$id'),
+                onTap: enabled ? onOpen : null,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              _title(fixture),
+                              style: context.text.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: fixture.hidden
+                                    ? t.textMuted
+                                    : t.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              _kickoffLine(context, fixture),
+                              style: context.text.bodySmall?.copyWith(
+                                color: t.textSecondary,
+                              ),
+                            ),
+                            if (fixture.hidden || fixture.isTest)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: AppSpacing.xs,
+                                ),
+                                child: Wrap(
+                                  spacing: AppSpacing.xs,
+                                  runSpacing: AppSpacing.xs,
+                                  children: <Widget>[
+                                    if (fixture.hidden)
+                                      const AppBadge(
+                                        key: Key('admin.matches.hiddenBadge'),
+                                        label: adminFixtureHiddenLabel,
+                                        tone: AppBadgeTone.danger,
+                                        icon: Icons.visibility_off_outlined,
+                                      ),
+                                    if (fixture.isTest)
+                                      const AppBadge(
+                                        key: Key('admin.matches.testBadge'),
+                                        label: adminFixtureTestLabel,
+                                        tone: AppBadgeTone.gold,
+                                        icon: Icons.science_outlined,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.more_vert_rounded, color: t.textSecondary),
+                    ],
+                  ),
+                ),
               ),
             ),
-          Wrap(
-            alignment: WrapAlignment.end,
-            children: <Widget>[
-              TextButton.icon(
-                key: Key('admin.matches.edit.$id'),
-                onPressed: enabled ? onEdit : null,
-                icon: const Icon(Icons.edit_calendar_outlined),
-                label: const Text('تعديل'),
-              ),
-              TextButton.icon(
-                key: Key('admin.matches.toggle.$id'),
-                onPressed: enabled ? onToggleHidden : null,
-                icon: Icon(
-                  fixture.hidden
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                ),
-                label: Text(fixture.hidden ? 'إظهار' : 'إخفاء'),
-              ),
-              if (onMerge case final VoidCallback merge)
-                TextButton.icon(
-                  key: Key('admin.matches.merge.$id'),
-                  onPressed: enabled ? merge : null,
-                  icon: const Icon(Icons.merge_type_rounded),
-                  label: const Text('دمج'),
-                ),
-              TextButton.icon(
-                key: Key('admin.matches.delete.$id'),
-                onPressed: enabled ? onDelete : null,
-                icon: Icon(Icons.delete_outline_rounded, color: t.error),
-                label: Text('حذف', style: TextStyle(color: t.errorText)),
-              ),
-            ],
           ),
         ],
       ),

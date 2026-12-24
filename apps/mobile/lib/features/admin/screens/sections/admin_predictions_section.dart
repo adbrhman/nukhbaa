@@ -6,130 +6,82 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/design/app_spacing.dart';
 import '../../../../core/design/app_tokens.dart';
-import '../../../../core/error/error_presenter.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../admin_providers.dart';
-import '../../widgets/admin_pickers.dart';
 import '../../widgets/admin_ui_kit.dart';
 
-/// التوقعات — تصفّح كل التوقعات المسجّلة لمباراة واحدة، قبل احتسابها أو
-/// بعده. مبني على قراءة الأدمن الخام (`GET /admin/fixtures/{id}/predictions`)
-/// بلا اشتراط أن تكون المباراة محتسبة، على عكس تقرير المباراة في قسم
-/// "النتائج والاحتساب" الذي يستلزم الاحتساب أولاً.
-class AdminPredictionsSection extends ConsumerStatefulWidget {
-  const AdminPredictionsSection({super.key});
+// NKadm05ba_06
+/// One match's predictions, before or after scoring, opened from the match's
+/// sheet (adm05ba). Reads `GET /admin/fixtures/{id}/predictions`.
+class AdminFixturePredictionsView extends ConsumerStatefulWidget {
+  const AdminFixturePredictionsView({
+    super.key,
+    required this.fixtureId,
+    required this.title,
+  });
+
+  final String fixtureId;
+
+  /// The match, as its row names it.
+  final String title;
 
   @override
-  ConsumerState<AdminPredictionsSection> createState() =>
-      _AdminPredictionsSectionState();
+  ConsumerState<AdminFixturePredictionsView> createState() =>
+      _AdminFixturePredictionsViewState();
 }
 
-class _AdminPredictionsSectionState
-    extends ConsumerState<AdminPredictionsSection> {
-  String? _competitionId;
-  String? _seasonId;
-  String? _fixtureId;
-
-  void _loadPredictions() {
-    final fixtureId = _fixtureId;
-    if (fixtureId == null) return;
-    ref
-        .read(adminFixturePredictionsControllerProvider.notifier)
-        .load(fixtureId);
+class _AdminFixturePredictionsViewState
+    extends ConsumerState<AdminFixturePredictionsView> {
+  @override
+  void initState() {
+    super.initState();
+    // A provider is not changed while the tree builds.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _load();
+    });
   }
+
+  void _load() => ref
+      .read(adminFixturePredictionsControllerProvider.notifier)
+      .load(widget.fixtureId);
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final AppLocalizations l10n = AppLocalizations.of(context);
     final AsyncValue<List<FixturePredictionDto>>? state = ref.watch(
       adminFixturePredictionsControllerProvider,
     );
-    final bool inFlight = state is AsyncLoading<List<FixturePredictionDto>>;
-    final bool canLoad = !inFlight && _fixtureId != null;
 
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        AdminSectionHeader(
-          title: l10n.adminPredictionsTab,
-          subtitle: l10n.adminPredictionsSubtitle,
-        ),
-        AdminCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              CompetitionPickerField(
-                key: const Key('admin.predictions.competitionField'),
-                fieldKey: const Key('admin.predictions.competitionField.field'),
-                label: l10n.adminSelectCompetitionLabel,
-                enabled: !inFlight,
-                selectedId: _competitionId,
-                onSelected: (CompetitionDto competition) => setState(() {
-                  _competitionId = competition.id;
-                  _seasonId = null;
-                  _fixtureId = null;
-                }),
-              ),
-              if (_competitionId != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                SeasonPickerField(
-                  competitionId: _competitionId!,
-                  enabled: !inFlight,
-                  selectedId: _seasonId,
-                  onSelected: (String seasonId) => setState(() {
-                    _seasonId = seasonId;
-                    _fixtureId = null;
-                  }),
-                ),
-              ],
-              if (_seasonId != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                SeasonFixturePickerField(
-                  keyPrefix: 'admin.predictions',
-                  seasonId: _seasonId!,
-                  enabled: !inFlight,
-                  selectedId: _fixtureId,
-                  onSelected: (SeasonFixtureCardDto fixture) => setState(() {
-                    _fixtureId = fixture.fixtureId;
-                  }),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              if (state is AsyncError<List<FixturePredictionDto>>)
-                AdminErrorBanner(
-                  key: const Key('admin.predictions.error'),
-                  message: ErrorPresenter.messageOf(state.error),
-                ),
-              const SizedBox(height: AppSpacing.md),
-              AdminPrimaryButton(
-                key: const Key('admin.predictions.load'),
-                label: l10n.adminLoadPredictionsButton,
-                icon: Icons.rule_folder_rounded,
-                loading: inFlight,
-                onPressed: canLoad ? _loadPredictions : null,
-              ),
-            ],
-          ),
-        ),
-        if (state is AsyncData<List<FixturePredictionDto>>) ...[
-          const SizedBox(height: AppSpacing.md),
-          if (state.value.isEmpty)
+      children: <Widget>[
+        AdminSectionHeader(title: widget.title),
+        switch (state) {
+          AsyncData<List<FixturePredictionDto>>(:final value)
+              when value.isEmpty =>
             AdminCard(
               child: AdminEmptyState(
                 icon: Icons.rule_folder_rounded,
                 title: l10n.adminPredictionsEmpty,
               ),
-            )
-          else
-            Column(
-              children: [
-                for (final prediction in state.value) ...[
-                  _PredictionRowCard(prediction: prediction),
-                  const SizedBox(height: AppSpacing.sm),
-                ],
-              ],
             ),
-        ],
+          AsyncData<List<FixturePredictionDto>>(:final value) => Column(
+            children: <Widget>[
+              for (final FixturePredictionDto prediction in value) ...<Widget>[
+                _PredictionRowCard(prediction: prediction),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+            ],
+          ),
+          AsyncError<List<FixturePredictionDto>>(:final error) =>
+            AdminFailureCard(
+              title: 'تعذّر تحميل التوقعات',
+              error: error,
+              onRetry: _load,
+              retryKey: const Key('admin.predictions.retry'),
+            ),
+          _ => const AdminSkeletonRows(),
+        },
       ],
     );
   }
