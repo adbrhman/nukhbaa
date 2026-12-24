@@ -10689,3 +10689,9 @@ The matches tab no longer opens a list of six sections. `AdminMatchesPage` has a
 ### The match's sheet (script adm05ba, 2026-12-25)
 
 A fixtures row has no buttons of its own: a tap opens the match's sheet (edit, predictions, hide or show, merge, and delete set apart). Delete confirms in `showAdminConfirmSheet`. `AdminSection.predictions` and its competition and season pickers are gone; `AdminFixturePredictionsView` shows one match's predictions, opened from the sheet. Presentation only: no server, contract, permission or dependency change.
+
+<!-- NKadm05bb -->
+
+### The matches tab's results page (script adm05bb, 2026-12-25)
+
+النتائج is one page (`AdminResultsPage`), not two tabs: the running scores, the matches waiting for a result (a tap opens the result sheet), a button to the full recording form (any month, corrections, the players' report) as its own page, then the counted matches. A failed read offers a retry. Presentation only: no server, contract, permission or dependency change.

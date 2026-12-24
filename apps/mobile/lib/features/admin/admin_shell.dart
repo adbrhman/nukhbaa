@@ -10,11 +10,12 @@ import '../../l10n/app_localizations.dart';
 import '../auth/session_controller.dart';
 import 'admin_providers.dart';
 import 'admin_sections.dart';
+// NKadm05bb_03
+import 'screens/admin_results_page.dart';
 import 'screens/sections/admin_analytics_section.dart';
 import 'screens/sections/admin_home_section.dart';
 // NKadm05ba_09
 import 'screens/sections/announcement_section.dart';
-import 'screens/sections/admin_counted_fixtures_section.dart';
 import 'screens/sections/audit_log_section.dart';
 import 'screens/sections/champion_admin_section.dart';
 import 'screens/sections/cup_champions_admin_section.dart';
@@ -27,7 +28,6 @@ import 'screens/sections/h2h_admin_section.dart';
 import 'screens/sections/ledger_lookup_section.dart';
 import 'screens/sections/new_players_section.dart';
 import 'screens/sections/owner_center_section.dart';
-import 'screens/sections/results_scoring_section.dart';
 import 'screens/sections/shared_devices_section.dart';
 import 'screens/sections/user_names_section.dart';
 import 'screens/sections/user_sanction_section.dart';
@@ -170,14 +170,8 @@ class AdminShell extends StatelessWidget {
       AdminSection.support => const AdminSupportSection(),
       AdminSection.ledger => const LedgerLookupSection(),
       AdminSection.fixtures => const FixturesAdminSection(),
-      // script 124: tabs -- recording results, then the counted matches.
-      AdminSection.resultsScoring => const AdminTabbedSection(
-        name: 'results',
-        tabs: <(String, Widget)>[
-          ('تسجيل النتائج', ResultsScoringSection()),
-          ('المحتسبة', AdminCountedFixturesSection()),
-        ],
-      ),
+      // NKadm05bb_02: one page, the waiting matches then the counted ones.
+      AdminSection.resultsScoring => const AdminResultsPage(),
       // NKadm05ba_11
       // script 241: tabs -- the month's champion, then the Elite Cup's;
       // script 421 adds the week's for an owner seat.

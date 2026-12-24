@@ -84,7 +84,8 @@ Future<void> _back(WidgetTester tester) async {
 }
 
 const String _add = 'admin.matches.add';
-const String _results = 'admin.results.tabs';
+// NKadm05bb_09
+const String _results = 'admin.results.page';
 const String _list = 'admin.tabMenu.matches';
 
 void main() {

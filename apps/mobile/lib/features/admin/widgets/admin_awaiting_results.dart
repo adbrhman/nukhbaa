@@ -16,7 +16,16 @@ import 'admin_ui_kit.dart';
 /// the menu count ([fixturesAwaitingResult]) -- each filling the form below
 /// with its league, month and match. Nothing shows when none waits.
 class AdminAwaitingResults extends ConsumerWidget {
-  const AdminAwaitingResults({super.key, required this.onPick, this.now});
+  const AdminAwaitingResults({
+    super.key,
+    required this.onPick,
+    this.now,
+    this.subtitle = 'اضغط مباراة لتعبئة النموذج بها',
+  });
+
+  // NKadm05bb_04
+  /// What a tap on a match does, in words.
+  final String subtitle;
 
   /// Called with the tapped match.
   final ValueChanged<CurrentMonthFixtureItemDto> onPick;
@@ -47,7 +56,8 @@ class AdminAwaitingResults extends ConsumerWidget {
           children: [
             AdminSectionHeader(
               title: 'بانتظار النتيجة (${items.length})',
-              subtitle: 'اضغط مباراة لتعبئة النموذج بها',
+              // NKadm05bb_05
+              subtitle: subtitle,
             ),
             for (final CurrentMonthFixtureItemDto item in items)
               // A ListTile paints its ink on the nearest Material; the card's
