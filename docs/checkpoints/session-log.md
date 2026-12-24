@@ -1625,3 +1625,4 @@ packages/application/test/group/get_group_duel_standings_test.dart | analyze, im
 - 2026-12-24 [script egr03a] NKegr03a تسجيل قراءة egr03 وقياس القاعدة ونقطة التوقف؛ وثائق فقط | اختبار: لا ينطبق | الدفع غير مؤكد
 - 2026-12-24 08:14 PST [script adm00] NKadm00 خطة إعادة تصميم الإدارة ونقطة الاستئناف؛ وثائق فقط | الملف: docs/handoff/admin-redesign-plan.md | اختبار: لا ينطبق | التالي: adm01a | NKadm00
 - 2026-12-24 [script adm01a] NKadm01a مكوّن حبة الحالة AdminStatusPill (نقطة + «يعمل/موقوف») في عدّة الإدارة؛ عرض فقط، لا SQL | الملف: admin_ui_kit.dart | اختبار: admin_status_pill_test.dart | التالي: adm01b | NKadm01a
+- 2026-12-24 [script adm01b] NKadm01b ورقة تأكيد الإدارة showAdminConfirmSheet (أثر، سبب، ضغط 1.5 ثانية مع تأكيدين لقارئ الشاشة ولوحة المفاتيح)؛ عرض فقط، لا SQL | الملف: admin_confirm_sheet.dart | اختبار: admin_confirm_sheet_test.dart | التالي: adm01c | NKadm01b
