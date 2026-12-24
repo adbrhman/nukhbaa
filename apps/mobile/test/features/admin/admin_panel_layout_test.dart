@@ -85,9 +85,7 @@ void main() {
     _phone(tester);
     await tester.pumpWidget(_app(const AdminHubScreen()));
     await tester.pumpAndSettle();
-    final AppLocalizations l10n = AppLocalizations.of(
-      tester.element(find.byType(AdminHubScreen)),
-    );
+    // NKadm07a_t3
 
     final Finder tile = find.byKey(const Key('admin.dashboard.quick.users'));
     await tester.ensureVisible(tile);
@@ -106,7 +104,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AdminHubScreen), findsOneWidget);
-    expect(_title(l10n.adminDashboardTab), findsOneWidget);
+    expect(_title('إدارة النخبة'), findsOneWidget);
     expect(find.byKey(const Key('admin.tabMenu.players')), findsNothing);
   });
 

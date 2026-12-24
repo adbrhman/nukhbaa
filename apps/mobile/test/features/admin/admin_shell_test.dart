@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:contracts/contracts.dart';
+// NKadm07a_t1
+import 'package:intl/intl.dart' as intl;
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/admin/admin_hub_screen.dart';
 import 'package:mobile/features/admin/screens/admin_matches_page.dart';
@@ -145,20 +147,18 @@ void main() {
       _phone(tester);
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
-      final AppLocalizations l10n = AppLocalizations.of(
-        tester.element(find.byType(AdminHubScreen)),
-      );
+      // NKadm07a_t0
 
       expect(find.byType(AdminBottomBar), findsOneWidget);
       expect(find.byType(AdminSideRail), findsNothing);
       expect(find.byIcon(Icons.menu), findsNothing);
-      expect(_title(l10n.adminDashboardTab), findsOneWidget);
+      expect(_title('إدارة النخبة'), findsOneWidget);
 
       await _tap(tester, _tab(AdminTab.matches));
       expect(_title(AdminTab.matches.label), findsOneWidget);
 
       await _back(tester);
-      expect(_title(l10n.adminDashboardTab), findsOneWidget);
+      expect(_title('إدارة النخبة'), findsOneWidget);
       expect(find.byKey(const Key('admin.tabMenu.matches')), findsNothing);
     });
 
@@ -175,9 +175,7 @@ void main() {
             ),
       );
       await tester.pumpAndSettle();
-      final AppLocalizations l10n = AppLocalizations.of(
-        tester.element(find.byType(AdminHubScreen)),
-      );
+      // NKadm07a_t0
 
       await _tap(tester, _tab(AdminTab.players));
       // NKadm06a_t4
@@ -190,10 +188,42 @@ void main() {
       expect(find.byKey(const Key('admin.tabMenu.players')), findsOneWidget);
 
       await _back(tester);
-      expect(_title(l10n.adminDashboardTab), findsOneWidget);
+      expect(_title('إدارة النخبة'), findsOneWidget);
 
       await _back(tester);
       expect(find.byType(AdminHubScreen), findsNothing);
+    });
+
+    // NKadm07a_t2
+    testWidgets('the home bar names the panel and the Riyadh day', (
+      tester,
+    ) async {
+      _phone(tester);
+      // 22:00 UTC on the 24th is already the 25th in Riyadh.
+      await tester.pumpWidget(
+        _host(
+          scale: 2,
+          home: AdminHubScreen(now: () => DateTime.utc(2026, 12, 24, 22)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final Finder head = find.byKey(const Key('admin.hub.homeTitle'));
+      final String locale = Localizations.localeOf(
+        tester.element(head),
+      ).toString();
+      final String day = intl.DateFormat(
+        'EEEE d MMMM',
+        locale,
+      ).format(DateTime.utc(2026, 12, 25));
+
+      expect(_title('إدارة النخبة'), findsOneWidget);
+      expect(_title(day), findsOneWidget);
+      expect(tester.getSize(head).height, lessThanOrEqualTo(kToolbarHeight));
+      expect(tester.takeException(), isNull);
+
+      await _tap(tester, _tab(AdminTab.matches));
+      expect(head, findsNothing);
+      expect(_title(AdminTab.matches.label), findsOneWidget);
     });
 
     testWidgets('each tab keeps its scroll', (tester) async {

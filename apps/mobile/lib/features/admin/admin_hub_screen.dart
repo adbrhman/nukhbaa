@@ -16,6 +16,8 @@ import 'admin_tabs.dart';
 import 'screens/admin_matches_page.dart';
 import 'screens/admin_players_page.dart';
 import 'screens/sections/hidden_accounts_section.dart';
+// NKadm07a_01
+import 'widgets/admin_home_title.dart';
 import 'widgets/admin_tab_nav.dart';
 
 /// نقطة الدخول العليا للوحة الأدمن: أربعة تبويبات ([AdminBottomBar] على
@@ -23,7 +25,11 @@ import 'widgets/admin_tab_nav.dart';
 /// (adm02bb). الرئيسية تفتح قسمها مباشرة، وغيرها تعرض قائمة أقسامها
 /// ([AdminTabMenu])، والقسم المختار يرسمه [AdminShell].
 class AdminHubScreen extends ConsumerStatefulWidget {
-  const AdminHubScreen({super.key, this.initialSection});
+  const AdminHubScreen({super.key, this.initialSection, this.now});
+
+  // NKadm07a_02
+  /// The clock of the home page's head; null reads the real time.
+  final DateTime Function()? now;
 
   /// The section opened first; the home page when null, whatever the role
   /// (adm02c). A push about the support inbox opens «رسائل الدعم» (script
@@ -197,7 +203,10 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
         key: const Key('admin.hub.scaffold'),
         backgroundColor: t.background,
         appBar: AppBar(
-          title: Text(page == null ? tab.label : adminSectionLabel(page, l10n)),
+          // NKadm07a_03
+          title: page == AdminSection.dashboard
+              ? AdminHomeTitle(now: (widget.now ?? DateTime.now)())
+              : Text(page == null ? tab.label : adminSectionLabel(page, l10n)),
         ),
         bottomNavigationBar: isMobile
             ? Consumer(
