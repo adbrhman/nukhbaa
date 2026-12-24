@@ -10677,3 +10677,9 @@ Between the search and the groups, `OwnerHealthCard` shows the open errors (crit
 ### The owners' switch cards (script adm03ca, 2026-12-25)
 
 The owners' switches page draws no `Switch`: a card has the name, a state pill, what the switch does now, its last change and one button. Every change goes through `showAdminConfirmSheet` with a reason. Stopping predictions, and setting the app mode to read only or closed, are critical: held for 1.5 s (two confirms for a screen reader), in a red line, predictions first. Going back to normal is not held. The duels page switches and the build floor follow in adm03cb. Presentation only: no server, contract, permission or dependency change.
+
+<!-- NKadm05ab -->
+
+### The matches tab's segments (script adm05ab, 2026-12-25)
+
+The matches tab no longer opens a list of six sections. `AdminMatchesPage` has a segmented control: المباريات (the fixtures page), النتائج (recording and counted results) and المسابقات, a list of monthly competitions, champions, the duels league and predictions (predictions stays there until the match sheet opens it, adm05b). The segment is kept while the panel is open; a section opened as fixtures or results lands on its segment. Presentation only: no server, contract, permission or dependency change.

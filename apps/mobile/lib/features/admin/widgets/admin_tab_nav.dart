@@ -221,10 +221,15 @@ class AdminTabMenu extends StatelessWidget {
     required this.labelOf,
     required this.onOpen,
     this.counts = const <AdminSection, int>{},
+    this.sections,
   });
 
   final AdminTab tab;
   final bool owner;
+
+  // NKadm05ab_03
+  /// The rows to list; all of the tab's sections when null.
+  final List<AdminSection>? sections;
 
   /// The section's name, as the page's title says it.
   final String Function(AdminSection section) labelOf;
@@ -236,7 +241,8 @@ class AdminTabMenu extends StatelessWidget {
     return ListView(
       key: Key('admin.tabMenu.${tab.name}'),
       children: <Widget>[
-        for (final AdminSection section in adminTabSections(tab, owner: owner))
+        for (final AdminSection section
+            in sections ?? adminTabSections(tab, owner: owner))
           AdminSectionRow(
             key: Key('admin.tabMenu.section.${section.name}'),
             title: labelOf(section),

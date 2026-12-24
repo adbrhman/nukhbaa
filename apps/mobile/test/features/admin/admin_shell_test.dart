@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:contracts/contracts.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/admin/admin_hub_screen.dart';
+import 'package:mobile/features/admin/screens/admin_matches_page.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
 import 'package:mobile/features/admin/admin_sections.dart';
 import 'package:mobile/features/admin/admin_support_providers.dart';
@@ -191,7 +192,7 @@ void main() {
 
     testWidgets('each tab keeps its scroll', (tester) async {
       // Short enough that the home page and the matches list both scroll.
-      _phone(tester, height: 400);
+      _phone(tester, height: 360);
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
       const String home = 'admin.dashboard.scroll';
@@ -203,6 +204,8 @@ void main() {
       expect(homeOffset, greaterThan(0));
 
       await _tap(tester, _tab(AdminTab.matches));
+      // NKadm05ab_04: the competitions segment holds the tab's list.
+      await _tap(tester, find.byKey(const Key('admin.matches.segment.2')));
       expect(_offset(tester, matches), 0);
       await tester.drag(find.byKey(const Key(matches)), const Offset(0, -200));
       await tester.pumpAndSettle();
@@ -226,10 +229,14 @@ void main() {
       for (final AdminTab tab in adminTabs(owner: false)) {
         if (tab == AdminTab.home) continue;
         await _tap(tester, _tab(tab));
-        for (final AdminSection section in adminTabSections(
-          tab,
-          owner: false,
-        )) {
+        // NKadm05ab_05
+        if (tab == AdminTab.matches) {
+          await _tap(tester, find.byKey(const Key('admin.matches.segment.2')));
+        }
+        for (final AdminSection section
+            in tab == AdminTab.matches
+                ? adminCompetitionSections
+                : adminTabSections(tab, owner: false)) {
           await tester.scrollUntilVisible(
             _row(section),
             100,

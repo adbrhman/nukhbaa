@@ -13,6 +13,7 @@ import 'admin_nav_counts.dart';
 import 'admin_sections.dart';
 import 'admin_shell.dart';
 import 'admin_tabs.dart';
+import 'screens/admin_matches_page.dart';
 import 'screens/sections/hidden_accounts_section.dart';
 import 'widgets/admin_tab_nav.dart';
 
@@ -35,14 +36,39 @@ class AdminHubScreen extends ConsumerStatefulWidget {
 class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
   // NKadm02bb
   /// The section on screen; null while [_menuTab]'s list of sections is.
-  late AdminSection? _section = widget.initialSection ?? AdminSection.dashboard;
+  AdminSection? _section = AdminSection.dashboard;
 
   /// The tab whose list shows while [_section] is null.
   AdminTab _menuTab = AdminTab.home;
 
+  // NKadm05ab_01
+  /// The matches page's segment, kept while the panel is open.
+  AdminMatchesSegment _segment = AdminMatchesSegment.fixtures;
+
+  @override
+  void initState() {
+    super.initState();
+    final AdminSection? first = widget.initialSection;
+    if (first != null) _place(first);
+  }
+
+  /// Puts [section] on screen: «المباريات» and «النتائج» are segments of the
+  /// matches page, every other section is a page of its own.
+  void _place(AdminSection section) {
+    final AdminMatchesSegment? segment = adminMatchesSegmentOf(section);
+    if (segment != null) _segment = segment;
+    if (segment == AdminMatchesSegment.fixtures ||
+        segment == AdminMatchesSegment.results) {
+      _section = null;
+      _menuTab = AdminTab.matches;
+    } else {
+      _section = section;
+    }
+  }
+
   void _open(AdminSection section) {
     if (section == _section) return;
-    setState(() => _section = section);
+    setState(() => _place(section));
   }
 
   /// The home tab holds one section and opens it; any other tab opens its
@@ -104,7 +130,15 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
     // Each tab keeps its own scroll: its list, and the home page. The
     // route's PageStorage holds the offsets under these keys.
     final Widget content;
-    if (page == null) {
+    // NKadm05ab_02
+    if (page == null && _menuTab == AdminTab.matches) {
+      content = AdminMatchesPage(
+        segment: _segment,
+        onSelect: (AdminMatchesSegment segment) =>
+            setState(() => _segment = segment),
+        onOpen: _open,
+      );
+    } else if (page == null) {
       content = KeyedSubtree(
         key: PageStorageKey<String>('admin.scroll.${tab.name}'),
         child: Padding(

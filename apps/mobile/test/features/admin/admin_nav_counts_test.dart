@@ -14,6 +14,7 @@ import 'package:mobile/features/admin/admin_nav_counts.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
 import 'package:mobile/features/admin/admin_sections.dart';
 import 'package:mobile/features/admin/admin_support_providers.dart';
+import 'package:mobile/features/competition/competition_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
@@ -75,6 +76,8 @@ Future<void> _pumpHub(WidgetTester tester, Size size) async {
     ProviderScope(
       overrides: [
         ...harness.overrides,
+        // NKadm05ab_08: the matches page opens on the fixtures' month picker.
+        monthlySeasonsProvider.overrideWith((ref) async => const <SeasonDto>[]),
         adminDashboardProvider.overrideWith(
           (ref) async =>
               _dashboard(<CurrentMonthFixtureItemDto>[_awaiting('f-1')]),
@@ -129,13 +132,24 @@ Future<void> _expectCounts(WidgetTester tester) async {
   expect(_tabCount(tester, 'players'), isNull);
   expect(_tabCount(tester, 'owner'), '3');
 
+  // NKadm05ab_06: results are a segment of the matches page.
+  await _tap(tester, 'admin.tabs.matches');
+  expect(
+    find.descendant(
+      of: find.byKey(const Key('admin.matches.segment.1')),
+      matching: find.text('النتائج 1'),
+    ),
+    findsOneWidget,
+  );
+
   for (final (String tab, AdminSection section, String count)
       in <(String, AdminSection, String)>[
-        ('matches', AdminSection.resultsScoring, '1'),
         ('matches', AdminSection.champions, '1'),
         ('owner', AdminSection.errorLog, '3'),
       ]) {
     await _tap(tester, 'admin.tabs.$tab');
+    // NKadm05ab_07
+    if (tab == 'matches') await _tap(tester, 'admin.matches.segment.2');
     expect(
       find.descendant(
         of: find.byKey(Key('admin.tabMenu.section.${section.name}')),
