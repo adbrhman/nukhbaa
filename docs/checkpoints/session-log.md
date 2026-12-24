@@ -1628,3 +1628,4 @@ packages/application/test/group/get_group_duel_standings_test.dart | analyze, im
 - 2026-12-24 [script adm01b] NKadm01b ورقة تأكيد الإدارة showAdminConfirmSheet (أثر، سبب، ضغط 1.5 ثانية مع تأكيدين لقارئ الشاشة ولوحة المفاتيح)؛ عرض فقط، لا SQL | الملف: admin_confirm_sheet.dart | اختبار: admin_confirm_sheet_test.dart | التالي: adm01c | NKadm01b
 - 2026-12-24 [script adm01c] NKadm01c صف القسم AdminSectionRow (الاسم، سطر الحالة، سهم، ارتفاع 56)؛ عرض فقط، لا SQL | الملف: admin_ui_kit.dart | اختبار: admin_section_row_test.dart | التالي: adm01d | NKadm01c
 - 2026-12-24 [script adm01d] NKadm01d حالات التحميل AdminSkeletonRows وبطاقة الفشل AdminFailureCard مع إعادة المحاولة؛ عرض فقط، لا SQL | الملف: admin_ui_kit.dart | اختبار: admin_load_states_test.dart | التالي: adm02a | NKadm01d
+- 2026-12-24 [script adm02a] NKadm02a توزيع أقسام الإدارة على التبويبات حسب الدور؛ عرض فقط، لا SQL | الملف: admin_tabs.dart | الاختبار: admin_tabs_test.dart | التالي: adm02b | NKadm02a
