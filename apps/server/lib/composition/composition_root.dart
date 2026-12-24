@@ -3504,6 +3504,11 @@ final class CompositionRoot {
       // group of the month, so a sheet is held 5 minutes, not 60 seconds.
       ttl: const Duration(minutes: 5),
     );
+    // egr06: finished rounds' attendance, for the scheduled absence job
+    // alone; the admin's desk and manual run read the plain store.
+    final h2hJobMoves = CachedH2hAttendanceStore(
+      PostgresH2hSeatMoveStore(connection),
+    );
     // egr10: the two board sums, held 10 minutes and dropped on a score, on
     // a result and when the cache epoch moves; a suspended or hidden account
     // leaves the boards within that time. One month cache for the month
@@ -3603,6 +3608,8 @@ final class CompositionRoot {
     );
     void forgetSchedules() {
       fixtureScheduleRepository.forget();
+      // egr06: a hidden or merged fixture changes attendance.
+      h2hJobMoves.forget();
     }
 
     // Football Data slice: read-only team catalog backing `GET /teams`
@@ -4173,6 +4180,8 @@ final class CompositionRoot {
           fixtureTotals.forget();
           weekTotals.forget();
           rankSnapshots.forget();
+          // egr06: an edit in the SQL Editor.
+          h2hJobMoves.forget();
           teamRepository.invalidate();
         },
       ),
@@ -5204,7 +5213,8 @@ final class CompositionRoot {
         leagues: PostgresH2hLeagueStore(connection),
         rounds: PostgresH2hRoundStore(connection),
         sheets: h2hSheets,
-        moves: PostgresH2hSeatMoveStore(connection),
+        // egr06: reads a finished round once.
+        moves: h2hJobMoves,
         sender: pushSender,
         idGenerator: idGenerator,
         relegate: env['NUKHBA_H2H_ABSENCE_RELEGATION'] != 'off',

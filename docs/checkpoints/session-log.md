@@ -1621,3 +1621,4 @@ packages/application/test/group/get_group_duel_standings_test.dart | analyze, im
 - 2026-12-23 14:08 PST [script 452d] NK452d توثيق NK448 إلى NK452 في project-context وإغلاق 452 في الخطة؛ وثائق فقط | اختبار: لا ينطبق | NK452d
 - 2026-12-24 [script 453a] NK453a إخفاء حسابات هاتف المالك عن المشرفين في تبويبات المستخدمين (الحسابات، الأسماء، الأجهزة، الجدد)؛ السيرفر فقط، لا SQL | اختبار: admin_owner_concealment_test.dart | الباقي: 453b بقية شاشات الإدارة | لم يُدفع شيء | NK453a
 - 2026-12-24 [script 453b] NK453b الحساب المحجوب لا يُعثر عليه بمعرّفه لغير المالك (النقاط، التوقعات، الإيقاف، الإعادة، تغيير الاسم)؛ السيرفر فقط، لا SQL | اختبار: admin_owner_concealment_by_id_test.dart | الباقي: 453c أسماء قوائم المباريات والدعم | NK453b
+- [script egr06] «تقليل Egress»: حضور الجولات المنتهية محفوظ لمهمة الغياب؛ السيرفر فقط، لا SQL | اختبار: cached_h2h_attendance_store_test.dart | لم يُدفع شيء | NKegr06
