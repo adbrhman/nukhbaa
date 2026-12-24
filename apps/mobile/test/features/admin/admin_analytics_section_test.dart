@@ -1,8 +1,9 @@
 /// The analytics section (2026-10-07): the retention and smoothness cards
 /// left the dashboard for their own entry under "النظام". Drawn through the
-/// real hub, menu and theme, with the providers overridden.
+/// real hub, tabs and theme, with the providers overridden.
 library;
 
+// NKadm02bb
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,41 +74,37 @@ Widget _host() => ProviderScope(
 );
 
 void main() {
-  testWidgets(
-    'the dashboard has no analytics card; the system group opens them',
-    (tester) async {
-      // Desktop width for the side menu, and tall enough that the whole menu
-      // and the whole dashboard are built at once: a lazy list leaves out what
-      // sits below the fold, and a "findsNothing" there would prove nothing.
-      tester.view.physicalSize = const Size(1280, 6000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('the dashboard has no analytics card; the system tab opens them', (
+    tester,
+  ) async {
+    // Desktop width for the side rail, and tall enough that the whole
+    // tab list and the whole dashboard are built at once: a lazy list leaves out what
+    // sits below the fold, and a "findsNothing" there would prove nothing.
+    tester.view.physicalSize = const Size(1280, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(_host());
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
 
-      // The last item of the dashboard is on screen, so the list was built to
-      // its end, and neither card is in it.
-      expect(
-        find.byKey(const Key('admin.dashboard.activity.all')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('admin.retention')), findsNothing);
-      expect(find.byKey(const Key('admin.frameStats')), findsNothing);
+    // The last item of the dashboard is on screen, so the list was built to
+    // its end, and neither card is in it.
+    expect(
+      find.byKey(const Key('admin.dashboard.activity.all')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('admin.retention')), findsNothing);
+    expect(find.byKey(const Key('admin.frameStats')), findsNothing);
 
-      // The home entry stands alone with no group title; the system group is
-      // titled and holds the analytics entry.
-      expect(find.text('نظرة عامة'), findsNothing);
-      expect(find.text('النظام'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('admin.tabs.system')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('admin.tabMenu.section.analytics')));
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('admin.shell.nav.analytics')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('admin.analytics.scroll')), findsOneWidget);
-      expect(find.byKey(const Key('admin.retention')), findsOneWidget);
-      expect(find.byKey(const Key('admin.frameStats')), findsOneWidget);
-      expect(find.byKey(const Key('admin.frameStats.empty')), findsOneWidget);
-    },
-  );
+    expect(find.byKey(const Key('admin.analytics.scroll')), findsOneWidget);
+    expect(find.byKey(const Key('admin.retention')), findsOneWidget);
+    expect(find.byKey(const Key('admin.frameStats')), findsOneWidget);
+    expect(find.byKey(const Key('admin.frameStats.empty')), findsOneWidget);
+  });
 }

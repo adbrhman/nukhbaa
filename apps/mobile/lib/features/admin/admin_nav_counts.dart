@@ -1,5 +1,6 @@
 library;
 
+// NKadm02bb
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'admin_providers.dart';
@@ -8,8 +9,8 @@ import 'admin_support_providers.dart';
 import 'screens/sections/admin_home_section.dart';
 
 /// How many things wait in each admin section (2026-10-08), for the counts
-/// beside the menu entries. Built from the very sources and functions the
-/// home page's «يحتاج تدخلك» uses, so the menu and the home page never
+/// on the tabs and beside their sections. Built from the very sources and functions the
+/// home page's «يحتاج تدخلك» uses, so the tabs and the home page never
 /// disagree: matches over with no result, new errors, and ended months
 /// with players and no champion.
 ///

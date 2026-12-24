@@ -1,8 +1,9 @@
-/// The counts beside the admin menu entries (2026-10-08): the same numbers
-/// as the home page's «يحتاج تدخلك», drawn through the real hub -- the
-/// desktop sidebar and the phone drawer -- with the providers overridden.
+/// The counts on the admin tabs and beside their sections (2026-10-08): the
+/// same numbers as the home page's «يحتاج تدخلك», drawn through the real hub
+/// -- the desktop rail and the phone bar -- with the providers overridden.
 library;
 
+// NKadm02bb
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +14,8 @@ import 'package:mobile/features/admin/admin_nav_counts.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
 import 'package:mobile/features/admin/admin_sections.dart';
 import 'package:mobile/l10n/app_localizations.dart';
+
+import '../../support/auth_harness.dart';
 
 // Over five hours ago with no result: past any live window, whatever the
 // hour the suite runs at.
@@ -53,9 +56,24 @@ Future<void> _pumpHub(WidgetTester tester, Size size) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  // An owner seat: the error log, and so its count, is listed for it alone.
+  final AuthHarness harness = buildAuthHarness(
+    (request) async => okMe(
+      const AuthenticatedUserDto(
+        userId: 'u-owner-id',
+        role: 'admin',
+        status: 'active',
+        email: 'owner@example.com',
+        isOwner: true,
+      ),
+    ),
+    seedToken: 'admin-jwt',
+  );
+  addTearDown(harness.dispose);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        ...harness.overrides,
         adminDashboardProvider.overrideWith(
           (ref) async =>
               _dashboard(<CurrentMonthFixtureItemDto>[_awaiting('f-1')]),
@@ -89,28 +107,39 @@ Future<void> _pumpHub(WidgetTester tester, Size size) async {
   await tester.pumpAndSettle();
 }
 
-/// The count shown on [section]'s menu entry, or null when it shows none.
-String? _count(WidgetTester tester, AdminSection section) {
-  final Finder badge = find.descendant(
-    of: find.byKey(Key('admin.shell.nav.${section.name}')),
-    matching: find.byType(Badge),
-  );
+Future<void> _tap(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
+/// The text of the count inside the widget keyed [key], or null.
+String? _tabCount(WidgetTester tester, String tab) {
+  final Finder badge = find.byKey(Key('admin.tabs.$tab.count'));
   if (badge.evaluate().isEmpty) return null;
   final Finder label = find.descendant(of: badge, matching: find.byType(Text));
   return tester.widget<Text>(label).data;
 }
 
-const Map<AdminSection, String> _expected = <AdminSection, String>{
-  AdminSection.resultsScoring: '1',
-  AdminSection.errorLog: '3',
-  AdminSection.champions: '1',
-};
+/// Each tab's sum, then each section's own count in the tab's list.
+Future<void> _expectCounts(WidgetTester tester) async {
+  expect(_tabCount(tester, 'home'), isNull);
+  expect(_tabCount(tester, 'matches'), '2');
+  expect(_tabCount(tester, 'players'), isNull);
+  expect(_tabCount(tester, 'owner'), '3');
 
-void _expectCounts(WidgetTester tester) {
-  for (final AdminSection section in AdminSection.values) {
+  for (final (String tab, AdminSection section, String count)
+      in <(String, AdminSection, String)>[
+        ('matches', AdminSection.resultsScoring, '1'),
+        ('matches', AdminSection.champions, '1'),
+        ('owner', AdminSection.errorLog, '3'),
+      ]) {
+    await _tap(tester, 'admin.tabs.$tab');
     expect(
-      _count(tester, section),
-      _expected[section],
+      find.descendant(
+        of: find.byKey(Key('admin.tabMenu.section.${section.name}')),
+        matching: find.text(count),
+      ),
+      findsOneWidget,
       reason: 'the count on ${section.name}',
     );
   }
@@ -176,13 +205,13 @@ void main() {
     );
   });
 
-  testWidgets('the desktop sidebar counts what the home page lists', (
+  testWidgets('the desktop rail counts what the home page lists', (
     tester,
   ) async {
-    // Tall: the whole menu and the whole home page are built.
+    // Tall: the whole home page and each tab's list are built.
     await _pumpHub(tester, const Size(1280, 6000));
+    await _tap(tester, 'admin.tabs.home');
 
-    _expectCounts(tester);
     // The home page's rows carry the same numbers.
     for (final (String key, String count) in <(String, String)>[
       ('admin.dashboard.attention.results', '1'),
@@ -195,16 +224,12 @@ void main() {
         reason: key,
       );
     }
+    await _expectCounts(tester);
   });
 
-  testWidgets('the phone drawer shows the same counts', (tester) async {
+  testWidgets('the phone bar shows the same counts', (tester) async {
     await _pumpHub(tester, const Size(360, 6000));
 
-    tester
-        .state<ScaffoldState>(find.byKey(const Key('admin.hub.scaffold')))
-        .openDrawer();
-    await tester.pumpAndSettle();
-
-    _expectCounts(tester);
+    await _expectCounts(tester);
   });
 }

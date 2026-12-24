@@ -5,6 +5,7 @@
 /// here is fixed, and each test holds the line, named with what it was.
 library;
 
+// NKadm02bb
 import 'dart:convert';
 import 'dart:io';
 
@@ -1234,15 +1235,20 @@ void main() {
   _fixed(
     'UI-37',
     'the admin menu group titles were 11px with letter spacing that pulls '
-        'joined Arabic letters apart (admin_shell.dart:112-117)',
-    'the admin menu group titles are 12px with no tracking',
+        'joined Arabic letters apart (the menu, now the tabs: adm02bb)',
+    'the admin tab labels are 12px with no tracking',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await _pumpAdmin(tester, AppTheme.light);
       final TextStyle style = tester
-          .widget<Text>(find.text('المباريات والنتائج'))
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const Key('admin.tabs.matches')),
+              matching: find.text('المباريات'),
+            ),
+          )
           .style!;
       expect(style.fontSize, greaterThanOrEqualTo(12));
       expect(style.letterSpacing ?? 0, 0);

@@ -1,10 +1,11 @@
 /// «الإدارة العامة للمالك» through the real hub (script 306): an admin with no
-/// owner seat finds no trace of it, in the phone's drawer, in the wide
-/// layout's sidebar or by opening the section directly; the owner seat's own
-/// drawer lists it (the positive control, so the absences above are not just
+/// owner seat finds no trace of it, under the phone's bar, under the wide
+/// layout's rail or by opening the section directly; the owner seat's own
+/// tab lists it (the positive control, so the absences above are not just
 /// an empty harness). The seat is known by the server's `is_owner` flag only.
 library;
 
+// NKadm02bb
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:mobile/features/admin/admin_hub_screen.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
 import 'package:mobile/features/admin/admin_sections.dart';
+import 'package:mobile/features/admin/widgets/admin_tab_nav.dart';
 import 'package:mobile/features/auth/session_controller.dart';
 import 'package:mobile/features/competition/competition_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
@@ -114,37 +116,50 @@ Future<void> _open(
 Finder _inAppBar(String text) =>
     find.descendant(of: find.byType(AppBar), matching: find.text(text));
 
-Future<void> _openDrawer(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.menu));
+Future<void> _tap(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
-  expect(find.byKey(const Key('admin.hub.drawer')), findsOneWidget);
 }
+
+const String _ownerRow = 'admin.tabMenu.section.owner';
 
 void main() {
   const Size phone = Size(400, 800);
   const Size wide = Size(1200, 800);
 
-  testWidgets('a phone admin with no seat: the drawer has no owner page', (
+  /// The last tab of an admin with no seat: «النظام», with no owner page.
+  Future<void> expectNoOwnerTab(WidgetTester tester) async {
+    expect(find.byKey(const Key('admin.tabs.owner')), findsNothing);
+    await _tap(tester, 'admin.tabs.system');
+    // The list is built: its first row is there.
+    expect(
+      find.byKey(const Key('admin.tabMenu.section.analytics')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key(_ownerRow)), findsNothing);
+    expect(
+      find.byKey(const Key('admin.tabMenu.section.errorLog')),
+      findsNothing,
+    );
+    expect(find.text(_ownerPage), findsNothing);
+  }
+
+  testWidgets('a phone admin with no seat: no tab leads to the owner page', (
     tester,
   ) async {
     await _open(tester, _otherAdmin, size: phone);
-    await _openDrawer(tester);
 
-    // The drawer is built: its first tile is the home page's.
-    expect(find.byKey(const Key('admin.shell.nav.dashboard')), findsOneWidget);
-    expect(find.byKey(const Key('admin.shell.nav.owner')), findsNothing);
-    expect(find.text(_ownerPage), findsNothing);
+    expect(find.byType(AdminBottomBar), findsOneWidget);
+    await expectNoOwnerTab(tester);
   });
 
-  testWidgets('a wide admin with no seat: the sidebar has no owner page', (
+  testWidgets('a wide admin with no seat: the rail has no owner tab', (
     tester,
   ) async {
     await _open(tester, _otherAdmin, size: wide);
 
-    expect(find.byKey(const Key('admin.shell.sidebar')), findsOneWidget);
-    expect(find.byKey(const Key('admin.shell.nav.dashboard')), findsOneWidget);
-    expect(find.byKey(const Key('admin.shell.nav.owner')), findsNothing);
-    expect(find.text(_ownerPage), findsNothing);
+    expect(find.byType(AdminSideRail), findsOneWidget);
+    await expectNoOwnerTab(tester);
   });
 
   testWidgets('opening the owner page directly lands on the home page', (
@@ -180,8 +195,8 @@ void main() {
               },
             ),
     );
-    await tester.tap(find.byKey(const Key('admin.shell.nav.owner')));
-    await tester.pumpAndSettle();
+    await _tap(tester, 'admin.tabs.owner');
+    await _tap(tester, _ownerRow);
 
     expect(_inAppBar(_ownerPage), findsOneWidget);
     expect(find.byKey(const Key('admin.owner.none')), findsNothing);
@@ -197,25 +212,26 @@ void main() {
 
     expect(_inAppBar(_ownerPage), findsNothing);
     expect(find.byKey(const Key('admin.owner.none')), findsNothing);
-    expect(find.byKey(const Key('admin.shell.nav.owner')), findsNothing);
-    expect(find.byKey(const Key('admin.shell.nav.dashboard')), findsOneWidget);
+    expect(find.byKey(const Key('admin.tabs.owner')), findsNothing);
+    expect(find.byKey(const Key('admin.tabs.system')), findsOneWidget);
   });
 
-  testWidgets('the owner seat\'s phone drawer lists the owner page', (
+  testWidgets('the owner seat\'s phone tab lists the owner page', (
     tester,
   ) async {
     await _open(tester, _owner, size: phone);
-    await _openDrawer(tester);
+    await _tap(tester, 'admin.tabs.owner');
 
-    expect(find.byKey(const Key('admin.shell.nav.owner')), findsOneWidget);
-    expect(find.text(_ownerPage), findsWidgets);
+    expect(find.byKey(const Key(_ownerRow)), findsOneWidget);
+    expect(find.text(_ownerPage), findsOneWidget);
   });
 
-  testWidgets('the owner seat\'s wide sidebar lists the owner page', (
+  testWidgets('the owner seat\'s wide tab lists the owner page', (
     tester,
   ) async {
     await _open(tester, _owner, size: wide);
+    await _tap(tester, 'admin.tabs.owner');
 
-    expect(find.byKey(const Key('admin.shell.nav.owner')), findsOneWidget);
+    expect(find.byKey(const Key(_ownerRow)), findsOneWidget);
   });
 }

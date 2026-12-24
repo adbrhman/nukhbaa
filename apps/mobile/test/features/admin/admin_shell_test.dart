@@ -1,15 +1,20 @@
 library;
 
+// NKadm02bb
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:contracts/contracts.dart';
+import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/admin/admin_hub_screen.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
+import 'package:mobile/features/admin/admin_sections.dart';
+import 'package:mobile/features/admin/admin_tabs.dart';
+import 'package:mobile/features/admin/widgets/admin_tab_nav.dart';
 import 'package:mobile/features/competition/competition_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
-Widget _host() => ProviderScope(
+Widget _host({double scale = 1}) => ProviderScope(
   overrides: [
     // "سجل النقاط" opens on a month picker (batch 146b); the host answers
     // at once, as the other reads here do, so the screen settles.
@@ -48,105 +53,113 @@ Widget _host() => ProviderScope(
       ),
     ),
   ],
-  child: const MaterialApp(
+  child: MaterialApp(
+    theme: AppTheme.dark,
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
-    home: AdminHubScreen(),
+    builder: (BuildContext context, Widget? child) => MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: TextScaler.linear(scale)),
+      child: child!,
+    ),
+    home: const AdminHubScreen(),
   ),
 );
 
+Finder _tab(AdminTab tab) => find.byKey(Key('admin.tabs.${tab.name}'));
+
+Finder _row(AdminSection section) =>
+    find.byKey(Key('admin.tabMenu.section.${section.name}'));
+
+Finder _title(String text) =>
+    find.descendant(of: find.byType(AppBar), matching: find.text(text));
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+void _phone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(360, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
 void main() {
   group('AdminHubScreen navigation', () {
-    testWidgets(
-      'desktop: شريط جانبي دائم يعرض كل الأقسام؛ اختيار قسم غير منفَّذ يعرض القسم النائب',
-      (tester) async {
-        await tester.pumpWidget(_host());
-        await tester.pumpAndSettle();
+    testWidgets('wide: the side rail opens a tab, then one of its sections', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
 
-        final AppLocalizations l10n = AppLocalizations.of(
-          tester.element(find.byType(AdminHubScreen)),
-        );
+      expect(find.byType(AdminSideRail), findsOneWidget);
+      expect(find.byType(AdminBottomBar), findsNothing);
+      expect(find.byType(Drawer), findsNothing);
 
-        expect(find.byKey(const Key('admin.shell.sidebar')), findsOneWidget);
-        expect(find.byKey(const Key('admin.hub.drawer')), findsNothing);
-        expect(find.text(l10n.adminDashboardTab), findsWidgets);
+      await _tap(tester, _tab(AdminTab.players));
+      await _tap(tester, _row(AdminSection.users));
+      expect(find.text('بحث عن مستخدم وتوقعاته'), findsOneWidget);
 
-        final Finder navScrollable = find.descendant(
-          of: find.byKey(const Key('admin.shell.navList')),
-          matching: find.byType(Scrollable),
-        );
-        final Finder usersTile = find.byKey(const Key('admin.shell.nav.users'));
-        await tester.scrollUntilVisible(
-          usersTile,
-          200,
-          scrollable: navScrollable,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(usersTile);
-        await tester.pumpAndSettle();
-        expect(find.text('بحث عن مستخدم وتوقعاته'), findsOneWidget);
+      // The current tab again is the way back to its list.
+      await _tap(tester, _tab(AdminTab.players));
+      expect(find.byKey(const Key('admin.users.tabs')), findsNothing);
+      await _tap(tester, _row(AdminSection.ledger));
+      expect(_title('سجل النقاط'), findsOneWidget);
+    });
 
-        final Finder teamsTile = find.byKey(
-          const Key('admin.shell.nav.ledger'),
-        );
-        await tester.scrollUntilVisible(
-          teamsTile,
-          200,
-          scrollable: navScrollable,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(teamsTile);
-        await tester.pumpAndSettle();
+    testWidgets('phone: the bottom bar and no menu; back goes home', (
+      tester,
+    ) async {
+      _phone(tester);
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+      final AppLocalizations l10n = AppLocalizations.of(
+        tester.element(find.byType(AdminHubScreen)),
+      );
 
-        expect(find.text('سجل النقاط'), findsWidgets);
-      },
-    );
+      expect(find.byType(AdminBottomBar), findsOneWidget);
+      expect(find.byType(AdminSideRail), findsNothing);
+      expect(find.byIcon(Icons.menu), findsNothing);
+      expect(_title(l10n.adminDashboardTab), findsOneWidget);
 
-    testWidgets(
-      'جوال: الشريط الجانبي مخفي، والتنقّل عبر Drawer يغلق نفسه بعد الاختيار',
-      (tester) async {
-        tester.view.physicalSize = const Size(400, 800);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+      await _tap(tester, _tab(AdminTab.matches));
+      expect(_title(AdminTab.matches.label), findsOneWidget);
 
-        await tester.pumpWidget(_host());
-        await tester.pumpAndSettle();
+      await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
+      await tester.pumpAndSettle();
+      expect(_title(l10n.adminDashboardTab), findsOneWidget);
+      expect(find.byKey(const Key('admin.tabMenu.matches')), findsNothing);
+    });
 
-        expect(find.byKey(const Key('admin.shell.sidebar')), findsNothing);
-        expect(find.byIcon(Icons.menu), findsOneWidget);
+    testWidgets('phone at text x2: every tab lists all its sections', (
+      tester,
+    ) async {
+      _phone(tester);
+      await tester.pumpWidget(_host(scale: 2));
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.byIcon(Icons.menu));
-        await tester.pumpAndSettle();
-        expect(find.byKey(const Key('admin.hub.drawer')), findsOneWidget);
-
-        // "ledger" (6/8 بعد حذف الأقسام النائبة) دون الطيّ في شاشة 400×800،
-        // فلا يُبنى داخل شجرة الـListView الكسول إلا بعد التمرير الفعلي
-        // إليه؛ ensureVisible لا يكفي لأنه يتطلب أن يكون العنصر مبنيًا
-        // مسبقًا. scrollUntilVisible يُمرِّر تدريجيًا حتى يظهر فعليًا.
-        //
-        // ليس "audit" (الأخير) لأن AuditLogSection يحمّل عند البناء ولا
-        // يكتمل مزوّده في مضيف الاختبار، فيدور مؤشّره أبدًا ولا تستقرّ
-        // pumpAndSettle بعد النقر. القسم النائب القديم كان خاملاً فلم
-        // تظهر المسألة.
-        final Finder settingsTile = find.byKey(
-          const Key('admin.shell.nav.ledger'),
-        );
-        final Finder navScrollable = find.descendant(
-          of: find.byKey(const Key('admin.shell.navList')),
-          matching: find.byType(Scrollable),
-        );
-        await tester.scrollUntilVisible(
-          settingsTile,
-          200,
-          scrollable: navScrollable,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(settingsTile);
-        await tester.pumpAndSettle();
-
-        expect(find.byKey(const Key('admin.hub.drawer')), findsNothing);
-      },
-    );
+      for (final AdminTab tab in adminTabs(owner: false)) {
+        if (tab == AdminTab.home) continue;
+        await _tap(tester, _tab(tab));
+        for (final AdminSection section in adminTabSections(
+          tab,
+          owner: false,
+        )) {
+          await tester.scrollUntilVisible(
+            _row(section),
+            100,
+            scrollable: find.descendant(
+              of: find.byKey(Key('admin.tabMenu.${tab.name}')),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          expect(_row(section), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull, reason: tab.name);
+      }
+    });
   });
 }

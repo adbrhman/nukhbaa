@@ -5,6 +5,7 @@
 /// their sections.
 library;
 
+// NKadm02bb
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,19 +85,9 @@ void main() {
       tester.element(find.byType(AdminHubScreen)),
     );
 
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byKey(const Key('admin.tabs.players')));
     await tester.pumpAndSettle();
-    final Finder usersTile = find.byKey(const Key('admin.shell.nav.users'));
-    await tester.scrollUntilVisible(
-      usersTile,
-      200,
-      scrollable: find.descendant(
-        of: find.byKey(const Key('admin.shell.navList')),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(usersTile);
+    await tester.tap(find.byKey(const Key('admin.tabMenu.section.users')));
     await tester.pumpAndSettle();
 
     expect(_title(l10n.adminUsersTab), findsOneWidget);

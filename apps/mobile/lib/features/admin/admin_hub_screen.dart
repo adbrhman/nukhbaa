@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/app_breakpoints.dart';
+import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/session_controller.dart';
@@ -11,11 +12,14 @@ import '../auth/session_state.dart';
 import 'admin_nav_counts.dart';
 import 'admin_sections.dart';
 import 'admin_shell.dart';
+import 'admin_tabs.dart';
 import 'screens/sections/hidden_accounts_section.dart';
+import 'widgets/admin_tab_nav.dart';
 
-/// نقطة الدخول العليا للوحة الأدمن. تملك القسم المختار [_selected] وتمرّره
-/// إلى [AdminShell] (الجسم دائماً) و[AdminNavList] (داخل Drawer على الجوال
-/// فقط — إضافة `drawer:` لـScaffold تُظهر أيقونة القائمة تلقائياً في AppBar).
+/// نقطة الدخول العليا للوحة الأدمن: أربعة تبويبات ([AdminBottomBar] على
+/// الجوال و[AdminSideRail] على الشاشات العريضة) بدل القائمة الجانبية
+/// (adm02bb). الرئيسية تفتح قسمها مباشرة، وغيرها تعرض قائمة أقسامها
+/// ([AdminTabMenu])، والقسم المختار يرسمه [AdminShell].
 class AdminHubScreen extends ConsumerStatefulWidget {
   const AdminHubScreen({super.key, this.initialSection});
 
@@ -35,13 +39,32 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
   static AdminSection _home(bool owner) =>
       owner ? AdminSection.owner : AdminSection.dashboard;
 
-  late AdminSection _selected =
+  // NKadm02bb
+  /// The section on screen; null while [_menuTab]'s list of sections is.
+  late AdminSection? _section =
       widget.initialSection ??
       _home(isOwnerAdminSession(ref.read(sessionControllerProvider).value));
 
-  void _select(AdminSection section) {
-    if (section == _selected) return;
-    setState(() => _selected = section);
+  /// The tab whose list shows while [_section] is null.
+  AdminTab _menuTab = AdminTab.home;
+
+  void _open(AdminSection section) {
+    if (section == _section) return;
+    setState(() => _section = section);
+  }
+
+  /// The home tab holds one section and opens it; any other tab opens its
+  /// list, which is also the way back to the list from one of its sections.
+  void _openTab(AdminTab tab) {
+    if (tab == AdminTab.home) {
+      _open(AdminSection.dashboard);
+      return;
+    }
+    if (_section == null && _menuTab == tab) return;
+    setState(() {
+      _section = null;
+      _menuTab = tab;
+    });
   }
 
   @override
@@ -57,46 +80,78 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
     // shows, sees the home page and its title, not the owners' title over an
     // empty body. Until the session is read the section is kept, so a seat
     // is not sent away while /me is still on its way.
-    final bool seatLost = session is SessionAuthenticated && !owner;
-    final AdminSection shown = seatLost && _selected == AdminSection.owner
-        ? home
-        : _selected;
+    final bool signedIn = session is SessionAuthenticated;
+    AdminSection? shown = _section;
+    if (signedIn && !owner && shown == AdminSection.owner) shown = home;
+    // The same for a tab's list the role no longer has.
+    if (signedIn &&
+        shown == null &&
+        !adminTabs(owner: owner).contains(_menuTab)) {
+      shown = home;
+    }
+    final AdminTab tab = shown == null
+        ? _menuTab
+        : adminTabOf(shown, owner: owner);
+
+    final Widget content = shown == null
+        ? Padding(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            child: Consumer(
+              builder: (context, ref, _) => AdminTabMenu(
+                tab: tab,
+                owner: owner,
+                counts: ref.watch(adminNavCountsProvider),
+                labelOf: (AdminSection section) =>
+                    adminSectionLabel(section, l10n),
+                onOpen: _open,
+              ),
+            ),
+          )
+        : AdminShell(selected: shown, onSelect: _open);
 
     // script 124: back from a section opens the home page; only from the
     // home page does it leave the panel.
     return PopScope<Object?>(
       canPop: shown == home,
       onPopInvokedWithResult: (bool didPop, Object? _) {
-        if (!didPop) _select(home);
+        if (!didPop) _open(home);
       },
       child: Scaffold(
         key: const Key('admin.hub.scaffold'),
         backgroundColor: t.background,
-        appBar: AppBar(title: Text(adminSectionLabel(shown, l10n))),
-        drawer: isMobile
-            ? Drawer(
-                key: const Key('admin.hub.drawer'),
-                child: SafeArea(
-                  // Builder يوفّر سياقاً أسفل الـDrawer/Scaffold كي يعمل
-                  // Navigator.pop هنا على إغلاق الـDrawer نفسه فقط، لا الشاشة.
-                  child: Builder(
-                    builder: (BuildContext drawerContext) => Consumer(
-                      builder: (context, ref, _) => AdminNavList(
-                        counts: ref.watch(adminNavCountsProvider),
-                        owner: owner,
-                        selected: shown,
-                        onSelect: (AdminSection section) {
-                          _select(section);
-                          Navigator.of(drawerContext).pop();
-                        },
-                      ),
-                    ),
-                  ),
+        appBar: AppBar(
+          title: Text(
+            shown == null ? tab.label : adminSectionLabel(shown, l10n),
+          ),
+        ),
+        bottomNavigationBar: isMobile
+            ? Consumer(
+                builder: (context, ref, _) => AdminBottomBar(
+                  selected: tab,
+                  owner: owner,
+                  counts: ref.watch(adminNavCountsProvider),
+                  onSelect: _openTab,
                 ),
               )
             : null,
         body: SafeArea(
-          child: AdminShell(selected: shown, onSelect: _select),
+          child: isMobile
+              ? content
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Consumer(
+                      builder: (context, ref, _) => AdminSideRail(
+                        selected: tab,
+                        owner: owner,
+                        counts: ref.watch(adminNavCountsProvider),
+                        onSelect: _openTab,
+                      ),
+                    ),
+                    VerticalDivider(width: 1, color: t.border),
+                    Expanded(child: content),
+                  ],
+                ),
         ),
       ),
     );

@@ -1,14 +1,13 @@
 library;
 
+// NKadm02bb
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/design/app_breakpoints.dart';
 import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/session_controller.dart';
-import 'admin_nav_counts.dart';
 import 'admin_sections.dart';
 import 'screens/sections/admin_analytics_section.dart';
 import 'screens/sections/admin_home_section.dart';
@@ -62,144 +61,7 @@ String adminSectionLabel(AdminSection section, AppLocalizations l10n) {
   };
 }
 
-/// The menu: one entry per administrative domain, never per action (add,
-/// edit, delete and hide are buttons inside "المباريات"). Only sections
-/// that exist are listed; a domain with nothing built yet has no entry.
-///
-/// Ordered by the admin's day (2026-10-07): the home entry alone at the top
-/// with no group title, then matches, competitions, players, the system.
-/// No group holds a single entry.
-const List<({String? title, List<AdminSection> sections})> _adminNavGroups = [
-  // script 288: the owners' page, first, for the owner seats alone.
-  (title: null, sections: [AdminSection.owner]),
-  (title: null, sections: [AdminSection.dashboard]),
-  // script 124: fourteen entries. The calls sit with the matches they are
-  // for; user names and counted matches are tabs of their partners.
-  (
-    title: 'المباريات والنتائج',
-    sections: [
-      AdminSection.fixtures,
-      AdminSection.resultsScoring,
-      AdminSection.predictions,
-    ],
-  ),
-  (
-    title: 'المسابقات والترتيب',
-    sections: [
-      AdminSection.monthlyCompetitions,
-      AdminSection.champions,
-      AdminSection.h2hLeague,
-    ],
-  ),
-  (
-    title: 'اللاعبون والتواصل',
-    sections: [
-      AdminSection.users,
-      AdminSection.ledger,
-      AdminSection.announcements,
-      AdminSection.support,
-    ],
-  ),
-  (
-    title: 'النظام',
-    sections: [
-      AdminSection.analytics,
-      AdminSection.audit,
-      AdminSection.errorLog,
-    ],
-  ),
-];
-
-/// قائمة التنقّل المشتركة بين الشريط الجانبي الدائم (سطح المكتب/اللوحي)
-/// والـDrawer المنبثق (الجوال). لا تملك Scaffold أو حالة خاصة بها —
-/// [selected]/[onSelect] يُمرَّران من المالك (AdminHubScreen أو AdminShell).
-class AdminNavList extends StatelessWidget {
-  const AdminNavList({
-    super.key,
-    required this.selected,
-    required this.onSelect,
-    this.counts = const <AdminSection, int>{},
-    this.owner = false,
-  });
-
-  final AdminSection selected;
-  final ValueChanged<AdminSection> onSelect;
-
-  /// Whether the signed-in admin holds an owner seat
-  /// ([isOwnerAdminSession]): only then is «الإدارة العامة للمالك» listed.
-  /// Any other admin's menu has no trace of it (script 288).
-  // NK288_07
-  final bool owner;
-
-  /// How many things wait in each section ([adminNavCountsProvider]);
-  /// an entry with no count shows none.
-  final Map<AdminSection, int> counts;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final AppTokens t = context.tokens;
-
-    return ListView(
-      key: const Key('admin.shell.navList'),
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      children: [
-        for (final group in _adminNavGroups)
-          if (owner || !group.sections.contains(AdminSection.owner)) ...[
-            if (group.title != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.xs,
-                ),
-                // 12px and no tracking: letter spacing pulls joined Arabic
-                // letters apart (app_typography.dart, UI-38), and 11px was too
-                // small to read (UI-37).
-                child: Text(
-                  group.title!,
-                  style: context.text.labelMedium?.copyWith(
-                    color: t.textSecondary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            for (final AdminSection section in group.sections)
-              ListTile(
-                key: Key('admin.shell.nav.${section.name}'),
-                leading: Icon(
-                  section.icon,
-                  color: section == selected ? t.primary : t.textSecondary,
-                ),
-                title: Text(
-                  adminSectionLabel(section, l10n),
-                  style: context.text.bodyMedium?.copyWith(
-                    color: section == selected ? t.primaryText : t.textPrimary,
-                    fontWeight: section == selected
-                        ? FontWeight.w700
-                        : FontWeight.w400,
-                  ),
-                ),
-                selected: section == selected,
-                selectedTileColor: t.primary.withValues(alpha: 0.08),
-                trailing: (counts[section] ?? 0) > 0
-                    ? Badge(
-                        key: Key('admin.shell.nav.${section.name}.count'),
-                        label: Text(
-                          counts[section]! > 99 ? '99+' : '${counts[section]}',
-                        ),
-                      )
-                    : null,
-                onTap: () => onSelect(section),
-              ),
-          ],
-      ],
-    );
-  }
-}
-
-/// Two related sections under one menu entry (script 124: tabbed): the
+/// Two related sections under one entry (script 124: tabbed): the
 /// tabs on top, each section below as it was on its own page.
 class AdminTabbedSection extends StatelessWidget {
   const AdminTabbedSection({
@@ -373,9 +235,8 @@ class _AdminTabGrid extends StatelessWidget {
   }
 }
 
-/// جسم لوحة الأدمن حسب القسم المختار. على سطح المكتب/اللوحي يعرض شريطاً
-/// جانبياً دائماً بجانب المحتوى؛ على الجوال يعرض المحتوى فقط — التنقّل
-/// عبر Drawer يديره [AdminHubScreen] (المالك الوحيد لحالة `selected`).
+/// جسم قسم واحد من لوحة الأدمن. التبويبات حوله يديرها [AdminHubScreen]
+/// (المالك الوحيد لحالة القسم المختار).
 class AdminShell extends StatelessWidget {
   const AdminShell({super.key, required this.selected, required this.onSelect});
 
@@ -418,40 +279,10 @@ class AdminShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppTokens t = context.tokens;
-    final bool isMobile = AppBreakpoints.isMobile(context);
-
-    final Widget body = Padding(
+    return Padding(
       key: const Key('admin.shell.body'),
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: _bodyFor(selected),
-    );
-
-    if (isMobile) return body;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          key: const Key('admin.shell.sidebar'),
-          width: 240,
-          child: Material(
-            color: t.surface,
-            child: Consumer(
-              builder: (context, ref, _) => AdminNavList(
-                selected: selected,
-                onSelect: onSelect,
-                counts: ref.watch(adminNavCountsProvider),
-                owner: isOwnerAdminSession(
-                  ref.watch(sessionControllerProvider).value,
-                ),
-              ),
-            ),
-          ),
-        ),
-        VerticalDivider(width: 1, color: t.border),
-        Expanded(child: body),
-      ],
     );
   }
 }

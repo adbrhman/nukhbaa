@@ -1,8 +1,9 @@
 /// The panel's navigation parts (NKadm02ba): the phone's bottom bar, the
-/// wide screen's side rail, and the list of one tab's sections. Nothing
-/// draws them yet: adm02bb puts them in place of the menu.
+/// wide screen's side rail, and the list of one tab's sections. The hub
+/// draws them in place of the old menu (adm02bb).
 library;
 
+// NKadm02bb
 import 'package:flutter/material.dart';
 
 import '../../../core/design/app_sizes.dart';

@@ -1,7 +1,8 @@
 /// The panel's tabs and which sections each holds, by role (admin redesign,
-/// adm02a). The bar that draws them comes with adm02b.
+/// adm02a). `widgets/admin_tab_nav.dart` draws them.
 library;
 
+// NKadm02bb
 import 'package:flutter/material.dart';
 
 import 'admin_sections.dart';

@@ -10628,3 +10628,22 @@ Owner decision: an admin without an owner seat does not see, in the admin lists,
 ### Concealed accounts are not found by id (script 453b, 2026-12-24)
 
 `ConcealOwnerAccounts.guardTarget` answers `admin.user_not_found` to an admin without an owner seat on `/admin/users/{id}/points`, `/fixture-predictions`, `/suspend`, `/reinstate` and `/display-name`. It fails closed. No migration, contract or dependency change. Left for 453c: player names in the match predictions and scores lists and in the support inbox.
+
+<!-- NKadm02bb -->
+
+### The admin panel's tabs replace the menu (adm02bb, 2026-12-24)
+
+Owner decision (2026-12-24), from the approved admin redesign
+(`docs/handoff/admin-redesign-plan.md`): the side menu and the phone drawer
+are gone. `AdminHubScreen` draws four tabs, along the bottom of a phone
+(`AdminBottomBar`) and down the side of a wide screen (`AdminSideRail`):
+الرئيسية, المباريات, اللاعبون والدعم, then المالك for an owner seat or النظام
+for any other admin (`admin_tabs.dart` holds which sections each has). The
+home tab opens the home page; the others open a list of their sections
+(`AdminTabMenu`), and tapping the current tab returns to that list. A count
+on a tab is the sum of its sections' counts. The error log is listed for an
+owner seat alone, as the server already answers it (sec09). Back and the
+page the panel opens on are unchanged (back from anywhere opens the role's
+first page; adm02c). This replaces the menu described in the 2026-10-07 and
+2026-10-08 admin entries above. Mobile only: no server, contract, dependency
+or migration change.
