@@ -305,21 +305,33 @@ void main() {
     expect(h2hAdminStateLabel('not_in_draw'), 'ليس في قرعة هذا الشهر');
   });
 
-  testWidgets('six tabs; the rounds open first', (tester) async {
+  // NKadm05c_t3
+  testWidgets('seven rows; a row opens its page and back returns', (
+    tester,
+  ) async {
     await _open(tester, _Server());
 
     for (final String name in <String>[
       'rounds',
       'groups',
       'absence',
+      'inactive',
       'player',
       'controls',
       'report',
     ]) {
       expect(find.byKey(Key('admin.h2h.tab.$name')), findsOneWidget);
     }
+    expect(find.byKey(const Key('admin.h2h.list')), findsNothing);
+
+    await _tab(tester, 'rounds');
     expect(find.byKey(const Key('admin.h2h.list')), findsOneWidget);
     expect(find.byKey(const Key('admin.h2h.month.next')), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('admin.h2h.menu')), findsOneWidget);
+    expect(find.byKey(const Key('admin.h2h.list')), findsNothing);
   });
 
   testWidgets('the groups: the table, the empty seats and the matches', (

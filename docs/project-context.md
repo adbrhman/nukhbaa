@@ -10695,3 +10695,9 @@ A fixtures row has no buttons of its own: a tap opens the match's sheet (edit, p
 ### The matches tab's results page (script adm05bb, 2026-12-25)
 
 النتائج is one page (`AdminResultsPage`), not two tabs: the running scores, the matches waiting for a result (a tap opens the result sheet), a button to the full recording form (any month, corrections, the players' report) as its own page, then the counted matches. A failed read offers a retry. Presentation only: no server, contract, permission or dependency change.
+
+<!-- NKadm05c -->
+
+### The duels league's seven rows (script adm05c, 2026-12-25)
+
+`H2hAdminSection` is a list of seven rows (rounds, groups, promotion and relegation, inactive, player, settings, report and log) instead of tab chips; a row pushes its own page and back returns to the rows. The month choice (this or the next) belongs to the page and starts on the current month. Presentation only: no server, contract, permission or dependency change.

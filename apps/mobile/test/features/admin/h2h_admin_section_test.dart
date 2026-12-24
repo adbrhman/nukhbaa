@@ -138,6 +138,9 @@ Future<void> _open(WidgetTester tester, _Server server) async {
     ),
   );
   await tester.pumpAndSettle();
+  // NKadm05c_t1
+  await tester.tap(find.byKey(const Key('admin.h2h.tab.rounds')));
+  await tester.pumpAndSettle();
 }
 
 void main() {

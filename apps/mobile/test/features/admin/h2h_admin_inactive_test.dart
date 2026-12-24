@@ -62,6 +62,9 @@ Future<void> _open(
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  // NKadm05c_t4: the platform's scale reaches the pushed page too.
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final harness = buildAuthHarness(server.handle, seedToken: 'admin-jwt');
   addTearDown(harness.dispose);
   await tester.pumpWidget(
@@ -70,10 +73,7 @@ Future<void> _open(
       retry: (retryCount, error) => null,
       child: MaterialApp(
         locale: const Locale('ar'),
-        home: MediaQuery(
-          data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
-          child: const Scaffold(body: H2hAdminSection()),
-        ),
+        home: const Scaffold(body: H2hAdminSection()),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
       ),

@@ -159,7 +159,12 @@ final class _Server {
   }
 }
 
-Future<_Server> _open(WidgetTester tester, {bool secret = false}) async {
+// NKadm05c_t2
+Future<_Server> _open(
+  WidgetTester tester, {
+  bool secret = false,
+  String page = 'rounds',
+}) async {
   final _Server server = _Server(secret: secret);
   tester.view.physicalSize = const Size(1080, 7200);
   tester.view.devicePixelRatio = 3.0;
@@ -179,6 +184,8 @@ Future<_Server> _open(WidgetTester tester, {bool secret = false}) async {
       ),
     ),
   );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key('admin.h2h.tab.$page')));
   await tester.pumpAndSettle();
   return server;
 }
@@ -236,9 +243,7 @@ void main() {
   testWidgets('the groups: one group, or the four, as a standings picture', (
     tester,
   ) async {
-    await _open(tester);
-    await tester.tap(find.byKey(const Key('admin.h2h.tab.groups')));
-    await tester.pumpAndSettle();
+    await _open(tester, page: 'groups');
 
     await _tap(tester, 'admin.h2h.group.g-1.shareStandings');
     expect(find.byKey(const Key('h2h.share.standings.card')), findsOneWidget);
@@ -280,9 +285,7 @@ void main() {
   testWidgets('the groups: the matches of one group as a picture', (
     tester,
   ) async {
-    await _open(tester);
-    await tester.tap(find.byKey(const Key('admin.h2h.tab.groups')));
-    await tester.pumpAndSettle();
+    await _open(tester, page: 'groups');
     await _tap(tester, 'admin.h2h.group.g-1.matches');
 
     await _tap(tester, 'admin.h2h.group.g-1.shareMatches.1');

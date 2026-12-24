@@ -3,9 +3,10 @@
 /// وزر بدء الشهر التجريبي قبل انطلاق الدوري. كل قاعدة على الخادم: هذه
 /// الصفحة تعرض ما قرّره وترسل الطلب، ولا تقرّر شيئاً.
 ///
-/// منذ الدفعة 93 هي لوحة الدوري كاملة، وفي الدفعة 184 بستة تبويبات:
-/// الجولات (هنا)، والمجموعات، والصعود والهبوط
-/// (`h2h_admin_absence_tab.dart`)، ولاعب، والإعدادات، والتقرير والسجل
+/// منذ الدفعة 93 هي لوحة الدوري كاملة، ومنذ adm05c سبعة صفوف يفتح كل منها
+/// صفحته: الجولات (هنا)، والمجموعات، والصعود والهبوط
+/// (`h2h_admin_absence_tab.dart`)، والغائبون
+/// (`h2h_admin_inactive_tab.dart`)، ولاعب، والإعدادات، والتقرير والسجل
 /// (`h2h_admin_tabs.dart`).
 library;
 
@@ -108,33 +109,108 @@ String? nextMonthOf(String monthStart) {
       '${month.toString().padLeft(2, '0')}-01';
 }
 
-/// The dashboard's tabs, in their order.
+// NKadm05c_01
+/// The dashboard's pages, in their rows' order.
 enum _H2hAdminTab {
-  rounds('الجولات'),
-  groups('المجموعات'),
-  absence('الصعود والهبوط'),
+  rounds(
+    'الجولات',
+    Icons.event_available_rounded,
+    'اعتماد الأيام وسحب آخر جولة',
+    byMonth: true,
+  ),
+  groups(
+    'المجموعات',
+    Icons.groups_rounded,
+    'الترتيب والمواجهات والمقاعد الشاغرة',
+    byMonth: true,
+  ),
+  absence(
+    'الصعود والهبوط',
+    Icons.swap_vert_rounded,
+    'الغياب والبدلاء والإعفاء',
+  ),
   // NK388_11: the group of the absent and the registered who never
   // predicted.
-  inactive('الغائبون'),
-  player('لاعب'),
-  controls('الإعدادات'),
-  report('التقرير والسجل');
+  inactive(
+    'الغائبون',
+    Icons.person_off_rounded,
+    'من ترك مقعده ومن لم يتوقع قط',
+  ),
+  player('لاعب', Icons.person_search_rounded, 'شهر لاعب واحد باسمه'),
+  controls(
+    'الإعدادات',
+    Icons.tune_rounded,
+    'الاعتماد التلقائي والأيام والمهام',
+    byMonth: true,
+  ),
+  report(
+    'التقرير والسجل',
+    Icons.summarize_rounded,
+    'تقرير الشهر وإجراءات المشرفين',
+    byMonth: true,
+  );
 
-  const _H2hAdminTab(this.label);
+  const _H2hAdminTab(this.label, this.icon, this.blurb, {this.byMonth = false});
 
   final String label;
+  final IconData icon;
+
+  /// What the page holds, under the row's name.
+  final String blurb;
+
+  /// Whether the page shows one month, this one or the next.
+  final bool byMonth;
 }
 
-/// The head-to-head section of the admin hub.
-class H2hAdminSection extends ConsumerStatefulWidget {
+/// The head-to-head section of the admin hub: one row for each page.
+class H2hAdminSection extends ConsumerWidget {
   /// Creates the section.
   const H2hAdminSection({super.key});
 
   @override
-  ConsumerState<H2hAdminSection> createState() => _H2hAdminSectionState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The same read the rounds page makes: the row costs no request of its
+    // own, and says nothing of the month until the server has answered.
+    final H2hRoundsOverviewDto? month = ref
+        .watch(adminH2hRoundsProvider(null))
+        .value;
+    return ListView(
+      key: const Key('admin.h2h.menu'),
+      children: <Widget>[
+        for (final _H2hAdminTab tab in _H2hAdminTab.values)
+          AdminSectionRow(
+            key: Key('admin.h2h.tab.${tab.name}'),
+            title: tab.label,
+            icon: tab.icon,
+            status: tab == _H2hAdminTab.rounds && month != null
+                ? '${h2hMonthLabel(month.monthStart)} · '
+                      'معتمدة ${month.rounds.length} من 19 · '
+                      '${month.drawn ? 'القرعة أُجريت' : 'القرعة لم تُجرَ'}'
+                : tab.blurb,
+            onTap: () => unawaited(
+              Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (BuildContext context) => _H2hAdminPage(tab: tab),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
-class _H2hAdminSectionState extends ConsumerState<H2hAdminSection> {
+/// One of the dashboard's pages; back returns to the rows.
+class _H2hAdminPage extends ConsumerStatefulWidget {
+  const _H2hAdminPage({required this.tab});
+
+  final _H2hAdminTab tab;
+
+  @override
+  ConsumerState<_H2hAdminPage> createState() => _H2hAdminPageState();
+}
+
+class _H2hAdminPageState extends ConsumerState<_H2hAdminPage> {
   /// The month shown: null is the server's current month, otherwise a day
   /// of the next one.
   String? _day;
@@ -142,9 +218,7 @@ class _H2hAdminSectionState extends ConsumerState<H2hAdminSection> {
   /// The current month as the server named it, kept to return to it.
   String? _currentMonth;
 
-  /// The tab shown.
-  _H2hAdminTab _tab = _H2hAdminTab.rounds;
-
+  // NKadm05c_02
   bool _busy = false;
 
   void _snack(String message) {
@@ -357,75 +431,66 @@ class _H2hAdminSectionState extends ConsumerState<H2hAdminSection> {
     return answer ?? false;
   }
 
+  // NKadm05c_03
   @override
   Widget build(BuildContext context) {
-    // The server's current month, for the month chips of every tab.
+    // The server's current month, for the month chips.
     final String? current = ref
         .watch(adminH2hRoundsProvider(null))
         .value
         ?.monthStart;
     if (current != null) _currentMonth = current;
-    final List<Widget> header = _header(context);
-    return switch (_tab) {
-      _H2hAdminTab.rounds => _rounds(context, header),
-      _H2hAdminTab.groups => H2hAdminGroupsTab(day: _day, header: header),
-      _H2hAdminTab.absence => H2hAdminAbsenceTab(header: header),
-      _H2hAdminTab.inactive => H2hAdminInactiveTab(header: header),
-      _H2hAdminTab.player => H2hAdminPlayerTab(header: header),
-      _H2hAdminTab.controls => H2hAdminControlsTab(day: _day, header: header),
-      _H2hAdminTab.report => H2hAdminReportTab(day: _day, header: header),
-    };
+    final List<Widget> header = _header();
+    return Scaffold(
+      key: Key('admin.h2h.page.${widget.tab.name}'),
+      backgroundColor: context.tokens.background,
+      appBar: AppBar(title: Text(widget.tab.label)),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: switch (widget.tab) {
+            _H2hAdminTab.rounds => _rounds(context, header),
+            _H2hAdminTab.groups => H2hAdminGroupsTab(day: _day, header: header),
+            _H2hAdminTab.absence => H2hAdminAbsenceTab(header: header),
+            _H2hAdminTab.inactive => H2hAdminInactiveTab(header: header),
+            _H2hAdminTab.player => H2hAdminPlayerTab(header: header),
+            _H2hAdminTab.controls => H2hAdminControlsTab(
+              day: _day,
+              header: header,
+            ),
+            _H2hAdminTab.report => H2hAdminReportTab(day: _day, header: header),
+          },
+        ),
+      ),
+    );
   }
 
-  /// The title, the tabs and, but on the player tab, the month chips.
-  List<Widget> _header(BuildContext context) {
+  /// The month chips, on the pages that show one month.
+  List<Widget> _header() {
+    if (!widget.tab.byMonth) return const <Widget>[];
     final String? next = _currentMonth == null
         ? null
         : nextMonthOf(_currentMonth!);
     return <Widget>[
-      const AdminSectionHeader(
-        title: h2hLeagueName,
-        subtitle:
-            'لوحة الدوري: الجولات، والمجموعات، والصعود والهبوط، والغائبون، '
-            'واللاعبون، والإعدادات، والتقرير والسجل.',
-      ),
       Wrap(
         spacing: AppSpacing.sm,
         runSpacing: AppSpacing.sm,
         children: <Widget>[
-          for (final _H2hAdminTab tab in _H2hAdminTab.values)
+          ChoiceChip(
+            key: const Key('admin.h2h.month.current'),
+            label: const Text('هذا الشهر'),
+            selected: _day == null,
+            onSelected: (_) => setState(() => _day = null),
+          ),
+          if (next != null)
             ChoiceChip(
-              key: Key('admin.h2h.tab.${tab.name}'),
-              label: Text(tab.label),
-              selected: _tab == tab,
-              onSelected: (_) => setState(() => _tab = tab),
+              key: const Key('admin.h2h.month.next'),
+              label: const Text('الشهر القادم'),
+              selected: _day != null,
+              onSelected: (_) => setState(() => _day = next),
             ),
         ],
       ),
-      if (_tab != _H2hAdminTab.player &&
-          _tab != _H2hAdminTab.absence &&
-          _tab != _H2hAdminTab.inactive) ...<Widget>[
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: <Widget>[
-            ChoiceChip(
-              key: const Key('admin.h2h.month.current'),
-              label: const Text('هذا الشهر'),
-              selected: _day == null,
-              onSelected: (_) => setState(() => _day = null),
-            ),
-            if (next != null)
-              ChoiceChip(
-                key: const Key('admin.h2h.month.next'),
-                label: const Text('الشهر القادم'),
-                selected: _day != null,
-                onSelected: (_) => setState(() => _day = next),
-              ),
-          ],
-        ),
-      ],
       const SizedBox(height: AppSpacing.md),
     ];
   }
