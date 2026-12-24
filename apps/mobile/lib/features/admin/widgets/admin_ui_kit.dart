@@ -7,6 +7,7 @@ import '../../../core/design/app_sizes.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../core/ui/accessible_date_picker.dart';
+import '../../../core/ui/app_badge.dart';
 
 class AdminSectionHeader extends StatelessWidget {
   const AdminSectionHeader({super.key, required this.title, this.subtitle});
@@ -300,6 +301,23 @@ class AdminSuccessBanner extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The state of a switch or a service: a dot and the words, so it is never
+/// told by colour alone (admin redesign, adm01a).
+class AdminStatusPill extends StatelessWidget {
+  const AdminStatusPill({super.key, required this.on});
+
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppBadge(
+      label: on ? 'يعمل' : 'موقوف',
+      tone: on ? AppBadgeTone.success : AppBadgeTone.danger,
+      icon: Icons.circle,
     );
   }
 }

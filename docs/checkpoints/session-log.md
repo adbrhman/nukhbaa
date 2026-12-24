@@ -1624,3 +1624,4 @@ packages/application/test/group/get_group_duel_standings_test.dart | analyze, im
 - [script egr06] «تقليل Egress»: حضور الجولات المنتهية محفوظ لمهمة الغياب؛ السيرفر فقط، لا SQL | اختبار: cached_h2h_attendance_store_test.dart | لم يُدفع شيء | NKegr06
 - 2026-12-24 [script egr03a] NKegr03a تسجيل قراءة egr03 وقياس القاعدة ونقطة التوقف؛ وثائق فقط | اختبار: لا ينطبق | الدفع غير مؤكد
 - 2026-12-24 08:14 PST [script adm00] NKadm00 خطة إعادة تصميم الإدارة ونقطة الاستئناف؛ وثائق فقط | الملف: docs/handoff/admin-redesign-plan.md | اختبار: لا ينطبق | التالي: adm01a | NKadm00
+- 2026-12-24 [script adm01a] NKadm01a مكوّن حبة الحالة AdminStatusPill (نقطة + «يعمل/موقوف») في عدّة الإدارة؛ عرض فقط، لا SQL | الملف: admin_ui_kit.dart | اختبار: admin_status_pill_test.dart | التالي: adm01b | NKadm01a
