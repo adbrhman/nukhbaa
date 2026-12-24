@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mobile/features/admin/admin_shell.dart';
+import 'package:mobile/features/admin/screens/admin_players_page.dart';
 import 'package:mobile/features/admin/screens/sections/hidden_accounts_section.dart';
 import 'package:mobile/features/auth/session_state.dart';
 import 'package:mobile/l10n/app_localizations.dart';
@@ -195,9 +196,10 @@ void main() {
   });
 
   testWidgets('the players section keeps no owner tab', (tester) async {
-    await _open(tester, _Server(), const AdminUsersSection());
+    // NKadm06a_t2
+    await _open(tester, _Server(), AdminPlayersPage(onOpen: (_) {}));
 
-    expect(find.text('الجدد'), findsOneWidget);
+    expect(find.text('اللاعبون الجدد'), findsOneWidget);
     expect(find.text('المخفيون'), findsNothing);
     expect(find.text('الأشخاص'), findsNothing);
   });

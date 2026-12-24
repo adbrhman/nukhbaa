@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:mobile/features/admin/screens/sections/user_sanction_section.dart';
+import 'package:mobile/features/admin/screens/admin_players_page.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
@@ -96,7 +96,8 @@ Future<void> _openAndPick(
     ProviderScope(
       overrides: harness.overrides,
       child: MaterialApp(
-        home: const Scaffold(body: UserSanctionSection()),
+        // NKadm06a_t1: the search opens the player's own page.
+        home: Scaffold(body: AdminPlayersPage(onOpen: (_) {})),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
       ),

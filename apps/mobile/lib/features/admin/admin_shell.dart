@@ -11,6 +11,7 @@ import '../auth/session_controller.dart';
 import 'admin_providers.dart';
 import 'admin_sections.dart';
 // NKadm05bb_03
+import 'screens/admin_players_page.dart';
 import 'screens/admin_results_page.dart';
 import 'screens/sections/admin_analytics_section.dart';
 import 'screens/sections/admin_home_section.dart';
@@ -26,11 +27,7 @@ import 'screens/sections/fixtures_admin_section.dart';
 import 'screens/sections/hidden_accounts_section.dart';
 import 'screens/sections/h2h_admin_section.dart';
 import 'screens/sections/ledger_lookup_section.dart';
-import 'screens/sections/new_players_section.dart';
 import 'screens/sections/owner_center_section.dart';
-import 'screens/sections/shared_devices_section.dart';
-import 'screens/sections/user_names_section.dart';
-import 'screens/sections/user_sanction_section.dart';
 import 'screens/sections/week_champion_admin_section.dart';
 
 String adminSectionLabel(AdminSection section, AppLocalizations l10n) {
@@ -163,9 +160,9 @@ class AdminShell extends StatelessWidget {
         },
       ),
       AdminSection.analytics => const AdminAnalyticsSection(),
-      // script 124: tabs -- the accounts, then their names; script 259:
-      // the owner admin's hidden accounts, for him alone.
-      AdminSection.users => const AdminUsersSection(),
+      // NKadm06a_03: the players page; the owner's hidden accounts stay on
+      // his own page (script 288).
+      AdminSection.users => AdminPlayersPage(onOpen: onSelect),
       AdminSection.announcements => const AnnouncementSection(),
       AdminSection.support => const AdminSupportSection(),
       AdminSection.ledger => const LedgerLookupSection(),
@@ -208,25 +205,4 @@ class OwnerGeneralSection extends ConsumerWidget {
   }
 }
 
-/// The users section's tabs: the accounts, their names, the shared phones
-/// and the new players. The owner's hidden accounts and linked people moved
-/// to «الإدارة العامة للمالك» (script 288).
-class AdminUsersSection extends StatelessWidget {
-  /// Creates the section.
-  const AdminUsersSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const AdminTabbedSection(
-      name: 'users',
-      tabs: <(String, Widget)>[
-        ('الحسابات', UserSanctionSection()),
-        ('الأسماء', UserNamesSection()),
-        // script 200: the phones played with several accounts.
-        ('الأجهزة', SharedDevicesSection()),
-        // script 202: who joined this week, and a message to each.
-        ('الجدد', NewPlayersSection()),
-      ],
-    );
-  }
-}
+// NKadm06a_04

@@ -20,8 +20,13 @@ import '../../../../l10n/app_localizations.dart';
 import '../../admin_providers.dart';
 import '../../widgets/admin_ui_kit.dart';
 
+// NKadm06a_05
+/// One player's page, picked in the players page's search: his name, his
+/// suspension and his predictions.
 class UserSanctionSection extends ConsumerStatefulWidget {
-  const UserSanctionSection({super.key});
+  const UserSanctionSection({super.key, required this.user});
+
+  final UserSummaryDto user;
 
   @override
   ConsumerState<UserSanctionSection> createState() =>
@@ -42,6 +47,14 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
   AdminUserPredictionFilter _filter = AdminUserPredictionFilter.today;
   DateTime? _selectedDate;
 
+  // NKadm06a_06
+  @override
+  void initState() {
+    super.initState();
+    _selectedUser = widget.user;
+    _nameController.text = widget.user.displayName;
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -49,15 +62,7 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
     super.dispose();
   }
 
-  void _selectUser(UserSummaryDto user) {
-    setState(() {
-      _selectedUser = user;
-      _nameController.text = user.displayName;
-      _renameMessage = null;
-      _sanctionMessage = null;
-    });
-  }
-
+  // NKadm06a_07
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showAccessibleDatePicker(
@@ -97,7 +102,7 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    // NKadm06a_08
     // A suspend or reinstate shows on the picked account at once.
     ref.listen<AsyncValue<UserSanctionResultDto>?>(
       userSanctionControllerProvider,
@@ -136,14 +141,7 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.xl),
       children: <Widget>[
-        const AdminSectionHeader(
-          title: 'بحث عن مستخدم وتوقعاته',
-          subtitle: 'اختر مستخدمًا لعرض توقعاته هو فقط ونتائج تقييمها.',
-        ),
-        _UserPredictionSearchCard(
-          selectedUserId: user?.id,
-          onSelected: _selectUser,
-        ),
+        // NKadm06a_09
         if (user != null && query != null) ...[
           const SizedBox(height: AppSpacing.md),
           _SelectedUserSummary(user: user),
@@ -159,20 +157,11 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
           const SizedBox(height: AppSpacing.md),
           _PredictionHistoryTable(query: query),
         ],
-        if (user == null) ...[
-          const SizedBox(height: AppSpacing.xl),
-          AdminSectionHeader(
-            title: l10n.adminUsersTab,
-            subtitle:
-                'ابحث عن المستخدم باسمه في الأعلى ثم اضغط عليه، لتعديل اسمه '
-                'أو تعليقه. التعليق يخفي الحساب ونقاطه من كل اللوحات، وإعادة '
-                'التفعيل تعيده بنقاطه كما كانت.',
-          ),
-        ],
       ],
     );
   }
 
+  // NKadm06a_10
   /// The account picked in the search, managed by its name: rename it,
   /// suspend it or reinstate it, with one mandatory reason.
   Widget _manageCard(
@@ -393,28 +382,31 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
 
 enum AdminUserPredictionFilter { today, yesterday, all, date }
 
-class _UserPredictionSearchCard extends ConsumerStatefulWidget {
-  const _UserPredictionSearchCard({
-    required this.selectedUserId,
-    required this.onSelected,
-  });
+// NKadm06a_11
+/// Finds a player by name. When the page [onSelected] opened is left, the
+/// list is read again: the account may have changed there.
+class UserSearchCard extends ConsumerStatefulWidget {
+  const UserSearchCard({super.key, required this.onSelected});
 
-  final String? selectedUserId;
-  final ValueChanged<UserSummaryDto> onSelected;
+  final Future<void> Function(UserSummaryDto user) onSelected;
 
   @override
-  ConsumerState<_UserPredictionSearchCard> createState() =>
-      _UserPredictionSearchCardState();
+  ConsumerState<UserSearchCard> createState() => _UserSearchCardState();
 }
 
-class _UserPredictionSearchCardState
-    extends ConsumerState<_UserPredictionSearchCard> {
+class _UserSearchCardState extends ConsumerState<UserSearchCard> {
   final TextEditingController _searchController = TextEditingController();
 
   void _search() {
     ref
         .read(usersLookupControllerProvider.notifier)
         .search(_searchController.text.trim());
+  }
+
+  // NKadm06a_12
+  Future<void> _pick(UserSummaryDto user) async {
+    await widget.onSelected(user);
+    if (mounted) _search();
   }
 
   @override
@@ -491,9 +483,8 @@ class _UserPredictionSearchCardState
                                   borderRadius: BorderRadius.circular(12),
                                   side: BorderSide(color: tokens.border),
                                 ),
-                                tileColor: user.id == widget.selectedUserId
-                                    ? tokens.primary.withValues(alpha: 0.08)
-                                    : tokens.surfaceElevated,
+                                // NKadm06a_13
+                                tileColor: tokens.surfaceElevated,
                                 leading: CircleAvatar(
                                   backgroundColor: tokens.primary,
                                   child: Text(
@@ -516,7 +507,7 @@ class _UserPredictionSearchCardState
                                   user.status == 'suspended' ? 'معلَّق' : 'نشط',
                                   style: TextStyle(color: tokens.textSecondary),
                                 ),
-                                onTap: () => widget.onSelected(user),
+                                onTap: () => unawaited(_pick(user)),
                               ),
                             ),
                           ),

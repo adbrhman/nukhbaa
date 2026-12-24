@@ -14,6 +14,7 @@ import 'admin_sections.dart';
 import 'admin_shell.dart';
 import 'admin_tabs.dart';
 import 'screens/admin_matches_page.dart';
+import 'screens/admin_players_page.dart';
 import 'screens/sections/hidden_accounts_section.dart';
 import 'widgets/admin_tab_nav.dart';
 
@@ -55,6 +56,13 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
   /// Puts [section] on screen: «المباريات» and «النتائج» are segments of the
   /// matches page, every other section is a page of its own.
   void _place(AdminSection section) {
+    // NKadm06a_01
+    // Finding a player is the players page itself.
+    if (section == AdminSection.users) {
+      _section = null;
+      _menuTab = AdminTab.players;
+      return;
+    }
     final AdminMatchesSegment? segment = adminMatchesSegmentOf(section);
     if (segment != null) _segment = segment;
     if (segment == AdminMatchesSegment.fixtures ||
@@ -137,6 +145,20 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
         onSelect: (AdminMatchesSegment segment) =>
             setState(() => _segment = segment),
         onOpen: _open,
+      );
+    } else if (page == null && _menuTab == AdminTab.players) {
+      // NKadm06a_02
+      content = KeyedSubtree(
+        key: const PageStorageKey<String>('admin.scroll.players'),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Consumer(
+            builder: (context, ref, _) => AdminPlayersPage(
+              counts: ref.watch(adminNavCountsProvider),
+              onOpen: _open,
+            ),
+          ),
+        ),
       );
     } else if (page == null) {
       content = KeyedSubtree(

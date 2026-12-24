@@ -1,8 +1,8 @@
 /// The admin panel's layout after script 124, through the real hub and the
-/// real home section with their reads answered at once: user names are a
-/// tab of the users section, back from a section opens its tab and then
-/// the home page instead of leaving the panel, and the home page's four quick tiles open
-/// their sections.
+/// real home section with their reads answered at once: finding a player
+/// opens the players page, back from it opens the home page instead of
+/// leaving the panel, and the home page's four quick tiles open their
+/// sections.
 library;
 
 // NKadm02bb
@@ -79,8 +79,9 @@ Finder _title(String text) =>
     find.descendant(of: find.byType(AppBar), matching: find.text(text));
 
 void main() {
-  testWidgets('users opens on its two tabs, and back returns through its tab '
-      'to the home page', (tester) async {
+  // NKadm06a_t5
+  testWidgets('the find-a-player tile opens the players page, and back '
+      'returns home', (tester) async {
     _phone(tester);
     await tester.pumpWidget(_app(const AdminHubScreen()));
     await tester.pumpAndSettle();
@@ -88,39 +89,25 @@ void main() {
       tester.element(find.byType(AdminHubScreen)),
     );
 
-    await tester.tap(find.byKey(const Key('admin.tabs.players')));
+    final Finder tile = find.byKey(const Key('admin.dashboard.quick.users'));
+    await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('admin.tabMenu.section.users')));
+    await tester.tap(tile);
     await tester.pumpAndSettle();
 
-    expect(_title(l10n.adminUsersTab), findsOneWidget);
-    expect(find.byKey(const Key('admin.users.tabs')), findsOneWidget);
+    expect(_title('اللاعبون والدعم'), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byKey(const Key('admin.users.tabs')),
-        matching: find.text('الحسابات'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('admin.users.tabs')),
-        matching: find.text('الأسماء'),
-      ),
+      find.byKey(const Key('admin.users.predictionSearch.card')),
       findsOneWidget,
     );
 
-    // The system back gesture asks the navigator to pop the panel's route:
-    // first to the tab's list, then to the home page (adm02c).
-    await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('admin.tabMenu.players')), findsOneWidget);
+    // The system back gesture asks the navigator to pop the panel's route.
     await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
     await tester.pumpAndSettle();
 
     expect(find.byType(AdminHubScreen), findsOneWidget);
     expect(_title(l10n.adminDashboardTab), findsOneWidget);
-    expect(find.byKey(const Key('admin.users.tabs')), findsNothing);
+    expect(find.byKey(const Key('admin.tabMenu.players')), findsNothing);
   });
 
   // NKadm04c_11

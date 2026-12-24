@@ -125,14 +125,18 @@ void main() {
       expect(find.byType(Drawer), findsNothing);
 
       await _tap(tester, _tab(AdminTab.players));
-      await _tap(tester, _row(AdminSection.users));
-      expect(find.text('بحث عن مستخدم وتوقعاته'), findsOneWidget);
+      // NKadm06a_t3
+      expect(
+        find.byKey(const Key('admin.users.predictionSearch.card')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(_row(AdminSection.ledger));
+      await _tap(tester, _row(AdminSection.ledger));
+      expect(_title('سجل النقاط'), findsOneWidget);
 
       // The current tab again is the way back to its list.
       await _tap(tester, _tab(AdminTab.players));
-      expect(find.byKey(const Key('admin.users.tabs')), findsNothing);
-      await _tap(tester, _row(AdminSection.ledger));
-      expect(_title('سجل النقاط'), findsOneWidget);
+      expect(find.byKey(const Key('admin.tabMenu.players')), findsOneWidget);
     });
 
     testWidgets('phone: the bottom bar and no menu; back goes home', (
@@ -176,8 +180,10 @@ void main() {
       );
 
       await _tap(tester, _tab(AdminTab.players));
-      await _tap(tester, _row(AdminSection.users));
-      expect(_title(l10n.adminUsersTab), findsOneWidget);
+      // NKadm06a_t4
+      await tester.ensureVisible(_row(AdminSection.ledger));
+      await _tap(tester, _row(AdminSection.ledger));
+      expect(_title('سجل النقاط'), findsOneWidget);
 
       await _back(tester);
       expect(_title(AdminTab.players.label), findsOneWidget);
@@ -233,19 +239,34 @@ void main() {
         if (tab == AdminTab.matches) {
           await _tap(tester, find.byKey(const Key('admin.matches.segment.2')));
         }
+        // NKadm06a_t6
         for (final AdminSection section
             in tab == AdminTab.matches
                 ? adminCompetitionSections
                 : adminTabSections(tab, owner: false)) {
+          // Finding a player is the players page itself, not one of its rows.
+          if (section == AdminSection.users) continue;
           await tester.scrollUntilVisible(
             _row(section),
             100,
-            scrollable: find.descendant(
-              of: find.byKey(Key('admin.tabMenu.${tab.name}')),
-              matching: find.byType(Scrollable),
-            ),
+            // The page's own scrollable comes first; the search field of
+            // the players page holds another.
+            scrollable: find
+                .descendant(
+                  of: find.byKey(Key('admin.tabMenu.${tab.name}')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
           );
           expect(_row(section), findsOneWidget);
+        }
+        if (tab == AdminTab.players) {
+          for (final String name in <String>['names', 'devices', 'new']) {
+            final Finder row = find.byKey(Key('admin.players.row.$name'));
+            await tester.ensureVisible(row);
+            await tester.pumpAndSettle();
+            expect(row, findsOneWidget);
+          }
         }
         expect(tester.takeException(), isNull, reason: tab.name);
       }
