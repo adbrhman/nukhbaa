@@ -23,7 +23,12 @@ class AdminPlayersPage extends StatelessWidget {
     super.key,
     required this.onOpen,
     this.counts = const <AdminSection, int>{},
+    this.initialQuery,
   });
+
+  // NKadm07b_06
+  /// A name the panel's search asked to look for.
+  final String? initialQuery;
 
   /// Opens the support inbox, the announcement or the points log.
   final ValueChanged<AdminSection> onOpen;
@@ -96,6 +101,8 @@ class AdminPlayersPage extends StatelessWidget {
           KeyedSubtree(
             key: const PageStorageKey<String>('admin.players.search'),
             child: UserSearchCard(
+              // NKadm07b_07
+              initialQuery: initialQuery,
               onSelected: (UserSummaryDto user) => _push(
                 context,
                 name: 'profile',

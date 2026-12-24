@@ -10,6 +10,9 @@
 /// تُحتسب لها نقاط أبدًا.
 library;
 
+// NKadm07b_10
+import 'dart:async';
+
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,10 +107,39 @@ bool adminFixtureMatchesSearch(SeasonFixtureCardDto fixture, String needle) =>
       fixture.leagueName,
     ].any((String? name) => adminSearchFold(name ?? '').contains(needle));
 
+// NKadm07b_11
+/// The month covering now, else the newest: the list opens on the month
+/// the admin is working in without a tap.
+String? adminDefaultMonth(List<SeasonDto> months) {
+  if (months.isEmpty) return null;
+  final DateTime now = DateTime.now().toUtc();
+  for (final SeasonDto month in months) {
+    if (!now.isBefore(month.startAt) && now.isBefore(month.endAt)) {
+      return month.id;
+    }
+  }
+  return months.first.id;
+}
+
 /// قسم «المباريات» في لوحة الأدمن.
 class FixturesAdminSection extends ConsumerStatefulWidget {
   /// ينشئ القسم.
-  const FixturesAdminSection({super.key});
+  const FixturesAdminSection({
+    super.key,
+    this.initialSeasonId,
+    this.openFixtureId,
+    this.initialSearch,
+  });
+
+  // NKadm07b_12
+  /// The month listed first; the current one when null.
+  final String? initialSeasonId;
+
+  /// A match whose sheet opens as soon as it is listed.
+  final String? openFixtureId;
+
+  /// What the search box holds at first.
+  final String? initialSearch;
 
   @override
   ConsumerState<FixturesAdminSection> createState() =>
@@ -134,24 +166,37 @@ class _FixturesAdminSectionState extends ConsumerState<FixturesAdminSection> {
     super.dispose();
   }
 
-  /// The month covering now, else the newest: the list opens on the month
-  /// the admin is working in without a tap.
-  static String? _defaultMonth(List<SeasonDto> months) {
-    if (months.isEmpty) return null;
-    final DateTime now = DateTime.now().toUtc();
-    for (final SeasonDto month in months) {
-      if (!now.isBefore(month.startAt) && now.isBefore(month.endAt)) {
-        return month.id;
-      }
+  // NKadm07b_13
+  String? _toOpen;
+
+  @override
+  void initState() {
+    super.initState();
+    _pickedSeasonId = widget.initialSeasonId;
+    _toOpen = widget.openFixtureId;
+    _query = widget.initialSearch ?? '';
+    _search.text = _query;
+  }
+
+  /// Opens the sheet of the match asked for, once it is listed.
+  void _openRequested(String seasonId, List<SeasonFixtureCardDto> all) {
+    final String? id = _toOpen;
+    if (id == null) return;
+    _toOpen = null;
+    for (final SeasonFixtureCardDto f in all) {
+      if (f.fixtureId != id) continue;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_openSheet(seasonId, f));
+      });
+      return;
     }
-    return months.first.id;
   }
 
   @override
   Widget build(BuildContext context) {
     final List<SeasonDto> months =
         ref.watch(monthlySeasonsProvider).value ?? const <SeasonDto>[];
-    final String? seasonId = _pickedSeasonId ?? _defaultMonth(months);
+    final String? seasonId = _pickedSeasonId ?? adminDefaultMonth(months);
     final AsyncValue<FixtureVisibilityResultDto>? visibility = ref.watch(
       fixtureVisibilityControllerProvider,
     );
@@ -273,6 +318,8 @@ class _FixturesAdminSectionState extends ConsumerState<FixturesAdminSection> {
         message: ErrorPresenter.messageOf(error),
       ),
       data: (List<SeasonFixtureCardDto> all) {
+        // NKadm07b_14
+        _openRequested(seasonId, all);
         // NKadm05aa_03: the search narrows the list and the chips' counts.
         final String needle = adminSearchFold(_query);
         final List<SeasonFixtureCardDto> found = <SeasonFixtureCardDto>[

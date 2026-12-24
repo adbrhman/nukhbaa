@@ -1,5 +1,8 @@
 library;
 
+// NKadm07b_01
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,6 +18,8 @@ import 'admin_shell.dart';
 import 'admin_tabs.dart';
 import 'screens/admin_matches_page.dart';
 import 'screens/admin_players_page.dart';
+// NKadm07b_02
+import 'screens/admin_search_page.dart';
 import 'screens/sections/hidden_accounts_section.dart';
 // NKadm07a_01
 import 'widgets/admin_home_title.dart';
@@ -51,6 +56,25 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
   // NKadm05ab_01
   /// The matches page's segment, kept while the panel is open.
   AdminMatchesSegment _segment = AdminMatchesSegment.fixtures;
+
+  // NKadm07b_03
+  /// The name the search asked the players page to look for, taken once.
+  String? _playerQuery;
+
+  /// The search page; what was picked there opens once it has closed.
+  Future<void> _openSearch({required bool owner}) async {
+    final AdminSearchPick? pick = await Navigator.of(context)
+        .push<AdminSearchPick>(
+          MaterialPageRoute<AdminSearchPick>(
+            builder: (_) => AdminSearchPage(owner: owner),
+          ),
+        );
+    if (pick == null || !mounted) return;
+    _playerQuery = pick.player;
+    // The next frame builds the players page with it; later ones have none.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _playerQuery = null);
+    setState(() => _place(pick.section));
+  }
 
   @override
   void initState() {
@@ -162,6 +186,8 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
             builder: (context, ref, _) => AdminPlayersPage(
               counts: ref.watch(adminNavCountsProvider),
               onOpen: _open,
+              // NKadm07b_04
+              initialQuery: _playerQuery,
             ),
           ),
         ),
@@ -207,6 +233,16 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
           title: page == AdminSection.dashboard
               ? AdminHomeTitle(now: (widget.now ?? DateTime.now)())
               : Text(page == null ? tab.label : adminSectionLabel(page, l10n)),
+          // NKadm07b_05
+          actions: <Widget>[
+            if (page == AdminSection.dashboard)
+              IconButton(
+                key: const Key('admin.hub.search'),
+                tooltip: 'بحث',
+                icon: const Icon(Icons.search_rounded),
+                onPressed: () => unawaited(_openSearch(owner: owner)),
+              ),
+          ],
         ),
         bottomNavigationBar: isMobile
             ? Consumer(

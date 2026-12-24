@@ -301,7 +301,15 @@ enum AdminUserPredictionFilter { today, yesterday, all, date }
 /// Finds a player by name. When the page [onSelected] opened is left, the
 /// list is read again: the account may have changed there.
 class UserSearchCard extends ConsumerStatefulWidget {
-  const UserSearchCard({super.key, required this.onSelected});
+  const UserSearchCard({
+    super.key,
+    required this.onSelected,
+    this.initialQuery,
+  });
+
+  // NKadm07b_08
+  /// A name to look for as soon as the card is shown.
+  final String? initialQuery;
 
   final Future<void> Function(UserSummaryDto user) onSelected;
 
@@ -311,6 +319,18 @@ class UserSearchCard extends ConsumerStatefulWidget {
 
 class _UserSearchCardState extends ConsumerState<UserSearchCard> {
   final TextEditingController _searchController = TextEditingController();
+
+  // NKadm07b_09
+  @override
+  void initState() {
+    super.initState();
+    final String query = widget.initialQuery?.trim() ?? '';
+    if (query.isEmpty) return;
+    _searchController.text = query;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _search();
+    });
+  }
 
   void _search() {
     ref
