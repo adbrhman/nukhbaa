@@ -79,6 +79,27 @@ String adminFixtureDayKey(DateTime? day) => day == null
           '${day.month.toString().padLeft(2, '0')}-'
           '${day.day.toString().padLeft(2, '0')}';
 
+// NKadm05aa_06
+/// [text] as the search compares it: lower case, the alef forms, ى and ة
+/// folded, and no harakat.
+String adminSearchFold(String text) => text
+    .toLowerCase()
+    .replaceAll(RegExp('[\u064B-\u0652\u0640]'), '')
+    .replaceAll(RegExp('[أإآ]'), 'ا')
+    .replaceAll('ى', 'ي')
+    .replaceAll('ة', 'ه')
+    .trim();
+
+/// Whether a team or the league of [fixture] holds [needle], already folded;
+/// an empty one holds everything.
+bool adminFixtureMatchesSearch(SeasonFixtureCardDto fixture, String needle) =>
+    needle.isEmpty ||
+    <String?>[
+      fixture.homeTeam,
+      fixture.awayTeam,
+      fixture.leagueName,
+    ].any((String? name) => adminSearchFold(name ?? '').contains(needle));
+
 /// قسم «المباريات» في لوحة الأدمن.
 class FixturesAdminSection extends ConsumerStatefulWidget {
   /// ينشئ القسم.
@@ -97,6 +118,17 @@ class _FixturesAdminSectionState extends ConsumerState<FixturesAdminSection> {
 
   /// What the last merge did (script 95), shown above the list.
   String? _mergeMessage;
+
+  // NKadm05aa_01
+  /// What the search box holds.
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   /// The month covering now, else the newest: the list opens on the month
   /// the admin is working in without a tap.
@@ -126,66 +158,102 @@ class _FixturesAdminSectionState extends ConsumerState<FixturesAdminSection> {
         visibility is AsyncLoading<FixtureVisibilityResultDto> ||
         removal is AsyncLoading<bool>;
 
-    return ListView(
-      key: const Key('admin.matches.list'),
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    // NKadm05aa_02: the add button floats over the list.
+    return Stack(
+      fit: StackFit.expand,
       children: <Widget>[
-        const AdminSectionHeader(
-          title: 'المباريات',
-          subtitle: 'أضف مباريات الشهر وعدّلها وأخفِها أو احذفها من مكان واحد',
-        ),
-        AdminCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              MonthPickerField(
-                enabled: !busy,
-                selectedId: seasonId,
-                onSelected: (SeasonDto month) => setState(() {
-                  _pickedSeasonId = month.id;
-                  _selected.clear();
-                }),
+        ListView(
+          key: const Key('admin.matches.list'),
+          // Room under the last row for the button over it.
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            96,
+          ),
+          children: <Widget>[
+            MonthPickerField(
+              enabled: !busy,
+              selectedId: seasonId,
+              labelOf: adminMonthName,
+              onSelected: (SeasonDto month) => setState(() {
+                _pickedSeasonId = month.id;
+                _selected.clear();
+              }),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              key: const Key('admin.matches.search'),
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'ابحث باسم الفريق أو الدوري',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        key: const Key('admin.matches.search.clear'),
+                        tooltip: 'مسح البحث',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () {
+                          _search.clear();
+                          setState(() {
+                            _query = '';
+                            _selected.clear();
+                          });
+                        },
+                      ),
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (String value) => setState(() {
+                _query = value;
+                _selected.clear();
+              }),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (visibility
+                is AsyncError<FixtureVisibilityResultDto>) ...<Widget>[
+              AdminErrorBanner(
+                key: const Key('admin.matches.error'),
+                message: ErrorPresenter.messageOf(visibility.error),
               ),
               const SizedBox(height: AppSpacing.md),
-              AdminPrimaryButton(
-                key: const Key('admin.matches.add'),
-                label: 'إضافة مباراة',
-                icon: Icons.add_circle_outline_rounded,
-                onPressed: busy ? null : () => _openAdd(seasonId),
-              ),
             ],
+            if (visibility
+                is AsyncData<FixtureVisibilityResultDto>) ...<Widget>[
+              AdminSuccessBanner(
+                key: const Key('admin.matches.result'),
+                message: _visibilityMessage(visibility.value),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            if (_mergeMessage case final String merged) ...<Widget>[
+              AdminSuccessBanner(
+                key: const Key('admin.matches.mergeResult'),
+                message: merged,
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            if (removal is AsyncError<bool>) ...<Widget>[
+              AdminErrorBanner(
+                key: const Key('admin.matches.deleteError'),
+                message: ErrorPresenter.messageOf(removal.error),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            if (seasonId != null) _fixtures(context, seasonId, busy),
+          ],
+        ),
+        PositionedDirectional(
+          end: AppSpacing.lg,
+          bottom: AppSpacing.lg,
+          child: FloatingActionButton.extended(
+            key: const Key('admin.matches.add'),
+            onPressed: busy ? null : () => _openAdd(seasonId),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('إضافة مباراة'),
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        if (visibility is AsyncError<FixtureVisibilityResultDto>) ...<Widget>[
-          AdminErrorBanner(
-            key: const Key('admin.matches.error'),
-            message: ErrorPresenter.messageOf(visibility.error),
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
-        if (visibility is AsyncData<FixtureVisibilityResultDto>) ...<Widget>[
-          AdminSuccessBanner(
-            key: const Key('admin.matches.result'),
-            message: _visibilityMessage(visibility.value),
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
-        if (_mergeMessage case final String merged) ...<Widget>[
-          AdminSuccessBanner(
-            key: const Key('admin.matches.mergeResult'),
-            message: merged,
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
-        if (removal is AsyncError<bool>) ...<Widget>[
-          AdminErrorBanner(
-            key: const Key('admin.matches.deleteError'),
-            message: ErrorPresenter.messageOf(removal.error),
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
-        if (seasonId != null) _fixtures(context, seasonId, busy),
       ],
     );
   }
@@ -201,8 +269,14 @@ class _FixturesAdminSectionState extends ConsumerState<FixturesAdminSection> {
         message: ErrorPresenter.messageOf(error),
       ),
       data: (List<SeasonFixtureCardDto> all) {
-        final List<SeasonFixtureCardDto> shown = <SeasonFixtureCardDto>[
+        // NKadm05aa_03: the search narrows the list and the chips' counts.
+        final String needle = adminSearchFold(_query);
+        final List<SeasonFixtureCardDto> found = <SeasonFixtureCardDto>[
           for (final SeasonFixtureCardDto f in all)
+            if (adminFixtureMatchesSearch(f, needle)) f,
+        ];
+        final List<SeasonFixtureCardDto> shown = <SeasonFixtureCardDto>[
+          for (final SeasonFixtureCardDto f in found)
             if (adminFixtureFilterMatches(_filter, f)) f,
         ]..sort((a, b) => _kickoffOf(b).compareTo(_kickoffOf(a)));
         final List<String> shownIds = <String>[
@@ -223,7 +297,8 @@ class _FixturesAdminSectionState extends ConsumerState<FixturesAdminSection> {
                     key: Key('admin.matches.filter.${filter.name}'),
                     label: Text(
                       '${adminFixtureFilterLabel(filter)} '
-                      '(${all.where((f) => adminFixtureFilterMatches(filter, f)).length})',
+                      // NKadm05aa_04
+                      '(${found.where((f) => adminFixtureFilterMatches(filter, f)).length})',
                     ),
                     selected: _filter == filter,
                     onSelected: (_) => setState(() {
@@ -235,9 +310,12 @@ class _FixturesAdminSectionState extends ConsumerState<FixturesAdminSection> {
             ),
             const SizedBox(height: AppSpacing.md),
             if (shown.isEmpty)
-              const AdminEmptyState(
+              // NKadm05aa_05
+              AdminEmptyState(
                 icon: Icons.sports_soccer_outlined,
-                title: 'لا مباريات في هذا العرض',
+                title: needle.isEmpty
+                    ? 'لا مباريات في هذا العرض'
+                    : 'لا مباراة تطابق البحث',
               )
             else ...<Widget>[
               _SelectionBar(

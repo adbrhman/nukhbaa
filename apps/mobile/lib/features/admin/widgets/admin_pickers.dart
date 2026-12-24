@@ -161,6 +161,32 @@ class SeasonPickerField extends ConsumerWidget {
   }
 }
 
+// NKadm05aa_07
+const List<String> _monthNames = <String>[
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+
+/// A stored `MM/YYYY` label as the month's name and year: «ديسمبر 2026».
+/// Anything else is shown as it is.
+String adminMonthName(String stored) {
+  final List<String> parts = stored.split('/');
+  final int? month = parts.length == 2 ? int.tryParse(parts.first) : null;
+  final int? year = parts.length == 2 ? int.tryParse(parts.last) : null;
+  if (month == null || year == null || month < 1 || month > 12) return stored;
+  return '${_monthNames[month - 1]} $year';
+}
+
 /// منتقي الشهر: يقرأ `GET /months` (`monthlySeasonsProvider`) ويعرض الأشهر
 /// من الأحدث. المسابقة شهر تقويمي، فهذا هو الاختيار الوحيد الذي يحدّد أين
 /// تُودَع المباراة — لا مسابقة ولا موسم دوري.
@@ -170,11 +196,16 @@ class MonthPickerField extends ConsumerWidget {
     required this.enabled,
     required this.selectedId,
     required this.onSelected,
+    this.labelOf,
   });
 
   final bool enabled;
   final String? selectedId;
   final ValueChanged<SeasonDto> onSelected;
+
+  // NKadm05aa_08
+  /// How a month is named here; [monthLabel] when null.
+  final String Function(String stored)? labelOf;
 
   /// Renders a stored `MM/YYYY` label the way the app names a month
   /// everywhere else: `09/2026` → `شهر 9`. Anything not in that shape is
@@ -212,6 +243,8 @@ class MonthPickerField extends ConsumerWidget {
             : null;
         return DropdownButtonFormField<String>(
           key: const Key('admin.fixtures.monthField.field'),
+          // NKadm05aa_11: a long name at large text takes the field's width.
+          isExpanded: true,
           initialValue: value,
           decoration: InputDecoration(
             labelText: l10n.adminSelectMonthLabel,
@@ -222,7 +255,12 @@ class MonthPickerField extends ConsumerWidget {
               DropdownMenuItem<String>(
                 key: Key('admin.fixtures.monthField.${month.id}'),
                 value: month.id,
-                child: Text(monthLabel(month.label)),
+                // NKadm05aa_09
+                child: Text(
+                  (labelOf ?? monthLabel)(month.label),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
           ],
           onChanged: !enabled

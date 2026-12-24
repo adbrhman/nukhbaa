@@ -216,6 +216,62 @@ void main() {
     );
   });
 
+  // NKadm05aa_10
+  testWidgets('the month reads by name and year, and the add button floats', (
+    tester,
+  ) async {
+    await _open(tester, _Server());
+
+    expect(find.text('أكتوبر 2026'), findsOneWidget);
+    expect(
+      find.widgetWithText(FloatingActionButton, 'إضافة مباراة'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the search narrows the list and the counts, then clears', (
+    tester,
+  ) async {
+    await _open(tester, _Server());
+
+    await tester.enterText(
+      find.byKey(const Key('admin.matches.search')),
+      'hidden',
+    );
+    await tester.pumpAndSettle();
+    expect(_row(_hidden), findsOneWidget);
+    expect(_row(_real), findsNothing);
+    expect(_row(_test), findsNothing);
+    expect(find.text('الكل (1)'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('admin.matches.search')),
+      'nothing like it',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('لا مباراة تطابق البحث'), findsOneWidget);
+
+    await _tap(tester, 'admin.matches.search.clear');
+    expect(_row(_real), findsOneWidget);
+    expect(find.text('الكل (3)'), findsOneWidget);
+  });
+
+  test('the search folds alef, taa marbuta and harakat', () {
+    expect(adminSearchFold('الأَهْلي'), adminSearchFold('الاهلي'));
+    expect(adminSearchFold('القادسية'), adminSearchFold('القادسيه'));
+  });
+
+  testWidgets('on a phone at double text size the list fits', (tester) async {
+    await _open(tester, _Server());
+    tester.view.physicalSize = const Size(360, 4000);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+
+    expect(_row(_real), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('selecting one row offers to act on that row alone', (
     tester,
   ) async {
