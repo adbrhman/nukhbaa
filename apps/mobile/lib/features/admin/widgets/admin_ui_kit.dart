@@ -6,8 +6,11 @@ import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_sizes.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
+import '../../../core/error/error_presenter.dart';
 import '../../../core/ui/accessible_date_picker.dart';
 import '../../../core/ui/app_badge.dart';
+import '../../../core/ui/app_button.dart';
+import '../../../core/ui/app_skeleton.dart';
 import '../../../core/ui/forward_chevron.dart';
 
 class AdminSectionHeader extends StatelessWidget {
@@ -414,6 +417,126 @@ class AdminSectionRow extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Placeholders shaped like [AdminSectionRow]s while a list is loading (admin
+/// redesign, adm01d). A column, so it sits inside a screen's own scroll view.
+class AdminSkeletonRows extends StatelessWidget {
+  const AdminSkeletonRows({super.key, this.rows = 3}) : assert(rows > 0);
+
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) {
+    // One announcement for the whole block: the bars say nothing on their own.
+    return Semantics(
+      container: true,
+      label: 'جارٍ التحميل…',
+      child: ExcludeSemantics(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (int i = 0; i < rows; i++) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.sm),
+              const AppSkeleton(
+                height: adminSectionRowHeight,
+                borderRadius: AppRadius.brButton,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A read that failed inside a screen (admin redesign, adm01d): what did not
+/// load, why, and «إعادة المحاولة». A failure is never drawn as a zero or as
+/// an empty list. For a whole screen that failed use `AppErrorState`.
+class AdminFailureCard extends StatelessWidget {
+  const AdminFailureCard({
+    super.key,
+    required this.title,
+    required this.error,
+    required this.onRetry,
+    this.retrying = false,
+    this.retryKey,
+  });
+
+  /// What did not load, in words.
+  final String title;
+
+  /// Whatever the provider threw; only `ErrorPresenter` words reach the screen.
+  final Object error;
+
+  final VoidCallback onRetry;
+
+  /// Pass the provider's `isLoading`: on a refresh Riverpod keeps drawing the
+  /// error, so without this the press looks ignored.
+  final bool retrying;
+
+  /// The retry button's key.
+  final Key? retryKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return AdminCard(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Announced when it appears, not only drawn.
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.error_outline_rounded,
+                  color: t.error,
+                  size: AppSizes.iconMd,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: context.text.bodyMedium?.copyWith(
+                          color: t.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        ErrorPresenter.messageOf(error),
+                        style: context.text.bodySmall?.copyWith(
+                          color: t.errorText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppButton(
+            key: retryKey,
+            label: 'إعادة المحاولة',
+            icon: Icons.refresh_rounded,
+            variant: AppButtonVariant.secondary,
+            size: AppButtonSize.medium,
+            loading: retrying,
+            onPressed: onRetry,
+          ),
+        ],
       ),
     );
   }
