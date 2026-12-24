@@ -8,6 +8,7 @@ import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/session_controller.dart';
+import 'admin_providers.dart';
 import 'admin_sections.dart';
 import 'screens/sections/admin_analytics_section.dart';
 import 'screens/sections/admin_home_section.dart';
@@ -151,7 +152,16 @@ class AdminShell extends StatelessWidget {
       AdminSection.monthlyCompetitions =>
         const AdminMonthlyCompetitionsSection(),
       AdminSection.audit => const AuditLogSection(),
-      AdminSection.errorLog => const ErrorLogSection(),
+      // NKadm04a_08: the list the tab's red count speaks of, when there is one.
+      AdminSection.errorLog => Consumer(
+        builder: (context, ref, _) {
+          final int critical =
+              ref.watch(adminAttentionProvider).value?.criticalErrors ?? 0;
+          return ErrorLogSection(
+            initialList: critical > 0 ? 'critical' : 'new',
+          );
+        },
+      ),
       AdminSection.analytics => const AdminAnalyticsSection(),
       // script 124: tabs -- the accounts, then their names; script 259:
       // the owner admin's hidden accounts, for him alone.

@@ -11,7 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
 import 'package:mobile/features/admin/admin_sections.dart';
+import 'package:mobile/features/admin/admin_support_providers.dart';
 import 'package:mobile/features/admin/screens/sections/admin_home_section.dart';
+import 'package:mobile/features/admin/screens/sections/owner_switches_section.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 // 2026-10-07 15:00 Riyadh (12:00 UTC).
@@ -102,7 +104,7 @@ const List<AuditEntryDto> _entries = <AuditEntryDto>[
 Future<List<AdminSection>> _pump(
   WidgetTester tester, {
   List<CurrentMonthFixtureItemDto>? fixtures,
-  AdminAttention attention = const AdminAttention(freshErrors: 3),
+  AdminAttention attention = const AdminAttention(criticalErrors: 3),
   Size size = const Size(900, 6000),
   double textScale = 1,
 }) async {
@@ -131,6 +133,14 @@ Future<List<AdminSection>> _pump(
                   _tomorrow,
                 ],
           ),
+        ),
+        adminSupportWaitingProvider.overrideWith((ref) async => 0),
+        adminOwnerSeatProvider.overrideWithValue(true),
+        ownerAppModeProvider.overrideWith(
+          (ref) async => AppModeDto(mode: AppModeDto.normal, changedAt: _now),
+        ),
+        ownerSwitchesProvider.overrideWith(
+          (ref) async => const OwnerSwitchesDto(switches: <OwnerSwitchDto>[]),
         ),
         adminAttentionProvider.overrideWith((ref) async => attention),
         adminMonthPulseProvider.overrideWith(
@@ -223,7 +233,7 @@ void main() {
     await _pump(
       tester,
       fixtures: <CurrentMonthFixtureItemDto>[_done, _later],
-      attention: const AdminAttention(freshErrors: 0),
+      attention: const AdminAttention(criticalErrors: 0),
     );
 
     expect(
@@ -242,7 +252,7 @@ void main() {
     await _pump(
       tester,
       fixtures: <CurrentMonthFixtureItemDto>[_done],
-      attention: const AdminAttention(freshErrors: null),
+      attention: const AdminAttention(criticalErrors: null),
     );
 
     expect(find.text('تعذّر التحقق من الأخطاء'), findsOneWidget);

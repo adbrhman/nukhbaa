@@ -40,6 +40,7 @@ import 'package:mobile/core/theme/theme_controller.dart';
 import 'package:mobile/core/time/riyadh_day_turnover.dart';
 import 'package:mobile/features/admin/admin_hub_screen.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
+import 'package:mobile/features/admin/admin_support_providers.dart';
 import 'package:mobile/features/auth/account_settings_screen.dart';
 import 'package:mobile/features/auth/home_screen.dart';
 import 'package:mobile/features/auth/nukhbaa_shell.dart';
@@ -678,8 +679,9 @@ Future<void> _admin(WidgetTester tester, ThemeData theme, double scale) =>
               currentMonthFixtures: <CurrentMonthFixtureItemDto>[],
             ),
           ),
+          adminSupportWaitingProvider.overrideWith((ref) async => 0),
           adminAttentionProvider.overrideWith(
-            (ref) async => const AdminAttention(freshErrors: 0),
+            (ref) async => const AdminAttention(criticalErrors: 0),
           ),
           adminMonthPulseProvider.overrideWith(
             (ref) async => const AdminMonthPulse(

@@ -11,8 +11,9 @@ import 'screens/sections/admin_home_section.dart';
 /// How many things wait in each admin section (2026-10-08), for the counts
 /// on the tabs and beside their sections. Built from the very sources and functions the
 /// home page's «يحتاج تدخلك» uses, so the tabs and the home page never
-/// disagree: matches over with no result, new errors, and ended months
-/// with players and no champion.
+/// disagree: matches over with no result, critical errors, and ended months
+/// with players and no champion. The error log counts the critical ones
+/// (NKadm04a_07).
 ///
 /// A source not loaded yet, or that failed, adds no count: the home page is
 /// where a failed read is said.
@@ -34,7 +35,7 @@ Map<AdminSection, int> adminNavCounts({
         ? null
         : fixturesAwaitingResult(dashboard.currentMonthFixtures, now).length,
   );
-  put(AdminSection.errorLog, attention?.freshErrors);
+  put(AdminSection.errorLog, attention?.criticalErrors);
   put(AdminSection.champions, month?.uncrowned.length);
   // Conversations with a player message no admin has read (0187).
   put(AdminSection.support, supportWaiting);

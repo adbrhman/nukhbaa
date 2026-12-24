@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
 import 'package:mobile/features/admin/admin_sections.dart';
+import 'package:mobile/features/admin/admin_support_providers.dart';
 import 'package:mobile/features/admin/screens/sections/admin_home_section.dart';
 import 'package:mobile/features/admin/widgets/admin_month_card.dart';
 import 'package:mobile/l10n/app_localizations.dart';
@@ -103,8 +104,10 @@ Future<List<AdminSection>> _pump(
             currentMonthFixtures: <CurrentMonthFixtureItemDto>[],
           ),
         ),
+        adminSupportWaitingProvider.overrideWith((ref) async => 0),
+        adminOwnerSeatProvider.overrideWithValue(false),
         adminAttentionProvider.overrideWith(
-          (ref) async => const AdminAttention(freshErrors: 0),
+          (ref) async => const AdminAttention(criticalErrors: 0),
         ),
         adminMonthPulseProvider.overrideWith((ref) => pulse()),
         adminRetentionProvider.overrideWith(

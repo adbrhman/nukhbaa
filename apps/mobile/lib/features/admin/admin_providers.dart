@@ -52,26 +52,27 @@ final adminRetentionProvider = FutureProvider<AdminRetentionDto>((ref) async {
   return _unwrap(await ref.watch(adminApiProvider).retention());
 }, retry: (_, _) => null);
 
-/// What the home page's "needs you" card counts besides the month's
-/// fixtures: errors in the "new" list (`GET /admin/errors`). The count is
-/// null when its read failed, so the page says it could not check instead
-/// of showing a zero that is not true.
+// NKadm04a_06
+/// What the home page's «يحتاج تدخلك» counts for an owner seat: the open
+/// critical errors (`GET /admin/errors`). The count is null when its read
+/// failed, so the page says it could not check instead of showing a zero
+/// that is not true.
 final class AdminAttention {
   /// Creates the counts.
-  const AdminAttention({required this.freshErrors});
+  const AdminAttention({required this.criticalErrors});
 
-  /// Errors in the "new" list; null when the read failed.
-  final int? freshErrors;
+  /// The open critical errors; null when the read failed.
+  final int? criticalErrors;
 }
 
 /// A failed read is null, never a throw, so one bad read leaves the rest of
 /// the home page working. A plain provider: no code generation.
 final adminAttentionProvider = FutureProvider<AdminAttention>((ref) async {
-  final int? fresh = switch (await ref.watch(adminApiProvider).errorLog()) {
-    Ok<AdminErrorListDto>(:final value) => value.fresh,
+  final int? critical = switch (await ref.watch(adminApiProvider).errorLog()) {
+    Ok<AdminErrorListDto>(:final value) => value.critical,
     Err<AdminErrorListDto>() => null,
   };
-  return AdminAttention(freshErrors: fresh);
+  return AdminAttention(criticalErrors: critical);
 }, retry: (_, _) => null);
 
 /// The admin home's month card and its crowning reminder (2026-10-08).

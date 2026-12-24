@@ -12,12 +12,56 @@ import '../../../../core/error/error_presenter.dart';
 import '../../../../core/format/timestamps.dart';
 import '../../../../core/time/riyadh_day_turnover.dart';
 import '../../../../core/ui/forward_chevron.dart';
+import '../../../auth/session_controller.dart';
 import '../../../fixture_prediction/widgets/live_matches_chip.dart';
 import '../../admin_providers.dart';
 import '../../admin_sections.dart';
+import '../../admin_support_providers.dart';
 import '../../audit_action_labels.dart';
 import '../../widgets/admin_month_card.dart';
 import '../../widgets/admin_ui_kit.dart';
+import 'hidden_accounts_section.dart' show isOwnerAdminSession;
+import 'owner_switches_section.dart'
+    show
+        ownerAppModeName,
+        ownerAppModeProvider,
+        ownerSwitchName,
+        ownerSwitchesProvider;
+
+// NKadm04a_01
+/// Whether the signed-in admin holds an owner seat: the emergency bar and
+/// the error row are the owner's, and nobody else's app asks for them.
+final adminOwnerSeatProvider = Provider<bool>(
+  (ref) => isOwnerAdminSession(ref.watch(sessionControllerProvider).value),
+);
+
+/// The switches whose being off is an emergency: saving predictions and the
+/// two crownings.
+const Set<String> _basicSwitches = <String>{
+  'predictions',
+  'crowning',
+  'week_crowning',
+};
+
+/// What is not as usual right now, a line each; empty when all is. A read
+/// that is null adds nothing: «يحتاج تدخلك» says what could not be checked.
+List<String> adminEmergencyLines(AppModeDto? mode, OwnerSwitchesDto? switches) {
+  final List<String> off = <String>[
+    for (final OwnerSwitchDto line
+        in switches?.switches ?? const <OwnerSwitchDto>[])
+      if (!line.isOn && _basicSwitches.contains(line.key))
+        ownerSwitchName(line.key),
+  ];
+  return <String>[
+    if (mode != null && mode.mode != AppModeDto.normal)
+      'وضع التطبيق: ${ownerAppModeName(mode.mode)}',
+    if (off.isNotEmpty) 'موقوف: ${off.join('، ')}',
+  ];
+}
+
+/// What [source] read; null while it is on its way or when it failed.
+T? _readOf<T>(AsyncValue<T>? source) =>
+    source == null || source.hasError ? null : source.value;
 
 /// الرئيسية (2026-10-07): ما يحتاج قراراً الآن، ثم مباريات اليوم، ثم نبض
 /// اللعبة، ثم آخر الإجراءات بجمل مقروءة.
@@ -46,6 +90,10 @@ class AdminHomeSection extends ConsumerWidget {
         ref.invalidate(adminAttentionProvider);
         ref.invalidate(adminMonthPulseProvider);
         ref.invalidate(adminRetentionProvider);
+        // NKadm04a_02
+        ref.invalidate(adminSupportWaitingProvider);
+        ref.invalidate(ownerAppModeProvider);
+        ref.invalidate(ownerSwitchesProvider);
         return ref.refresh(adminDashboardProvider.future);
       },
       child: state.when(
@@ -197,15 +245,38 @@ class _HomeContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final List<CurrentMonthFixtureItemDto> fixtures =
         snapshot.currentMonthFixtures;
+    // NKadm04a_03
+    final bool owner = ref.watch(adminOwnerSeatProvider);
+    final AsyncValue<AppModeDto>? mode = owner
+        ? ref.watch(ownerAppModeProvider)
+        : null;
+    final AsyncValue<OwnerSwitchesDto>? switches = owner
+        ? ref.watch(ownerSwitchesProvider)
+        : null;
+    final List<String> emergency = adminEmergencyLines(
+      _readOf(mode),
+      _readOf(switches),
+    );
     return ListView(
       key: const Key('admin.dashboard.scroll'),
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       children: [
+        // NKadm04a_04
+        if (emergency.isNotEmpty) ...<Widget>[
+          _EmergencyBar(
+            lines: emergency,
+            onTap: () => onNavigate(AdminSection.owner),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         _NeedsAttention(
           awaitingResult: fixturesAwaitingResult(fixtures, now).length,
-          attention: ref.watch(adminAttentionProvider),
+          attention: owner ? ref.watch(adminAttentionProvider) : null,
+          support: ref.watch(adminSupportWaitingProvider),
           month: ref.watch(adminMonthPulseProvider),
+          mode: mode,
+          switches: switches,
           onNavigate: onNavigate,
         ),
         // script 124: one tap to the daily jobs.
@@ -245,21 +316,95 @@ class _HomeContent extends ConsumerWidget {
   }
 }
 
-/// «يحتاج تدخلك»: one row per thing waiting, each opening its section; a
-/// calm line when nothing waits; a plain «تعذّر التحقق» for a source that
-/// could not be read.
-class _NeedsAttention extends StatelessWidget {
+// NKadm04a_05
+/// The red bar over the page while something stops players: what, in words,
+/// and the way to the owners' center.
+class _EmergencyBar extends StatelessWidget {
+  const _EmergencyBar({required this.lines, required this.onTap});
+
+  final List<String> lines;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppTokens t = context.tokens;
+    final Color ink = context.scheme.onError;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Material(
+          color: t.errorFill,
+          borderRadius: AppRadius.brCard,
+          child: InkWell(
+            key: const Key('admin.dashboard.emergency'),
+            borderRadius: AppRadius.brCard,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.warning_amber_rounded, color: ink),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        for (final String line in lines)
+                          Text(
+                            line,
+                            style: context.text.bodyMedium?.copyWith(
+                              color: ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  ForwardChevron(color: ink),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «يحتاج تدخلك»: one row per thing waiting, by severity, three at first and
+/// the rest behind «عرض الكل»; a calm line when nothing waits; a plain
+/// «تعذّر التحقق» for a source that could not be read.
+class _NeedsAttention extends StatefulWidget {
   const _NeedsAttention({
     required this.awaitingResult,
     required this.attention,
+    required this.support,
     required this.month,
+    required this.mode,
+    required this.switches,
     required this.onNavigate,
   });
 
   final int awaitingResult;
-  final AsyncValue<AdminAttention> attention;
+
+  /// The errors; null for an admin without an owner seat, as [mode] and
+  /// [switches] are.
+  final AsyncValue<AdminAttention>? attention;
+  final AsyncValue<int?> support;
   final AsyncValue<AdminMonthPulse> month;
+  final AsyncValue<AppModeDto>? mode;
+  final AsyncValue<OwnerSwitchesDto>? switches;
   final ValueChanged<AdminSection> onNavigate;
+
+  @override
+  State<_NeedsAttention> createState() => _NeedsAttentionState();
+}
+
+class _NeedsAttentionState extends State<_NeedsAttention> {
+  static const int _shown = 3;
+
+  bool _all = false;
 
   @override
   Widget build(BuildContext context) {
@@ -268,56 +413,90 @@ class _NeedsAttention extends StatelessWidget {
     final List<String> unchecked = <String>[];
     bool loading = false;
 
-    if (awaitingResult > 0) {
+    // The error is asked first: a read being retried is a failed one.
+    void read<T>(
+      AsyncValue<T>? source,
+      String name,
+      void Function(T value) use,
+    ) {
+      if (source == null) return;
+      if (source.hasError) {
+        unchecked.add(name);
+      } else if (source.hasValue) {
+        use(source.requireValue);
+      } else {
+        loading = true;
+      }
+    }
+
+    void row(
+      String id,
+      IconData icon,
+      String label,
+      int count,
+      AdminSection section, {
+      bool alarm = false,
+    }) {
+      if (count <= 0) return;
       rows.add(
         _AttentionRow(
-          key: const Key('admin.dashboard.attention.results'),
-          icon: Icons.scoreboard_rounded,
-          label: 'مباريات انتهت بلا نتيجة',
-          count: awaitingResult,
-          onTap: () => onNavigate(AdminSection.resultsScoring),
+          key: Key('admin.dashboard.attention.$id'),
+          icon: icon,
+          label: label,
+          count: count,
+          alarm: alarm,
+          onTap: () => widget.onNavigate(section),
         ),
       );
     }
-    switch (month) {
-      case AsyncData<AdminMonthPulse>(:final value):
-        if (value.uncrowned.isNotEmpty) {
-          rows.add(
-            _AttentionRow(
-              key: const Key('admin.dashboard.attention.crowning'),
-              icon: Icons.emoji_events_rounded,
-              label: 'أشهر انتهت بلا تتويج',
-              count: value.uncrowned.length,
-              onTap: () => onNavigate(AdminSection.champions),
-            ),
-          );
-        }
-      case AsyncError<AdminMonthPulse>():
-        unchecked.add('التتويج');
-      default:
-        loading = true;
-    }
-    switch (attention) {
-      case AsyncData<AdminAttention>(:final value):
-        final int? fresh = value.freshErrors;
-        if (fresh == null) {
-          unchecked.add('الأخطاء');
-        } else if (fresh > 0) {
-          rows.add(
-            _AttentionRow(
-              key: const Key('admin.dashboard.attention.errors'),
-              icon: Icons.bug_report_rounded,
-              label: 'أخطاء جديدة',
-              count: fresh,
-              onTap: () => onNavigate(AdminSection.errorLog),
-            ),
-          );
-        }
-      case AsyncError<AdminAttention>():
+
+    row(
+      'results',
+      Icons.scoreboard_rounded,
+      'مباريات انتهت بلا نتيجة',
+      widget.awaitingResult,
+      AdminSection.resultsScoring,
+    );
+    read<AdminAttention>(widget.attention, 'الأخطاء', (value) {
+      final int? critical = value.criticalErrors;
+      if (critical == null) {
         unchecked.add('الأخطاء');
-      default:
-        loading = true;
-    }
+        return;
+      }
+      row(
+        'errors',
+        Icons.bug_report_rounded,
+        'أخطاء حرجة',
+        critical,
+        AdminSection.errorLog,
+        alarm: true,
+      );
+    });
+    read<int?>(widget.support, 'الدعم', (value) {
+      if (value == null) {
+        unchecked.add('الدعم');
+        return;
+      }
+      row(
+        'support',
+        Icons.support_agent_rounded,
+        'رسائل دعم غير مقروءة',
+        value,
+        AdminSection.support,
+      );
+    });
+    read<AdminMonthPulse>(widget.month, 'التتويج', (value) {
+      row(
+        'crowning',
+        Icons.emoji_events_rounded,
+        'أشهر انتهت بلا تتويج',
+        value.uncrowned.length,
+        AdminSection.champions,
+      );
+    });
+    // The bar above draws these two; here they only say when they failed.
+    read<AppModeDto>(widget.mode, 'وضع التطبيق', (_) {});
+    read<OwnerSwitchesDto>(widget.switches, 'المفاتيح', (_) {});
 
     return AdminCard(
       key: const Key('admin.dashboard.attention'),
@@ -325,7 +504,14 @@ class _NeedsAttention extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const AdminSectionHeader(title: 'يحتاج تدخلك'),
-          ...rows,
+          ...(_all ? rows : rows.take(_shown)),
+          if (rows.length > _shown)
+            TextButton(
+              key: const Key('admin.dashboard.attention.more'),
+              style: TextButton.styleFrom(foregroundColor: t.primaryText),
+              onPressed: () => setState(() => _all = !_all),
+              child: Text(_all ? 'عرض أقل' : 'عرض الكل (${rows.length})'),
+            ),
           if (loading) const LinearProgressIndicator(),
           if (rows.isEmpty && unchecked.isEmpty && !loading)
             Row(
@@ -375,6 +561,7 @@ class _AttentionRow extends StatelessWidget {
     required this.label,
     required this.count,
     required this.onTap,
+    this.alarm = false,
   });
 
   final IconData icon;
@@ -382,16 +569,26 @@ class _AttentionRow extends StatelessWidget {
   final int count;
   final VoidCallback onTap;
 
+  /// The count on a red ground: the critical errors alone.
+  final bool alarm;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final Widget number = Text(
+      '$count',
+      style: context.text.titleMedium?.copyWith(
+        color: alarm ? context.scheme.onError : t.textPrimary,
+        fontWeight: FontWeight.w800,
+      ),
+    );
     // A ListTile paints its ink on the nearest Material; the card's own
     // background would hide it, so the tile gets a Material of its own.
     return Material(
       type: MaterialType.transparency,
       child: ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: Icon(icon, color: t.gold),
+        leading: Icon(icon, color: alarm ? t.error : t.gold),
         title: Text(
           label,
           style: context.text.bodyMedium?.copyWith(color: t.textPrimary),
@@ -399,13 +596,21 @@ class _AttentionRow extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              '$count',
-              style: context.text.titleMedium?.copyWith(
-                color: t.textPrimary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+            if (alarm)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: t.errorFill,
+                  borderRadius: AppRadius.brSm,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                  ),
+                  child: number,
+                ),
+              )
+            else
+              number,
             const SizedBox(width: AppSpacing.xs),
             ForwardChevron(color: t.textSecondary),
           ],

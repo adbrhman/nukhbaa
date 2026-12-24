@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/admin/admin_hub_screen.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
 import 'package:mobile/features/admin/admin_sections.dart';
+import 'package:mobile/features/admin/admin_support_providers.dart';
 import 'package:mobile/features/admin/screens/sections/admin_home_section.dart';
 import 'package:mobile/features/competition/competition_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
@@ -29,8 +30,9 @@ List<Override> _overrides() => <Override>[
       currentMonthFixtures: [],
     ),
   ),
+  adminSupportWaitingProvider.overrideWith((ref) async => 0),
   adminAttentionProvider.overrideWith(
-    (ref) async => const AdminAttention(freshErrors: 0),
+    (ref) async => const AdminAttention(criticalErrors: 0),
   ),
   adminMonthPulseProvider.overrideWith(
     (ref) async =>

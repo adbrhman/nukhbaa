@@ -13,6 +13,7 @@ import 'package:mobile/features/admin/admin_hub_screen.dart';
 import 'package:mobile/features/admin/admin_nav_counts.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
 import 'package:mobile/features/admin/admin_sections.dart';
+import 'package:mobile/features/admin/admin_support_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
@@ -78,8 +79,9 @@ Future<void> _pumpHub(WidgetTester tester, Size size) async {
           (ref) async =>
               _dashboard(<CurrentMonthFixtureItemDto>[_awaiting('f-1')]),
         ),
+        adminSupportWaitingProvider.overrideWith((ref) async => 0),
         adminAttentionProvider.overrideWith(
-          (ref) async => const AdminAttention(freshErrors: 3),
+          (ref) async => const AdminAttention(criticalErrors: 3),
         ),
         adminMonthPulseProvider.overrideWith(
           (ref) async => AdminMonthPulse(
@@ -154,7 +156,7 @@ void main() {
           _awaiting('a'),
           _awaiting('b'),
         ]),
-        attention: const AdminAttention(freshErrors: 4),
+        attention: const AdminAttention(criticalErrors: 4),
         month: const AdminMonthPulse(
           current: null,
           board: null,
@@ -197,7 +199,7 @@ void main() {
     expect(
       adminNavCounts(
         dashboard: null,
-        attention: const AdminAttention(freshErrors: null),
+        attention: const AdminAttention(criticalErrors: null),
         month: null,
         now: now,
       ),

@@ -15,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:mobile/features/admin/admin_hub_screen.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
 import 'package:mobile/features/admin/admin_sections.dart';
+import 'package:mobile/features/admin/admin_support_providers.dart';
 import 'package:mobile/features/admin/widgets/admin_tab_nav.dart';
 import 'package:mobile/features/auth/session_controller.dart';
 import 'package:mobile/features/competition/competition_providers.dart';
@@ -75,8 +76,9 @@ Future<void> _open(
             currentMonthFixtures: [],
           ),
         ),
+        adminSupportWaitingProvider.overrideWith((ref) async => 0),
         adminAttentionProvider.overrideWith(
-          (ref) async => const AdminAttention(freshErrors: 0),
+          (ref) async => const AdminAttention(criticalErrors: 0),
         ),
         adminMonthPulseProvider.overrideWith(
           (ref) async =>
@@ -253,8 +255,9 @@ void main() {
               currentMonthFixtures: [],
             ),
           ),
+          adminSupportWaitingProvider.overrideWith((ref) async => 0),
           adminAttentionProvider.overrideWith(
-            (ref) async => const AdminAttention(freshErrors: 0),
+            (ref) async => const AdminAttention(criticalErrors: 0),
           ),
           adminMonthPulseProvider.overrideWith(
             (ref) async => const AdminMonthPulse(

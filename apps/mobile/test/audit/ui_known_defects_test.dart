@@ -29,6 +29,7 @@ import 'package:mobile/core/ui/team_logo.dart';
 import 'package:mobile/core/ui/user_avatar.dart';
 import 'package:mobile/features/admin/admin_hub_screen.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
+import 'package:mobile/features/admin/admin_support_providers.dart';
 import 'package:mobile/features/admin/widgets/admin_ui_kit.dart';
 import 'package:mobile/features/auth/home_screen.dart';
 import 'package:mobile/features/auth/nukhbaa_shell.dart';
@@ -285,8 +286,9 @@ Future<void> _pumpAdmin(
             currentMonthFixtures: <CurrentMonthFixtureItemDto>[],
           ),
         ),
+        adminSupportWaitingProvider.overrideWith((ref) async => 0),
         adminAttentionProvider.overrideWith(
-          (ref) async => const AdminAttention(freshErrors: 0),
+          (ref) async => const AdminAttention(criticalErrors: 0),
         ),
         adminMonthPulseProvider.overrideWith(
           (ref) async =>

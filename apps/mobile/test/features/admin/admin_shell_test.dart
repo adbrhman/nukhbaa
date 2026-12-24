@@ -12,6 +12,7 @@ import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/admin/admin_hub_screen.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
 import 'package:mobile/features/admin/admin_sections.dart';
+import 'package:mobile/features/admin/admin_support_providers.dart';
 import 'package:mobile/features/admin/admin_tabs.dart';
 import 'package:mobile/features/admin/widgets/admin_tab_nav.dart';
 import 'package:mobile/features/competition/competition_providers.dart';
@@ -31,8 +32,9 @@ Widget _host({double scale = 1, Widget home = const AdminHubScreen()}) =>
             currentMonthFixtures: [],
           ),
         ),
+        adminSupportWaitingProvider.overrideWith((ref) async => 0),
         adminAttentionProvider.overrideWith(
-          (ref) async => const AdminAttention(freshErrors: 0),
+          (ref) async => const AdminAttention(criticalErrors: 0),
         ),
         adminMonthPulseProvider.overrideWith(
           (ref) async =>
