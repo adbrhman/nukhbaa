@@ -451,11 +451,14 @@ void main() {
     expect(find.byKey(const Key('owner.h2h.path.1')), findsNothing);
   });
 
-  testWidgets('the owner page has the tab, last', (tester) async {
+  // NKadm03a_12
+  testWidgets('the center lists the league under competitions', (tester) async {
     await _open(tester, _Server(), const OwnerGeneralSection());
 
-    expect(find.byKey(const Key('admin.owner.tab.8')), findsOneWidget);
-    expect(find.text('المواجهات'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('admin.owner.group.content')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('admin.owner.row.h2h')), findsOneWidget);
   });
 
   testWidgets('fits 360px at text x2', (tester) async {

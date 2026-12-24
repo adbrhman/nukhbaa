@@ -10659,3 +10659,9 @@ time: a section, its tab's list, the home page, then out of the panel. The
 home page and each tab's list keep their own scroll while the panel is open
 (`PageStorageKey` in `AdminHubScreen`); a section's inner scroll is not kept.
 Mobile only: no server, contract, dependency or migration change.
+
+<!-- NKadm03a -->
+
+### The owners' center (script adm03a, 2026-12-24)
+
+`OwnerGeneralSection` draws `OwnerCenterSection` in place of the tab grid of script 299: a search by name and synonym, then four groups of rows, each opening its tool on its own page. Only the first group starts open. `OwnerSwitchesSection(part:)` draws one part (mode, play, h2h, rooms, release); a switch key the app does not know falls under play. Presentation only: no server, contract, permission or dependency change.

@@ -1,6 +1,7 @@
 /// The owners' switches (script 289) through the real providers and the
 /// real `AdminApi`, over the auth harness's fake server: «الإدارة العامة
-/// للمالك» opens on «المفاتيح»; the crowning switch shows its state and its
+/// للمالك» (the center has its own test);
+/// the crowning switch shows its state and its
 /// last change, and turns only once a reason is typed. Also drawn at 360px
 /// with text x2.
 library;
@@ -13,7 +14,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mobile/core/ui/app_button.dart';
-import 'package:mobile/features/admin/admin_shell.dart';
 import 'package:mobile/features/admin/screens/sections/owner_switches_section.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
@@ -123,14 +123,7 @@ Future<void> _tap(WidgetTester tester, Key key) async {
 }
 
 void main() {
-  testWidgets('the owner page opens on the switches', (tester) async {
-    await _open(tester, _Server(), const OwnerGeneralSection());
-
-    expect(find.text('المفاتيح'), findsOneWidget);
-    expect(find.text('الشعارات'), findsOneWidget);
-    expect(find.text('تتويج الشهر'), findsOneWidget);
-  });
-
+  // NKadm03a_10
   testWidgets('shows the crowning on, never changed', (tester) async {
     await _open(tester, _Server(), const OwnerSwitchesSection());
 
@@ -245,37 +238,6 @@ void main() {
       find.byKey(const Key('admin.switches.crowning.state')),
       findsOneWidget,
     );
-  });
-
-  // NK299_19
-  testWidgets('the owner page shows every tab, four to a row, at text x2', (
-    tester,
-  ) async {
-    await _open(tester, _Server(), const OwnerGeneralSection(), textScale: 2);
-
-    expect(tester.takeException(), isNull);
-    for (final String label in <String>[
-      'المفاتيح',
-      'الإعلانات',
-      'المشرفون',
-      'الشعارات',
-      'المخفيون',
-      'الأشخاص',
-    ]) {
-      expect(find.text(label), findsOneWidget);
-    }
-    final double row1 = tester
-        .getCenter(find.byKey(const Key('admin.owner.tab.0')))
-        .dy;
-    expect(
-      tester.getCenter(find.byKey(const Key('admin.owner.tab.3'))).dy,
-      row1,
-    );
-    expect(
-      tester.getCenter(find.byKey(const Key('admin.owner.tab.4'))).dy,
-      greaterThan(row1),
-    );
-    expect(find.byType(TabBar), findsNothing);
   });
 
   testWidgets('fits a 360px phone at text x2', (tester) async {

@@ -175,8 +175,9 @@ void main() {
 
     expect(_inAppBar(_ownerPage), findsNothing);
     expect(find.byKey(const Key('admin.owner.none')), findsNothing);
-    expect(find.text('المفاتيح'), findsNothing);
-    expect(find.text('المخفيون'), findsNothing);
+    // NKadm03a_09: the center's rows.
+    expect(find.byKey(const Key('admin.owner.center')), findsNothing);
+    expect(find.text('وضع التطبيق'), findsNothing);
   });
 
   testWidgets('an owner seat withdrawn while its page shows sends the hub '

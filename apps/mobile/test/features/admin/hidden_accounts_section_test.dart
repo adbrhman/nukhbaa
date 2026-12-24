@@ -174,11 +174,24 @@ void main() {
   });
 
   testWidgets('an owner seat sees his three tools on his page', (tester) async {
-    await _open(tester, _Server(), const OwnerGeneralSection());
+    await _open(
+      tester,
+      _Server(),
+      const OwnerGeneralSection(),
+      size: const Size(1080, 6000),
+    );
 
-    expect(find.text('الشعارات'), findsOneWidget);
-    expect(find.text('المخفيون'), findsOneWidget);
-    expect(find.text('الأشخاص'), findsOneWidget);
+    // NKadm03a_13: the tools are rows in closed groups now.
+    for (final String group in <String>['content', 'players']) {
+      final Finder title = find.byKey(Key('admin.owner.group.$group'));
+      await tester.ensureVisible(title);
+      await tester.tap(title);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.byKey(const Key('admin.owner.row.crests')), findsOneWidget);
+    expect(find.byKey(const Key('admin.owner.row.hidden')), findsOneWidget);
+    expect(find.byKey(const Key('admin.owner.row.persons')), findsOneWidget);
   });
 
   testWidgets('the players section keeps no owner tab', (tester) async {

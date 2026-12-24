@@ -213,29 +213,22 @@ void main() {
     expect(find.byKey(const Key('owner.audit.item.owner.5')), findsOneWidget);
   });
 
-  testWidgets('the owner page has the tab after «سجل المشرفين»', (
+  // NKadm03a_11
+  testWidgets('the center lists «سجلي» and opens it on its own page', (
     tester,
   ) async {
     final server = _Server();
     await _open(tester, server, const OwnerGeneralSection());
 
-    expect(find.text('سجل المشرفين'), findsOneWidget);
-    expect(find.byKey(const Key('admin.owner.tab.3')), findsOneWidget);
-    expect(find.byKey(const Key('admin.owner.tab.4')), findsOneWidget);
-    expect(
-      tester
-          .widget<Text>(
-            find.descendant(
-              of: find.byKey(const Key('admin.owner.tab.4')),
-              matching: find.byType(Text),
-            ),
-          )
-          .data,
-      'سجلي',
-    );
+    await tester.tap(find.byKey(const Key('admin.owner.group.staff')));
+    await tester.pumpAndSettle();
     expect(server.toAudit(), isEmpty);
 
-    await tester.tap(find.byKey(const Key('admin.owner.tab.4')));
+    await tester.ensureVisible(
+      find.byKey(const Key('admin.owner.row.myAudit')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('admin.owner.row.myAudit')));
     await tester.pumpAndSettle();
 
     expect(server.toAudit(), isNotEmpty);

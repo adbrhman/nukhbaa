@@ -21,20 +21,11 @@ import 'screens/sections/error_log_section.dart';
 import 'screens/sections/admin_monthly_competitions_section.dart';
 import 'screens/sections/admin_support_section.dart';
 import 'screens/sections/fixtures_admin_section.dart';
-import 'screens/sections/club_crests_section.dart';
 import 'screens/sections/hidden_accounts_section.dart';
-import 'screens/sections/password_reset_section.dart';
 import 'screens/sections/h2h_admin_section.dart';
 import 'screens/sections/ledger_lookup_section.dart';
 import 'screens/sections/new_players_section.dart';
-import 'screens/sections/owner_admin_activity_section.dart';
-import 'screens/sections/owner_admins_section.dart';
-import 'screens/sections/owner_announcements_section.dart';
-import 'screens/sections/owner_audit_section.dart';
-import 'screens/sections/owner_friend_duels_section.dart';
-import 'screens/sections/owner_h2h_section.dart';
-import 'screens/sections/owner_switches_section.dart';
-import 'screens/sections/person_links_section.dart';
+import 'screens/sections/owner_center_section.dart';
 import 'screens/sections/results_scoring_section.dart';
 import 'screens/sections/shared_devices_section.dart';
 import 'screens/sections/user_names_section.dart';
@@ -69,18 +60,12 @@ class AdminTabbedSection extends StatelessWidget {
     required this.name,
     required this.tabs,
     this.scrollable = false,
-    this.columns,
   });
 
   // NK294_10
-  /// Whether the tabs scroll sideways instead of sharing the width: the
-  /// owners' page has six (script 294).
+  // NKadm03a_06
+  /// Whether the tabs scroll sideways instead of sharing the width.
   final bool scrollable;
-
-  // NK299_04
-  /// Draws the tabs as a grid of this many to a row, every one in sight,
-  /// instead of a bar (the owners' page, script 299).
-  final int? columns;
 
   /// Keys the tab bar (`admin.<name>.tabs`) and each tab.
   final String name;
@@ -96,26 +81,20 @@ class AdminTabbedSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          if (columns != null)
-            _AdminTabGrid(
-              name: name,
-              labels: <String>[for (final (String, Widget) tab in tabs) tab.$1],
-              columns: columns!,
-            )
-          else
-            TabBar(
-              key: Key('admin.$name.tabs'),
-              isScrollable: scrollable,
-              tabAlignment: scrollable ? TabAlignment.start : null,
-              labelColor: t.primaryText,
-              unselectedLabelColor: t.textSecondary,
-              indicatorColor: t.primary,
-              dividerColor: t.border,
-              tabs: <Widget>[
-                for (int i = 0; i < tabs.length; i++)
-                  Tab(key: Key('admin.$name.tab.$i'), text: tabs[i].$1),
-              ],
-            ),
+          // NKadm03a_07
+          TabBar(
+            key: Key('admin.$name.tabs'),
+            isScrollable: scrollable,
+            tabAlignment: scrollable ? TabAlignment.start : null,
+            labelColor: t.primaryText,
+            unselectedLabelColor: t.textSecondary,
+            indicatorColor: t.primary,
+            dividerColor: t.border,
+            tabs: <Widget>[
+              for (int i = 0; i < tabs.length; i++)
+                Tab(key: Key('admin.$name.tab.$i'), text: tabs[i].$1),
+            ],
+          ),
           const SizedBox(height: AppSpacing.md),
           Expanded(
             child: TabBarView(
@@ -151,86 +130,6 @@ class AdminChampionsSection extends ConsumerWidget {
         ('كأس النخبة', const CupChampionsAdminSection()),
         if (owner) ('بطل الأسبوع', const WeekChampionAdminSection()),
       ],
-    );
-  }
-}
-
-/// The tabs of an [AdminTabbedSection] as a grid, [columns] to a row
-/// (script 299): a tap selects one, and the selected one is underlined.
-class _AdminTabGrid extends StatelessWidget {
-  const _AdminTabGrid({
-    required this.name,
-    required this.labels,
-    required this.columns,
-  });
-
-  final String name;
-  final List<String> labels;
-  final int columns;
-
-  @override
-  Widget build(BuildContext context) {
-    final TabController controller = DefaultTabController.of(context);
-    return AnimatedBuilder(
-      key: Key('admin.$name.tabs'),
-      animation: controller,
-      builder: (BuildContext context, Widget? child) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (int start = 0; start < labels.length; start += columns)
-            // One height for the row, so the underlines line up when one
-            // label wraps at large text.
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  for (int i = start; i < start + columns; i++)
-                    Expanded(
-                      child: i < labels.length
-                          ? _cell(context, controller, i)
-                          : const SizedBox.shrink(),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _cell(BuildContext context, TabController controller, int i) {
-    final AppTokens t = context.tokens;
-    final bool selected = controller.index == i;
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        key: Key('admin.$name.tab.$i'),
-        onTap: () => controller.animateTo(i),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xs,
-            vertical: AppSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: selected ? t.primary : t.border,
-                width: selected ? 3 : 1,
-              ),
-            ),
-          ),
-          child: Text(
-            labels[i],
-            textAlign: TextAlign.center,
-            style: context.text.titleSmall?.copyWith(
-              color: selected ? t.primaryText : t.textSecondary,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -288,10 +187,8 @@ class AdminShell extends StatelessWidget {
 }
 
 /// «الإدارة العامة للمالك» (script 288, decision Q01): the owner seats'
-/// own page, under their «المالك» tab (NKadm02c). It holds the owner's tools,
-/// moved here from the competitions and players sections: the club crests,
-/// the hidden accounts and the linked people. More of the owner's report
-/// joins it batch by batch. For anyone else it draws nothing, and the
+/// own page, under their «المالك» tab (NKadm02c). It draws the owners' center
+/// ([OwnerCenterSection], adm03a). For anyone else it draws nothing, and the
 /// server answers its routes as paths with no route.
 class OwnerGeneralSection extends ConsumerWidget {
   /// Creates the section.
@@ -302,32 +199,8 @@ class OwnerGeneralSection extends ConsumerWidget {
     if (!isOwnerAdminSession(ref.watch(sessionControllerProvider).value)) {
       return const SizedBox.shrink(key: Key('admin.owner.none'));
     }
-    return const AdminTabbedSection(
-      name: 'owner',
-      // script 299: four to a row, every tab in sight.
-      columns: 4,
-      tabs: <(String, Widget)>[
-        // script 289: the owners' switches, first: the emergency stops.
-        ('المفاتيح', OwnerSwitchesSection()),
-        // script 290: the admins' announcements held for review.
-        ('الإعلانات', OwnerAnnouncementsSection()),
-        // script 294: the admins, their roles and sessions.
-        ('المشرفون', OwnerAdminsSection()),
-        // script 300: what the admins changed, for the owners to check.
-        ('سجل المشرفين', OwnerAdminActivitySection()),
-        // script 347: what an owner seat did, for the owners alone.
-        ('سجلي', OwnerAuditSection()),
-        ('الشعارات', ClubCrestsSection()),
-        ('المخفيون', HiddenAccountsSection()),
-        // script 439: a temporary password for an account that lost its own.
-        ('كلمة المرور', PasswordResetSection()),
-        ('الأشخاص', PersonLinksSection()),
-        // script 304: the head-to-head league in the owners' hands.
-        ('المواجهات', OwnerH2hSection()),
-        // NKfdl28a: the friend duel rooms.
-        ('الغرف', OwnerFriendDuelsSection()),
-      ],
-    );
+    // NKadm03a_08
+    return const OwnerCenterSection();
   }
 }
 

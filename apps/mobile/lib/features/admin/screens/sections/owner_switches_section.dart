@@ -38,6 +38,32 @@ final ownerSwitchesProvider = FutureProvider.autoDispose<OwnerSwitchesDto>((
 /// The longest reason the server keeps.
 const int ownerSwitchReasonMaxLength = 200;
 
+// NKadm03a_01
+/// The parts of this page that the owners' center opens one at a time.
+enum OwnerSwitchesPart { mode, play, h2h, rooms, release }
+
+const Set<String> _h2hSwitchKeys = <String>{
+  'chat',
+  'h2h_rounds',
+  'h2h_cup',
+  'h2h_cup_crowning',
+  'group_duels',
+};
+
+/// The part a switch belongs to. A key the app does not know yet goes to
+/// [OwnerSwitchesPart.play], so no switch is ever out of reach.
+OwnerSwitchesPart ownerSwitchPartOf(String key) {
+  if (key == 'friend_duels') return OwnerSwitchesPart.rooms;
+  if (_h2hSwitchKeys.contains(key)) return OwnerSwitchesPart.h2h;
+  return OwnerSwitchesPart.play;
+}
+
+/// The switch's name as the owner reads it.
+String ownerSwitchName(String key) => _textOf(key).name;
+
+/// The app mode's name as the owner reads it.
+String ownerAppModeName(String wire) => _modeOf(wire).$2;
+
 /// What the owner reads about one switch: its name, what it does on and
 /// off, and what turning it each way will do.
 typedef _SwitchText = ({
@@ -180,7 +206,11 @@ String _byLabel(String? by) => switch (by) {
 /// The owners' switches tab.
 class OwnerSwitchesSection extends ConsumerStatefulWidget {
   /// Creates the section.
-  const OwnerSwitchesSection({super.key});
+  const OwnerSwitchesSection({super.key, this.part});
+
+  // NKadm03a_02
+  /// The one part to draw; all of them when null.
+  final OwnerSwitchesPart? part;
 
   @override
   ConsumerState<OwnerSwitchesSection> createState() =>
@@ -223,6 +253,21 @@ class _OwnerSwitchesSectionState extends ConsumerState<OwnerSwitchesSection> {
   @override
   Widget build(BuildContext context) {
     final AppTokens tokens = context.tokens;
+    // NKadm03a_03
+    final OwnerSwitchesPart? part = widget.part;
+    // The mode and the build floors have reads of their own: a failed read
+    // of the switches does not hide them.
+    if (part == OwnerSwitchesPart.mode || part == OwnerSwitchesPart.release) {
+      return ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+        children: <Widget>[
+          if (part == OwnerSwitchesPart.mode)
+            const _AppModeCard()
+          else
+            const AppReleaseCard(),
+        ],
+      );
+    }
     final AsyncValue<OwnerSwitchesDto> state = ref.watch(ownerSwitchesProvider);
     return state.when(
       loading: () => const Center(
@@ -264,22 +309,27 @@ class _OwnerSwitchesSectionState extends ConsumerState<OwnerSwitchesSection> {
                 'دورة، فلا يحتاج التغيير إعادة نشر.',
           ),
           // script 292: the app's mode, above the switches.
-          const _AppModeCard(),
+          if (part == null) const _AppModeCard(),
           for (final OwnerSwitchDto line in data.switches)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: _SwitchCard(
-                line: line,
-                busy: _busy,
-                onChanged: (bool on) => unawaited(_turn(line, on)),
+            // NKadm03a_04
+            if (part == null || ownerSwitchPartOf(line.key) == part)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: _SwitchCard(
+                  line: line,
+                  busy: _busy,
+                  onChanged: (bool on) => unawaited(_turn(line, on)),
+                ),
               ),
-            ),
           // NK293_01
           // script 293: the build floor of each channel (APK and Play),
           // within reach in an emergency: clearing it lets the blocked
           // players in again, with no release.
-          const SizedBox(height: AppSpacing.md),
-          const AppReleaseCard(),
+          // NKadm03a_05
+          if (part == null) ...<Widget>[
+            const SizedBox(height: AppSpacing.md),
+            const AppReleaseCard(),
+          ],
         ],
       ),
     );
