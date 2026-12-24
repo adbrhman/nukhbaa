@@ -219,6 +219,27 @@ String _byLabel(String? by) => switch (by) {
   _ => '',
 };
 
+// NKadm03cb_01
+/// The confirmation of turning a switch, shared by the switches page and the
+/// league's management: the reason, or null when the owner cancels.
+Future<String?> confirmOwnerSwitch(
+  BuildContext context,
+  String key, {
+  required bool on,
+}) {
+  final _SwitchText text = _textOf(key);
+  return showAdminConfirmSheet(
+    context,
+    title: on ? 'تشغيل «${text.name}»' : 'إيقاف «${text.name}»',
+    impact: on ? text.turnOn : text.turnOff,
+    confirmLabel: on ? 'شغّل' : 'أوقف',
+    askReason: true,
+    destructive: !on,
+    hold: !on && _isCriticalSwitch(key),
+    reasonMaxLength: ownerSwitchReasonMaxLength,
+  );
+}
+
 /// The owners' switches tab.
 class OwnerSwitchesSection extends ConsumerStatefulWidget {
   /// Creates the section.
@@ -243,16 +264,8 @@ class _OwnerSwitchesSectionState extends ConsumerState<OwnerSwitchesSection> {
 
   Future<void> _turn(OwnerSwitchDto line, bool on) async {
     final _SwitchText text = _textOf(line.key);
-    final String? reason = await showAdminConfirmSheet(
-      context,
-      title: on ? 'تشغيل «${text.name}»' : 'إيقاف «${text.name}»',
-      impact: on ? text.turnOn : text.turnOff,
-      confirmLabel: on ? 'شغّل' : 'أوقف',
-      askReason: true,
-      destructive: !on,
-      hold: !on && _isCriticalSwitch(line.key),
-      reasonMaxLength: ownerSwitchReasonMaxLength,
-    );
+    // NKadm03cb_02
+    final String? reason = await confirmOwnerSwitch(context, line.key, on: on);
     if (reason == null || !mounted) return;
     setState(() => _sending = line.key);
     final Result<OwnerSwitchDto> result = await ref
@@ -334,7 +347,8 @@ class _OwnerSwitchesSectionState extends ConsumerState<OwnerSwitchesSection> {
             if (part == null || ownerSwitchPartOf(line.key) == part)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: _SwitchCard(
+                // NKadm03cb_03
+                child: OwnerSwitchCard(
                   line: line,
                   busy: _sending != null,
                   sending: _sending == line.key,
@@ -379,20 +393,34 @@ class _DangerFrame extends StatelessWidget {
   }
 }
 
+// NKadm03cb_04
 /// One switch: its name and state, what it does now, its last change, and the
 /// button that turns it.
-class _SwitchCard extends StatelessWidget {
-  const _SwitchCard({
+class OwnerSwitchCard extends StatelessWidget {
+  /// Creates the card.
+  const OwnerSwitchCard({
+    super.key,
     required this.line,
     required this.busy,
     required this.sending,
     required this.onChanged,
+    this.keyPrefix = 'admin.switches.',
   });
 
+  /// The switch as the server reports it.
   final OwnerSwitchDto line;
+
+  /// Whether any switch is being sent: the button waits.
   final bool busy;
+
+  /// Whether this switch is the one being sent.
   final bool sending;
+
+  /// Asked to turn the switch to the given value.
   final ValueChanged<bool> onChanged;
+
+  /// What the keys of the button and its two lines start with.
+  final String keyPrefix;
 
   @override
   Widget build(BuildContext context) {
@@ -429,7 +457,8 @@ class _SwitchCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Text(
               line.isOn ? text.whenOn : text.whenOff,
-              key: Key('admin.switches.${line.key}.state'),
+              // NKadm03cb_05
+              key: Key('$keyPrefix${line.key}.state'),
               style: context.text.bodySmall?.copyWith(
                 color: line.isOn ? tokens.textSecondary : tokens.errorText,
                 fontWeight: line.isOn ? FontWeight.w400 : FontWeight.w700,
@@ -438,14 +467,16 @@ class _SwitchCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Text(
               changed,
-              key: Key('admin.switches.${line.key}.changed'),
+              // NKadm03cb_06
+              key: Key('$keyPrefix${line.key}.changed'),
               style: context.text.bodySmall?.copyWith(
                 color: tokens.textSecondary,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
             AppButton(
-              key: Key('admin.switches.${line.key}'),
+              // NKadm03cb_07
+              key: Key('$keyPrefix${line.key}'),
               label: line.isOn ? 'إيقاف' : 'تشغيل',
               variant: !line.isOn
                   ? AppButtonVariant.primary

@@ -11,6 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+// NKadm03cb_33
+import 'package:mobile/core/ui/app_button.dart';
 import 'package:mobile/features/admin/admin_shell.dart';
 import 'package:mobile/features/admin/screens/sections/owner_h2h_section.dart';
 import 'package:mobile/l10n/app_localizations.dart';
@@ -376,22 +378,21 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('owner.h2h.dialog.notice')), findsOneWidget);
+    // NKadm03cb_30
+    expect(find.byKey(const Key('admin.confirm.impact')), findsOneWidget);
     expect(
       tester
-          .widget<FilledButton>(
-            find.byKey(const Key('owner.h2h.dialog.confirm')),
-          )
+          .widget<AppButton>(find.byKey(const Key('admin.confirm.ok')))
           .onPressed,
       isNull,
     );
 
     await tester.enterText(
-      find.byKey(const Key('owner.h2h.reason')),
+      find.byKey(const Key('admin.confirm.reason')),
       'نتحقق من النقاط',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('owner.h2h.dialog.confirm')));
+    await tester.tap(find.byKey(const Key('admin.confirm.ok')));
     await tester.pumpAndSettle();
 
     final put = server.to('/owner/switches/h2h_cup_crowning').single;
@@ -405,13 +406,15 @@ void main() {
     );
   });
 
-  testWidgets('cancelling the dialog changes nothing', (tester) async {
+  // NKadm03cb_31
+  testWidgets('cancelling the sheet changes nothing', (tester) async {
     final server = _Server();
     await _open(tester, server, const OwnerH2hSection());
 
     await tester.tap(find.byKey(const Key('owner.h2h.switch.h2h_rounds')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('owner.h2h.dialog.cancel')));
+    // NKadm03cb_32
+    await tester.tap(find.byKey(const Key('admin.confirm.cancel')));
     await tester.pumpAndSettle();
 
     expect(server.to('/owner/switches/h2h_rounds'), isEmpty);
@@ -608,6 +611,9 @@ void main() {
   testWidgets('an opened pair fits 360px at text x2', (tester) async {
     await _open(tester, _Server(), const OwnerH2hSection(), textScale: 2);
 
+    // NKadm03cb_34: the lock cards push the pair below the fold at x2.
+    await tester.ensureVisible(find.byKey(const Key(toggle)));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key(toggle)));
     await tester.pumpAndSettle();
 

@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+// NKadm03cb_41
+import 'package:mobile/features/admin/widgets/admin_confirm_sheet.dart';
 import 'package:mobile/features/admin/widgets/app_release_card.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
@@ -69,6 +71,19 @@ Future<void> _open(WidgetTester tester, _Server server) async {
 String? _text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data;
 
+// NKadm03cb_40
+/// Presses the sheet's confirm button for as long as a critical action asks.
+Future<void> _hold(WidgetTester tester) async {
+  final TestGesture gesture = await tester.startGesture(
+    tester.getCenter(find.byKey(const Key('admin.confirm.ok'))),
+  );
+  await tester.pump(const Duration(milliseconds: 150));
+  await tester.pump();
+  await tester.pump(adminHoldDuration + const Duration(milliseconds: 100));
+  await gesture.up();
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('the minimum is raised only after the confirmation', (
     tester,
@@ -84,15 +99,19 @@ void main() {
 
     await tester.tap(find.byKey(const Key('admin.appRelease.raise')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('admin.appRelease.confirm')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('admin.appRelease.cancel')));
+    // NKadm03cb_42
+    expect(find.byKey(const Key('admin.confirm.impact')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('admin.confirm.cancel')));
     await tester.pumpAndSettle();
     expect(server.puts, isEmpty);
 
     await tester.tap(find.byKey(const Key('admin.appRelease.raise')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('admin.appRelease.confirmRaise')));
+    // NKadm03cb_43: a tap is not enough, the raise is held.
+    await tester.tap(find.byKey(const Key('admin.confirm.ok')));
     await tester.pumpAndSettle();
+    expect(server.puts, isEmpty);
+    await _hold(tester);
 
     expect(server.puts, <Map<String, Object?>>[
       <String, Object?>{'to_latest': true},
@@ -105,6 +124,9 @@ void main() {
     await _open(tester, server);
 
     await tester.tap(find.byKey(const Key('admin.appRelease.clear')));
+    await tester.pumpAndSettle();
+    // NKadm03cb_44
+    await tester.tap(find.byKey(const Key('admin.confirm.ok')));
     await tester.pumpAndSettle();
 
     expect(server.puts, <Map<String, Object?>>[

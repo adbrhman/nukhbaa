@@ -96,6 +96,9 @@ void main() {
     expect(find.text('الحد الأدنى: رقم 850'), findsOneWidget);
     await tester.tap(find.byKey(const Key('admin.appRelease.clear')));
     await tester.pumpAndSettle();
+    // NKadm03cb_50
+    await tester.tap(find.byKey(const Key('admin.confirm.ok')));
+    await tester.pumpAndSettle();
 
     expect(jsonDecode(puts.single.body), {'to_latest': false});
     expect(find.text('لا حد أدنى: لا يُطلب من أحد أن يحدّث'), findsOneWidget);

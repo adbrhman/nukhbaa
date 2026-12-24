@@ -13,6 +13,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+// NKadm03cb_60
+import 'package:mobile/core/ui/app_button.dart';
+import 'package:mobile/features/admin/widgets/admin_confirm_sheet.dart';
 import 'package:mobile/features/admin/widgets/app_release_card.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
@@ -94,25 +97,51 @@ String? _text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data;
 
 // NKSEC02E_05
+// NKadm03cb_61
+/// Types the number, then the reason on the sheet that follows, and confirms
+/// the way that sheet asks: held when the floor rises.
 Future<void> _type(
   WidgetTester tester,
   String typed, {
   String reason = 'a bad release',
+  bool held = true,
 }) async {
+  await _number(tester, typed);
+  await tester.enterText(find.byKey(const Key('admin.confirm.reason')), reason);
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(const Key('admin.confirm.ok')));
+  await tester.pumpAndSettle();
+  if (!held) {
+    await tester.tap(find.byKey(const Key('admin.confirm.ok')));
+    await tester.pumpAndSettle();
+    return;
+  }
+  final TestGesture gesture = await tester.startGesture(
+    tester.getCenter(find.byKey(const Key('admin.confirm.ok'))),
+  );
+  await tester.pump(const Duration(milliseconds: 150));
+  await tester.pump();
+  await tester.pump(adminHoldDuration + const Duration(milliseconds: 100));
+  await gesture.up();
+  await tester.pumpAndSettle();
+}
+
+/// The first step alone: the number sheet, up to «متابعة».
+Future<void> _number(WidgetTester tester, String typed) async {
   await tester.ensureVisible(find.byKey(const Key('admin.appRelease.playSet')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('admin.appRelease.playSet')));
   await tester.pumpAndSettle();
-  expect(find.byKey(const Key('admin.appRelease.playDialog')), findsOneWidget);
+  expect(find.byKey(const Key('admin.appRelease.playSheet')), findsOneWidget);
   await tester.enterText(
     find.byKey(const Key('admin.appRelease.playInput')),
     typed,
   );
-  await tester.enterText(
-    find.byKey(const Key('admin.appRelease.playReason')),
-    reason,
+  await tester.ensureVisible(
+    find.byKey(const Key('admin.appRelease.playNext')),
   );
-  await tester.tap(find.byKey(const Key('admin.appRelease.playSave')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('admin.appRelease.playNext')));
   await tester.pumpAndSettle();
 }
 
@@ -157,7 +186,8 @@ void main() {
     final _Server server = _Server()..playMinimum = 845;
     await _open(tester, server);
 
-    await _type(tester, '', reason: 'lifted');
+    // NKadm03cb_62: lifting the floor is not held.
+    await _type(tester, '', reason: 'lifted', held: false);
 
     expect(server.playPuts, <Map<String, Object?>>[
       <String, Object?>{'build_number': null, 'reason': 'lifted'},
@@ -174,30 +204,33 @@ void main() {
     final _Server server = _Server();
     await _open(tester, server);
 
-    await _type(tester, '0');
+    // NKadm03cb_63: refused before the confirmation is even asked.
+    await _number(tester, '0');
     expect(find.byKey(const Key('admin.appRelease.error')), findsOneWidget);
-    await _type(tester, 'abc');
+    expect(find.byKey(const Key('admin.confirm.ok')), findsNothing);
+    await _number(tester, 'abc');
 
     expect(server.playPuts, isEmpty);
     expect(find.byKey(const Key('admin.appRelease.error')), findsOneWidget);
   });
 
-  testWidgets('a missing or blank reason is refused before anything is sent', (
-    tester,
-  ) async {
-    final _Server server = _Server();
+  testWidgets('a missing or blank reason cannot be confirmed', (tester) async {
+    final _Server server = _Server()..playMinimum = 845;
     await _open(tester, server);
 
-    await _type(tester, '845', reason: '');
-    expect(find.byKey(const Key('admin.appRelease.error')), findsOneWidget);
-    await _type(tester, '845', reason: '   ');
+    // NKadm03cb_64: a lower number is confirmed by a plain button.
+    await _number(tester, '844');
+    AppButton confirm() =>
+        tester.widget<AppButton>(find.byKey(const Key('admin.confirm.ok')));
+    expect(confirm().onPressed, isNull);
+    await tester.enterText(
+      find.byKey(const Key('admin.confirm.reason')),
+      '   ',
+    );
+    await tester.pumpAndSettle();
+    expect(confirm().onPressed, isNull);
 
     expect(server.playPuts, isEmpty);
-    expect(find.byKey(const Key('admin.appRelease.error')), findsOneWidget);
-    expect(
-      _text(tester, 'admin.appRelease.playMinimum'),
-      'نسخة Google Play: لا حد أدنى',
-    );
   });
 
   testWidgets('cancelling sends nothing', (tester) async {
@@ -209,6 +242,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('admin.appRelease.playSet')));
+    await tester.pumpAndSettle();
+    // NKadm03cb_65
+    await tester.ensureVisible(
+      find.byKey(const Key('admin.appRelease.playCancel')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('admin.appRelease.playCancel')));
     await tester.pumpAndSettle();

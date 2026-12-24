@@ -90,39 +90,13 @@ List<H2hCupBoardFixtureDto>? _ownerPairFixtures(
   return null;
 }
 
+// NKadm03cb_10
 /// The keys of the three locks, in the order they are drawn.
 const List<String> ownerH2hSwitchKeys = <String>[
   'h2h_rounds',
   'h2h_cup',
   'h2h_cup_crowning',
 ];
-
-typedef _LockText = ({String name, String whenOn, String whenOff});
-
-_LockText _lockText(String key) => switch (key) {
-  'h2h_rounds' => (
-    name: 'اعتماد الجولات',
-    whenOn: 'يعمل: تُعتمد الجولات الجديدة تلقائياً ويعتمدها المشرفون.',
-    whenOff:
-        'موقوف: لا تُعتمد جولة جديدة، لا تلقائياً ولا من المشرفين. الجولات '
-        'المعتمدة تُقفل وتُحسم كالمعتاد.',
-  ),
-  'h2h_cup' => (
-    name: 'كأس المواجهات',
-    whenOn: 'يعمل: يُدار الكأس تلقائياً بعد انتهاء جولات الشهر.',
-    whenOff:
-        'موقوف: لا يُسجَّل متأهل ولا مرحلة ولا نتيجة ولا لقب، وما سُجّل '
-        'باقٍ. جولات الشهر التالي تنتظر انتهاء الكأس.',
-  ),
-  'h2h_cup_crowning' => (
-    name: 'تتويج الكأس',
-    whenOn: 'يعمل: يُتوَّج كل مسار بعد نهائيه.',
-    whenOff:
-        'موقوف: يستمر الكأس ولا يُتوَّج أي مسار. جولات الشهر التالي تنتظر '
-        'التتويج.',
-  ),
-  _ => (name: key, whenOn: 'يعمل', whenOff: 'موقوف'),
-};
 
 /// The owners' head-to-head tab.
 class OwnerH2hSection extends ConsumerStatefulWidget {
@@ -138,29 +112,34 @@ class _OwnerH2hSectionState extends ConsumerState<OwnerH2hSection> {
   String? _month;
   bool _busy = false;
 
+  // NKadm03cb_11
+  /// The lock being sent, so that only its button spins.
+  String? _sending;
+
   void _say(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _turn(String key, bool on) async {
-    final _LockText text = _lockText(key);
-    final String? reason = await showDialog<String>(
-      context: context,
-      builder: (_) => _ReasonDialog(
-        title: on ? 'تشغيل «${text.name}»' : 'إيقاف «${text.name}»',
-        notice: on ? text.whenOn : text.whenOff,
-        confirmLabel: on ? 'شغّل' : 'أوقف',
-      ),
-    );
+    // NKadm03cb_12
+    final String name = ownerSwitchName(key);
+    final String? reason = await confirmOwnerSwitch(context, key, on: on);
     if (reason == null || !mounted) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _sending = key;
+    });
     final Result<OwnerSwitchDto> result = await ref
         .read(adminApiProvider)
         .setOwnerSwitch(key, on: on, reason: reason);
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() {
+      _busy = false;
+      _sending = null;
+    });
     switch (result) {
       case Ok<OwnerSwitchDto>(:final value):
-        _say(value.isOn ? 'شُغّل «${text.name}»' : 'أُوقف «${text.name}»');
+        // NKadm03cb_13
+        _say(value.isOn ? 'شُغّل «$name»' : 'أُوقف «$name»');
         ref.invalidate(ownerSwitchesProvider);
       case Err<OwnerSwitchDto>(:final error):
         _say(ErrorPresenter.message(error));
@@ -204,13 +183,19 @@ class _OwnerH2hSectionState extends ConsumerState<OwnerH2hSection> {
               'أقفال الجولات والكأس والتتويج، والكأس كاملاً بمساراته. لا يرى '
               'المشرفون شيئاً من هذه الصفحة.',
         ),
-        _Locks(busy: _busy, onTurn: (k, on) => unawaited(_turn(k, on))),
+        // NKadm03cb_14
+        _Locks(
+          busy: _busy,
+          sending: _sending,
+          onTurn: (k, on) => unawaited(_turn(k, on)),
+        ),
         const SizedBox(height: AppSpacing.sm),
         AdminSecondaryButton(
           key: const Key('owner.h2h.run'),
           label: 'تشغيل مهام المواجهات الآن',
           icon: Icons.play_arrow_rounded,
-          loading: _busy,
+          // NKadm03cb_15
+          loading: _busy && _sending == null,
           onPressed: _busy ? null : () => unawaited(_runJobs()),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -262,48 +247,58 @@ class _OwnerH2hSectionState extends ConsumerState<OwnerH2hSection> {
   }
 }
 
-/// The three locks, each with its state.
+// NKadm03cb_16
+/// The three locks, each on the switch card of the switches page.
 class _Locks extends ConsumerWidget {
-  const _Locks({required this.busy, required this.onTurn});
+  const _Locks({
+    required this.busy,
+    required this.sending,
+    required this.onTurn,
+  });
 
   final bool busy;
+  final String? sending;
   final void Function(String key, bool on) onTurn;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppTokens t = context.tokens;
     final AsyncValue<OwnerSwitchesDto> state = ref.watch(ownerSwitchesProvider);
-    return AdminCard(
+    return Column(
       key: const Key('owner.h2h.locks'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(
-            'أقفال المواجهات',
-            style: context.text.titleSmall?.copyWith(
-              color: t.textPrimary,
-              fontWeight: FontWeight.w800,
-            ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          'أقفال المواجهات',
+          style: context.text.titleSmall?.copyWith(
+            color: t.textPrimary,
+            fontWeight: FontWeight.w800,
           ),
-          state.when(
-            loading: () => const Padding(
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        ...state.when<List<Widget>>(
+          loading: () => const <Widget>[
+            Padding(
               padding: EdgeInsets.all(AppSpacing.md),
               child: Center(child: CircularProgressIndicator()),
             ),
-            error: (Object e, _) => Text(
+          ],
+          error: (Object e, _) => <Widget>[
+            Text(
               ErrorPresenter.messageOf(e),
               key: const Key('owner.h2h.locks.error'),
               style: TextStyle(color: t.errorText),
             ),
-            data: (OwnerSwitchesDto data) => Column(
-              children: <Widget>[
-                for (final String key in ownerH2hSwitchKeys)
-                  _lock(context, t, key, data),
-              ],
-            ),
-          ),
-        ],
-      ),
+          ],
+          data: (OwnerSwitchesDto data) => <Widget>[
+            for (final String key in ownerH2hSwitchKeys)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: _lock(context, t, key, data),
+              ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -313,45 +308,24 @@ class _Locks extends ConsumerWidget {
     String key,
     OwnerSwitchesDto data,
   ) {
-    final _LockText text = _lockText(key);
     OwnerSwitchDto? line;
     for (final OwnerSwitchDto s in data.switches) {
       if (s.key == key) line = s;
     }
     if (line == null) {
-      return Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.sm),
-        child: Text(
-          '«${text.name}»: لا مفتاح بعد. طبّق الهجرة 0225 في SQL Editor.',
-          key: Key('owner.h2h.switch.$key.missing'),
-          style: context.text.bodySmall?.copyWith(color: t.errorText),
-        ),
+      return Text(
+        '«${ownerSwitchName(key)}»: لا مفتاح بعد. طبّق الهجرة 0225 في SQL '
+        'Editor.',
+        key: Key('owner.h2h.switch.$key.missing'),
+        style: context.text.bodySmall?.copyWith(color: t.errorText),
       );
     }
-    final OwnerSwitchDto found = line;
-    return Material(
-      type: MaterialType.transparency,
-      child: SwitchListTile(
-        key: Key('owner.h2h.switch.$key'),
-        contentPadding: EdgeInsets.zero,
-        title: Text(
-          text.name,
-          style: context.text.titleSmall?.copyWith(
-            color: t.textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        subtitle: Text(
-          found.isOn ? text.whenOn : text.whenOff,
-          key: Key('owner.h2h.switch.$key.state'),
-          style: context.text.bodySmall?.copyWith(
-            color: found.isOn ? t.textSecondary : t.errorText,
-            fontWeight: found.isOn ? FontWeight.w400 : FontWeight.w700,
-          ),
-        ),
-        value: found.isOn,
-        onChanged: busy ? null : (bool on) => onTurn(key, on),
-      ),
+    return OwnerSwitchCard(
+      line: line,
+      keyPrefix: 'owner.h2h.switch.',
+      busy: busy,
+      sending: sending == key,
+      onChanged: (bool on) => onTurn(key, on),
     );
   }
 }
@@ -954,76 +928,6 @@ class _PickRow extends StatelessWidget {
           Flexible(child: body),
         ],
       ),
-    );
-  }
-}
-
-/// Asks the owner why he turns a lock; null when he cancels.
-class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({
-    required this.title,
-    required this.notice,
-    required this.confirmLabel,
-  });
-
-  final String title;
-  final String notice;
-  final String confirmLabel;
-
-  @override
-  State<_ReasonDialog> createState() => _ReasonDialogState();
-}
-
-class _ReasonDialogState extends State<_ReasonDialog> {
-  final TextEditingController _reason = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    _reason.addListener(() => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _reason.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final String reason = _reason.text.trim();
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(widget.notice, key: const Key('owner.h2h.dialog.notice')),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              key: const Key('owner.h2h.reason'),
-              controller: _reason,
-              maxLength: ownerSwitchReasonMaxLength,
-              decoration: const InputDecoration(labelText: 'السبب (مطلوب)'),
-            ),
-          ],
-        ),
-      ),
-      actions: <Widget>[
-        TextButton(
-          key: const Key('owner.h2h.dialog.cancel'),
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
-        ),
-        FilledButton(
-          key: const Key('owner.h2h.dialog.confirm'),
-          onPressed: reason.isEmpty
-              ? null
-              : () => Navigator.of(context).pop(reason),
-          child: Text(widget.confirmLabel),
-        ),
-      ],
     );
   }
 }

@@ -17,8 +17,8 @@ library;
 
 import 'package:api_client/api_client.dart';
 import 'package:contracts/contracts.dart';
+// NKadm03cb_20
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared/shared.dart';
 
@@ -26,9 +26,13 @@ import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../core/error/error_presenter.dart';
 import '../../../core/providers.dart';
+// NKadm03cb_21
+import '../../../core/ui/app_bottom_sheet.dart';
+import '../../../core/ui/app_button.dart';
 import '../../auth/session_controller.dart';
 import '../screens/sections/hidden_accounts_section.dart'
     show isOwnerAdminSession;
+import 'admin_confirm_sheet.dart';
 import 'admin_ui_kit.dart';
 
 /// أحدث إصدار والحد الأدنى كما يراهما اللاعبون (`GET /app/latest-build`).
@@ -59,34 +63,24 @@ class _AppReleaseCardState extends ConsumerState<AppReleaseCard> {
   AppError? _error;
 
   Future<void> _set({required bool toLatest, int? latest}) async {
-    if (toLatest) {
-      final bool? confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          key: const Key('admin.appRelease.confirm'),
-          title: const Text('إجبار التحديث'),
-          content: Text(
-            'كل من نسخته أقدم من الإصدار رقم $latest سيرى عند فتح التطبيق '
-            'شاشة «يتوفر تحديث جديد» ويبدأ التنزيل وحده، ولن يكمل قبل '
-            'التحديث. يصل هذا كل النسخ منذ 15 أكتوبر، ولا يصل ما قبلها. '
-            'إلغاء الحد الأدنى يعيد الجميع إلى الوضع العادي.',
-          ),
-          actions: <Widget>[
-            TextButton(
-              key: const Key('admin.appRelease.cancel'),
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              key: const Key('admin.appRelease.confirmRaise'),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('اجعله الحد الأدنى'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !mounted) return;
-    }
+    // NKadm03cb_22
+    // Raising the floor locks players out, so it is held; lifting it is the
+    // way out and is not. The server keeps no reason for this floor.
+    final String? confirmed = await showAdminConfirmSheet(
+      context,
+      title: toLatest ? 'إجبار التحديث' : 'إلغاء الحد الأدنى',
+      impact: toLatest
+          ? 'كل من نسخته أقدم من الإصدار رقم $latest سيرى عند فتح التطبيق '
+                'شاشة «يتوفر تحديث جديد» ويبدأ التنزيل وحده، ولن يكمل قبل '
+                'التحديث. يصل هذا كل النسخ منذ 15 أكتوبر، ولا يصل ما قبلها. '
+                'إلغاء الحد الأدنى يعيد الجميع إلى الوضع العادي.'
+          : 'لا يُطلب من أحد أن يحدّث، ويعود من حُبس خلف الحد إلى التطبيق. '
+                'لا يمس هذا حد نسخة Google Play.',
+      confirmLabel: toLatest ? 'اجعله الحد الأدنى' : 'ألغِ الحد',
+      destructive: toLatest,
+      hold: toLatest,
+    );
+    if (confirmed == null || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -103,18 +97,20 @@ class _AppReleaseCardState extends ConsumerState<AppReleaseCard> {
     ref.invalidate(appReleaseProvider);
   }
 
-  /// Asks for the Play minimum ([current] shown) and the reason, then
-  /// stores it; an empty number clears it. Arabic-Indic digits are read as
+  // NKadm03cb_23
+  /// Asks for the Play minimum ([current] shown), then for the reason on the
+  /// confirmation sheet, and stores it; an empty number clears it.
+  /// Arabic-Indic digits are read as
   /// digits. The reason is required: the server keeps it with the figure
   /// it replaced and refuses a change without one (sec02).
   // NKSEC02E_04
   Future<void> _setPlay(int? current) async {
-    final _PlayChange? typed = await showDialog<_PlayChange>(
-      context: context,
-      builder: (dialogContext) => _PlayMinimumDialog(current: current),
+    // NKadm03cb_24
+    final String? number = await AppBottomSheet.show<String>(
+      context,
+      builder: (_) => _PlayNumberSheet(current: current),
     );
-    if (typed == null || !mounted) return;
-    final String number = typed.number;
+    if (number == null || !mounted) return;
     final int? buildNumber = number.isEmpty
         ? null
         : int.tryParse(_westernDigits(number));
@@ -122,11 +118,27 @@ class _AppReleaseCardState extends ConsumerState<AppReleaseCard> {
       setState(() => _error = _playNumberInvalid);
       return;
     }
-    final String reason = typed.reason;
-    if (reason.isEmpty) {
-      setState(() => _error = _playReasonInvalid);
-      return;
-    }
+    // Only a higher floor locks more players out, so only that is held.
+    final bool raising =
+        buildNumber != null && (current == null || buildNumber > current);
+    final String? reason = await showAdminConfirmSheet(
+      context,
+      title: buildNumber == null
+          ? 'إلغاء حد نسخة Play'
+          : 'حد نسخة Play: رقم $buildNumber',
+      impact: buildNumber == null
+          ? 'لا يُطلب من أحد من مستخدمي نسخة المتجر أن يحدّث. لا يمس هذا '
+                'نسخة APK. يُحفظ السبب مع القيمة السابقة واسمك.'
+          : 'من كانت نسخته من المتجر أقدم من $buildNumber يرى شاشة التحديث، '
+                'وزرها يفتح المتجر. تأكد أن الإصدار منشور في Google Play '
+                'للجميع. لا يمس هذا نسخة APK. يُحفظ السبب مع القيمة السابقة '
+                'واسمك.',
+      confirmLabel: 'احفظ الحد',
+      askReason: true,
+      destructive: raising,
+      hold: raising,
+    );
+    if (reason == null || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -262,12 +274,6 @@ const AppError _playNumberInvalid = AppError.validation(
       'الحد.',
 );
 
-/// What a Play change without a reason reads (the server refuses it too).
-const AppError _playReasonInvalid = AppError.validation(
-  'app.play_reason_invalid',
-  'اكتب سبب تغيير الحد (من حرف إلى 200 حرف).',
-);
-
 /// [text] with Arabic-Indic and Persian digits as ASCII digits: the
 /// owner's keyboard is Arabic.
 String _westernDigits(String text) {
@@ -284,86 +290,80 @@ String _westernDigits(String text) {
   return out.toString();
 }
 
-/// What the Play dialog answers: the versionCode typed and the reason, both
-/// trimmed.
-typedef _PlayChange = ({String number, String reason});
-
-/// The Play minimum's dialog: the versionCode typed (empty to clear) and the
-/// reason for the change; null when cancelled.
-class _PlayMinimumDialog extends StatefulWidget {
-  const _PlayMinimumDialog({required this.current});
+// NKadm03cb_25
+/// The first step of a Play minimum change: the versionCode typed (empty to
+/// clear), trimmed; null when dismissed. The reason and the confirmation
+/// come after it, on the confirmation sheet.
+class _PlayNumberSheet extends StatefulWidget {
+  const _PlayNumberSheet({required this.current});
 
   final int? current;
 
   @override
-  State<_PlayMinimumDialog> createState() => _PlayMinimumDialogState();
+  State<_PlayNumberSheet> createState() => _PlayNumberSheetState();
 }
 
-class _PlayMinimumDialogState extends State<_PlayMinimumDialog> {
+class _PlayNumberSheetState extends State<_PlayNumberSheet> {
   late final TextEditingController _input = TextEditingController(
     text: widget.current?.toString() ?? '',
   );
-  final TextEditingController _reason = TextEditingController();
 
   @override
   void dispose() {
     _input.dispose();
-    _reason.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      key: const Key('admin.appRelease.playDialog'),
-      scrollable: true,
-      title: const Text('الحد الأدنى لنسخة Google Play'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          const Text(
-            'اكتب رقم الإصدار (versionCode) بعد أن تتأكد أنه منشور في '
-            'Google Play للجميع. من كانت نسخته من المتجر أقدم منه يرى شاشة '
-            'التحديث، وزرها يفتح المتجر. اتركه فارغًا لإلغاء الحد. لا يمس '
-            'هذا نسخة APK.',
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            key: const Key('admin.appRelease.playInput'),
-            controller: _input,
-            keyboardType: TextInputType.number,
-            textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(hintText: 'مثل 845'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            key: const Key('admin.appRelease.playReason'),
-            controller: _reason,
-            inputFormatters: <TextInputFormatter>[
-              LengthLimitingTextInputFormatter(200),
-            ],
-            decoration: const InputDecoration(
-              labelText: 'سبب التغيير (إلزامي)',
-              helperText: 'يُحفظ مع القيمة السابقة واسمك.',
+    final AppTokens t = context.tokens;
+    // Flexible and scrolling: large text with the keyboard up must not
+    // overflow the sheet.
+    return Flexible(
+      child: SingleChildScrollView(
+        key: const Key('admin.appRelease.playSheet'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              'الحد الأدنى لنسخة Google Play',
+              style: context.text.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: t.textPrimary,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'اكتب رقم الإصدار (versionCode) المنشور في Google Play. اتركه '
+              'فارغًا لإلغاء الحد.',
+              style: context.text.bodyMedium?.copyWith(color: t.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            TextField(
+              key: const Key('admin.appRelease.playInput'),
+              controller: _input,
+              keyboardType: TextInputType.number,
+              textDirection: TextDirection.ltr,
+              decoration: const InputDecoration(hintText: 'مثل 845'),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppButton(
+              key: const Key('admin.appRelease.playNext'),
+              label: 'متابعة',
+              size: AppButtonSize.medium,
+              onPressed: () => Navigator.of(context).pop(_input.text.trim()),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              key: const Key('admin.appRelease.playCancel'),
+              label: 'إلغاء',
+              variant: AppButtonVariant.secondary,
+              size: AppButtonSize.medium,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
       ),
-      actions: <Widget>[
-        TextButton(
-          key: const Key('admin.appRelease.playCancel'),
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
-        ),
-        FilledButton(
-          key: const Key('admin.appRelease.playSave'),
-          onPressed: () => Navigator.of(
-            context,
-          ).pop((number: _input.text.trim(), reason: _reason.text.trim())),
-          child: const Text('احفظ'),
-        ),
-      ],
     );
   }
 }
