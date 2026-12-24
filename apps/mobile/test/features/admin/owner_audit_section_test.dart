@@ -220,6 +220,11 @@ void main() {
     final server = _Server();
     await _open(tester, server, const OwnerGeneralSection());
 
+    // NKadm03b_05: the health card sits above the groups.
+    await tester.ensureVisible(
+      find.byKey(const Key('admin.owner.group.staff')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('admin.owner.group.staff')));
     await tester.pumpAndSettle();
     expect(server.toAudit(), isEmpty);

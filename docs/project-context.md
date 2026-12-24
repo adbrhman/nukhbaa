@@ -10665,3 +10665,9 @@ Mobile only: no server, contract, dependency or migration change.
 ### The owners' center (script adm03a, 2026-12-24)
 
 `OwnerGeneralSection` draws `OwnerCenterSection` in place of the tab grid of script 299: a search by name and synonym, then four groups of rows, each opening its tool on its own page. Only the first group starts open. `OwnerSwitchesSection(part:)` draws one part (mode, play, h2h, rooms, release); a switch key the app does not know falls under play. Presentation only: no server, contract, permission or dependency change.
+
+<!-- NKadm03b -->
+
+### The owners' center health card (script adm03b, 2026-12-24)
+
+Between the search and the groups, `OwnerHealthCard` shows the open errors (critical, recurring, new) from `GET /admin/errors?list=critical`, whose answer carries every count. Red is for critical errors only; a failed read says so with a retry and never shows zero. A count opens the error log on its list (`ErrorLogSection(initialList:)`), and three links open the error log, analytics and the audit log. The counts are read again on the way back. A search shows the card only for its own words. Presentation only: no server, contract, permission or dependency change.

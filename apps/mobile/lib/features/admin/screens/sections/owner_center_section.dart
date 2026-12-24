@@ -1,5 +1,6 @@
-/// مركز المالك (إعادة تصميم الإدارة، adm03a): شاشة واحدة بلا تبويبات. بحث
-/// بالاسم والمرادف، ثم أربع مجموعات بصفوف تفتح كل أداة في صفحتها. الأولى
+/// مركز المالك (إعادة تصميم الإدارة، adm03a وadm03b): شاشة واحدة بلا
+/// تبويبات. بحث بالاسم والمرادف، ثم بطاقة صحة النظام، ثم أربع مجموعات بصفوف
+/// تفتح كل أداة في صفحتها. الأولى
 /// «التشغيل والطوارئ» مفتوحة وتقرأ حالتها من الخادم، والبقية مطوية ولا تقرأ
 /// شيئاً حتى تُفتح أداتها. صلاحية المقعد يفحصها من يرسم المركز، وتفحصها
 /// صفحة الأداة أيضاً.
@@ -17,6 +18,7 @@ import '../../../../core/ui/app_badge.dart';
 import '../../../auth/session_controller.dart';
 import '../../widgets/admin_ui_kit.dart';
 import 'club_crests_section.dart';
+import 'error_log_section.dart';
 import 'hidden_accounts_section.dart';
 import 'owner_admin_activity_section.dart';
 import 'owner_admins_section.dart';
@@ -24,6 +26,7 @@ import 'owner_announcements_section.dart';
 import 'owner_audit_section.dart';
 import 'owner_friend_duels_section.dart';
 import 'owner_h2h_section.dart';
+import 'owner_health_card.dart';
 import 'owner_switches_section.dart';
 import 'password_reset_section.dart';
 import 'person_links_section.dart';
@@ -230,14 +233,23 @@ String ownerSearchText(String value) => value
     .replaceAll(RegExp(r'\s+'), ' ')
     .trim();
 
-/// Whether every word of [query] (already folded) is in the tool's name or
-/// one of its synonyms.
-bool _matches(_Tool tool, String query) {
-  final String text = ownerSearchText(
-    <String>[tool.title, ...tool.synonyms].join(' '),
-  );
+/// Whether every word of [query] (already folded) is in one of [names].
+bool _matches(List<String> names, String query) {
+  final String text = ownerSearchText(names.join(' '));
   return query.split(' ').every(text.contains);
 }
+
+// NKadm03b_02
+/// What a search finds the health card by.
+const List<String> _healthNames = <String>[
+  'صحة النظام',
+  'سجل الأخطاء',
+  'حرجة',
+  'متكررة',
+  'جديدة',
+  'التحليلات',
+  'سجل التدقيق',
+];
 
 const String _loading = 'جارٍ التحميل…';
 const String _failed = 'تعذّر التحميل';
@@ -318,13 +330,20 @@ class _OwnerCenterSectionState extends ConsumerState<OwnerCenterSection> {
     if (!_open.remove(group)) _open.add(group);
   });
 
-  void _openTool(_Tool tool) {
+  Future<void> _openPage(String id, String title, Widget page) {
     FocusScope.of(context).unfocus();
-    unawaited(
-      Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(builder: (_) => _OwnerToolPage(tool: tool)),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => _OwnerToolPage(id: id, title: title, page: page),
       ),
     );
+  }
+
+  /// A page opened from the health card may change the errors, so their
+  /// counts are read again on the way back.
+  Future<void> _openFromHealth(String id, String title, Widget page) async {
+    await _openPage(id, title, page);
+    if (mounted) ref.invalidate(adminErrorLogProvider);
   }
 
   @override
@@ -333,15 +352,21 @@ class _OwnerCenterSectionState extends ConsumerState<OwnerCenterSection> {
       ownerSwitchesProvider,
     );
     final AsyncValue<AppModeDto> mode = ref.watch(ownerAppModeProvider);
+    final AsyncValue<AdminErrorListDto> health = ref.watch(
+      adminErrorLogProvider(ownerHealthQuery),
+    );
     final String query = ownerSearchText(_search.text);
     final bool searching = query.isNotEmpty;
+    final bool showHealth = !searching || _matches(_healthNames, query);
     final List<(_Group, List<_Tool>)> shown = <(_Group, List<_Tool>)>[
       for (final _Group group in _groups)
         (
           group,
           <_Tool>[
             for (final _Tool tool in group.tools)
-              if (!searching || _matches(tool, query)) tool,
+              if (!searching ||
+                  _matches(<String>[tool.title, ...tool.synonyms], query))
+                tool,
           ],
         ),
     ];
@@ -357,6 +382,16 @@ class _OwnerCenterSectionState extends ConsumerState<OwnerCenterSection> {
           prefixIcon: Icons.search_rounded,
         ),
         const SizedBox(height: AppSpacing.md),
+        if (showHealth) ...<Widget>[
+          OwnerHealthCard(
+            health: health,
+            onRetry: () =>
+                ref.invalidate(adminErrorLogProvider(ownerHealthQuery)),
+            onOpen: (String id, String title, Widget page) =>
+                unawaited(_openFromHealth(id, title, page)),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         for (final (_Group group, List<_Tool> tools) in shown)
           if (tools.isNotEmpty)
             Padding(
@@ -367,11 +402,13 @@ class _OwnerCenterSectionState extends ConsumerState<OwnerCenterSection> {
                 // A search opens every group that has a match.
                 expanded: searching || _open.contains(group.id),
                 onToggle: searching ? null : () => _toggle(group.id),
-                onOpen: _openTool,
+                onOpen: (_Tool tool) =>
+                    unawaited(_openPage(tool.id, tool.title, tool.page)),
                 stateOf: (_Tool tool) => _stateOf(tool, switches, mode),
               ),
             ),
-        if (shown.every(((_Group, List<_Tool>) g) => g.$2.isEmpty))
+        if (!showHealth &&
+            shown.every(((_Group, List<_Tool>) g) => g.$2.isEmpty))
           const AdminEmptyState(
             icon: Icons.search_off_rounded,
             title: 'لا أداة بهذا الاسم',
@@ -476,9 +513,15 @@ class _GroupCard extends StatelessWidget {
 /// One tool on its own page; back returns to the center. It draws nothing for
 /// a seat withdrawn while it shows.
 class _OwnerToolPage extends ConsumerWidget {
-  const _OwnerToolPage({required this.tool});
+  const _OwnerToolPage({
+    required this.id,
+    required this.title,
+    required this.page,
+  });
 
-  final _Tool tool;
+  final String id;
+  final String title;
+  final Widget page;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -486,14 +529,14 @@ class _OwnerToolPage extends ConsumerWidget {
       ref.watch(sessionControllerProvider).value,
     );
     return Scaffold(
-      key: Key('admin.owner.page.${tool.id}'),
+      key: Key('admin.owner.page.$id'),
       backgroundColor: context.tokens.background,
-      appBar: AppBar(title: Text(tool.title)),
+      appBar: AppBar(title: Text(title)),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: owner
-              ? tool.page
+              ? page
               : const SizedBox.shrink(key: Key('admin.owner.none')),
         ),
       ),

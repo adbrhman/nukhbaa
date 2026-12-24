@@ -39,15 +39,41 @@ Map<String, Object?> _switch(String key, {required bool on}) => {
 };
 
 final class _Server {
-  _Server({this.mode = 'normal', this.failSwitches = false});
+  _Server({
+    this.mode = 'normal',
+    this.failSwitches = false,
+    this.failErrors = false,
+  });
 
   final String mode;
   final bool failSwitches;
+
+  /// Cleared by a test to let the retry succeed.
+  bool failErrors;
   final List<http.Request> requests = <http.Request>[];
 
   Future<http.Response> handle(http.Request request) async {
     requests.add(request);
     final String path = request.url.path;
+    if (path == '/admin/errors') {
+      if (failErrors) return _json(<String, Object?>{}, 500);
+      return _json({
+        'schema_version': 1,
+        'counts': {'all': 9, 'new': 4, 'recurring': 3, 'critical': 2},
+        'errors': <Object>[],
+        'admins': <Object>[],
+      });
+    }
+    if (path == '/admin/error-releases') {
+      return _json({
+        'schema_version': 1,
+        'releases': <Object>[],
+        'files': <Object>[],
+      });
+    }
+    if (path == '/admin/audit') {
+      return _json({'schema_version': 1, 'entries': <Object>[]});
+    }
     if (path == '/owner/switches') {
       if (failSwitches) return _json(<String, Object?>{}, 500);
       return _json({
@@ -239,13 +265,108 @@ void main() {
     expect(server.to('/owner/switches'), hasLength(reads));
   });
 
+  // NKadm03b_04
+  testWidgets('the health card counts the open errors', (tester) async {
+    await _open(tester, _Server());
+
+    for (final (String list, String count) in <(String, String)>[
+      ('critical', '2'),
+      ('recurring', '3'),
+      ('new', '4'),
+    ]) {
+      expect(
+        find.descendant(
+          of: find.byKey(Key('admin.owner.health.$list')),
+          matching: find.text(count),
+        ),
+        findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets('a count opens its list, and back reads the counts again', (
+    tester,
+  ) async {
+    final _Server server = _Server();
+    await _open(tester, server);
+
+    await _tap(tester, 'admin.owner.health.recurring');
+
+    expect(find.byKey(const Key('admin.owner.page.errorLog')), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(
+            find.byKey(const Key('admin.errors.tab.recurring')),
+          )
+          .selected,
+      isTrue,
+    );
+    final int reads = server.to('/admin/errors').length;
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(server.to('/admin/errors').length, greaterThan(reads));
+  });
+
+  testWidgets('the audit link opens the audit log', (tester) async {
+    final _Server server = _Server();
+    await _open(tester, server);
+    expect(server.to('/admin/audit'), isEmpty);
+
+    await _tap(tester, 'admin.owner.health.audit');
+
+    expect(find.byKey(const Key('admin.owner.page.audit')), findsOneWidget);
+    expect(server.to('/admin/audit'), isNotEmpty);
+  });
+
+  testWidgets('a failed count says so, shows no zero, and retries', (
+    tester,
+  ) async {
+    final _Server server = _Server(failErrors: true);
+    await _open(tester, server);
+
+    expect(find.byKey(const Key('admin.owner.health.failed')), findsOneWidget);
+    expect(find.byKey(const Key('admin.owner.health.critical')), findsNothing);
+    expect(
+      find.byKey(const Key('admin.owner.health.errorLog')),
+      findsOneWidget,
+    );
+
+    server.failErrors = false;
+    await _tap(tester, 'admin.owner.health.retry');
+
+    expect(find.byKey(const Key('admin.owner.health.failed')), findsNothing);
+    expect(
+      find.byKey(const Key('admin.owner.health.critical')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a search keeps the health card for its own words only', (
+    tester,
+  ) async {
+    await _open(tester, _Server());
+    final Finder card = find.byKey(const Key('admin.owner.health'));
+    final Finder field = find.byKey(const Key('admin.owner.search'));
+
+    await tester.enterText(field, 'المخفيون');
+    await tester.pumpAndSettle();
+    expect(card, findsNothing);
+
+    await tester.enterText(field, 'التحليلات');
+    await tester.pumpAndSettle();
+    expect(card, findsOneWidget);
+    expect(find.text('لا أداة بهذا الاسم'), findsNothing);
+  });
+
   testWidgets('fits a 360px phone at text x2, every group open', (
     tester,
   ) async {
     await _open(
       tester,
       _Server(mode: 'read_only'),
-      size: const Size(360, 4000),
+      size: const Size(360, 5000),
       textScale: 2,
     );
 

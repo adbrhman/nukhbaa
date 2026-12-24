@@ -213,8 +213,12 @@ String developerReport(AdminErrorDetailDto detail) {
 
 /// The "error log" section of the admin hub.
 class ErrorLogSection extends ConsumerStatefulWidget {
-  /// Creates the section.
-  const ErrorLogSection({super.key});
+  /// Creates the section, on [initialList].
+  const ErrorLogSection({super.key, this.initialList = 'new'});
+
+  // NKadm03b_03
+  /// The list shown first: one of [ErrorLogLabels.lists].
+  final String initialList;
 
   @override
   ConsumerState<ErrorLogSection> createState() => _ErrorLogSectionState();
@@ -222,7 +226,7 @@ class ErrorLogSection extends ConsumerStatefulWidget {
 
 class _ErrorLogSectionState extends ConsumerState<ErrorLogSection> {
   final TextEditingController _code = TextEditingController();
-  String _list = 'new';
+  late String _list = widget.initialList;
   String _searched = '';
   int? _selectedId;
 
