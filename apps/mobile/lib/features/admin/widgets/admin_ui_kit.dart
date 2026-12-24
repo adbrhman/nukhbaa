@@ -8,6 +8,7 @@ import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../core/ui/accessible_date_picker.dart';
 import '../../../core/ui/app_badge.dart';
+import '../../../core/ui/forward_chevron.dart';
 
 class AdminSectionHeader extends StatelessWidget {
   const AdminSectionHeader({super.key, required this.title, this.subtitle});
@@ -318,6 +319,102 @@ class AdminStatusPill extends StatelessWidget {
       label: on ? 'يعمل' : 'موقوف',
       tone: on ? AppBadgeTone.success : AppBadgeTone.danger,
       icon: Icons.circle,
+    );
+  }
+}
+
+/// The least height of an [AdminSectionRow].
+const double adminSectionRowHeight = 56;
+
+/// A row that opens a section (admin redesign, adm01c): its name, a line that
+/// says how it stands, and a forward chevron. The whole row is the target.
+class AdminSectionRow extends StatelessWidget {
+  const AdminSectionRow({
+    super.key,
+    required this.title,
+    required this.onTap,
+    this.icon,
+    this.status,
+    this.trailing,
+  });
+
+  final String title;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  /// The state in words, so it is never told by colour alone.
+  final String? status;
+
+  /// A short mark before the chevron, such as a count or a status pill.
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        // Transparent: a card's colour would hide the ink.
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: AppRadius.brButton,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: adminSectionRowHeight,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, color: t.textSecondary, size: AppSizes.iconMd),
+                      const SizedBox(width: AppSpacing.md),
+                    ],
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: context.text.bodyMedium?.copyWith(
+                              color: t.textPrimary,
+                            ),
+                          ),
+                          if (status != null) ...[
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              status!,
+                              style: context.text.bodySmall?.copyWith(
+                                color: t.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (trailing != null) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      // Capped: at large text the mark must not starve the name.
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 120),
+                        child: trailing,
+                      ),
+                    ],
+                    const SizedBox(width: AppSpacing.sm),
+                    ForwardChevron(color: t.textSecondary),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
