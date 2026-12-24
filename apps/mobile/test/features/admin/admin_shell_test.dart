@@ -1,5 +1,8 @@
 library;
 
+// NKadm02c
+import 'dart:async';
+
 // NKadm02bb
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,58 +17,59 @@ import 'package:mobile/features/admin/widgets/admin_tab_nav.dart';
 import 'package:mobile/features/competition/competition_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
-Widget _host({double scale = 1}) => ProviderScope(
-  overrides: [
-    // "سجل النقاط" opens on a month picker (batch 146b); the host answers
-    // at once, as the other reads here do, so the screen settles.
-    monthlySeasonsProvider.overrideWith((ref) async => const <SeasonDto>[]),
-    adminDashboardProvider.overrideWith(
-      (ref) async => const AdminDashboardSnapshot(
-        stats: UserStatsDto(total: 0, active: 0, suspended: 0),
-        auditLog: AuditLogDto(entries: []),
-        competitions: [],
-        currentMonthFixtures: [],
-      ),
-    ),
-    adminAttentionProvider.overrideWith(
-      (ref) async => const AdminAttention(freshErrors: 0),
-    ),
-    adminMonthPulseProvider.overrideWith(
-      (ref) async =>
-          const AdminMonthPulse(current: null, board: null, uncrowned: []),
-    ),
-    adminRetentionProvider.overrideWith(
-      (ref) async => const AdminRetentionDto(
-        today: '2026-09-28',
-        weeks: [
-          RetentionWeekDto(
-            weekStart: '2026-09-28',
-            complete: false,
-            activeUsers: 0,
-            active3Plus: 0,
-            leagueActive: 0,
-            leagueActive3Plus: 0,
-            leagueMembers: 0,
-            leagueReturned: null,
+Widget _host({double scale = 1, Widget home = const AdminHubScreen()}) =>
+    ProviderScope(
+      overrides: [
+        // "سجل النقاط" opens on a month picker (batch 146b); the host answers
+        // at once, as the other reads here do, so the screen settles.
+        monthlySeasonsProvider.overrideWith((ref) async => const <SeasonDto>[]),
+        adminDashboardProvider.overrideWith(
+          (ref) async => const AdminDashboardSnapshot(
+            stats: UserStatsDto(total: 0, active: 0, suspended: 0),
+            auditLog: AuditLogDto(entries: []),
+            competitions: [],
+            currentMonthFixtures: [],
           ),
-        ],
-        cohorts: [],
+        ),
+        adminAttentionProvider.overrideWith(
+          (ref) async => const AdminAttention(freshErrors: 0),
+        ),
+        adminMonthPulseProvider.overrideWith(
+          (ref) async =>
+              const AdminMonthPulse(current: null, board: null, uncrowned: []),
+        ),
+        adminRetentionProvider.overrideWith(
+          (ref) async => const AdminRetentionDto(
+            today: '2026-09-28',
+            weeks: [
+              RetentionWeekDto(
+                weekStart: '2026-09-28',
+                complete: false,
+                activeUsers: 0,
+                active3Plus: 0,
+                leagueActive: 0,
+                leagueActive3Plus: 0,
+                leagueMembers: 0,
+                leagueReturned: null,
+              ),
+            ],
+            cohorts: [],
+          ),
+        ),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.dark,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        builder: (BuildContext context, Widget? child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: home,
       ),
-    ),
-  ],
-  child: MaterialApp(
-    theme: AppTheme.dark,
-    supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    builder: (BuildContext context, Widget? child) => MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(textScaler: TextScaler.linear(scale)),
-      child: child!,
-    ),
-    home: const AdminHubScreen(),
-  ),
-);
+    );
 
 Finder _tab(AdminTab tab) => find.byKey(Key('admin.tabs.${tab.name}'));
 
@@ -80,8 +84,26 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(360, 800);
+/// The scroll offset of the list keyed [key].
+double _offset(WidgetTester tester, String key) => tester
+    .state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    )
+    .position
+    .pixels;
+
+Future<void> _back(WidgetTester tester) async {
+  await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
+  await tester.pumpAndSettle();
+}
+
+void _phone(WidgetTester tester, {double height = 800}) {
+  tester.view.physicalSize = Size(360, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -128,10 +150,68 @@ void main() {
       await _tap(tester, _tab(AdminTab.matches));
       expect(_title(AdminTab.matches.label), findsOneWidget);
 
-      await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
-      await tester.pumpAndSettle();
+      await _back(tester);
       expect(_title(l10n.adminDashboardTab), findsOneWidget);
       expect(find.byKey(const Key('admin.tabMenu.matches')), findsNothing);
+    });
+
+    testWidgets('back: a section, its tab, the home page, then out', (
+      tester,
+    ) async {
+      _phone(tester);
+      await tester.pumpWidget(_host(home: const Scaffold()));
+      unawaited(
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .push<void>(
+              MaterialPageRoute<void>(builder: (_) => const AdminHubScreen()),
+            ),
+      );
+      await tester.pumpAndSettle();
+      final AppLocalizations l10n = AppLocalizations.of(
+        tester.element(find.byType(AdminHubScreen)),
+      );
+
+      await _tap(tester, _tab(AdminTab.players));
+      await _tap(tester, _row(AdminSection.users));
+      expect(_title(l10n.adminUsersTab), findsOneWidget);
+
+      await _back(tester);
+      expect(_title(AdminTab.players.label), findsOneWidget);
+      expect(find.byKey(const Key('admin.tabMenu.players')), findsOneWidget);
+
+      await _back(tester);
+      expect(_title(l10n.adminDashboardTab), findsOneWidget);
+
+      await _back(tester);
+      expect(find.byType(AdminHubScreen), findsNothing);
+    });
+
+    testWidgets('each tab keeps its scroll', (tester) async {
+      // Short enough that the home page and the matches list both scroll.
+      _phone(tester, height: 400);
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+      const String home = 'admin.dashboard.scroll';
+      const String matches = 'admin.tabMenu.matches';
+
+      await tester.drag(find.byKey(const Key(home)), const Offset(0, -200));
+      await tester.pumpAndSettle();
+      final double homeOffset = _offset(tester, home);
+      expect(homeOffset, greaterThan(0));
+
+      await _tap(tester, _tab(AdminTab.matches));
+      expect(_offset(tester, matches), 0);
+      await tester.drag(find.byKey(const Key(matches)), const Offset(0, -200));
+      await tester.pumpAndSettle();
+      final double matchesOffset = _offset(tester, matches);
+      expect(matchesOffset, greaterThan(0));
+
+      await _tap(tester, _tab(AdminTab.home));
+      expect(_offset(tester, home), homeOffset);
+
+      await _tap(tester, _tab(AdminTab.matches));
+      expect(_offset(tester, matches), matchesOffset);
     });
 
     testWidgets('phone at text x2: every tab lists all its sections', (

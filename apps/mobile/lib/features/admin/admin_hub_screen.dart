@@ -23,9 +23,9 @@ import 'widgets/admin_tab_nav.dart';
 class AdminHubScreen extends ConsumerStatefulWidget {
   const AdminHubScreen({super.key, this.initialSection});
 
-  /// The section opened first; the home page when null (a push about the
-  /// support inbox opens «رسائل الدعم», script 167). An owner seat's home
-  /// page is «الإدارة العامة للمالك» (script 288).
+  /// The section opened first; the home page when null, whatever the role
+  /// (adm02c). A push about the support inbox opens «رسائل الدعم» (script
+  /// 167).
   final AdminSection? initialSection;
 
   @override
@@ -33,17 +33,9 @@ class AdminHubScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
-  // NK288_08
-  /// Where the panel opens and where back returns: the owners' page for an
-  /// owner seat ([owner]), the home page for anyone else.
-  static AdminSection _home(bool owner) =>
-      owner ? AdminSection.owner : AdminSection.dashboard;
-
   // NKadm02bb
   /// The section on screen; null while [_menuTab]'s list of sections is.
-  late AdminSection? _section =
-      widget.initialSection ??
-      _home(isOwnerAdminSession(ref.read(sessionControllerProvider).value));
+  late AdminSection? _section = widget.initialSection ?? AdminSection.dashboard;
 
   /// The tab whose list shows while [_section] is null.
   AdminTab _menuTab = AdminTab.home;
@@ -67,6 +59,20 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
     });
   }
 
+  // NKadm02c
+  /// One step back from [page]: a section goes to its tab's list; a list, or
+  /// the home tab, goes to the home page.
+  void _back(AdminSection? page, AdminTab tab) {
+    if (page != null && tab != AdminTab.home) {
+      setState(() {
+        _section = null;
+        _menuTab = tab;
+      });
+      return;
+    }
+    _open(AdminSection.dashboard);
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -74,7 +80,6 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
     final bool isMobile = AppBreakpoints.isMobile(context);
     final SessionState? session = ref.watch(sessionControllerProvider).value;
     final bool owner = isOwnerAdminSession(session);
-    final AdminSection home = _home(owner);
     // NK306B_01
     // A signed-in admin whose owner seat is gone, withdrawn while this page
     // shows, sees the home page and its title, not the owners' title over an
@@ -82,47 +87,61 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
     // is not sent away while /me is still on its way.
     final bool signedIn = session is SessionAuthenticated;
     AdminSection? shown = _section;
-    if (signedIn && !owner && shown == AdminSection.owner) shown = home;
+    if (signedIn && !owner && shown == AdminSection.owner) {
+      shown = AdminSection.dashboard;
+    }
     // The same for a tab's list the role no longer has.
     if (signedIn &&
         shown == null &&
         !adminTabs(owner: owner).contains(_menuTab)) {
-      shown = home;
+      shown = AdminSection.dashboard;
     }
-    final AdminTab tab = shown == null
+    final AdminSection? page = shown;
+    final AdminTab tab = page == null
         ? _menuTab
-        : adminTabOf(shown, owner: owner);
+        : adminTabOf(page, owner: owner);
 
-    final Widget content = shown == null
-        ? Padding(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            child: Consumer(
-              builder: (context, ref, _) => AdminTabMenu(
-                tab: tab,
-                owner: owner,
-                counts: ref.watch(adminNavCountsProvider),
-                labelOf: (AdminSection section) =>
-                    adminSectionLabel(section, l10n),
-                onOpen: _open,
-              ),
+    // Each tab keeps its own scroll: its list, and the home page. The
+    // route's PageStorage holds the offsets under these keys.
+    final Widget content;
+    if (page == null) {
+      content = KeyedSubtree(
+        key: PageStorageKey<String>('admin.scroll.${tab.name}'),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Consumer(
+            builder: (context, ref, _) => AdminTabMenu(
+              tab: tab,
+              owner: owner,
+              counts: ref.watch(adminNavCountsProvider),
+              labelOf: (AdminSection section) =>
+                  adminSectionLabel(section, l10n),
+              onOpen: _open,
             ),
-          )
-        : AdminShell(selected: shown, onSelect: _open);
+          ),
+        ),
+      );
+    } else if (page == AdminSection.dashboard) {
+      content = KeyedSubtree(
+        key: const PageStorageKey<String>('admin.scroll.home'),
+        child: AdminShell(selected: page, onSelect: _open),
+      );
+    } else {
+      content = AdminShell(selected: page, onSelect: _open);
+    }
 
-    // script 124: back from a section opens the home page; only from the
-    // home page does it leave the panel.
+    // Back goes one step at a time: a section, its tab's list, the home
+    // page, then out of the panel.
     return PopScope<Object?>(
-      canPop: shown == home,
+      canPop: page == AdminSection.dashboard,
       onPopInvokedWithResult: (bool didPop, Object? _) {
-        if (!didPop) _open(home);
+        if (!didPop) _back(page, tab);
       },
       child: Scaffold(
         key: const Key('admin.hub.scaffold'),
         backgroundColor: t.background,
         appBar: AppBar(
-          title: Text(
-            shown == null ? tab.label : adminSectionLabel(shown, l10n),
-          ),
+          title: Text(page == null ? tab.label : adminSectionLabel(page, l10n)),
         ),
         bottomNavigationBar: isMobile
             ? Consumer(

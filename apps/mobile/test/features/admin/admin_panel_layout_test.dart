@@ -1,11 +1,12 @@
 /// The admin panel's layout after script 124, through the real hub and the
 /// real home section with their reads answered at once: user names are a
-/// tab of the users section, back from a section opens the home page
-/// instead of leaving the panel, and the home page's four quick tiles open
+/// tab of the users section, back from a section opens its tab and then
+/// the home page instead of leaving the panel, and the home page's four quick tiles open
 /// their sections.
 library;
 
 // NKadm02bb
+// NKadm02c
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,8 +77,8 @@ Finder _title(String text) =>
     find.descendant(of: find.byType(AppBar), matching: find.text(text));
 
 void main() {
-  testWidgets('users opens on its two tabs, and back returns to the home '
-      'page instead of leaving the panel', (tester) async {
+  testWidgets('users opens on its two tabs, and back returns through its tab '
+      'to the home page', (tester) async {
     _phone(tester);
     await tester.pumpWidget(_app(const AdminHubScreen()));
     await tester.pumpAndSettle();
@@ -107,7 +108,11 @@ void main() {
       findsOneWidget,
     );
 
-    // The system back gesture asks the navigator to pop the panel's route.
+    // The system back gesture asks the navigator to pop the panel's route:
+    // first to the tab's list, then to the home page (adm02c).
+    await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('admin.tabMenu.players')), findsOneWidget);
     await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
     await tester.pumpAndSettle();
 

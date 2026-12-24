@@ -288,7 +288,7 @@ class AdminShell extends StatelessWidget {
 }
 
 /// «الإدارة العامة للمالك» (script 288, decision Q01): the owner seats'
-/// own page, the first section they see. It holds the owner's tools,
+/// own page, under their «المالك» tab (NKadm02c). It holds the owner's tools,
 /// moved here from the competitions and players sections: the club crests,
 /// the hidden accounts and the linked people. More of the owner's report
 /// joins it batch by batch. For anyone else it draws nothing, and the

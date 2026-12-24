@@ -6,6 +6,7 @@
 library;
 
 // NKadm02bb
+// NKadm02c
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -224,6 +225,81 @@ void main() {
 
     expect(find.byKey(const Key(_ownerRow)), findsOneWidget);
     expect(find.text(_ownerPage), findsOneWidget);
+  });
+
+  testWidgets('the panel opens on the home page for the owner seat too', (
+    tester,
+  ) async {
+    tester.view.physicalSize = phone;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final AuthHarness harness = buildAuthHarness(
+      _serverFor(_owner),
+      seedToken: 'admin-jwt',
+    );
+    addTearDown(harness.dispose);
+    // Opened as the account page does: once the session is already read.
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...harness.overrides,
+          adminDashboardProvider.overrideWith(
+            (ref) async => const AdminDashboardSnapshot(
+              stats: UserStatsDto(total: 0, active: 0, suspended: 0),
+              auditLog: AuditLogDto(entries: []),
+              competitions: [],
+              currentMonthFixtures: [],
+            ),
+          ),
+          adminAttentionProvider.overrideWith(
+            (ref) async => const AdminAttention(freshErrors: 0),
+          ),
+          adminMonthPulseProvider.overrideWith(
+            (ref) async => const AdminMonthPulse(
+              current: null,
+              board: null,
+              uncrowned: [],
+            ),
+          ),
+          adminRetentionProvider.overrideWith(
+            (ref) async => const AdminRetentionDto(
+              today: '2026-09-28',
+              weeks: [],
+              cohorts: [],
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Consumer(
+            builder: (context, ref, _) {
+              ref.watch(sessionControllerProvider);
+              return Scaffold(
+                body: TextButton(
+                  key: const Key('open'),
+                  onPressed: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AdminHubScreen(),
+                    ),
+                  ),
+                  child: const Text('open'),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, 'open');
+
+    // The seat is known: its tab is there, and the page is still the home.
+    expect(find.byKey(const Key('admin.tabs.owner')), findsOneWidget);
+    expect(find.byKey(const Key('admin.dashboard.scroll')), findsOneWidget);
+    expect(_inAppBar(_ownerPage), findsNothing);
   });
 
   testWidgets('the owner seat\'s wide tab lists the owner page', (

@@ -10647,3 +10647,15 @@ page the panel opens on are unchanged (back from anywhere opens the role's
 first page; adm02c). This replaces the menu described in the 2026-10-07 and
 2026-10-08 admin entries above. Mobile only: no server, contract, dependency
 or migration change.
+
+<!-- NKadm02c -->
+
+### Back and scroll in the admin panel (adm02c, 2026-12-24)
+
+Owner decision (2026-12-24): the panel opens on الرئيسية for every role,
+the owner seats too; «الإدارة العامة للمالك» is under their المالك tab. This
+replaces script 288's "the owner's page opens first". Back goes one step at a
+time: a section, its tab's list, the home page, then out of the panel. The
+home page and each tab's list keep their own scroll while the panel is open
+(`PageStorageKey` in `AdminHubScreen`); a section's inner scroll is not kept.
+Mobile only: no server, contract, dependency or migration change.

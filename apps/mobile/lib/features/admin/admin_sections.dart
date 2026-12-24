@@ -13,8 +13,8 @@ import 'package:flutter/material.dart';
 /// أزرار داخل `fixtures` («المباريات»)، لا أقسام مستقلة.
 enum AdminSection {
   // NK288_05
-  // «الإدارة العامة للمالك» (script 288): the owner seats alone see it, and
-  // it opens first for them.
+  // «الإدارة العامة للمالك» (script 288): the owner seats alone see it, under
+  // their «المالك» tab (NKadm02c: the panel opens on the home page).
   owner(icon: Icons.admin_panel_settings_rounded),
   dashboard(icon: Icons.dashboard_rounded),
   monthlyCompetitions(icon: Icons.calendar_month_rounded),
