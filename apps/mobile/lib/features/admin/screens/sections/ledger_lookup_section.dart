@@ -38,7 +38,11 @@ String pointEntryKindLabel(String kind) => switch (kind) {
 };
 
 class LedgerLookupSection extends ConsumerStatefulWidget {
-  const LedgerLookupSection({super.key});
+  const LedgerLookupSection({super.key, this.player});
+
+  // NKadm06ba_04
+  /// Set when opened from a player's page: the month only, no search.
+  final UserSummaryDto? player;
 
   @override
   ConsumerState<LedgerLookupSection> createState() =>
@@ -52,6 +56,13 @@ class _LedgerLookupSectionState extends ConsumerState<LedgerLookupSection> {
   UserSummaryDto? _player;
   AsyncValue<List<UserSummaryDto>>? _found;
   AsyncValue<PlayerMonthPointsDto>? _points;
+
+  // NKadm06ba_05
+  @override
+  void initState() {
+    super.initState();
+    _player = widget.player;
+  }
 
   @override
   void dispose() {
@@ -114,10 +125,12 @@ class _LedgerLookupSectionState extends ConsumerState<LedgerLookupSection> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: <Widget>[
-        const AdminSectionHeader(
+        // NKadm06ba_06
+        AdminSectionHeader(
           title: 'سجل النقاط',
           subtitle:
-              'اختر الشهر ثم اللاعب لترى كل حركة في نقاطه مع المباراة. '
+              '${widget.player == null ? 'اختر الشهر ثم اللاعب' : 'اختر الشهر'} '
+              'لترى كل حركة في نقاطه مع المباراة. '
               'كل اطّلاع يُكتب في سجل التدقيق.',
         ),
         AdminCard(
@@ -133,31 +146,34 @@ class _LedgerLookupSectionState extends ConsumerState<LedgerLookupSection> {
                   unawaited(_load());
                 },
               ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Expanded(
-                    child: AdminTextField(
-                      key: const Key('admin.ledger.searchField'),
-                      controller: _searchController,
-                      hint: 'ابحث باسم اللاعب',
-                      prefixIcon: Icons.search_rounded,
-                      enabled: !searching,
+              // NKadm06ba_07
+              if (widget.player == null) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    Expanded(
+                      child: AdminTextField(
+                        key: const Key('admin.ledger.searchField'),
+                        controller: _searchController,
+                        hint: 'ابحث باسم اللاعب',
+                        prefixIcon: Icons.search_rounded,
+                        enabled: !searching,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  SizedBox(
-                    width: 100,
-                    child: AppButton(
-                      key: const Key('admin.ledger.search'),
-                      label: 'بحث',
-                      loading: searching,
-                      onPressed: searching ? null : _search,
+                    const SizedBox(width: AppSpacing.md),
+                    SizedBox(
+                      width: 100,
+                      child: AppButton(
+                        key: const Key('admin.ledger.search'),
+                        label: 'بحث',
+                        loading: searching,
+                        onPressed: searching ? null : _search,
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
               if (found is AsyncError<List<UserSummaryDto>>) ...<Widget>[
                 const SizedBox(height: AppSpacing.sm),
                 Text(

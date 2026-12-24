@@ -18,7 +18,10 @@ import '../../../../core/ui/accessible_date_picker.dart';
 import '../../../../core/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../admin_providers.dart';
+import '../../widgets/admin_message_sheet.dart';
 import '../../widgets/admin_ui_kit.dart';
+// NKadm06ba_01
+import 'ledger_lookup_section.dart';
 
 // NKadm06a_05
 /// One player's page, picked in the players page's search: his name, his
@@ -146,6 +149,9 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
           const SizedBox(height: AppSpacing.md),
           _SelectedUserSummary(user: user),
           const SizedBox(height: AppSpacing.md),
+          // NKadm06ba_02
+          _playerRows(user),
+          const SizedBox(height: AppSpacing.md),
           _manageCard(context, user, sanctionState, sanctionInFlight, tokens),
           const SizedBox(height: AppSpacing.md),
           _PredictionFilters(
@@ -158,6 +164,56 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
           _PredictionHistoryTable(query: query),
         ],
       ],
+    );
+  }
+
+  // NKadm06ba_03
+  Widget _playerRows(UserSummaryDto user) => AdminCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: <Widget>[
+        AdminSectionRow(
+          key: const Key('admin.users.ledgerRow'),
+          title: 'سجل نقاطه',
+          icon: Icons.receipt_long_rounded,
+          status: 'حركة نقاطه في شهر',
+          onTap: () => unawaited(_openPoints(user)),
+        ),
+        AdminSectionRow(
+          key: const Key('admin.users.messageRow'),
+          title: 'مراسلته',
+          icon: Icons.forum_rounded,
+          status: 'رسالة في محادثة الدعم مع إشعار',
+          onTap: () => unawaited(_message(user)),
+        ),
+      ],
+    ),
+  );
+
+  /// His points log over his page; back returns here.
+  Future<void> _openPoints(UserSummaryDto user) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (BuildContext context) => Scaffold(
+            key: const Key('admin.users.pointsPage'),
+            backgroundColor: context.tokens.background,
+            appBar: AppBar(title: const Text('نقاط اللاعب')),
+            body: SafeArea(child: LedgerLookupSection(player: user)),
+          ),
+        ),
+      );
+
+  Future<void> _message(UserSummaryDto user) async {
+    final bool? sent = await showAdminMessageSheet(
+      context,
+      playerId: user.id,
+      playerName: _nameOf(user),
+    );
+    if (sent != true || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('أُرسلت الرسالة إلى «${_nameOf(user)}» في محادثة الدعم'),
+      ),
     );
   }
 
