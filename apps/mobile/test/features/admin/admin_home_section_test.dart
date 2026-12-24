@@ -107,6 +107,18 @@ Future<List<AdminSection>> _pump(
   AdminAttention attention = const AdminAttention(criticalErrors: 3),
   Size size = const Size(900, 6000),
   double textScale = 1,
+  // NKadm04c_07
+  bool owner = true,
+  List<RetentionCohortDto> cohorts = const <RetentionCohortDto>[
+    RetentionCohortDto(
+      weekStart: '2026-09-21',
+      users: 4,
+      day1: RetentionRateDto(eligible: 4, retained: 2),
+      day7: RetentionRateDto(eligible: 4, retained: 1),
+      day14: RetentionRateDto(eligible: 0, retained: 0),
+      week4: RetentionRateDto(eligible: 0, retained: 0),
+    ),
+  ],
 }) async {
   // Tall: every card of the list is built at once, so a "findsNothing"
   // below is not a lazy list that never built the item.
@@ -135,7 +147,8 @@ Future<List<AdminSection>> _pump(
           ),
         ),
         adminSupportWaitingProvider.overrideWith((ref) async => 0),
-        adminOwnerSeatProvider.overrideWithValue(true),
+        // NKadm04c_08
+        adminOwnerSeatProvider.overrideWithValue(owner),
         ownerAppModeProvider.overrideWith(
           (ref) async => AppModeDto(mode: AppModeDto.normal, changedAt: _now),
         ),
@@ -148,9 +161,10 @@ Future<List<AdminSection>> _pump(
               const AdminMonthPulse(current: null, board: null, uncrowned: []),
         ),
         adminRetentionProvider.overrideWith(
-          (ref) async => const AdminRetentionDto(
+          // NKadm04c_09
+          (ref) async => AdminRetentionDto(
             today: '2026-10-07',
-            weeks: <RetentionWeekDto>[
+            weeks: const <RetentionWeekDto>[
               RetentionWeekDto(
                 weekStart: '2026-10-05',
                 complete: false,
@@ -162,7 +176,7 @@ Future<List<AdminSection>> _pump(
                 leagueReturned: null,
               ),
             ],
-            cohorts: <RetentionCohortDto>[],
+            cohorts: cohorts,
           ),
         ),
       ],
@@ -305,21 +319,74 @@ void main() {
     expect(find.textContaining('T12:'), findsNothing);
   });
 
-  testWidgets('the pulse reads the real aggregates; the old noise is gone', (
+  // NKadm04c_10
+  testWidgets('the pulse is three numbers about the players', (tester) async {
+    final List<AdminSection> opened = await _pump(tester);
+
+    expect(
+      _in('admin.dashboard.metric.active', find.text('11')),
+      findsOneWidget,
+    );
+    expect(
+      _in('admin.dashboard.metric.day7', find.text('\u206625%\u2069')),
+      findsOneWidget,
+    );
+    expect(
+      _in('admin.dashboard.metric.users', find.text('137')),
+      findsOneWidget,
+    );
+    expect(find.text('موقوفون'), findsNothing);
+    expect(find.text('مباريات متبقية هذا الشهر'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('admin.dashboard.metric.active')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('admin.dashboard.metric.users')));
+    await tester.pump();
+    expect(opened, <AdminSection>[AdminSection.analytics, AdminSection.users]);
+  });
+
+  testWidgets('with nobody old enough the seventh day is a dash', (
     tester,
   ) async {
-    await _pump(tester);
+    await _pump(tester, cohorts: const <RetentionCohortDto>[]);
 
-    expect(find.text('إجمالي اللاعبين'), findsOneWidget);
-    expect(find.text('137'), findsOneWidget);
-    expect(find.text('موقوفون'), findsOneWidget);
-    expect(find.text('47'), findsOneWidget);
-    expect(find.text('لعبوا هذا الأسبوع'), findsOneWidget);
-    expect(find.text('11'), findsOneWidget);
-    // "Active" meaning "not suspended" contradicted the weekly figure.
-    expect(find.text('مستخدمون نشطون'), findsNothing);
-    expect(find.text('مركز العمليات'), findsNothing);
-    expect(find.text('إجراءات سريعة'), findsNothing);
+    expect(_in('admin.dashboard.metric.day7', find.text('—')), findsOneWidget);
+  });
+
+  testWidgets('an owner seat gets four shortcuts under today', (tester) async {
+    final List<AdminSection> opened = await _pump(tester);
+    const List<AdminSection> sections = <AdminSection>[
+      AdminSection.fixtures,
+      AdminSection.announcements,
+      AdminSection.users,
+      AdminSection.owner,
+    ];
+    for (final AdminSection section in sections) {
+      await tester.tap(
+        find.byKey(Key('admin.dashboard.quick.${section.name}')),
+      );
+      await tester.pump();
+    }
+
+    expect(opened, sections);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('admin.dashboard.quick'))).dy,
+      greaterThan(
+        tester.getTopLeft(find.byKey(const Key('admin.dashboard.today'))).dy,
+      ),
+    );
+  });
+
+  testWidgets('an admin without an owner seat has no emergency shortcut', (
+    tester,
+  ) async {
+    await _pump(tester, owner: false);
+
+    expect(
+      find.byKey(const Key('admin.dashboard.quick.users')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('admin.dashboard.quick.owner')), findsNothing);
   });
 
   testWidgets('the latest actions read as sentences, never as codes or ids', (

@@ -123,7 +123,8 @@ void main() {
     expect(find.byKey(const Key('admin.users.tabs')), findsNothing);
   });
 
-  testWidgets('the four quick tiles open their sections', (tester) async {
+  // NKadm04c_11
+  testWidgets('the quick tiles open their sections', (tester) async {
     _phone(tester);
     final List<AdminSection> opened = <AdminSection>[];
     await tester.pumpWidget(
@@ -131,23 +132,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    for (final AdminSection section in <AdminSection>[
-      AdminSection.resultsScoring,
+    const List<AdminSection> sections = <AdminSection>[
       AdminSection.fixtures,
       AdminSection.announcements,
       AdminSection.users,
-    ]) {
-      await tester.tap(
-        find.byKey(Key('admin.dashboard.quick.${section.name}')),
+    ];
+    for (final AdminSection section in sections) {
+      final Finder tile = find.byKey(
+        Key('admin.dashboard.quick.${section.name}'),
       );
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
       await tester.pump();
     }
 
-    expect(opened, <AdminSection>[
-      AdminSection.resultsScoring,
-      AdminSection.fixtures,
-      AdminSection.announcements,
-      AdminSection.users,
-    ]);
+    expect(opened, sections);
+    // No owner seat here: no emergency tile.
+    expect(find.byKey(const Key('admin.dashboard.quick.owner')), findsNothing);
   });
 }

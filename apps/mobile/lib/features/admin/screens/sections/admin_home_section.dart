@@ -6,7 +6,7 @@ import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/design/app_breakpoints.dart';
+// NKadm04c_01: the pulse no longer asks for breakpoints.
 import '../../../../core/design/app_radius.dart';
 import '../../../../core/design/app_spacing.dart';
 import '../../../../core/design/app_tokens.dart';
@@ -284,21 +284,19 @@ class _HomeContent extends ConsumerWidget {
           switches: switches,
           onNavigate: onNavigate,
         ),
-        // script 124: one tap to the daily jobs.
+        // NKadm04c_02: today first, then the shortcuts, then the players.
         const SizedBox(height: AppSpacing.md),
-        _QuickActions(onNavigate: onNavigate),
-        const SizedBox(height: AppSpacing.lg),
         _TodayFixtures(
           fixtures: firstForAdmin(riyadhTodayFixtures(fixtures, now), now),
           now: now,
           onOpenAll: () => onNavigate(AdminSection.fixtures),
         ),
-        // script 124: the pulse before the month's board.
+        const SizedBox(height: AppSpacing.md),
+        _QuickActions(owner: owner, onNavigate: onNavigate),
         const SizedBox(height: AppSpacing.lg),
         _Pulse(
           snapshot: snapshot,
           retention: ref.watch(adminRetentionProvider),
-          now: now,
           onNavigate: onNavigate,
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -666,19 +664,22 @@ class _OpenButton extends StatelessWidget {
   }
 }
 
-/// One tap to the daily jobs (script 124: quick): recording a result, the
-/// matches, a notification to the players, the players. No title: the
-/// four tiles say what they open.
+// NKadm04c_03
+/// The shortcuts (adm04c): add a match, notify, find a player, and for an
+/// owner seat the emergency switches. No title: each tile says what it does.
 class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.onNavigate});
+  const _QuickActions({required this.owner, required this.onNavigate});
 
+  final bool owner;
   final ValueChanged<AdminSection> onNavigate;
 
-  static const List<(AdminSection, String)> _actions = <(AdminSection, String)>[
-    (AdminSection.resultsScoring, 'إدخال نتيجة'),
-    (AdminSection.fixtures, 'المباريات'),
-    (AdminSection.announcements, 'إرسال إشعار'),
-    (AdminSection.users, 'المستخدمون'),
+  List<(AdminSection, IconData, String)>
+  get _actions => <(AdminSection, IconData, String)>[
+    (AdminSection.fixtures, Icons.add_circle_outline_rounded, 'إضافة مباراة'),
+    (AdminSection.announcements, Icons.campaign_rounded, 'إشعار'),
+    (AdminSection.users, Icons.person_search_rounded, 'بحث لاعب'),
+    if (owner)
+      (AdminSection.owner, Icons.power_settings_new_rounded, 'مفاتيح الطوارئ'),
   ];
 
   @override
@@ -704,10 +705,12 @@ class _QuickActions extends StatelessWidget {
                   ),
                   child: Column(
                     children: <Widget>[
-                      Icon(_actions[i].$1.icon, color: t.primary),
+                      // NKadm04c_04
+                      Icon(_actions[i].$2, color: t.primary),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        _actions[i].$2,
+                        // NKadm04c_05
+                        _actions[i].$3,
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -824,136 +827,111 @@ class _TodayFixtures extends StatelessWidget {
   }
 }
 
+// NKadm04c_06
 class _MetricData {
   const _MetricData({
+    required this.id,
     required this.label,
     required this.value,
-    required this.icon,
-    required this.color,
     required this.section,
   });
 
+  final String id;
   final String label;
   final String value;
-  final IconData icon;
-  final Color color;
   final AdminSection section;
 }
 
-/// «نبض اللعبة»: four numbers, each opening where it comes from.
+/// «نبض اللاعبين» (adm04c): who played this week, who came back on the
+/// seventh day, and how many there are. Each opens where it comes from.
 class _Pulse extends StatelessWidget {
   const _Pulse({
     required this.snapshot,
     required this.retention,
-    required this.now,
     required this.onNavigate,
   });
 
   final AdminDashboardSnapshot snapshot;
   final AsyncValue<AdminRetentionDto> retention;
-  final DateTime now;
   final ValueChanged<AdminSection> onNavigate;
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = AppBreakpoints.isMobile(context);
-    final t = context.tokens;
-    final String thisWeek = switch (retention) {
-      AsyncData<AdminRetentionDto>(:final value) =>
-        value.weeks.isEmpty ? '0' : '${value.weeks.first.activeUsers}',
-      _ => '—',
-    };
-    final int upcoming = snapshot.currentMonthFixtures.where((item) {
-      final DateTime? kickoff = _kickoff(item);
-      // Test fixtures are not matches left to play.
-      return kickoff != null &&
-          !item.fixture.isTest &&
-          kickoff.isAfter(now.toUtc());
-    }).length;
-    final cards = <_MetricData>[
+    // A read that failed or is on its way is a dash, never a zero.
+    final AdminRetentionDto? read = _readOf(retention);
+    final String week = read == null
+        ? '—'
+        : read.weeks.isEmpty
+        ? '0'
+        : '${read.weeks.first.activeUsers}';
+    // The seventh day over every cohort old enough, as the analytics card.
+    int eligible = 0;
+    int retained = 0;
+    for (final RetentionCohortDto cohort
+        in read?.cohorts ?? const <RetentionCohortDto>[]) {
+      eligible += cohort.day7.eligible;
+      retained += cohort.day7.retained;
+    }
+    final int? percent = RetentionRateDto(
+      eligible: eligible,
+      retained: retained,
+    ).percent;
+    final List<_MetricData> data = <_MetricData>[
       _MetricData(
-        label: 'إجمالي اللاعبين',
-        value: '${snapshot.totalUsers}',
-        icon: Icons.people_alt_rounded,
-        color: t.primary,
-        section: AdminSection.users,
-      ),
-      _MetricData(
-        label: 'لعبوا هذا الأسبوع',
-        value: thisWeek,
-        icon: Icons.insights_rounded,
-        color: t.goldAccent,
+        id: 'active',
+        label: 'نشطون هذا الأسبوع',
+        value: week,
         section: AdminSection.analytics,
       ),
       _MetricData(
-        label: 'موقوفون',
-        value: '${snapshot.suspendedUsers}',
-        icon: Icons.block_rounded,
-        color: t.error,
-        section: AdminSection.users,
+        id: 'day7',
+        label: 'عادوا في اليوم السابع',
+        // A left-to-right isolate keeps the percent sign after its number.
+        value: percent == null ? '—' : '\u2066$percent%\u2069',
+        section: AdminSection.analytics,
       ),
       _MetricData(
-        label: 'مباريات متبقية هذا الشهر',
-        value: '$upcoming',
-        icon: Icons.schedule_rounded,
-        color: t.primary,
-        section: AdminSection.fixtures,
+        id: 'users',
+        label: 'إجمالي اللاعبين',
+        value: '${snapshot.totalUsers}',
+        section: AdminSection.users,
       ),
     ];
+    final List<Widget> cards = <Widget>[
+      for (final _MetricData one in data)
+        _MetricCard(data: one, onTap: () => onNavigate(one.section)),
+    ];
+    // Three columns of a narrow phone would break words at large text.
+    final bool stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const AdminSectionHeader(title: 'نبض اللعبة'),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = isMobile
-                ? 2
-                : constraints.maxWidth >= 1100
-                ? 4
-                : 2;
-            final double width =
-                (constraints.maxWidth - AppSpacing.md * (columns - 1)) /
-                columns;
-            // Rows of cards as tall as their tallest content: the cards keep
-            // the grid's shape at normal text size and grow with larger text
-            // instead of overflowing a fixed aspect ratio (UI-34).
-            // script 124: compact -- the number beside its icon, half the
-            // height the cards took.
-            final double minHeight = width / (isMobile ? 2.4 : 3.2);
-            return Column(
+      children: <Widget>[
+        const AdminSectionHeader(title: 'نبض اللاعبين'),
+        if (stacked)
+          Column(
+            key: const Key('admin.dashboard.metrics'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (int i = 0; i < cards.length; i++) ...<Widget>[
+                if (i > 0) const SizedBox(height: AppSpacing.sm),
+                cards[i],
+              ],
+            ],
+          )
+        else
+          IntrinsicHeight(
+            child: Row(
               key: const Key('admin.dashboard.metrics'),
-              children: [
-                for (int start = 0; start < cards.length; start += columns) ...[
-                  if (start > 0) const SizedBox(height: AppSpacing.md),
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (int i = start; i < start + columns; i++) ...[
-                          if (i > start) const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: i < cards.length
-                                ? ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      minHeight: minHeight,
-                                    ),
-                                    child: _MetricCard(
-                                      data: cards[i],
-                                      onTap: () => onNavigate(cards[i].section),
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (int i = 0; i < cards.length; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: cards[i]),
                 ],
               ],
-            );
-          },
-        ),
+            ),
+          ),
       ],
     );
   }
@@ -969,38 +947,26 @@ class _MetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return InkWell(
-      key: Key('admin.dashboard.metric.${data.section.name}'),
+      key: Key('admin.dashboard.metric.${data.id}'),
       borderRadius: AppRadius.brCard,
       onTap: onTap,
       child: AdminCard(
         padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
-          children: [
-            Icon(data.icon, color: data.color, size: 22),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    data.value,
-                    style: context.text.headlineSmall?.copyWith(
-                      color: t.textPrimary,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    data.label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.labelMedium?.copyWith(
-                      color: t.textSecondary,
-                    ),
-                  ),
-                ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              data.value,
+              style: context.text.headlineSmall?.copyWith(
+                color: t.textPrimary,
+                fontWeight: FontWeight.w900,
               ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              data.label,
+              style: context.text.labelMedium?.copyWith(color: t.textSecondary),
             ),
           ],
         ),
