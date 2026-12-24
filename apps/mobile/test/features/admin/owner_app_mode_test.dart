@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mobile/features/admin/screens/sections/owner_switches_section.dart';
+import 'package:mobile/features/admin/widgets/admin_confirm_sheet.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart' show buildAuthHarness, okMe;
@@ -106,11 +107,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('وضع التطبيق: قراءة فقط'), findsOneWidget);
     await tester.enterText(
-      find.byKey(const Key('admin.switches.dialog.reason')),
+      find.byKey(const Key('admin.confirm.reason')),
       'خطأ في النقاط',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('admin.switches.dialog.ok')));
+    // NKadm03ca_10: a critical mode is held, not tapped.
+    await tester.tap(find.byKey(const Key('admin.confirm.ok')));
+    await tester.pumpAndSettle();
+    expect(server.puts, isEmpty);
+    final TestGesture gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('admin.confirm.ok'))),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump();
+    await tester.pump(adminHoldDuration + const Duration(milliseconds: 100));
+    await gesture.up();
     await tester.pumpAndSettle();
 
     expect(jsonDecode(server.puts.single.body), {
@@ -127,13 +138,31 @@ void main() {
     expect(changed.data, contains('السبب: خطأ في النقاط'));
   });
 
+  // NKadm03ca_11
+  testWidgets('back to normal needs no hold', (tester) async {
+    final _Server server = _Server()..mode = 'closed';
+    await _open(tester, server);
+
+    await tester.tap(find.byKey(const Key('admin.mode.normal')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('admin.confirm.reason')),
+      'انتهت الصيانة',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('admin.confirm.ok')));
+    await tester.pumpAndSettle();
+
+    expect(server.puts, hasLength(1));
+  });
+
   testWidgets('a cancelled dialog changes nothing', (tester) async {
     final _Server server = _Server();
     await _open(tester, server);
 
     await tester.tap(find.byKey(const Key('admin.mode.closed')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('admin.switches.dialog.cancel')));
+    await tester.tap(find.byKey(const Key('admin.confirm.cancel')));
     await tester.pumpAndSettle();
 
     expect(server.puts, isEmpty);

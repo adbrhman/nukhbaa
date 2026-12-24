@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mobile/core/ui/app_button.dart';
 import 'package:mobile/features/admin/screens/sections/owner_switches_section.dart';
+import 'package:mobile/features/admin/widgets/admin_confirm_sheet.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
@@ -127,10 +128,14 @@ void main() {
   testWidgets('shows the crowning on, never changed', (tester) async {
     await _open(tester, _Server(), const OwnerSwitchesSection());
 
-    final SwitchListTile tile = tester.widget(
-      find.byKey(const Key('admin.switches.crowning')),
+    // NKadm03ca_06
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('admin.switches.crowning')),
+        matching: find.text('إيقاف'),
+      ),
+      findsOneWidget,
     );
-    expect(tile.value, isTrue);
     expect(find.text('لم يتغير منذ إنشائه'), findsOneWidget);
   });
 
@@ -141,16 +146,16 @@ void main() {
     await _tap(tester, const Key('admin.switches.crowning'));
     expect(find.text('إيقاف «تتويج الشهر»'), findsOneWidget);
     final AppButton ok = tester.widget(
-      find.byKey(const Key('admin.switches.dialog.ok')),
+      find.byKey(const Key('admin.confirm.ok')),
     );
     expect(ok.onPressed, isNull, reason: 'no reason typed yet');
 
     await tester.enterText(
-      find.byKey(const Key('admin.switches.dialog.reason')),
+      find.byKey(const Key('admin.confirm.reason')),
       'مراجعة نقاط الشهر',
     );
     await tester.pumpAndSettle();
-    await _tap(tester, const Key('admin.switches.dialog.ok'));
+    await _tap(tester, const Key('admin.confirm.ok'));
 
     final sent = server.to('/owner/switches/crowning').single;
     expect(sent.method, 'PUT');
@@ -159,10 +164,14 @@ void main() {
       'reason': 'مراجعة نقاط الشهر',
     });
     expect(find.text('أُوقف «تتويج الشهر»'), findsOneWidget);
-    final SwitchListTile tile = tester.widget(
-      find.byKey(const Key('admin.switches.crowning')),
+    // NKadm03ca_07
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('admin.switches.crowning')),
+        matching: find.text('تشغيل'),
+      ),
+      findsOneWidget,
     );
-    expect(tile.value, isFalse);
     final Text changed = tester.widget(
       find.byKey(const Key('admin.switches.crowning.changed')),
     );
@@ -179,11 +188,11 @@ void main() {
     await _tap(tester, const Key('admin.switches.group_duels'));
     expect(find.text('تشغيل «المواجهات اليومية»'), findsOneWidget);
     await tester.enterText(
-      find.byKey(const Key('admin.switches.dialog.reason')),
+      find.byKey(const Key('admin.confirm.reason')),
       'فتح المواجهات',
     );
     await tester.pumpAndSettle();
-    await _tap(tester, const Key('admin.switches.dialog.ok'));
+    await _tap(tester, const Key('admin.confirm.ok'));
 
     final sent = server.to('/owner/switches/group_duels').single;
     expect(jsonDecode(sent.body), {'is_on': true, 'reason': 'فتح المواجهات'});
@@ -200,11 +209,11 @@ void main() {
     await _tap(tester, const Key('admin.switches.friend_duels'));
     expect(find.text('تشغيل «تحدّي الغرف»'), findsOneWidget);
     await tester.enterText(
-      find.byKey(const Key('admin.switches.dialog.reason')),
+      find.byKey(const Key('admin.confirm.reason')),
       'فتح الغرف',
     );
     await tester.pumpAndSettle();
-    await _tap(tester, const Key('admin.switches.dialog.ok'));
+    await _tap(tester, const Key('admin.confirm.ok'));
 
     final sent = server.to('/owner/switches/friend_duels').single;
     expect(jsonDecode(sent.body), {'is_on': true, 'reason': 'فتح الغرف'});
@@ -217,13 +226,17 @@ void main() {
     await _open(tester, server, const OwnerSwitchesSection());
 
     await _tap(tester, const Key('admin.switches.crowning'));
-    await _tap(tester, const Key('admin.switches.dialog.cancel'));
+    await _tap(tester, const Key('admin.confirm.cancel'));
 
     expect(server.to('/owner/switches/crowning'), isEmpty);
-    final SwitchListTile tile = tester.widget(
-      find.byKey(const Key('admin.switches.crowning')),
+    // NKadm03ca_08
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('admin.switches.crowning')),
+        matching: find.text('إيقاف'),
+      ),
+      findsOneWidget,
     );
-    expect(tile.value, isTrue);
   });
 
   testWidgets('a change from the SQL editor says so', (tester) async {
@@ -238,6 +251,33 @@ void main() {
       find.byKey(const Key('admin.switches.crowning.state')),
       findsOneWidget,
     );
+  });
+
+  // NKadm03ca_09
+  testWidgets('stopping predictions is held, not tapped', (tester) async {
+    final server = _Server(key: 'predictions');
+    await _open(tester, server, const OwnerSwitchesSection());
+
+    await _tap(tester, const Key('admin.switches.predictions'));
+    await tester.enterText(
+      find.byKey(const Key('admin.confirm.reason')),
+      'خلل في الحفظ',
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, const Key('admin.confirm.ok'));
+    expect(server.to('/owner/switches/predictions'), isEmpty);
+
+    final TestGesture gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('admin.confirm.ok'))),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump();
+    await tester.pump(adminHoldDuration + const Duration(milliseconds: 100));
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    final sent = server.to('/owner/switches/predictions').single;
+    expect(jsonDecode(sent.body), {'is_on': false, 'reason': 'خلل في الحفظ'});
   });
 
   testWidgets('fits a 360px phone at text x2', (tester) async {

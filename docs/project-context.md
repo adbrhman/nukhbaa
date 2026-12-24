@@ -10671,3 +10671,9 @@ Mobile only: no server, contract, dependency or migration change.
 ### The owners' center health card (script adm03b, 2026-12-24)
 
 Between the search and the groups, `OwnerHealthCard` shows the open errors (critical, recurring, new) from `GET /admin/errors?list=critical`, whose answer carries every count. Red is for critical errors only; a failed read says so with a retry and never shows zero. A count opens the error log on its list (`ErrorLogSection(initialList:)`), and three links open the error log, analytics and the audit log. The counts are read again on the way back. A search shows the card only for its own words. Presentation only: no server, contract, permission or dependency change.
+
+<!-- NKadm03ca -->
+
+### The owners' switch cards (script adm03ca, 2026-12-25)
+
+The owners' switches page draws no `Switch`: a card has the name, a state pill, what the switch does now, its last change and one button. Every change goes through `showAdminConfirmSheet` with a reason. Stopping predictions, and setting the app mode to read only or closed, are critical: held for 1.5 s (two confirms for a screen reader), in a red line, predictions first. Going back to normal is not held. The duels page switches and the build floor follow in adm03cb. Presentation only: no server, contract, permission or dependency change.

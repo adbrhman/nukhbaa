@@ -86,26 +86,38 @@ void main() {
     );
     expect(predictions.data, startsWith('موقوف'));
 
+    // NKadm03ca_13: the critical switch leads, in its red line.
+    expect(
+      tester.getTopLeft(find.byKey(const Key('admin.switches.predictions'))).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(const Key('admin.switches.crowning'))).dy,
+      ),
+    );
+
     await tester.ensureVisible(find.byKey(const Key('admin.switches.chat')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('admin.switches.chat')));
     await tester.pumpAndSettle();
     expect(find.text('إيقاف «دردشة المواجهات»'), findsOneWidget);
     await tester.enterText(
-      find.byKey(const Key('admin.switches.dialog.reason')),
+      find.byKey(const Key('admin.confirm.reason')),
       'رسائل مسيئة',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('admin.switches.dialog.ok')));
+    await tester.tap(find.byKey(const Key('admin.confirm.ok')));
     await tester.pumpAndSettle();
 
     expect(jsonDecode(puts.single.body), {
       'is_on': false,
       'reason': 'رسائل مسيئة',
     });
-    final SwitchListTile chat = tester.widget(
-      find.byKey(const Key('admin.switches.chat')),
+    // NKadm03ca_12
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('admin.switches.chat')),
+        matching: find.text('تشغيل'),
+      ),
+      findsOneWidget,
     );
-    expect(chat.value, isFalse);
   });
 }

@@ -15,12 +15,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared/shared.dart';
 
+import '../../../../core/design/app_radius.dart';
 import '../../../../core/design/app_spacing.dart';
 import '../../../../core/design/app_tokens.dart';
 import '../../../../core/error/error_presenter.dart';
 import '../../../../core/format/timestamps.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/ui/app_badge.dart';
 import '../../../../core/ui/app_button.dart';
+import '../../widgets/admin_confirm_sheet.dart';
 import '../../widgets/admin_ui_kit.dart';
 import '../../widgets/app_release_card.dart';
 
@@ -57,6 +60,19 @@ OwnerSwitchesPart ownerSwitchPartOf(String key) {
   if (_h2hSwitchKeys.contains(key)) return OwnerSwitchesPart.h2h;
   return OwnerSwitchesPart.play;
 }
+
+// NKadm03ca_02
+/// Turning this one off stops every player: it is drawn first, in a red line,
+/// and held rather than tapped.
+bool _isCriticalSwitch(String key) => key == 'predictions';
+
+List<OwnerSwitchDto> _criticalFirst(List<OwnerSwitchDto> lines) =>
+    <OwnerSwitchDto>[
+      for (final OwnerSwitchDto line in lines)
+        if (_isCriticalSwitch(line.key)) line,
+      for (final OwnerSwitchDto line in lines)
+        if (!_isCriticalSwitch(line.key)) line,
+    ];
 
 /// The switch's name as the owner reads it.
 String ownerSwitchName(String key) => _textOf(key).name;
@@ -218,29 +234,32 @@ class OwnerSwitchesSection extends ConsumerStatefulWidget {
 }
 
 class _OwnerSwitchesSectionState extends ConsumerState<OwnerSwitchesSection> {
-  bool _busy = false;
+  // NKadm03ca_03
+  /// The key of the switch being sent; every button waits for it.
+  String? _sending;
 
   void _say(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _turn(OwnerSwitchDto line, bool on) async {
     final _SwitchText text = _textOf(line.key);
-    final String? reason = await showDialog<String>(
-      context: context,
-      builder: (_) => _ReasonDialog(
-        title: on ? 'تشغيل «${text.name}»' : 'إيقاف «${text.name}»',
-        notice: on ? text.turnOn : text.turnOff,
-        confirmLabel: on ? 'شغّل' : 'أوقف',
-        destructive: !on,
-      ),
+    final String? reason = await showAdminConfirmSheet(
+      context,
+      title: on ? 'تشغيل «${text.name}»' : 'إيقاف «${text.name}»',
+      impact: on ? text.turnOn : text.turnOff,
+      confirmLabel: on ? 'شغّل' : 'أوقف',
+      askReason: true,
+      destructive: !on,
+      hold: !on && _isCriticalSwitch(line.key),
+      reasonMaxLength: ownerSwitchReasonMaxLength,
     );
     if (reason == null || !mounted) return;
-    setState(() => _busy = true);
+    setState(() => _sending = line.key);
     final Result<OwnerSwitchDto> result = await ref
         .read(adminApiProvider)
         .setOwnerSwitch(line.key, on: on, reason: reason);
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() => _sending = null);
     switch (result) {
       case Ok<OwnerSwitchDto>(:final value):
         _say(value.isOn ? 'شُغّل «${text.name}»' : 'أُوقف «${text.name}»');
@@ -310,14 +329,15 @@ class _OwnerSwitchesSectionState extends ConsumerState<OwnerSwitchesSection> {
           ),
           // script 292: the app's mode, above the switches.
           if (part == null) const _AppModeCard(),
-          for (final OwnerSwitchDto line in data.switches)
+          for (final OwnerSwitchDto line in _criticalFirst(data.switches))
             // NKadm03a_04
             if (part == null || ownerSwitchPartOf(line.key) == part)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: _SwitchCard(
                   line: line,
-                  busy: _busy,
+                  busy: _sending != null,
+                  sending: _sending == line.key,
                   onChanged: (bool on) => unawaited(_turn(line, on)),
                 ),
               ),
@@ -336,167 +356,109 @@ class _OwnerSwitchesSectionState extends ConsumerState<OwnerSwitchesSection> {
   }
 }
 
+// NKadm03ca_04
+/// A red line round a card whose action is critical.
+class _DangerFrame extends StatelessWidget {
+  const _DangerFrame({required this.critical, required this.child});
+
+  final bool critical;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!critical) return child;
+    return DecoratedBox(
+      key: const Key('admin.switches.criticalFrame'),
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.brCard,
+        border: Border.all(color: context.tokens.error, width: 1.5),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// One switch: its name and state, what it does now, its last change, and the
+/// button that turns it.
 class _SwitchCard extends StatelessWidget {
   const _SwitchCard({
     required this.line,
     required this.busy,
+    required this.sending,
     required this.onChanged,
   });
 
   final OwnerSwitchDto line;
   final bool busy;
+  final bool sending;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final AppTokens tokens = context.tokens;
     final _SwitchText text = _textOf(line.key);
+    final bool critical = _isCriticalSwitch(line.key);
     final String? reason = line.reason;
     final String by = _byLabel(line.changedBy);
     final String changed = reason == null && line.changedBy == null
         ? 'لم يتغير منذ إنشائه'
-        : <String>[
-            'آخر تغيير: '
-                '${formatTimestamp(context, line.changedAt.toIso8601String())}',
-            if (by.isNotEmpty) by,
-            if (reason != null) 'السبب: $reason',
-          ].join(' · ');
-    return AdminCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          // The card paints its own colour: the tile draws on a clear
-          // Material of its own, or its ink would be hidden under it.
-          Material(
-            type: MaterialType.transparency,
-            child: SwitchListTile(
-              key: Key('admin.switches.${line.key}'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                text.name,
-                style: context.text.titleSmall?.copyWith(
-                  color: tokens.textPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              subtitle: Text(
-                line.isOn ? text.whenOn : text.whenOff,
-                key: Key('admin.switches.${line.key}.state'),
-                style: context.text.bodySmall?.copyWith(
-                  color: line.isOn ? tokens.textSecondary : tokens.errorText,
-                  fontWeight: line.isOn ? FontWeight.w400 : FontWeight.w700,
-                ),
-              ),
-              value: line.isOn,
-              onChanged: busy ? null : onChanged,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            changed,
-            key: Key('admin.switches.${line.key}.changed'),
-            style: context.text.bodySmall?.copyWith(
-              color: tokens.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Asks the owner why he turns a switch; null when he cancels.
-class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({
-    required this.title,
-    required this.notice,
-    required this.confirmLabel,
-    required this.destructive,
-  });
-
-  final String title;
-  final String notice;
-  final String confirmLabel;
-  final bool destructive;
-
-  @override
-  State<_ReasonDialog> createState() => _ReasonDialogState();
-}
-
-class _ReasonDialogState extends State<_ReasonDialog> {
-  final TextEditingController _reason = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    _reason.addListener(() => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _reason.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final String reason = _reason.text.trim();
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SingleChildScrollView(
+        : 'آخر تغيير: ${<String>[if (by.isNotEmpty) by, formatTimestamp(context, line.changedAt.toIso8601String()), if (reason != null) 'السبب: $reason'].join(' · ')}';
+    return _DangerFrame(
+      critical: critical,
+      child: AdminCard(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(widget.notice, key: const Key('admin.switches.dialog.notice')),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              key: const Key('admin.switches.dialog.reason'),
-              controller: _reason,
-              maxLength: ownerSwitchReasonMaxLength,
-              minLines: 1,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'السبب',
-                hintText: 'مثل: مراجعة نقاط الشهر قبل التتويج',
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    text.name,
+                    style: context.text.titleSmall?.copyWith(
+                      color: tokens.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                AdminStatusPill(on: line.isOn),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              line.isOn ? text.whenOn : text.whenOff,
+              key: Key('admin.switches.${line.key}.state'),
+              style: context.text.bodySmall?.copyWith(
+                color: line.isOn ? tokens.textSecondary : tokens.errorText,
+                fontWeight: line.isOn ? FontWeight.w400 : FontWeight.w700,
               ),
             ),
-          ],
-        ),
-      ),
-      actionsPadding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        0,
-        AppSpacing.xl,
-        AppSpacing.xl,
-      ),
-      actions: <Widget>[
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              changed,
+              key: Key('admin.switches.${line.key}.changed'),
+              style: context.text.bodySmall?.copyWith(
+                color: tokens.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
             AppButton(
-              key: const Key('admin.switches.dialog.ok'),
-              label: widget.confirmLabel,
-              variant: widget.destructive
+              key: Key('admin.switches.${line.key}'),
+              label: line.isOn ? 'إيقاف' : 'تشغيل',
+              variant: !line.isOn
+                  ? AppButtonVariant.primary
+                  : critical
                   ? AppButtonVariant.danger
-                  : AppButtonVariant.primary,
-              size: AppButtonSize.medium,
-              onPressed: reason.isEmpty
-                  ? null
-                  : () => Navigator.of(context).pop<String>(reason),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            AppButton(
-              key: const Key('admin.switches.dialog.cancel'),
-              label: 'إلغاء',
-              variant: AppButtonVariant.secondary,
-              size: AppButtonSize.medium,
-              onPressed: () => Navigator.of(context).pop(),
+                  : AppButtonVariant.secondary,
+              size: AppButtonSize.small,
+              loading: sending,
+              onPressed: busy ? null : () => onChanged(!line.isOn),
             ),
           ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -557,14 +519,16 @@ class _AppModeCardState extends ConsumerState<_AppModeCard> {
 
   Future<void> _set(String wire) async {
     final (String, String, String, String) mode = _modeOf(wire);
-    final String? reason = await showDialog<String>(
-      context: context,
-      builder: (_) => _ReasonDialog(
-        title: 'وضع التطبيق: ${mode.$2}',
-        notice: mode.$4,
-        confirmLabel: 'غيّر الوضع',
-        destructive: wire != AppModeDto.normal,
-      ),
+    final String? reason = await showAdminConfirmSheet(
+      context,
+      title: 'وضع التطبيق: ${mode.$2}',
+      impact: mode.$4,
+      confirmLabel: 'غيّر الوضع',
+      askReason: true,
+      destructive: wire != AppModeDto.normal,
+      // Back to normal is never held: it is the way out.
+      hold: wire != AppModeDto.normal,
+      reasonMaxLength: ownerSwitchReasonMaxLength,
     );
     if (reason == null || !mounted) return;
     setState(() => _busy = true);
@@ -632,13 +596,9 @@ class _AppModeCardState extends ConsumerState<_AppModeCard> {
             ),
             if (reason != null || data.changedBy != null) ...<Widget>[
               const SizedBox(height: AppSpacing.xs),
+              // NKadm03ca_14
               Text(
-                <String>[
-                  'آخر تغيير: '
-                      '${formatTimestamp(context, data.changedAt.toIso8601String())}',
-                  if (by.isNotEmpty) by,
-                  if (reason != null) 'السبب: $reason',
-                ].join(' · '),
+                'آخر تغيير: ${<String>[if (by.isNotEmpty) by, formatTimestamp(context, data.changedAt.toIso8601String()), if (reason != null) 'السبب: $reason'].join(' · ')}',
                 key: const Key('admin.mode.changed'),
                 style: context.text.bodySmall?.copyWith(
                   color: tokens.textSecondary,
@@ -649,23 +609,42 @@ class _AppModeCardState extends ConsumerState<_AppModeCard> {
         );
       },
     );
+    // NKadm03ca_05
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: AdminCard(
-        key: const Key('admin.mode.card'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              'وضع التطبيق',
-              style: context.text.titleSmall?.copyWith(
-                color: tokens.textPrimary,
-                fontWeight: FontWeight.w700,
+      child: _DangerFrame(
+        critical: true,
+        child: AdminCard(
+          key: const Key('admin.mode.card'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      'وضع التطبيق',
+                      style: context.text.titleSmall?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  // A failed read shows no state at all.
+                  if (state case AsyncData<AppModeDto>(:final value))
+                    value.mode == AppModeDto.normal
+                        ? const AdminStatusPill(on: true)
+                        : const AppBadge(
+                            label: 'صيانة',
+                            tone: AppBadgeTone.danger,
+                          ),
+                ],
               ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            body,
-          ],
+              // NKadm03ca_15
+              const SizedBox(height: AppSpacing.xs),
+              body,
+            ],
+          ),
         ),
       ),
     );
