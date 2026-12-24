@@ -31,7 +31,10 @@ Map<String, Object?> _user(String name, String status) => {
 };
 
 final class _Server {
-  _Server({this.sealed = 0});
+  // NKadm06bb_t1
+  _Server({this.sealed = 0, this.refuseName = false});
+
+  final bool refuseName;
 
   /// The matches not yet started the history only counts (script 261).
   final int sealed;
@@ -59,6 +62,14 @@ final class _Server {
       });
     }
     if (path == '/admin/users/$_id/display-name') {
+      // NKadm06bb_t2
+      if (refuseName) {
+        return _json(const {
+          'schema_version': 1,
+          'code': 'test.name_taken',
+          'message': 'taken',
+        }, 409);
+      }
       final body = jsonDecode(request.body) as Map<String, Object?>;
       return _json(_user(body['display_name']! as String, 'active'));
     }
@@ -84,7 +95,8 @@ final class _Server {
 Future<void> _openAndPick(
   WidgetTester tester,
   _Server server, {
-  double height = 2340,
+  // NKadm06bb_t8
+  double height = 12000,
 }) async {
   tester.view.physicalSize = Size(1080, height);
   tester.view.devicePixelRatio = 3.0;
@@ -166,10 +178,12 @@ void main() {
     expect(find.textContaining(_id), findsNothing);
   });
 
+  // NKadm06bb_t3
   testWidgets('renames the account with the reason typed', (tester) async {
     final server = _Server();
     await _openAndPick(tester, server);
 
+    await _tap(tester, const Key('admin.users.renameRow'));
     await tester.enterText(
       find.byKey(const Key('admin.users.nameField')),
       'Semo Ali',
@@ -178,6 +192,7 @@ void main() {
       find.byKey(const Key('admin.users.reasonField')),
       'اسم أوضح',
     );
+    await tester.pumpAndSettle();
     await _tap(tester, const Key('admin.users.rename'));
 
     final sent = server.to('/admin/users/$_id/display-name').single;
@@ -186,61 +201,72 @@ void main() {
       'display_name': 'Semo Ali',
       'reason': 'اسم أوضح',
     });
+    expect(find.byKey(const Key('admin.users.nameField')), findsNothing);
     expect(find.text('تم تعديل الاسم إلى «Semo Ali»'), findsOneWidget);
     expect(_heading(tester), 'Semo Ali');
+  });
+
+  testWidgets('a refused name stays in the sheet', (tester) async {
+    final server = _Server(refuseName: true);
+    await _openAndPick(tester, server);
+
+    await _tap(tester, const Key('admin.users.renameRow'));
+    await tester.enterText(
+      find.byKey(const Key('admin.users.reasonField')),
+      'اسم أوضح',
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, const Key('admin.users.rename'));
+
+    expect(find.byKey(const Key('admin.users.renameMessage')), findsOneWidget);
+    expect(find.byKey(const Key('admin.users.nameField')), findsOneWidget);
+    expect(_heading(tester), 'Semo');
   });
 
   testWidgets('no request leaves without a reason', (tester) async {
     final server = _Server();
     await _openAndPick(tester, server);
 
+    await _tap(tester, const Key('admin.users.renameRow'));
     await _tap(tester, const Key('admin.users.rename'));
-    await _tap(tester, const Key('admin.users.suspend'));
-
-    // Each says it by its own button (audit L-11).
-    expect(
-      tester
-          .widget<Text>(find.byKey(const Key('admin.users.renameMessage')))
-          .data,
-      'اكتب السبب أولاً',
-    );
-    expect(
-      tester
-          .widget<Text>(find.byKey(const Key('admin.users.sanctionMessage')))
-          .data,
-      'اكتب السبب أولاً',
-    );
-    expect(find.byKey(const Key('admin.users.suspendConfirm')), findsNothing);
     expect(server.to('/admin/users/$_id/display-name'), isEmpty);
+    await _tap(tester, const Key('admin.users.renameCancel'));
+
+    await _tap(tester, const Key('admin.users.suspend'));
+    await _tap(tester, const Key('admin.confirm.ok'));
     expect(server.to('/admin/users/$_id/suspend'), isEmpty);
+    expect(find.byKey(const Key('admin.confirm.reason')), findsOneWidget);
   });
 
   testWidgets('suspends the account by its name', (tester) async {
     final server = _Server();
     await _openAndPick(tester, server);
 
+    // It asks first, by the name, with the reason (audit L-11).
+    await _tap(tester, const Key('admin.users.suspend'));
+    expect(find.text('تعليق «Semo»؟'), findsOneWidget);
     await tester.enterText(
-      find.byKey(const Key('admin.users.reasonField')),
+      find.byKey(const Key('admin.confirm.reason')),
       'حساب مكرر',
     );
-    await _tap(tester, const Key('admin.users.suspend'));
-
-    // It asks first, by the name and the reason (audit L-11).
-    expect(find.text('تعليق «Semo»؟'), findsOneWidget);
-    expect(find.textContaining('السبب: حساب مكرر'), findsOneWidget);
-    await tester.tap(
-      find.byKey(const Key('admin.users.suspendConfirm.cancel')),
-    );
     await tester.pumpAndSettle();
+    await _tap(tester, const Key('admin.confirm.cancel'));
     expect(server.to('/admin/users/$_id/suspend'), isEmpty);
 
     await _tap(tester, const Key('admin.users.suspend'));
-    await tester.tap(find.byKey(const Key('admin.users.suspendConfirm.ok')));
+    await tester.enterText(
+      find.byKey(const Key('admin.confirm.reason')),
+      'حساب مكرر',
+    );
     await tester.pumpAndSettle();
+    await _tap(tester, const Key('admin.confirm.ok'));
 
     final sent = server.to('/admin/users/$_id/suspend').single;
     expect(jsonDecode(sent.body), containsPair('reason', 'حساب مكرر'));
     expect(find.text('تم تعليق «Semo» وإخفاؤه من اللوحات'), findsOneWidget);
-    expect(find.text('معلَّق: مخفي هو ونقاطه من كل اللوحات'), findsOneWidget);
+    expect(find.text('مخفي هو ونقاطه من كل اللوحات'), findsOneWidget);
+    // A suspended account offers only the way back.
+    expect(find.byKey(const Key('admin.users.reinstate')), findsOneWidget);
+    expect(find.byKey(const Key('admin.users.suspend')), findsNothing);
   });
 }

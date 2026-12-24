@@ -5,20 +5,21 @@ import 'dart:async';
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared/shared.dart';
+// NKadm06bb_01
 
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/app_spacing.dart';
 import '../../../../core/design/app_tokens.dart';
 import '../../../../core/error/error_presenter.dart';
 import '../../../../core/format/timestamps.dart';
-import '../../../../core/providers.dart';
 import '../../../../core/time/riyadh_day_turnover.dart';
 import '../../../../core/ui/accessible_date_picker.dart';
 import '../../../../core/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../admin_providers.dart';
+import '../../widgets/admin_confirm_sheet.dart';
 import '../../widgets/admin_message_sheet.dart';
+import '../../widgets/admin_rename_sheet.dart';
 import '../../widgets/admin_ui_kit.dart';
 // NKadm06ba_01
 import 'ledger_lookup_section.dart';
@@ -37,15 +38,7 @@ class UserSanctionSection extends ConsumerStatefulWidget {
 }
 
 class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
-  final TextEditingController _nameController = TextEditingController();
-  bool _renaming = false;
-  bool _renameFailed = false;
-  String? _renameMessage;
-
-  /// Why a suspend or reinstate did not leave, shown by its own buttons
-  /// (audit L-11: it used to appear under the rename button).
-  String? _sanctionMessage;
-  final TextEditingController _reasonController = TextEditingController();
+  // NKadm06bb_02
   UserSummaryDto? _selectedUser;
   AdminUserPredictionFilter _filter = AdminUserPredictionFilter.today;
   DateTime? _selectedDate;
@@ -55,14 +48,6 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
   void initState() {
     super.initState();
     _selectedUser = widget.user;
-    _nameController.text = widget.user.displayName;
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _reasonController.dispose();
-    super.dispose();
   }
 
   // NKadm06a_07
@@ -128,9 +113,7 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
     final AsyncValue<UserSanctionResultDto>? sanctionState = ref.watch(
       userSanctionControllerProvider,
     );
-    final bool sanctionInFlight =
-        sanctionState is AsyncLoading<UserSanctionResultDto>;
-    final AppTokens tokens = context.tokens;
+    // NKadm06bb_03
     final user = _selectedUser;
     final range = _range();
     final query = user == null
@@ -142,18 +125,18 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
           );
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      // NKadm06bb_04
+      padding: const EdgeInsets.all(AppSpacing.lg),
       children: <Widget>[
         // NKadm06a_09
         if (user != null && query != null) ...[
+          // NKadm06bb_05
+          _ProfileHeader(user: user, name: _nameOf(user)),
           const SizedBox(height: AppSpacing.md),
-          _SelectedUserSummary(user: user),
-          const SizedBox(height: AppSpacing.md),
-          // NKadm06ba_02
-          _playerRows(user),
-          const SizedBox(height: AppSpacing.md),
-          _manageCard(context, user, sanctionState, sanctionInFlight, tokens),
-          const SizedBox(height: AppSpacing.md),
+          _actions(user),
+          const SizedBox(height: AppSpacing.lg),
+          ..._sanction(user, sanctionState),
+          const SizedBox(height: AppSpacing.lg),
           _PredictionFilters(
             filter: _filter,
             selectedDate: _selectedDate,
@@ -167,8 +150,9 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
     );
   }
 
-  // NKadm06ba_03
-  Widget _playerRows(UserSummaryDto user) => AdminCard(
+  // NKadm06bb_06
+  Widget _actions(UserSummaryDto user) => AdminCard(
+    key: const Key('admin.users.manageCard'),
     padding: EdgeInsets.zero,
     child: Column(
       children: <Widget>[
@@ -186,9 +170,60 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
           status: 'رسالة في محادثة الدعم مع إشعار',
           onTap: () => unawaited(_message(user)),
         ),
+        AdminSectionRow(
+          key: const Key('admin.users.renameRow'),
+          title: 'تعديل اسمه',
+          icon: Icons.badge_rounded,
+          status: 'بسبب يُكتب في سجل التدقيق',
+          onTap: () => unawaited(_rename(user)),
+        ),
       ],
     ),
   );
+
+  // NKadm06bb_07
+  /// The suspension, apart from the rows: its button, and what came of it.
+  List<Widget> _sanction(
+    UserSummaryDto user,
+    AsyncValue<UserSanctionResultDto>? state,
+  ) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppTokens tokens = context.tokens;
+    final bool suspended = user.status == 'suspended';
+    final bool busy = state is AsyncLoading<UserSanctionResultDto>;
+    return <Widget>[
+      AppButton(
+        key: Key(suspended ? 'admin.users.reinstate' : 'admin.users.suspend'),
+        label: suspended ? l10n.adminReinstateButton : l10n.adminSuspendButton,
+        variant: suspended ? AppButtonVariant.primary : AppButtonVariant.danger,
+        size: AppButtonSize.medium,
+        loading: busy,
+        onPressed: busy
+            ? null
+            : () => unawaited(_act(user, suspend: !suspended)),
+      ),
+      if (state is AsyncError<UserSanctionResultDto>)
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.sm),
+          child: Text(
+            ErrorPresenter.messageOf(state.error),
+            key: const Key('admin.users.error'),
+            style: TextStyle(color: tokens.errorText),
+          ),
+        ),
+      if (state is AsyncData<UserSanctionResultDto> &&
+          state.value.userId == user.id)
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.sm),
+          child: Text(
+            state.value.status == 'suspended'
+                ? 'تم تعليق «${_nameOf(user)}» وإخفاؤه من اللوحات'
+                : 'أُعيد تفعيل «${_nameOf(user)}» وعاد إلى اللوحات',
+            key: const Key('admin.users.result'),
+          ),
+        ),
+    ];
+  }
 
   /// His points log over his page; back returns here.
   Future<void> _openPoints(UserSummaryDto user) =>
@@ -217,216 +252,40 @@ class _UserSanctionSectionState extends ConsumerState<UserSanctionSection> {
     );
   }
 
-  // NKadm06a_10
-  /// The account picked in the search, managed by its name: rename it,
-  /// suspend it or reinstate it, with one mandatory reason.
-  Widget _manageCard(
-    BuildContext context,
-    UserSummaryDto user,
-    AsyncValue<UserSanctionResultDto>? sanctionState,
-    bool sanctionInFlight,
-    AppTokens tokens,
-  ) {
-    final l10n = AppLocalizations.of(context);
-    final bool busy = sanctionInFlight || _renaming;
-    final bool suspended = user.status == 'suspended';
-    final String? renameMessage = _renameMessage;
-    return AdminCard(
-      key: const Key('admin.users.manageCard'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(
-            _nameOf(user),
-            key: const Key('admin.users.selectedName'),
-            style: context.text.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            suspended
-                ? 'معلَّق: مخفي هو ونقاطه من كل اللوحات'
-                : 'نشط: ظاهر في اللوحات',
-            key: const Key('admin.users.selectedStatus'),
-            style: TextStyle(
-              color: suspended ? tokens.errorText : tokens.successText,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          AdminTextField(
-            key: const Key('admin.users.nameField'),
-            controller: _nameController,
-            hint: 'الاسم الجديد',
-            enabled: !busy,
-            prefixIcon: Icons.badge_rounded,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          AdminTextField(
-            key: const Key('admin.users.reasonField'),
-            controller: _reasonController,
-            hint: l10n.adminReasonMandatoryLabel,
-            enabled: !busy,
-            prefixIcon: Icons.notes_rounded,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          AppButton(
-            key: const Key('admin.users.rename'),
-            label: 'حفظ الاسم',
-            variant: AppButtonVariant.secondary,
-            onPressed: busy ? null : () => unawaited(_rename()),
-            loading: _renaming,
-          ),
-          if (renameMessage != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              child: Text(
-                renameMessage,
-                key: const Key('admin.users.renameMessage'),
-                style: TextStyle(
-                  color: _renameFailed ? tokens.errorText : tokens.successText,
-                ),
-              ),
-            ),
-          const SizedBox(height: AppSpacing.lg),
-          if (_sanctionMessage case final String message)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Text(
-                message,
-                key: const Key('admin.users.sanctionMessage'),
-                style: TextStyle(color: tokens.errorText),
-              ),
-            ),
-          if (sanctionState is AsyncError<UserSanctionResultDto>)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Text(
-                ErrorPresenter.messageOf(sanctionState.error),
-                key: const Key('admin.users.error'),
-                style: TextStyle(color: tokens.errorText),
-              ),
-            ),
-          if (sanctionState is AsyncData<UserSanctionResultDto> &&
-              sanctionState.value.userId == user.id)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Text(
-                sanctionState.value.status == 'suspended'
-                    ? 'تم تعليق «${_nameOf(user)}» وإخفاؤه من اللوحات'
-                    : 'أُعيد تفعيل «${_nameOf(user)}» وعاد إلى اللوحات',
-                key: const Key('admin.users.result'),
-              ),
-            ),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: AppButton(
-                  key: const Key('admin.users.suspend'),
-                  label: l10n.adminSuspendButton,
-                  variant: AppButtonVariant.secondary,
-                  onPressed: busy ? null : () => unawaited(_act(suspend: true)),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: AppButton(
-                  key: const Key('admin.users.reinstate'),
-                  label: l10n.adminReinstateButton,
-                  onPressed: busy
-                      ? null
-                      : () => unawaited(_act(suspend: false)),
-                  loading: sanctionInFlight,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   static String _nameOf(UserSummaryDto user) =>
       user.displayName.isEmpty ? (user.email ?? user.id) : user.displayName;
 
-  /// `POST /admin/users/{id}/display-name`: the server refuses a name another
-  /// player holds and records the change in the audit log.
-  Future<void> _rename() async {
-    final UserSummaryDto? user = _selectedUser;
-    if (user == null) return;
-    final String name = _nameController.text.trim();
-    final String reason = _reasonController.text.trim();
-    if (name.isEmpty || reason.isEmpty) {
-      setState(() {
-        _renameFailed = true;
-        _renameMessage = name.isEmpty
-            ? 'اكتب الاسم الجديد'
-            : 'اكتب السبب أولاً';
-      });
-      return;
-    }
-    setState(() {
-      _renaming = true;
-      _renameMessage = null;
-    });
-    final Result<UserSummaryDto> result = await ref
-        .read(adminApiProvider)
-        .renameUser(user.id, displayName: name, reason: reason);
-    if (!mounted) return;
-    setState(() {
-      _renaming = false;
-      switch (result) {
-        case Ok<UserSummaryDto>(:final value):
-          _selectedUser = value;
-          _nameController.text = value.displayName;
-          _renameFailed = false;
-          _renameMessage = 'تم تعديل الاسم إلى «${value.displayName}»';
-        case Err<UserSummaryDto>(:final error):
-          _renameFailed = true;
-          _renameMessage = ErrorPresenter.message(error);
-      }
-    });
+  // NKadm06bb_08
+  /// The sheet sends the rename and keeps a refusal in itself.
+  Future<void> _rename(UserSummaryDto user) async {
+    final UserSummaryDto? renamed = await showAdminRenameSheet(
+      context,
+      userId: user.id,
+      currentName: user.displayName,
+    );
+    if (renamed == null || !mounted) return;
+    setState(() => _selectedUser = renamed);
     ref.invalidate(auditLogProvider);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تم تعديل الاسم إلى «${renamed.displayName}»')),
+    );
   }
 
-  Future<void> _act({required bool suspend}) async {
-    final UserSummaryDto? user = _selectedUser;
-    final reason = _reasonController.text.trim();
-    if (user == null) return;
-    if (reason.isEmpty) {
-      setState(() => _sanctionMessage = 'اكتب السبب أولاً');
-      return;
-    }
-    setState(() => _sanctionMessage = null);
-    // A suspension hides a player and his points from every board: it
-    // asks first, by his name (audit L-11). A reinstatement only undoes it.
-    if (suspend) {
-      final bool? confirmed = await showDialog<bool>(
-        context: context,
-        builder: (BuildContext dialogContext) => AlertDialog(
-          key: const Key('admin.users.suspendConfirm'),
-          title: Text('تعليق «${_nameOf(user)}»؟'),
-          content: Text(
-            'يختفي هو ونقاطه من كل اللوحات حتى إعادة تفعيله.\n\n'
-            'السبب: $reason',
-          ),
-          actions: <Widget>[
-            TextButton(
-              key: const Key('admin.users.suspendConfirm.cancel'),
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              key: const Key('admin.users.suspendConfirm.ok'),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('علّقه'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !mounted) return;
-    }
+  /// A suspension hides a player and his points from every board, so both
+  /// ways ask by his name (audit L-11) with the reason the server keeps.
+  Future<void> _act(UserSummaryDto user, {required bool suspend}) async {
+    final String name = _nameOf(user);
+    final String? reason = await showAdminConfirmSheet(
+      context,
+      title: suspend ? 'تعليق «$name»؟' : 'إعادة تفعيل «$name»؟',
+      impact: suspend
+          ? 'يختفي هو ونقاطه من كل اللوحات حتى إعادة تفعيله.'
+          : 'يعود هو ونقاطه إلى اللوحات.',
+      confirmLabel: suspend ? 'علّقه' : 'أعد تفعيله',
+      askReason: true,
+      destructive: suspend,
+    );
+    if (reason == null || !mounted) return;
     final notifier = ref.read(userSanctionControllerProvider.notifier);
     if (suspend) {
       await notifier.suspend(user.id, reason);
@@ -577,17 +436,23 @@ class _UserSearchCardState extends ConsumerState<UserSearchCard> {
   }
 }
 
-class _SelectedUserSummary extends StatelessWidget {
-  const _SelectedUserSummary({required this.user});
+// NKadm06bb_09
+/// Who he is and how he stands, in a pill and in words.
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.user, required this.name});
 
   final UserSummaryDto user;
+  final String name;
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
+    final AppTokens tokens = context.tokens;
+    final bool suspended = user.status == 'suspended';
+    final String? email = user.email;
     return AdminCard(
       key: const Key('admin.users.predictionSearch.summary'),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           CircleAvatar(
             radius: 28,
@@ -606,29 +471,37 @@ class _SelectedUserSummary extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  user.displayName.isEmpty
-                      ? user.email ?? user.id
-                      : user.displayName,
+                  name,
+                  key: const Key('admin.users.selectedName'),
                   style: context.text.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
+                ),
+                if (email != null && email != name)
+                  Text(
+                    email,
+                    textDirection: TextDirection.ltr,
+                    style: context.text.bodySmall?.copyWith(
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.sm),
+                AppBadge(
+                  label: suspended ? 'معلَّق' : 'نشط',
+                  tone: suspended ? AppBadgeTone.danger : AppBadgeTone.success,
+                  icon: Icons.circle,
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  user.email ?? '',
+                  suspended
+                      ? 'مخفي هو ونقاطه من كل اللوحات'
+                      : 'ظاهر في اللوحات',
+                  key: const Key('admin.users.selectedStatus'),
                   style: context.text.bodySmall?.copyWith(
                     color: tokens.textSecondary,
                   ),
                 ),
               ],
-            ),
-          ),
-          Chip(
-            label: Text(user.status == 'suspended' ? 'معلَّق' : 'نشط'),
-            avatar: Icon(
-              Icons.circle,
-              size: 10,
-              color: user.status == 'suspended' ? tokens.error : tokens.success,
             ),
           ),
         ],

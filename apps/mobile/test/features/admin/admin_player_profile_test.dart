@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mobile/features/admin/screens/admin_players_page.dart';
 import 'package:mobile/features/admin/screens/sections/ledger_lookup_section.dart';
+// NKadm06bb_t4
+import 'package:mobile/features/admin/screens/sections/user_sanction_section.dart';
 import 'package:mobile/features/admin/widgets/admin_message_sheet.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
@@ -36,6 +38,18 @@ Future<http.Response> _handle(
       return okJsonObject(<String, Object?>{
         'schema_version': 1,
         'users': <Object?>[_user],
+      });
+    // NKadm06bb_t6
+    case '/admin/users/$_id/fixture-predictions':
+      return okJsonObject(<String, Object?>{
+        'schema_version': 1,
+        'user': _user,
+        'prediction_count': 0,
+        'exact_count': 0,
+        'correct_double_count': 0,
+        'total_points': 0,
+        'predictions': <Object?>[],
+        'sealed_count': 2,
       });
     case '/months':
       return okJsonArray(<Map<String, Object?>>[
@@ -73,8 +87,10 @@ Future<AdminHarness> _pump(
   Widget home, {
   bool refuse = false,
   double textScale = 1,
+  // NKadm06bb_t5
+  double height = 2400,
 }) async {
-  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.physicalSize = Size(1080, height);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -195,6 +211,27 @@ void main() {
 
     expect(find.byKey(const Key('admin.message.error')), findsOneWidget);
     expect(find.byKey(const Key('admin.message.field')), findsOneWidget);
+  });
+
+  // NKadm06bb_t7
+  testWidgets('his page at text x2 draws without overflow', (tester) async {
+    await _pump(
+      tester,
+      UserSanctionSection(user: UserSummaryDto.fromJson(_user)),
+      textScale: 2,
+      height: 12000,
+    );
+
+    expect(find.byKey(const Key('admin.users.selectedName')), findsOneWidget);
+    expect(
+      find.byKey(const Key('admin.users.predictionSearch.sealed')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    await _tap(tester, 'admin.users.renameRow');
+    expect(find.byKey(const Key('admin.users.nameField')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the message sheet at text x2 draws without overflow', (
