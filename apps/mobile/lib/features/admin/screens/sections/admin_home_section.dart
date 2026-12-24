@@ -1,5 +1,7 @@
 library;
 
+import 'dart:async';
+
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +21,7 @@ import '../../admin_sections.dart';
 import '../../admin_support_providers.dart';
 import '../../audit_action_labels.dart';
 import '../../widgets/admin_month_card.dart';
+import '../../widgets/admin_result_sheet.dart';
 import '../../widgets/admin_ui_kit.dart';
 import 'hidden_accounts_section.dart' show isOwnerAdminSession;
 import 'owner_switches_section.dart'
@@ -177,9 +180,10 @@ List<CurrentMonthFixtureItemDto> riyadhTodayFixtures(
   return <CurrentMonthFixtureItemDto>[for (final k in keyed) k.$2];
 }
 
-/// The [limit] of [today] an admin should see first (script 124: today):
-/// awaiting a result, then in play, then still to come, then over with
-/// its result; kickoff order within each.
+// NKadm04b_02
+/// The [limit] of [today] an admin should see first (adm04b): in play, then
+/// over and awaiting a result, then still to come; a match with its result
+/// only when there is room. Kickoff order within each.
 List<CurrentMonthFixtureItemDto> firstForAdmin(
   List<CurrentMonthFixtureItemDto> today,
   DateTime now, {
@@ -189,7 +193,8 @@ List<CurrentMonthFixtureItemDto> firstForAdmin(
     if (_hasResult(item)) return 3;
     final DateTime? kickoff = _kickoff(item);
     if (kickoff == null || now.toUtc().isBefore(kickoff)) return 2;
-    return _isOver(item, now) ? 0 : 1;
+    // NKadm04b_03
+    return _isOver(item, now) ? 1 : 0;
   }
 
   final List<(int, int, CurrentMonthFixtureItemDto)> keyed =
@@ -744,14 +749,15 @@ class _TodayFixtures extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AdminSectionHeader(title: 'مباريات اليوم'),
+          // NKadm04b_04
+          const AdminSectionHeader(title: 'اليوم'),
           if (fixtures.isEmpty)
             const AdminEmptyState(
               icon: Icons.sports_soccer_outlined,
               title: 'لا مباريات اليوم',
             )
           else
-            for (final CurrentMonthFixtureItemDto item in fixtures)
+            for (final CurrentMonthFixtureItemDto item in fixtures) ...<Widget>[
               Material(
                 type: MaterialType.transparency,
                 child: ListTile(
@@ -773,6 +779,22 @@ class _TodayFixtures extends StatelessWidget {
                   ),
                 ),
               ),
+              // NKadm04b_05: only a match that is over takes its result here.
+              if (!_hasResult(item) && _isOver(item, now))
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: FilledButton.tonal(
+                    key: Key(
+                      'admin.dashboard.today.result.${item.fixture.fixtureId}',
+                    ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: () => unawaited(_enterResult(context, item)),
+                    child: const Text('النتيجة'),
+                  ),
+                ),
+            ],
           _OpenButton(
             buttonKey: const Key('admin.dashboard.today.all'),
             label: 'كل المباريات',
@@ -781,6 +803,16 @@ class _TodayFixtures extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  // NKadm04b_06
+  Future<void> _enterResult(
+    BuildContext context,
+    CurrentMonthFixtureItemDto item,
+  ) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final String? done = await showAdminResultSheet(context, item);
+    if (done != null) messenger.showSnackBar(SnackBar(content: Text(done)));
   }
 
   static String _kickoffText(

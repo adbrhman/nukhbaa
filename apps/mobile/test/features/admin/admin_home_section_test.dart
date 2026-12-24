@@ -281,7 +281,8 @@ void main() {
       tester
           .getTopLeft(find.byKey(const Key('admin.dashboard.today.f-await')))
           .dy,
-      lessThan(
+      // NKadm04b_07: the match in play comes first.
+      greaterThan(
         tester
             .getTopLeft(find.byKey(const Key('admin.dashboard.today.f-live')))
             .dy,
