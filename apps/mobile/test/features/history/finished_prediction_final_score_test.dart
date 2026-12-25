@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mobile/core/ui/score_pill.dart';
 import 'package:mobile/features/history/prediction_history_screen.dart';
 import 'package:mobile/features/history/prediction_lookup_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
@@ -139,6 +140,25 @@ void main() {
     );
 
     expect(find.byKey(line), findsNothing);
+  });
+
+  testWidgets('the call is named and framed apart from the result', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      prediction: _call(isDouble: false),
+      scores: _scores(points: 0, home: 1, away: 1),
+    );
+    final l10n = await AppLocalizations.delegate.load(const Locale('ar'));
+
+    expect(find.text(l10n.matchCardYourCall), findsOneWidget);
+    expect(
+      tester
+          .widgetList<ScorePill>(find.byType(ScorePill))
+          .map((ScorePill pill) => pill.highlighted),
+      <bool>[true, false],
+    );
   });
 
   testWidgets('right outcome, wrong score: the badge says so beside 0', (

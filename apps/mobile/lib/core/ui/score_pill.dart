@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design/app_radius.dart';
 import '../design/app_spacing.dart';
+import '../design/app_stroke.dart';
 import '../design/app_tokens.dart';
 
 /// The "home - away" label of a scoreline, ordered to match the two
@@ -20,10 +21,19 @@ String orientedScoreLabel(BuildContext context, int home, int away) =>
     : '$home - $away';
 
 class ScorePill extends StatelessWidget {
-  const ScorePill({required this.home, required this.away, super.key});
+  const ScorePill({
+    required this.home,
+    required this.away,
+    this.highlighted = false,
+    super.key,
+  });
 
   final int home;
   final int away;
+
+  /// Framed in the primary colour: the player's own call, told apart from
+  /// the result drawn under it.
+  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +46,9 @@ class ScorePill extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.surfaceElevated,
         borderRadius: AppRadius.brSm,
-        border: Border.all(color: tokens.border),
+        border: highlighted
+            ? Border.all(color: tokens.primary, width: AppStroke.selected)
+            : Border.all(color: tokens.border),
       ),
       child: Text(
         orientedScoreLabel(context, home, away),

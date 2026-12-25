@@ -13,7 +13,6 @@ import '../../core/ui/team_logo.dart';
 import '../../core/ui/score_pill.dart';
 import '../../core/ui/app_badge.dart';
 import '../../core/ui/emoji_mark.dart';
-import '../../core/ui/app_tab_header.dart';
 import '../../core/ui/segmented_pills.dart';
 import '../../l10n/app_localizations.dart';
 import '../competition/team_identity.dart';
@@ -73,8 +72,9 @@ class _PredictionHistoryScreenState
     );
     final bool hasAny = history.value?.isNotEmpty ?? false;
     return Scaffold(
-      // The tab's name at the start, like every tab (UI-20).
-      appBar: AppTabHeader(
+      // Pushed from the home page since the h2h league took its tab: the
+      // centred header of every pushed screen.
+      appBar: AppBar(
         title: Text(l10n.myPredictions, key: const Key('history.title')),
       ),
       // The shell's bottom bar floats over the page (`extendBody`), so the
@@ -415,7 +415,21 @@ class _ScoreLine extends StatelessWidget {
     final Widget call = Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        ScorePill(home: score.homeGoals, away: score.awayGoals),
+        // Named and framed: the two boxes of a finished match looked alike.
+        Text(
+          l10n.matchCardYourCall,
+          key: const Key('history.yourCall'),
+          style: TextStyle(
+            color: context.tokens.textSecondary,
+            fontSize: AppFontSize.s12,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        ScorePill(
+          home: score.homeGoals,
+          away: score.awayGoals,
+          highlighted: true,
+        ),
         if (score.isDouble)
           Padding(
             padding: const EdgeInsets.only(top: 4),
