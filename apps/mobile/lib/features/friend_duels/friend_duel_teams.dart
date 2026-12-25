@@ -105,7 +105,14 @@ class _FriendDuelTeamsState extends ConsumerState<FriendDuelTeams> {
       children: <Widget>[
         const H2hSectionTitle(text: 'الفرق'),
         const SizedBox(height: AppSpacing.sm),
-        Text('الفرق المفتوحة: ${teams.length} من $wanted', style: soft),
+        // NKscr05a: how many teams are open is useful while seats are left;
+        // once every team is open the line says nothing and takes no room.
+        if (wanted == 0 || teams.length < wanted)
+          Text(
+            'الفرق المفتوحة: ${teams.length} من $wanted',
+            key: const Key('duel.teams.openCount'),
+            style: soft,
+          ),
         // NKtlg10g
         if (me == duel.creatorId &&
             duel.status == 'gathering' &&

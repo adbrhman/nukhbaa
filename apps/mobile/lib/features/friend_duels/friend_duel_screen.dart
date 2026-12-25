@@ -211,11 +211,10 @@ class FriendDuelScreen extends ConsumerWidget {
         ],
         // The rules come after the rounds: the round being played is what a
         // member opens the room for, not seven lines of how it is decided.
+        // NKscr05a: the rules come after the rounds, folded.
         if (isTeams) ...<Widget>[
           wide,
-          const H2hSectionTitle(text: 'كيف تُحسم الجولة؟'),
-          gap,
-          Text(friendDuelTeamsHowTo, style: soft),
+          _HowToRow(howTo: friendDuelTeamsHowTo, soft: soft),
         ],
       ],
       wide,
@@ -270,4 +269,60 @@ class _OpenRound extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The room's rule, folded (NKscr05a): one closed row that opens into the
+/// full text and closes again. The title stays readable when closed.
+class _HowToRow extends StatefulWidget {
+  const _HowToRow({required this.howTo, required this.soft});
+
+  final String howTo;
+  final TextStyle? soft;
+
+  @override
+  State<_HowToRow> createState() => _HowToRowState();
+}
+
+class _HowToRowState extends State<_HowToRow> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Semantics(
+          container: true,
+          button: true,
+          expanded: _open,
+          onTap: () => setState(() => _open = !_open),
+          child: ExcludeSemantics(
+            child: InkWell(
+              key: const Key('duel.howTo'),
+              onTap: () => setState(() => _open = !_open),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(child: H2hSectionTitle(text: 'كيف تُحسم الجولة؟')),
+                    Icon(
+                      _open
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      color: context.tokens.textSecondary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_open)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Text(widget.howTo, style: widget.soft),
+          ),
+      ],
+    );
+  }
 }
