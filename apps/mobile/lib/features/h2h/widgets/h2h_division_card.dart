@@ -64,6 +64,11 @@ class H2hDivisionCard extends StatelessWidget {
         league.myRank > count - league.relegationZone;
     // NK279: a league of the December rules goes on past its month's end
     // until round 19; the server counts no day left after the month.
+    // NKscr04b: when the server's own round states say every round of the
+    // league is settled, the league is over: the card says so and shows
+    // the final place. The client counts no result itself.
+    final bool leagueOver = h2hLeagueOver(league);
+
     final bool roundsGoOn =
         league.daysLeft <= 0 &&
         h2hUsesDecemberRules(league.monthStart) &&
@@ -211,12 +216,18 @@ class H2hDivisionCard extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: _Stat(
-                  label: 'الجولة الحالية',
-                  value: roundNo == null
+                  label: leagueOver ? 'الدوري' : 'الجولة الحالية',
+                  value: leagueOver
+                      ? 'اكتمل الدوري'
+                      : roundNo == null
                       ? 'لا جولات بعد'
                       : h2hRoundProgressLabel(roundNo),
                   valueKey: const Key('h2h.progress'),
-                  note: roundNo == null ? null : h2hRoundCapLabel,
+                  note: leagueOver
+                      ? (ranked
+                            ? 'مركزك النهائي: ${h2hRankLabel(league.myRank, count)}'
+                            : null)
+                      : (roundNo == null ? null : h2hRoundCapLabel),
                   noteKey: const Key('h2h.progress.cap'),
                 ),
               ),
@@ -224,11 +235,15 @@ class H2hDivisionCard extends StatelessWidget {
               Expanded(
                 child: _Stat(
                   label: 'الوقت المتبقي',
-                  value: roundsGoOn
+                  value: leagueOver
+                      ? 'اكتمل الدوري'
+                      : roundsGoOn
                       ? h2hRoundsGoOnLabel
                       : h2hDaysLeftLabel(league.daysLeft),
                   valueKey: const Key('h2h.daysLeft'),
-                  note: roundsGoOn ? h2hRoundsGoOnNote : 'حتى نهاية الشهر',
+                  note: leagueOver
+                      ? 'لا مباريات بعد'
+                      : (roundsGoOn ? h2hRoundsGoOnNote : 'حتى نهاية الشهر'),
                   noteKey: const Key('h2h.daysLeft.note'),
                 ),
               ),

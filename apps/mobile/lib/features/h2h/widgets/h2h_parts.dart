@@ -38,6 +38,12 @@ String h2hOpponentOf(H2hRoundViewDto round) {
   return h2hEmptySeatName(round.day);
 }
 
+/// NKscr04b: whether the league is over: the server says round 19, the last
+/// one, is settled. The client counts no result and no day.
+bool h2hLeagueOver(MyH2hLeagueDto league) => league.rounds.any(
+  (H2hRoundViewDto r) => r.round >= 19 && r.status == 'settled',
+);
+
 /// The round that matters now: the one being played, else the next one
 /// (`open`; a version 1 server's first `upcoming`), else the last one
 /// played. Null when the month has no round yet, or only void ones.
