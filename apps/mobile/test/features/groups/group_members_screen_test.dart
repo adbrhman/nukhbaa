@@ -83,6 +83,13 @@ final class _Server {
                 joinedAt: '2026-10-02T00:00:00.000Z',
                 displayName: 'Sara',
               ),
+              GroupMembershipDto(
+                id: 'm-3',
+                groupId: 'g-1',
+                userId: 'u-anon',
+                role: 'member',
+                joinedAt: '2026-10-03T00:00:00.000Z',
+              ),
             ],
           ).toJson(),
         );
@@ -93,6 +100,13 @@ final class _Server {
     }
     return http.Response('not found', 404);
   }
+}
+
+Future<void> _tapKey(WidgetTester tester, String key) async {
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
 }
 
 /// Opens the members screen from a first page, so leaving can pop back.
@@ -143,21 +157,52 @@ void main() {
     // Nobody removes the owner, the owner included.
     expect(find.byKey(const Key('groupMembers.remove.u-owner')), findsNothing);
     expect(find.byKey(const Key('groupMembers.leave')), findsNothing);
+    // NKscr21: no red button beside a named member.
+    expect(find.byKey(const Key('groupMembers.remove.u-sara')), findsNothing);
 
-    await tester.tap(find.byKey(const Key('groupMembers.remove.u-sara')));
-    await tester.pumpAndSettle();
+    await _tapKey(tester, 'player.menu.u-sara');
+    await _tapKey(tester, 'playerActions.remove');
     // Cancelled: nothing is sent.
     await tester.tap(find.byKey(const Key('groupMembers.confirm.cancel')));
     await tester.pumpAndSettle();
     expect(server.deletes, isEmpty);
 
-    await tester.tap(find.byKey(const Key('groupMembers.remove.u-sara')));
-    await tester.pumpAndSettle();
+    await _tapKey(tester, 'player.menu.u-sara');
+    await _tapKey(tester, 'playerActions.remove');
     await tester.tap(find.byKey(const Key('groupMembers.confirm.ok')));
     await tester.pumpAndSettle();
 
     expect(server.deletes, <String>['/groups/g-1/members/u-sara']);
     expect(find.text('أُخرج Sara من الشلة.'), findsOneWidget);
+  });
+
+  testWidgets('a member with no name keeps the remove button', (tester) async {
+    final _Server server = await _pump(tester, isOwner: true);
+
+    expect(find.byKey(const Key('player.menu.u-anon')), findsNothing);
+    await _tapKey(tester, 'groupMembers.remove.u-anon');
+    await _tapKey(tester, 'groupMembers.confirm.ok');
+
+    expect(server.deletes, <String>['/groups/g-1/members/u-anon']);
+  });
+
+  testWidgets('the menus scroll at twice the text size', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pump(tester, isOwner: true);
+
+    await _tapKey(tester, 'player.menu.u-sara');
+    await tester.ensureVisible(find.byKey(const Key('playerActions.remove')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await _tapKey(tester, 'playerActions.report');
+    await tester.ensureVisible(find.byKey(const Key('playerReport.reason.4')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the owner deletes the league and the screen closes', (
@@ -180,6 +225,12 @@ void main() {
     expect(find.byKey(const Key('groupMembers.remove.u-sara')), findsNothing);
     expect(find.byKey(const Key('groupMembers.delete')), findsNothing);
     expect(find.byKey(const Key('groupMembers.system')), findsNothing);
+    // NKscr21: nor does a member's menu offer removing anyone.
+    await _tapKey(tester, 'player.menu.u-sara');
+    expect(find.byKey(const Key('playerActions.report')), findsOneWidget);
+    expect(find.byKey(const Key('playerActions.remove')), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('groupMembers.leave')));
     await tester.pumpAndSettle();

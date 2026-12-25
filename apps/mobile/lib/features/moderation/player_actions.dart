@@ -56,7 +56,7 @@ const String playerBlockedMessage =
 /// What the snackbar says once a block is lifted.
 const String playerUnblockedMessage = 'تم إلغاء حظر اللاعب.';
 
-enum _PlayerAction { report, block, unblock, export }
+enum _PlayerAction { report, block, unblock, export, remove }
 
 /// Opens the menu of the player called [displayName] (their participant id
 /// in the season shown is [participantId]) and carries out the choice.
@@ -65,6 +65,7 @@ Future<void> showPlayerActions(
   required String displayName,
   required String participantId,
   bool exportByUserId = false,
+  VoidCallback? onRemoveFromLeague,
 }) async {
   final ProviderContainer container = ProviderScope.containerOf(
     context,
@@ -80,14 +81,23 @@ Future<void> showPlayerActions(
   final _PlayerAction? action = await showModalBottomSheet<_PlayerAction>(
     context: context,
     showDragHandle: true,
-    builder: (BuildContext sheet) => _ActionsSheet(
-      displayName: displayName,
-      blocked: blocked,
-      canExport: canExport,
+    // Scrolls when large text makes the items taller than the sheet.
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (BuildContext sheet) => SingleChildScrollView(
+      child: _ActionsSheet(
+        displayName: displayName,
+        blocked: blocked,
+        canExport: canExport,
+        canRemove: onRemoveFromLeague != null,
+      ),
     ),
   );
   if (action == null) return;
   switch (action) {
+    case _PlayerAction.remove:
+      // The screen that offered it asks before acting.
+      onRemoveFromLeague?.call();
     case _PlayerAction.block:
       await container.read(blockedPlayersProvider.notifier).block(displayName);
       messenger.showSnackBar(
@@ -113,7 +123,10 @@ Future<void> showPlayerActions(
       final String? reason = await showModalBottomSheet<String>(
         context: context,
         showDragHandle: true,
-        builder: (BuildContext sheet) => const _ReasonSheet(),
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (BuildContext sheet) =>
+            const SingleChildScrollView(child: _ReasonSheet()),
       );
       if (reason == null) return;
       final Result<SupportMessageDto> result = await container
@@ -143,11 +156,13 @@ class _ActionsSheet extends StatelessWidget {
     required this.displayName,
     required this.blocked,
     required this.canExport,
+    required this.canRemove,
   });
 
   final String displayName;
   final bool blocked;
   final bool canExport;
+  final bool canRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -205,6 +220,19 @@ class _ActionsSheet extends StatelessWidget {
               ),
               subtitle: const Text('Excel \u0623\u0648 PDF'),
               onTap: () => Navigator.of(context).pop(_PlayerAction.export),
+            ),
+          if (canRemove)
+            ListTile(
+              key: const Key('playerActions.remove'),
+              leading: Icon(
+                Icons.person_remove_alt_1_rounded,
+                color: tokens.error,
+              ),
+              title: Text(
+                'أخرِجه من الشلة',
+                style: TextStyle(color: tokens.errorText),
+              ),
+              onTap: () => Navigator.of(context).pop(_PlayerAction.remove),
             ),
         ],
       ),

@@ -312,6 +312,9 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
               itemBuilder: (context, member) {
                 final bool owner = member.role == 'owner';
                 final String? memberName = member.displayName;
+                final bool hasMenu =
+                    memberName != null && member.userId != myId;
+                final bool canRemove = widget.isOwner && !owner;
                 return ListTile(
                   key: Key('groupMembers.item.${member.userId}'),
                   leading: Icon(
@@ -341,8 +344,15 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
                               blockedPlayers.containsKey(blockKeyOf(memberName))
                               ? blockedPlayerLabel
                               : memberName,
+                          onRemoveFromLeague: canRemove && !_busy
+                              ? () {
+                                  if (mounted) unawaited(_remove(member));
+                                }
+                              : null,
                         ),
-                      if (widget.isOwner && !owner)
+                      // NKscr21: removal lives in the menu; a member with
+                      // no name has no menu and keeps the button.
+                      if (canRemove && !hasMenu)
                         IconButton(
                           key: Key('groupMembers.remove.${member.userId}'),
                           tooltip: 'أخرِجه من الشلة',

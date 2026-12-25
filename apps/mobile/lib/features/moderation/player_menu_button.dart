@@ -19,6 +19,7 @@ class PlayerMenuButton extends StatelessWidget {
     this.size = 20,
     this.shownName,
     this.exportByUserId = false,
+    this.onRemoveFromLeague,
   });
 
   /// The player's own name, not the label shown for a blocked one.
@@ -39,11 +40,17 @@ class PlayerMenuButton extends StatelessWidget {
   /// members), so the owner's export reads it as one (NK430).
   final bool exportByUserId;
 
+  /// Given to a league's owner: the menu then also offers removing this
+  /// player (NKscr21).
+  final VoidCallback? onRemoveFromLeague;
+
   @override
   Widget build(BuildContext context) {
     return IconButton(
       key: Key('player.menu.$participantId'),
-      tooltip: 'الإبلاغ أو الحظر: ${shownName ?? displayName}',
+      tooltip: onRemoveFromLeague == null
+          ? 'الإبلاغ أو الحظر: ${shownName ?? displayName}'
+          : 'الإبلاغ أو الحظر أو الإخراج: ${shownName ?? displayName}',
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(
         minWidth: AppSizes.minTouchTarget,
@@ -58,6 +65,7 @@ class PlayerMenuButton extends StatelessWidget {
           displayName: displayName,
           participantId: participantId,
           exportByUserId: exportByUserId,
+          onRemoveFromLeague: onRemoveFromLeague,
         ),
       ),
     );
