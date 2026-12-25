@@ -70,7 +70,7 @@ void main() {
 
       expect(
         tester.getSemantics(find.byKey(const Key('$_p.item.d'))).label,
-        'المركز 4، d، 10 نقاط، الدقة 25%، أنت',
+        'المركز 4، d، 10 نقاط، الدقة \u200E25%، أنت',
       );
       expect(
         tester.getSemantics(find.byKey(const Key('$_p.item.e'))).label,
@@ -91,7 +91,7 @@ void main() {
       expect(
         find.bySemanticsLabel(
           // The next rung (rank 3, two points up) before the top (125).
-          'مركزك 4، 10 نقاط، الدقة 25%، '
+          'مركزك 4، 10 نقاط، الدقة \u200E25%، '
           'نقطتان للوصول للمرتبة 3، '
           '10 نقاط للوصول للمرتبة 1',
         ),

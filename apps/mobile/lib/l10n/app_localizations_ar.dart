@@ -288,7 +288,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String leaderboardAccuracy(int percent) {
-    return 'دقة $percent%';
+    return 'دقة ‎$percent%';
   }
 
   @override
@@ -836,7 +836,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get badgeFirstPodium => 'أول منصة';
 
   @override
-  String get badgeSharpshooter => 'دقة 50%';
+  String get badgeSharpshooter => 'دقة ‎50%';
 
   @override
   String get badgeTitleHolder => 'اللقب';
@@ -1577,7 +1577,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String insightsCommunity(int percent) {
-    return 'متوسط الجميع: $percent%';
+    return 'متوسط الجميع: ‎$percent%';
   }
 
   @override
@@ -1605,7 +1605,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String insightsFollowedBias(int followed, int others) {
-    return 'فرقك: $followed% - غيرها: $others%';
+    return 'فرقك: ‎$followed% - غيرها: ‎$others%';
   }
 
   @override
@@ -1680,7 +1680,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String boardAccuracyIs(int percent) {
-    return 'الدقة $percent%';
+    return 'الدقة ‎$percent%';
   }
 
   @override
