@@ -777,6 +777,33 @@ jobs:
           print("MainActivity: enableEdgeToEdge() before super.onCreate")
           PYEOF
 
+      # Android 16 (targetSdk 36) turns predictive back on by default: the
+      # system then leaves the app itself unless the app announced beforehand
+      # that it takes the next press. Back closed the whole app from the admin
+      # panel (2026-12-25, script adm11). Opting out hands every press to
+      # Flutter, whose navigator knows what is open.
+      - name: Keep the back button with Flutter (idempotent)
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          python3 - <<'PYEOF'
+          import re
+          import sys
+
+          manifest = "android/app/src/main/AndroidManifest.xml"
+          m = open(manifest, encoding="utf-8").read()
+          attr = "android:enableOnBackInvokedCallback"
+          want = attr + '="false"'
+          if attr in m:
+              m = re.sub(attr + r'="[^"]*"', want, m)
+          else:
+              m, n = re.subn(r"<application\b", "<application\n        " + want, m, count=1)
+              if n != 1:
+                  sys.exit("::error::<application> not found in AndroidManifest.xml")
+          open(manifest, "w", encoding="utf-8").write(m)
+          print("AndroidManifest.xml: " + want)
+          PYEOF
+
       # Firebase needs two things the generated android/ tree does not have:
       # the google-services.json for this app, and the Google Services Gradle
       # plugin that turns it into Android resources. Without BOTH, the APK
@@ -978,6 +1005,17 @@ jobs:
         run: |
           set -euo pipefail
           python3 "$GITHUB_WORKSPACE/tooling/ci/check_dex_constructor.py" 'Landroidx/work/impl/WorkDatabase_Impl;' build/app/outputs/flutter-apk/*.apk
+
+      - name: Verify back stays with Flutter (APK)
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          files=$(find build/app/intermediates -type f -name AndroidManifest.xml -path '*merged_manifest*' -path '*/release/*')
+          [ -n "$files" ] || { echo "::error::no merged release manifest"; exit 1; }
+          for f in $files; do
+            grep -q 'android:enableOnBackInvokedCallback="false"' "$f" \
+              || { echo "::error::$f leaves predictive back on"; exit 1; }
+          done
 
       - uses: actions/upload-artifact@v7
         with:
