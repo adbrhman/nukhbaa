@@ -425,7 +425,6 @@ class NukhbaaBottomNav extends StatelessWidget {
                     glyph: _NavGlyph(
                       icon: Icons.home_outlined,
                       activeIcon: Icons.home_rounded,
-                      badgeKey: const Key('nav.badge.home'),
                       active: index == 0,
                     ),
                     label: 'الرئيسية',
@@ -437,7 +436,6 @@ class NukhbaaBottomNav extends StatelessWidget {
                     glyph: _NavGlyph(
                       icon: Icons.shield_outlined,
                       activeIcon: Icons.shield_rounded,
-                      badgeKey: const Key('nav.badge.h2h'),
                       active: index == 2,
                     ),
                     label: 'المواجهات',
@@ -461,7 +459,6 @@ class NukhbaaBottomNav extends StatelessWidget {
                     glyph: _NavGlyph(
                       icon: Icons.leaderboard_outlined,
                       activeIcon: Icons.leaderboard_rounded,
-                      badgeKey: const Key('nav.badge.leaders'),
                       active: index == 3,
                     ),
                     label: 'المتصدرون',
@@ -473,7 +470,6 @@ class NukhbaaBottomNav extends StatelessWidget {
                     glyph: _NavGlyph(
                       icon: Icons.person_outline_rounded,
                       activeIcon: Icons.person_rounded,
-                      badgeKey: const Key('nav.badge.account'),
                       active: index == 4,
                     ),
                     label: 'الحساب',
@@ -578,13 +574,11 @@ class _NavGlyph extends StatelessWidget {
   const _NavGlyph({
     required this.icon,
     required this.activeIcon,
-    required this.badgeKey,
     required this.active,
   });
 
   final IconData icon;
   final IconData activeIcon;
-  final Key badgeKey;
   final bool active;
 
   /// The pill behind the open tab's icon.
@@ -593,9 +587,6 @@ class _NavGlyph extends StatelessWidget {
   /// The icon itself.
   static const double iconSize = 24;
 
-  /// The brand tile on the icon's corner.
-  static const double badgeSize = 11;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
@@ -603,8 +594,7 @@ class _NavGlyph extends StatelessWidget {
     final Color pillColor = active
         ? tokens.primary.withValues(alpha: tokens.isDark ? 0.2 : 0.12)
         : tokens.primary.withValues(alpha: 0);
-    // The ring is what sits behind the tile: the page, or the open pill.
-    final Color ring = Color.alphaBlend(pillColor, tokens.background);
+    // NKscr08: no ring under a tile that is no longer there.
     return SizedBox.fromSize(
       size: pill,
       child: Stack(
@@ -622,21 +612,7 @@ class _NavGlyph extends StatelessWidget {
             ),
           ),
           Icon(active ? activeIcon : icon, size: iconSize, color: color),
-          // On the icon's top corner, cut out of it by a ring of the page
-          // colour so the two never blur into one shape.
-          PositionedDirectional(
-            top: (pill.height - iconSize) / 2 - 4,
-            end: (pill.width - iconSize) / 2 - 5,
-            child: Container(
-              key: badgeKey,
-              padding: const EdgeInsets.all(1.5),
-              decoration: BoxDecoration(
-                color: ring,
-                borderRadius: BorderRadius.circular(4.5),
-              ),
-              child: const BrandMark(size: badgeSize),
-            ),
-          ),
+          // NKscr08: no corner tile here; only the middle disc carries the mark.
         ],
       ),
     );

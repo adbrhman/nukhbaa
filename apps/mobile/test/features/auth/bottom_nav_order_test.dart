@@ -6,7 +6,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/theme/app_theme.dart';
-import 'package:mobile/core/ui/brand_mark.dart';
 import 'package:mobile/features/auth/nukhbaa_shell.dart';
 
 void main() {
@@ -81,21 +80,17 @@ void main() {
         'leaders',
         'account',
       ]) {
-        final Finder badge = find.descendant(
-          of: find.byKey(Key('nav.item.$tab')),
-          matching: find.byKey(Key('nav.badge.$tab')),
-        );
-        expect(badge, findsOneWidget, reason: tab);
-        // The mark is drawn as a vector (script 160), never the 512 px
-        // picture scaled down to a blur.
+        // NKscr08: no corner tile on any side tab -- the blue square on every
+        // icon read as an unread badge (owner decision 2).
         expect(
           find.descendant(
             of: find.byKey(Key('nav.item.$tab')),
-            matching: find.byType(BrandMark),
+            matching: find.byKey(Key('nav.badge.$tab')),
           ),
-          findsOneWidget,
+          tab == 'fixtures' ? findsOneWidget : findsNothing,
           reason: tab,
         );
+        // NKscr08: the brand mark lives on the middle disc alone.
         expect(
           find.descendant(
             of: find.byKey(Key('nav.item.$tab')),
@@ -105,20 +100,7 @@ void main() {
           reason: tab,
         );
       }
-      // The side tabs wear the mark at the same corner, the same size.
-      final List<Rect> marks = <Rect>[
-        for (final String tab in <String>['home', 'h2h', 'leaders', 'account'])
-          tester.getRect(find.byKey(Key('nav.badge.$tab'))),
-      ];
-      for (final Rect mark in marks.skip(1)) {
-        expect(mark.size, marks.first.size);
-        expect(mark.top, marks.first.top);
-      }
-      final Rect homeItem = tester.getRect(
-        find.byKey(const Key('nav.item.home')),
-      );
-      // Arabic reads from the right: the mark sits on the icon's left top.
-      expect(marks.first.center.dx, lessThan(homeItem.center.dx));
+      // NKscr08: no corner marks on the side tabs, so no corner geometry.
       // The middle disc carries the mark alone, inside the bar: no ball.
       expect(find.byIcon(Icons.sports_soccer), findsNothing);
       final Finder brand = find.byKey(const Key('nav.brand'));
