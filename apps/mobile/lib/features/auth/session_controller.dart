@@ -252,13 +252,30 @@ class SessionController extends _$SessionController {
         .pickIdToken();
     switch (picked) {
       case Ok<String?>(value: final String idToken):
-        final result = await _authApi.signInWithGoogle(idToken: idToken);
-        state = AsyncData(await _onAuthResponse(result));
+        await _exchangeGoogleToken(idToken);
       case Ok<String?>():
         state = const AsyncData(SessionUnauthenticated());
       case Err<String?>(:final error):
         state = AsyncData(SessionFailed(error));
     }
+  }
+
+  /// The web build (NKgsw01): Google's own button has already produced
+  /// [idToken].
+  Future<void> signInWithGoogleToken(String idToken) async {
+    if (state.value is SessionAuthenticating) return;
+    state = const AsyncData(SessionAuthenticating());
+    await _exchangeGoogleToken(idToken);
+  }
+
+  /// The web button failed before there was a token to send.
+  void reportGoogleFailure(AppError error) {
+    state = AsyncData(SessionFailed(error));
+  }
+
+  Future<void> _exchangeGoogleToken(String idToken) async {
+    final result = await _authApi.signInWithGoogle(idToken: idToken);
+    state = AsyncData(await _onAuthResponse(result));
   }
 
   /// Signs back in with the fingerprint after a sign-out: the refresh token

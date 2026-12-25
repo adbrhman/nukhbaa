@@ -10726,3 +10726,9 @@ The players tab is one page (`AdminPlayersPage`): the player search, then the su
 - **scr09**: «سجل الأبطال» لا يظهر قوتي يملك أحدهم لقبين، و«الأساطير» بطاقة مختصرة (قرار الماك 3).
 
 الخطوة التالية: **scr10** (الشاشات الغير مصوّرة) بانتظار لقطات المالك.
+
+<!-- NKgsw01 -->
+
+### الدخول بحساب Google في الويب (script gsw01, 2026-12-25)
+
+The web build signs in with Google's own rendered button (`core/auth/google_web_button.dart`, conditional import); Android keeps the account picker. Same Web client id and the same `POST /auth/google`, so no server or SQL change. New direct dependency approved by the owner: `google_sign_in_web ^1.1.3` (already resolved). The OAuth Web client needs `https://nukhbaa.app` in its Authorized JavaScript origins.

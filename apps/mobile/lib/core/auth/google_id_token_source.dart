@@ -20,8 +20,8 @@ final googleIdTokenSourceProvider = Provider<GoogleIdTokenSource>(
 
 /// Obtains a Google ID token from the user, behind a seam for tests.
 abstract interface class GoogleIdTokenSource {
-  /// Whether this build can show the picker. The web build cannot yet: it
-  /// needs Google's own rendered button, which is a separate change.
+  /// Whether this build can show the picker. The web build cannot: it signs
+  /// in through Google's own button (see google_web_button.dart).
   bool get isSupported;
 
   /// `Ok(token)` when the user picked an account, `Ok(null)` when they
