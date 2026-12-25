@@ -224,6 +224,13 @@ void main() {
     );
     expect(_box(tester, 'u-1').onChanged, isNotNull);
     expect(_box(tester, 'u-2').onChanged, isNull);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('admin.champions.candidate.u-1')),
+        matching: find.textContaining('\u200E20%'),
+      ),
+      findsOneWidget,
+    );
     expect(_crownEnabled(tester), isFalse);
 
     await tester.tap(find.byKey(const Key('admin.champions.choose.u-1')));

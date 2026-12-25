@@ -868,7 +868,7 @@ class ChampionPodiumRow extends ConsumerWidget {
         Text(
           accuracy == null
               ? '${place.points} نقطة'
-              : '${place.points} نقطة · دقة $accuracy%',
+              : '${place.points} نقطة · دقة \u200E$accuracy%',
           style: context.text.labelSmall?.copyWith(color: _muted),
         ),
       ],

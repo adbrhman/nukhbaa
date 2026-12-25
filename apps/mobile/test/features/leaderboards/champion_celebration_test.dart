@@ -70,6 +70,7 @@ const ActiveSeasonDto _october = ActiveSeasonDto(
 LeaderboardsHarness _harness(
   List<Map<String, Object?>> champions, {
   FixtureLeaderboardDto? octoberBoard,
+  List<Map<String, Object?>> podium = const <Map<String, Object?>>[],
 }) {
   return buildLeaderboardsHarness((http.Request request) async {
     final String path = request.url.path;
@@ -77,6 +78,7 @@ LeaderboardsHarness _harness(
       return okJsonObject(<String, Object?>{
         'schema_version': 1,
         'champions': champions,
+        'podium': podium,
       });
     }
     if (path == '/champions/s-9/photos/u-1') {
@@ -160,6 +162,36 @@ String? _text(WidgetTester tester, String key) =>
 
 void main() {
   final AppLocalizations ar = lookupAppLocalizations(const Locale('ar'));
+
+  testWidgets('a podium accuracy reads number then sign (scr02b)', (
+    tester,
+  ) async {
+    final harness = _harness(
+      <Map<String, Object?>>[
+        _champion(
+          userId: 'u-1',
+          name: 'Sami',
+          until: DateTime.now().toUtc().add(const Duration(hours: 47)),
+        ),
+      ],
+      podium: <Map<String, Object?>>[
+        <String, Object?>{
+          'season_id': 's-9',
+          'place': 2,
+          'user_id': 'u-2',
+          'display_name': 'Sara',
+          'points': 96,
+          'exact_count': 20,
+          'decided_count': 200,
+        },
+      ],
+    );
+    addTearDown(harness.dispose);
+
+    await _open(tester, harness);
+
+    expect(find.text('96 نقطة · دقة \u200E10%'), findsOneWidget);
+  });
 
   testWidgets('00:00 on the 1st: the September champion above an empty '
       'October board', (tester) async {

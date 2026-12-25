@@ -784,7 +784,7 @@ class _CandidateRow extends StatelessWidget {
                 ),
                 Text(
                   '${arabicCount(c.points, ArabicNoun.points)} · '
-                  'دقة $accuracy',
+                  'دقة \u200E$accuracy',
                   style: context.text.labelSmall?.copyWith(
                     color: t.textSecondary,
                   ),

@@ -174,7 +174,7 @@ class _State extends ConsumerState<FriendDuelDistributionScreen> {
       if (balance != null) ...<Widget>[
         const SizedBox(height: AppSpacing.md),
         Text(
-          '$friendDuelBalanceTitle: ${balance.percent}%',
+          '$friendDuelBalanceTitle: \u200E${balance.percent}%',
           key: const Key('duel.balance'),
           style: context.text.titleSmall?.copyWith(color: t.textPrimary),
         ),

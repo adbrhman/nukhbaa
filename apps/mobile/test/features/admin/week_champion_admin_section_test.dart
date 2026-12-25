@@ -364,6 +364,13 @@ void main() {
     expect(_box(tester, 'u-1').onChanged, isNotNull);
     expect(_box(tester, 'u-2').onChanged, isNotNull);
     expect(_box(tester, 'u-3').onChanged, isNull);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('admin.weekChampion.candidate.u-1')),
+        matching: find.textContaining('\u200E25%'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('admin.weekChampion.hint')), findsOneWidget);
     expect(find.textContaining('تعادل 2 على الصدارة'), findsOneWidget);
     expect(find.byKey(const Key('admin.weekChampion.skipped')), findsOneWidget);

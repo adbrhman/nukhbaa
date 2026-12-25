@@ -221,6 +221,10 @@ void main() {
     final sent = await _open(tester);
     await _tap(tester, 'duel.team.distribute');
     expect(_key('duel.balance.warning'), findsOneWidget);
+    expect(
+      tester.widget<Text>(_key('duel.balance')).data,
+      endsWith(': \u200E62%'),
+    );
     await _tap(tester, 'duel.dist.start');
     await _tap(tester, 'duel.confirm.back');
     expect(sent, isEmpty);
