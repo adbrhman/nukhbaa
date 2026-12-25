@@ -15,6 +15,7 @@ import 'package:mobile/features/admin/screens/sections/h2h_admin_section.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
+import '../../support/tap_targets.dart';
 
 http.Response _json(Object body, {int status = 200}) => http.Response(
   jsonEncode(body),
@@ -141,6 +142,7 @@ Future<void> _open(WidgetTester tester, _Server server) async {
   // NKadm05c_t1
   await tester.tap(find.byKey(const Key('admin.h2h.tab.rounds')));
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 void main() {

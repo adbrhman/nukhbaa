@@ -20,6 +20,7 @@ import 'package:mobile/features/auth/session_state.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
+import '../../support/tap_targets.dart';
 
 const String _reviewer = '11111111-1111-4111-8111-111111111111';
 const String _player = '22222222-2222-4222-8222-222222222222';
@@ -141,6 +142,7 @@ Future<void> _open(
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 Future<void> _tapVisible(WidgetTester tester, Key key) async {

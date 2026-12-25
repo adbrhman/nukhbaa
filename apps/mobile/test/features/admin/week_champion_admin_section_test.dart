@@ -24,6 +24,7 @@ import 'package:mobile/features/admin/screens/sections/week_champion_admin_secti
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
+import '../../support/tap_targets.dart';
 
 /// A 1x1 transparent PNG.
 final Uint8List _png = base64Decode(
@@ -255,6 +256,7 @@ Future<void> _open(
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 Future<void> _scrollTo(WidgetTester tester, Finder finder) async {

@@ -15,6 +15,7 @@ import 'package:mobile/features/admin/screens/sections/announcement_section.dart
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/admin_harness.dart';
+import '../../support/tap_targets.dart';
 
 const String _path = '/admin/announcements';
 
@@ -47,6 +48,7 @@ Future<AdminHarness> _open(
     'مباريات الجمعة تبدأ مبكرًا',
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
   return harness;
 }
 

@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared/shared.dart';
 
+import '../../../../core/design/app_sizes.dart';
 import '../../../../core/design/app_spacing.dart';
 import '../../../../core/design/app_tokens.dart';
 import '../../../../core/error/error_presenter.dart';
@@ -208,59 +209,67 @@ class _NewPlayersSectionState extends ConsumerState<NewPlayersSection> {
             child: InkWell(
               key: Key('admin.newPlayers.open.${player.user.id}'),
               onTap: () => _select(player),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(
-                    player.user.displayName.isEmpty
-                        ? player.user.id
-                        : player.user.displayName,
-                    style: context.text.titleSmall?.copyWith(
-                      color: tokens.textPrimary,
-                      fontWeight: FontWeight.w700,
+              // NKadm09d: a full touch target.
+              child: Container(
+                constraints: const BoxConstraints(
+                  minHeight: AppSizes.minTouchTarget,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text(
+                      player.user.displayName.isEmpty
+                          ? player.user.id
+                          : player.user.displayName,
+                      style: context.text.titleSmall?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${player.user.email ?? ''} · ${_when(player.joinedAt)}',
-                    style: context.text.bodySmall?.copyWith(
-                      color: tokens.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Wrap(
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xs,
-                    children: <Widget>[
-                      if (hint != null)
-                        _Chip(
-                          key: Key('admin.newPlayers.hint.${player.user.id}'),
-                          text: hint,
-                          color: tokens.errorText,
-                        ),
-                      if (player.similarTo.isNotEmpty)
-                        _Chip(
-                          key: Key(
-                            'admin.newPlayers.similar.${player.user.id}',
-                          ),
-                          text:
-                              'يشبه: ${player.similarTo.map((String n) => '«$n»').join('، ')}',
-                          color: tokens.errorText,
-                        ),
-                      if (player.phoneAccounts > 1)
-                        _Chip(
-                          key: Key('admin.newPlayers.phone.${player.user.id}'),
-                          text: '${player.phoneAccounts} حسابات على هاتفه',
-                          color: tokens.errorText,
-                        ),
-                      if (suspended)
-                        _Chip(text: 'موقوف', color: tokens.errorText),
-                      _Chip(
-                        text: '${player.predictions} توقعاً',
+                    Text(
+                      '${player.user.email ?? ''} · ${_when(player.joinedAt)}',
+                      style: context.text.bodySmall?.copyWith(
                         color: tokens.textSecondary,
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      children: <Widget>[
+                        if (hint != null)
+                          _Chip(
+                            key: Key('admin.newPlayers.hint.${player.user.id}'),
+                            text: hint,
+                            color: tokens.errorText,
+                          ),
+                        if (player.similarTo.isNotEmpty)
+                          _Chip(
+                            key: Key(
+                              'admin.newPlayers.similar.${player.user.id}',
+                            ),
+                            text:
+                                'يشبه: ${player.similarTo.map((String n) => '«$n»').join('، ')}',
+                            color: tokens.errorText,
+                          ),
+                        if (player.phoneAccounts > 1)
+                          _Chip(
+                            key: Key(
+                              'admin.newPlayers.phone.${player.user.id}',
+                            ),
+                            text: '${player.phoneAccounts} حسابات على هاتفه',
+                            color: tokens.errorText,
+                          ),
+                        if (suspended)
+                          _Chip(text: 'موقوف', color: tokens.errorText),
+                        _Chip(
+                          text: '${player.predictions} توقعاً',
+                          color: tokens.textSecondary,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

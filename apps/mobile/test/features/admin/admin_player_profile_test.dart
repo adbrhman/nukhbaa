@@ -17,6 +17,7 @@ import 'package:mobile/features/admin/widgets/admin_message_sheet.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/admin_harness.dart';
+import '../../support/tap_targets.dart';
 
 // NKadm06ba_test
 const String _id = '22222222-2222-4222-8222-222222222222';
@@ -113,6 +114,7 @@ Future<AdminHarness> _pump(
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
   return harness;
 }
 

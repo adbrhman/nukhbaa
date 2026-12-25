@@ -19,6 +19,7 @@ import 'package:mobile/features/admin/widgets/admin_confirm_sheet.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
+import '../../support/tap_targets.dart';
 
 const AuthenticatedUserDto _owner = AuthenticatedUserDto(
   userId: 'u-owner-id',
@@ -114,6 +115,7 @@ Future<void> _open(
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 Future<void> _tap(WidgetTester tester, Key key) async {

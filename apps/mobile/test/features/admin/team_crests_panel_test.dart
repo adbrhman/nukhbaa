@@ -32,6 +32,7 @@ import 'package:shared/shared.dart';
 
 import '../../support/auth_harness.dart';
 import '../../support/team_marks.dart';
+import '../../support/tap_targets.dart';
 
 http.Response _json(Object body) => http.Response(
   jsonEncode(body),
@@ -243,6 +244,7 @@ Future<void> _open(
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 Finder _row(String id) => find.byKey(Key('admin.teamCrests.row.$id'));

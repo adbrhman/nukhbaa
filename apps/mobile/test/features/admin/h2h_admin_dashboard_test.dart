@@ -17,6 +17,7 @@ import 'package:mobile/features/admin/screens/sections/h2h_admin_tabs.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
+import '../../support/tap_targets.dart';
 
 http.Response _json(Object body, {int status = 200}) => http.Response(
   jsonEncode(body),
@@ -284,6 +285,7 @@ Future<void> _open(WidgetTester tester, _Server server) async {
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 Future<void> _tab(WidgetTester tester, String name) async {

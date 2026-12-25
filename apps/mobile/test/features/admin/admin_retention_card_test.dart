@@ -13,6 +13,7 @@ import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
 import 'package:mobile/features/admin/widgets/admin_retention_card.dart';
 import 'package:shared/shared.dart';
+import '../../support/tap_targets.dart';
 
 /// A figure as the card writes it: inside a left-to-right isolate.
 String _iso(String text) => '\u2066$text\u2069';
@@ -107,6 +108,7 @@ Future<void> _pump(
   for (var i = 0; i < 3; i++) {
     await tester.pump();
   }
+  await expectTapTargets(tester); // NKadm09d
 }
 
 String _text(WidgetTester tester, String key) =>

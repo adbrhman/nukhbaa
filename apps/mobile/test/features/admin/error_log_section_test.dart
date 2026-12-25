@@ -15,6 +15,7 @@ import 'package:mobile/features/admin/screens/sections/error_log_section.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
+import '../../support/tap_targets.dart';
 
 const String _admin = '11111111-1111-4111-8111-111111111111';
 
@@ -150,6 +151,7 @@ Future<void> _open(WidgetTester tester, _Server server) async {
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 Future<void> _tapVisible(WidgetTester tester, Key key) async {

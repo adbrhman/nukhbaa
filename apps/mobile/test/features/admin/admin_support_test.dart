@@ -20,6 +20,7 @@ import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
 import '../support/support_fake_server.dart';
+import '../../support/tap_targets.dart';
 
 const String _c1 = 'aaaaaaaa-0000-4000-8000-000000000001';
 const String _c2 = 'aaaaaaaa-0000-4000-8000-000000000002';
@@ -289,6 +290,7 @@ Future<void> _pump(
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 void main() {

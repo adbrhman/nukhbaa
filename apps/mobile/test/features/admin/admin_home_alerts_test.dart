@@ -13,6 +13,7 @@ import 'package:mobile/features/admin/admin_support_providers.dart';
 import 'package:mobile/features/admin/screens/sections/admin_home_section.dart';
 import 'package:mobile/features/admin/screens/sections/owner_switches_section.dart';
 import 'package:mobile/l10n/app_localizations.dart';
+import '../../support/tap_targets.dart';
 
 final DateTime _now = DateTime.utc(2026, 12, 25, 12);
 
@@ -121,6 +122,7 @@ Future<_Seen> _pump(
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
   return (opened: opened, askedMode: askedMode);
 }
 

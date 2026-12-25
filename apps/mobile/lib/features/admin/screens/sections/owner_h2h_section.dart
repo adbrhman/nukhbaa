@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared/shared.dart';
 
 import '../../../../core/design/app_radius.dart';
+import '../../../../core/design/app_sizes.dart';
 import '../../../../core/design/app_spacing.dart';
 import '../../../../core/design/app_tokens.dart';
 import '../../../../core/error/error_presenter.dart';
@@ -613,7 +614,11 @@ class _PairLineState extends ConsumerState<_PairLine> {
             child: InkWell(
               key: Key('owner.h2h.pair.$place.$round.${pair.slot}.toggle'),
               onTap: () => setState(() => _open = !_open),
-              child: Padding(
+              // NKadm09d: a full touch target.
+              child: Container(
+                constraints: const BoxConstraints(
+                  minHeight: AppSizes.minTouchTarget,
+                ),
                 padding: const EdgeInsets.only(top: AppSpacing.xs),
                 child: Row(
                   children: <Widget>[

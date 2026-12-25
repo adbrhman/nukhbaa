@@ -14,6 +14,7 @@ import 'package:mobile/features/admin/screens/sections/admin_monthly_competition
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/admin_harness.dart';
+import '../../support/tap_targets.dart';
 
 http.Response _json(Object? body) => http.Response(
   jsonEncode(body),
@@ -82,6 +83,7 @@ Future<AdminHarness> _pump(WidgetTester tester, {double scale = 1}) async {
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
   return harness;
 }
 

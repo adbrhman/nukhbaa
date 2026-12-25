@@ -16,6 +16,7 @@ import 'package:mobile/features/fixture_prediction/current_month_fixtures_provid
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/admin_harness.dart';
+import '../../support/tap_targets.dart';
 
 CurrentMonthFixtureItemDto _item({int? home, int? away}) =>
     CurrentMonthFixtureItemDto(
@@ -119,6 +120,7 @@ Future<void> _pump(
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 Future<void> _tap(WidgetTester tester, String key) async {

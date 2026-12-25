@@ -20,6 +20,7 @@ import 'package:mobile/features/leaderboards/leaderboards_screen.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
+import '../../support/tap_targets.dart';
 
 /// A 1x1 transparent PNG.
 final Uint8List _png = base64Decode(
@@ -184,6 +185,7 @@ Future<void> _open(
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('admin.fixtures.monthField.m-9')).last);
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 Future<void> _scrollTo(WidgetTester tester, Finder finder) async {

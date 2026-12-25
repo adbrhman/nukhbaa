@@ -14,6 +14,7 @@ import 'package:mobile/features/admin/screens/sections/user_names_section.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
+import '../../support/tap_targets.dart';
 
 const String _a = '11111111-1111-4111-8111-111111111111';
 const String _b = '22222222-2222-4222-8222-222222222222';
@@ -122,6 +123,7 @@ Future<void> _open(WidgetTester tester, _Server server) async {
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 Future<void> _pickB(WidgetTester tester) async {

@@ -16,6 +16,7 @@ import 'package:mobile/features/admin/widgets/app_release_card.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/admin_harness.dart';
+import '../../support/tap_targets.dart';
 
 /// The server: release 214, and the minimum the admin stores.
 final class _Server {
@@ -66,6 +67,7 @@ Future<void> _open(WidgetTester tester, _Server server) async {
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 String? _text(WidgetTester tester, String key) =>

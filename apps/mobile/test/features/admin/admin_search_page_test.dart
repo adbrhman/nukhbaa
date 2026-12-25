@@ -17,6 +17,7 @@ import 'package:mobile/features/admin/admin_support_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
+import '../../support/tap_targets.dart';
 
 const String _match = '11111111-1111-4111-8111-111111111111';
 const String _user = '22222222-2222-4222-8222-222222222222';
@@ -140,6 +141,7 @@ Future<void> _openSearch(
   );
   await tester.pumpAndSettle();
   await _tap(tester, 'admin.hub.search');
+  await expectTapTargets(tester); // NKadm09d
 }
 
 Future<void> _tap(WidgetTester tester, String key) async {

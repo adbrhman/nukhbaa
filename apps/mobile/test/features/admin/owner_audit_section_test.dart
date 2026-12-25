@@ -18,6 +18,7 @@ import 'package:mobile/features/admin/screens/sections/owner_audit_section.dart'
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/auth_harness.dart';
+import '../../support/tap_targets.dart';
 
 const String _fixtureId = '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b';
 
@@ -131,6 +132,7 @@ Future<void> _open(
     ),
   );
   await tester.pumpAndSettle();
+  await expectTapTargets(tester); // NKadm09d
 }
 
 void main() {
