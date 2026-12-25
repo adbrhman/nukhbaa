@@ -258,9 +258,13 @@ void main() {
     await _open(tester, server);
     final int reads = server.to('/owner/switches').length;
 
+    // NKadm09b_01: the release card is on its own page of the centre, not in
+    // the centre's list.
+    expect(find.byKey(const Key('admin.appRelease')), findsNothing);
     await _tap(tester, 'admin.owner.row.release');
 
     expect(find.byKey(const Key('admin.owner.page.release')), findsOneWidget);
+    expect(find.byKey(const Key('admin.appRelease')), findsOneWidget);
     expect(find.byKey(const Key('admin.switches.list')), findsNothing);
     expect(server.to('/owner/switches'), hasLength(reads));
   });
