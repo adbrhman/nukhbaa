@@ -1147,7 +1147,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get myPointsLatestScored => 'حتى آخر مباراة محتسبة';
 
   @override
-  String get myPointsPerformance => 'الأداء';
+  String get myPointsPerformance => 'الدقة';
 
   @override
   String get myPointsRank => 'المركز';

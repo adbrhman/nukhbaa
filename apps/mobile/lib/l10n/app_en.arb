@@ -713,7 +713,7 @@
   "myPoints": "My points",
   "myPointsEmpty": "You have no counted points yet.",
   "myPointsLatestScored": "Through the latest counted match",
-  "myPointsPerformance": "Performance",
+  "myPointsPerformance": "Accuracy",
   "myPointsRank": "Rank",
   "myPointsLeaderGap": "Gap to leader",
   "myPointsNeededForFirst": "Needed for first",

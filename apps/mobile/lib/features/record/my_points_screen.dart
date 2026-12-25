@@ -12,6 +12,7 @@ import '../../core/error/error_presenter.dart';
 import '../../core/ui/app_error_state.dart';
 import '../../core/ui/app_skeleton.dart';
 import '../../l10n/app_localizations.dart';
+import '../competition/month_label.dart';
 import '../history/prediction_history_providers.dart';
 import '../leaderboards/leaderboards_providers.dart';
 import 'season_record_providers.dart';
@@ -22,11 +23,14 @@ class MyPointsScreen extends ConsumerWidget implements NamedScreen {
   @override
   String get screenName => ScreenNames.myPoints;
 
-  const MyPointsScreen({this.userDisplayName, super.key});
+  const MyPointsScreen({this.userDisplayName, this.now, super.key});
 
   /// The signed-in user's display name -- only a fallback for finding the
   /// viewer's row when none of their predictions carries the season id.
   final String? userDisplayName;
+
+  /// The clock a month is judged finished by; the device's when null.
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -97,6 +101,7 @@ class MyPointsScreen extends ConsumerWidget implements NamedScreen {
               itemBuilder: (context, index) => _SeasonPointsCard(
                 record: rows[index],
                 userDisplayName: userDisplayName,
+                now: now,
               ),
             );
           },
@@ -107,10 +112,15 @@ class MyPointsScreen extends ConsumerWidget implements NamedScreen {
 }
 
 class _SeasonPointsCard extends ConsumerWidget {
-  const _SeasonPointsCard({required this.record, this.userDisplayName});
+  const _SeasonPointsCard({
+    required this.record,
+    this.userDisplayName,
+    this.now,
+  });
 
   final MySeasonRecordDto record;
   final String? userDisplayName;
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -157,6 +167,9 @@ class _SeasonPointsCard extends ConsumerWidget {
     final int settledMatches = me?.fixturesScored ?? record.settledCount;
     // Exact calls: a tile of its own instead of the gap shown twice (L-16).
     final int exactHits = me?.exactCount ?? record.exactCount;
+    // A finished month has nothing "latest" about it (scr20).
+    final DateTime? end = DateTime.tryParse(record.endAt);
+    final bool running = end == null || (now ?? DateTime.now()).isBefore(end);
 
     return Card(
       margin: EdgeInsets.zero,
@@ -188,7 +201,7 @@ class _SeasonPointsCard extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        record.seasonLabel,
+                        monthLabelFromStored(record.seasonLabel),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.bodySmall?.copyWith(
@@ -233,18 +246,19 @@ class _SeasonPointsCard extends ConsumerWidget {
                 // At most two fifths of the width, wrapping beyond it: at
                 // twice the text size the one line ran 158 px past the card
                 // (UI audit survey, 2026-10-15).
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * 0.4,
-                  ),
-                  child: Text(
-                    l10n.myPointsLatestScored,
-                    textAlign: TextAlign.end,
-                    style: context.text.labelSmall?.copyWith(
-                      color: tokens.textMuted,
+                if (running)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                    ),
+                    child: Text(
+                      l10n.myPointsLatestScored,
+                      textAlign: TextAlign.end,
+                      style: context.text.labelSmall?.copyWith(
+                        color: tokens.textMuted,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),

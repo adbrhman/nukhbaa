@@ -1137,7 +1137,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myPointsLatestScored => 'Through the latest counted match';
 
   @override
-  String get myPointsPerformance => 'Performance';
+  String get myPointsPerformance => 'Accuracy';
 
   @override
   String get myPointsRank => 'Rank';

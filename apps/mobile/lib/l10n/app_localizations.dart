@@ -2055,7 +2055,7 @@ abstract class AppLocalizations {
   /// No description provided for @myPointsPerformance.
   ///
   /// In en, this message translates to:
-  /// **'Performance'**
+  /// **'Accuracy'**
   String get myPointsPerformance;
 
   /// No description provided for @myPointsRank.
