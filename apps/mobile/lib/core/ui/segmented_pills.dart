@@ -95,6 +95,30 @@ class _Pill extends StatelessWidget {
   final AppTokens tokens;
   final VoidCallback onTap;
 
+  /// The text-scaled label size, made smaller when [maxWidth] cannot hold it,
+  /// but not below s12: past that the label ends with an ellipsis.
+  double _fittedSize(BuildContext context, TextStyle style, double maxWidth) {
+    final double size = MediaQuery.textScalerOf(context).scale(AppFontSize.s14);
+    TextStyle measured = DefaultTextStyle.of(
+      context,
+    ).style.merge(style).copyWith(fontSize: size);
+    if (MediaQuery.boldTextOf(context)) {
+      measured = measured.copyWith(fontWeight: FontWeight.bold);
+    }
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: label, style: measured),
+      textDirection: Directionality.of(context),
+      locale: Localizations.maybeLocaleOf(context),
+      maxLines: 1,
+    )..layout();
+    final double width = painter.width;
+    painter.dispose();
+    if (width <= maxWidth) return size;
+    final double fitted = size * maxWidth / width * 0.98;
+    final double floor = size < AppFontSize.s12 ? size : AppFontSize.s12;
+    return fitted > floor ? fitted : floor;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -118,15 +142,30 @@ class _Pill extends StatelessWidget {
                     : tokens.primary.withValues(alpha: 0),
                 borderRadius: AppRadius.brSm,
               ),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: AppFontSize.s14,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? tokens.onPrimary : tokens.textSecondary,
-                ),
+              // A long label gets a smaller font instead of being cut (scr01).
+              // Never below s12: smaller text is unreadable on a phone.
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final TextStyle style = TextStyle(
+                    fontSize: AppFontSize.s14,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    letterSpacing: 0,
+                    color: selected ? tokens.onPrimary : tokens.textSecondary,
+                  );
+                  return Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    textScaler: TextScaler.noScaling,
+                    style: style.copyWith(
+                      fontSize: _fittedSize(
+                        context,
+                        style,
+                        constraints.maxWidth,
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ),
