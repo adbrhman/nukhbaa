@@ -10707,3 +10707,22 @@ A fixtures row has no buttons of its own: a tap opens the match's sheet (edit, p
 ### The players tab's page (script adm06a, 2026-12-25)
 
 The players tab is one page (`AdminPlayersPage`): the player search, then the support inbox (with its unread count), the announcement, the names, the shared phones, the new players and the points log. A found player opens his own page (`UserSanctionSection`), and the search is read again on the way back. `AdminSection.users` now lands on this page; the users section's tab bar is gone. Presentation only: no server, contract, permission or dependency change.
+
+
+## إعادة تصميم شاشات اللاعب (2026-12-25)  <!-- NKscr11 -->
+طبقة العرض فقط (`apps/mobile`): لا domain ولا تطبيق ولا سيرفر ولا SQL ولا تبعيات جديدة. قيم `AppTokens` لم تتغير.
+
+- **scr03a**: صفحة المتصدرون تمرور واحداً (`NestedScrollView`): الرأس يصعدوان والحبات مثبتة. نطاق «أصدقاقي» يبقى صفحة مستقلة بدون تمرير متداخل.
+- **scr03b**: زرا الشلة صف واحد بهدف 48، والأخير يقول «أحدث يوم» بلا فراغ.
+- **scr04a**: بطاقة المجموعة كاملة فقط «مواجهتي»، وسطر مندوج (`H2hDivisionLine`) في الأقسام الأربعة. حُذف `_MyPlace`.
+- **scr04b**: حالة «اكتمل الدوري» من حالاة الجولات التي يرسلها الخادم فقط (`h2hLeagueOver`).
+- **scr05a**: شرح الجولة صف قابل للطي، وخط عدد الفرق المفتوحة بعد اكمال العدد.
+- **scr05b**: `chipTheme` واحد بلون `primary`: لا رقاقة مختارة ذهبية بعد.
+- **scr06a**: مربعات شجرة الكأس ومواجات الأيام تستعمل `surfaceElevated` (قرار المالك 4).
+- **scr06b**: الشجرة تفتح على الدور الجاري، ونقطة متأهل خضراء في قائمة الأيام.
+- **scr07a**: معامل `showCompetition` في `FotmobMatchCard`، وتمرير الشاشة «المباريات» `false`.
+- **scr07b**: يُفتح كل دوري فيه مباراة لم تبدأ ولم يتوقعها اللاعب (قرار المالك 1).
+- **scr08**: حُذف مربع الشعار من الأيقونات السفلية، والقرص الأوسط يبقي (قرار المالك 2).
+- **scr09**: «سجل الأبطال» لا يظهر قوتي يملك أحدهم لقبين، و«الأساطير» بطاقة مختصرة (قرار الماك 3).
+
+الخطوة التالية: **scr10** (الشاشات الغير مصوّرة) بانتظار لقطات المالك.
