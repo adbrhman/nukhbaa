@@ -1390,6 +1390,9 @@ void main() {
       // web copy of the app beside it (script 109).
       expect(index, contains("addEventListener('beforeinstallprompt'"));
       expect(index, contains('/Android/i.test(navigator.userAgent)'));
+      // NKgsw02: without it Google's button lands off the right edge.
+      expect(index, contains('flutter-view { direction: ltr; }'));
+      expect(index, contains('flt-text-editing-host { direction: rtl; }'));
       final Object? manifest = jsonDecode(
         File('web/manifest.json').readAsStringSync(),
       );

@@ -10732,3 +10732,9 @@ The players tab is one page (`AdminPlayersPage`): the player search, then the su
 ### الدخول بحساب Google في الويب (script gsw01, 2026-12-25)
 
 The web build signs in with Google's own rendered button (`core/auth/google_web_button.dart`, conditional import); Android keeps the account picker. Same Web client id and the same `POST /auth/google`, so no server or SQL change. New direct dependency approved by the owner: `google_sign_in_web ^1.1.3` (already resolved). The OAuth Web client needs `https://nukhbaa.app` in its Authorized JavaScript origins.
+
+<!-- NKgsw02 -->
+
+### زر Google في الويب خارج الشاشة (script gsw02, 2026-12-26)
+
+`web/index.html` is `dir="rtl"`, and the engine places a platform view's box with `position: absolute` and no `left`, so it started at the right edge and Google's button was pushed off screen by (view width - button width). `flutter-view { direction: ltr; }` fixes it; `flt-text-editing-host` stays rtl. Checked in Chromium with a model of the engine's DOM, not with a Flutter build. Separate, not code: the OAuth Web client must list `https://nukhbaa.app` in Authorized JavaScript origins (seen 2026-12-26: `401 invalid_client, no registered origin`).

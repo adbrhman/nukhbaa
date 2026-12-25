@@ -61,6 +61,13 @@
       animation: splash-spin 0.9s linear infinite;
     }
     @keyframes splash-spin { to { transform: rotate(360deg); } }
+
+    /* NKgsw02: in a dir="rtl" page the box of an HTML element inside
+       Flutter (Google's button) starts at the right edge before the engine
+       moves it, so it lands off screen. Flutter sets its own text
+       direction; the hidden text fields stay rtl. */
+    flutter-view { direction: ltr; }
+    flt-text-editing-host { direction: rtl; }
   </style>
 </head>
 <body>
