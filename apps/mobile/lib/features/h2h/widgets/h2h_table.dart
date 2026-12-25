@@ -38,7 +38,6 @@ class H2hTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppTokens t = context.tokens;
     final bool played = h2hAnyPlayed(league);
-    final H2hStandingDto? me = h2hMyStanding(league);
     final int count = league.standings.length;
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
@@ -49,10 +48,8 @@ class H2hTable extends StatelessWidget {
           key: Key(compact ? 'h2h.table.compact' : 'h2h.table.lines'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            if (me != null) ...<Widget>[
-              _MyPlace(me: me, played: played, count: count),
-              const SizedBox(height: AppSpacing.md),
-            ],
+            // NKscr04a: the caller's line is his own highlighted row in the table;
+            // no card above it repeats «موقعك».
             const H2hSectionTitle(
               text: 'جدول المجموعة',
               key: Key('h2h.table.title'),
@@ -94,69 +91,6 @@ class H2hTable extends StatelessWidget {
   }
 }
 
-/// The caller's place, pinned above the table.
-class _MyPlace extends StatelessWidget {
-  const _MyPlace({required this.me, required this.played, required this.count});
-
-  final H2hStandingDto me;
-  final bool played;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppTokens t = context.tokens;
-    final String name = h2hNameOf(me.displayName);
-    return Container(
-      key: const Key('h2h.table.me'),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: t.surfaceHigh,
-        borderRadius: AppRadius.brMd,
-        border: Border.all(color: t.primary.withValues(alpha: 0.6)),
-      ),
-      child: Row(
-        children: <Widget>[
-          UserAvatar(displayName: name, avatarUrl: me.avatarUrl, size: 36),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'موقعك',
-                  style: context.text.labelSmall?.copyWith(
-                    color: t.textSecondary,
-                  ),
-                ),
-                Text(
-                  played
-                      ? 'المركز ${h2hRankLabel(me.rank, count)}'
-                      : 'لم يتحدد الترتيب بعد',
-                  key: const Key('h2h.table.me.rank'),
-                  style: context.text.titleSmall?.copyWith(
-                    color: t.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            '${me.leaguePoints} ن',
-            key: const Key('h2h.table.me.points'),
-            style: context.text.titleMedium?.copyWith(
-              color: t.textPrimary,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// How many go up and down, as the server counted them.
 class _Zones extends StatelessWidget {
   const _Zones({required this.league});
 

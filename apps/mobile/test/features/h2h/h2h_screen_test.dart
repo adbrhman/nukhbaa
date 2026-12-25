@@ -545,8 +545,8 @@ void main() {
       // A member without a name is still a line, never a blank.
       expect(_inside('h2h.standing.u-c', find.text('لاعب')), findsOneWidget);
 
-      expect(_text(tester, 'h2h.table.me.rank'), 'المركز 1 من 4');
-      expect(_text(tester, 'h2h.table.me.points'), '3 ن');
+      // NKscr04a: no second card repeats the caller's place.
+      expect(find.byKey(const Key('h2h.table.me')), findsNothing);
     });
 
     testWidgets('at larger text each member is two lines, spelled out', (
@@ -647,7 +647,11 @@ void main() {
           onOpenMatches: () {},
         );
         expect(tester.takeException(), isNull, reason: 'section $section');
-        expect(find.byKey(const Key('h2h.banner')), findsOneWidget);
+        // NKscr04a: the full card is on the first section only.
+        expect(
+          find.byKey(Key(section == 0 ? 'h2h.banner' : 'h2h.divisionLine')),
+          findsOneWidget,
+        );
       }
       expect(find.byKey(const Key('h2h.round.1')), findsOneWidget);
       expect(find.byKey(const Key('h2h.rounds.note')), findsOneWidget);

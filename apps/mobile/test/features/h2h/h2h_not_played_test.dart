@@ -119,16 +119,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('h2h.table.notPlayed')), findsOneWidget);
     expect(_text(tester, 'h2h.standing.u-me.rank'), '—');
-    expect(_text(tester, 'h2h.table.me.rank'), 'لم يتحدد الترتيب بعد');
+    expect(
+      _text(tester, 'h2h.divisionLine.place'),
+      startsWith('لم يتحدد الترتيب بعد'),
+    );
   });
 
   testWidgets('after a settled round: the place, and no note', (tester) async {
     await _pump(tester, _league(played: true), section: 1);
 
-    expect(_text(tester, 'h2h.myRank'), '2 من 2');
     expect(find.byKey(const Key('h2h.table.notPlayed')), findsNothing);
     expect(_text(tester, 'h2h.standing.u-me.rank'), '2');
-    expect(_text(tester, 'h2h.table.me.rank'), 'المركز 2 من 2');
+    expect(_text(tester, 'h2h.divisionLine.place'), startsWith('مركزك 2 من 2'));
   });
 
   testWidgets('at larger text the record line spells its words out', (

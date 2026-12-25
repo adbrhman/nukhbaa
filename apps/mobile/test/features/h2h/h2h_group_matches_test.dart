@@ -340,7 +340,7 @@ void main() {
     expect(find.byKey(const Key('h2h.matches.error')), findsOneWidget);
     expect(find.byKey(const Key('h2h.matches.retry')), findsOneWidget);
     // The rest of the tab stands.
-    expect(find.byKey(const Key('h2h.banner')), findsOneWidget);
+    expect(find.byKey(const Key('h2h.divisionLine')), findsOneWidget);
   });
 
   testWidgets('no round yet: said once, nothing asked', (tester) async {

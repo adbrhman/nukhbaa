@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/app_breakpoints.dart';
+import '../../core/design/app_radius.dart';
 import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../core/ui/app_card.dart';
@@ -35,6 +36,7 @@ import 'widgets/h2h_division_card.dart';
 import 'widgets/h2h_elite_tables.dart';
 import 'widgets/h2h_group_matches.dart';
 import 'widgets/h2h_next_match.dart';
+import 'widgets/h2h_parts.dart';
 import 'widgets/h2h_rounds.dart';
 import 'widgets/h2h_table.dart';
 
@@ -182,7 +184,12 @@ class _H2hScreenState extends ConsumerState<H2hScreen> {
   /// The caller's seated month: the card, the five sections, the one
   /// chosen.
   List<Widget> _openMonth(MyH2hLeagueDto league) => <Widget>[
-    H2hDivisionCard(league: league),
+    // NKscr04a: the full card only on «مواجهتي». Every other section
+    // leads with one compact line: the group, the place and the gap.
+    if (_section == 0)
+      H2hDivisionCard(league: league)
+    else
+      H2hDivisionLine(league: league),
     const SizedBox(height: AppSpacing.md),
     SegmentedPills(
       key: const Key('h2h.sections'),
@@ -204,6 +211,82 @@ class _H2hScreenState extends ConsumerState<H2hScreen> {
       _ => const H2hCupBoardView(),
     },
   ];
+}
+
+/// One compact line of the division (NKscr04a): the group's name, the
+/// caller's place and his points. It repeats nothing the table below it
+/// says, and takes one row instead of a third of the screen.
+class H2hDivisionLine extends StatelessWidget {
+  const H2hDivisionLine({required this.league, super.key});
+
+  final MyH2hLeagueDto league;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppTokens t = context.tokens;
+    final int level = league.division ?? 4;
+    final int group = league.groupIndex ?? 0;
+    final bool elite = h2hUsesEliteDraw(league.monthStart);
+    final String name = elite
+        ? h2hGroupTitle(league.monthStart, level, group)
+        : (level >= 4 || group > 0
+              ? '${h2hDivisionName(level)} · ${h2hGroupName(group)}'
+              : h2hDivisionName(level));
+    final bool ranked = league.myRank > 0 && h2hAnyPlayed(league);
+    final H2hStandingDto? me = h2hMyStanding(league);
+    final int count = league.standings.length;
+    final String place = ranked
+        ? 'مركزك ${h2hRankLabel(league.myRank, count)}'
+        : 'لم يتحدد الترتيب بعد';
+    final String points = me == null ? '' : ' · ${me.leaguePoints} ن';
+    return Semantics(
+      container: true,
+      label: '$name، $place$points',
+      child: ExcludeSemantics(
+        child: Container(
+          key: const Key('h2h.divisionLine'),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: t.surfaceElevated,
+            borderRadius: AppRadius.brMd,
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.shield_rounded, color: t.primaryText, size: 18),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.labelMedium?.copyWith(
+                    color: t.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                flex: 2,
+                child: Text(
+                  '$place$points',
+                  key: const Key('h2h.divisionLine.place'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.labelMedium?.copyWith(
+                    color: t.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Opens the rules as a sheet over the tab.
