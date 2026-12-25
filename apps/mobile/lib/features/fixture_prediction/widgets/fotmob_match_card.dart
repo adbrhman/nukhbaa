@@ -1417,8 +1417,10 @@ class _StepperZone extends StatelessWidget {
 
 /// The started card's "everyone's predictions" button, centred under the
 /// split of everyone's calls.
-class _RevealPredictionsButton extends StatelessWidget {
-  const _RevealPredictionsButton({
+/// Also on the match details page (scr17).
+class RevealPredictionsButton extends StatelessWidget {
+  const RevealPredictionsButton({
+    super.key,
     required this.fixtureId,
     required this.onTap,
     required this.matchSpoken,
@@ -1838,7 +1840,7 @@ class _StartedBody extends StatelessWidget {
             ),
           ),
         const SizedBox(height: AppSpacing.md),
-        _CallStrip(
+        CallStrip(
           fixtureId: fixtureId,
           prediction: myPrediction,
           grade: isGraded ? grade : null,
@@ -1868,7 +1870,7 @@ class _StartedBody extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: _RevealPredictionsButton(
+                child: RevealPredictionsButton(
                   fixtureId: fixtureId,
                   onTap: onOpenPredictions,
                   matchSpoken: matchSpoken,
@@ -1890,7 +1892,7 @@ class _StartedBody extends StatelessWidget {
           )
         else
           Center(
-            child: _RevealPredictionsButton(
+            child: RevealPredictionsButton(
               fixtureId: fixtureId,
               onTap: onOpenPredictions,
               matchSpoken: matchSpoken,
@@ -2244,8 +2246,9 @@ class _ScoreBox extends StatelessWidget {
 /// that follows the verdict: green for the exact score, gold for an exact
 /// double, red for a miss, neutral otherwise. The words say it too, so the
 /// colour is never alone. The points are the server's, never recomputed.
-class _CallStrip extends StatelessWidget {
-  const _CallStrip({
+class CallStrip extends StatelessWidget {
+  const CallStrip({
+    super.key,
     required this.fixtureId,
     required this.prediction,
     required this.grade,

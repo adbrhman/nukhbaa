@@ -13,10 +13,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/competition/team_identity.dart';
+import 'package:mobile/features/fixture_prediction/widgets/fixture_predictions_board_page.dart';
 import 'package:mobile/features/fixture_prediction/widgets/match_details_page.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../../support/admin_harness.dart';
+import '../../support/current_month_fixtures_harness.dart' as cm;
 
 MatchEventDto _e(
   String minute,
@@ -147,7 +149,156 @@ double _leftOf(WidgetTester tester, String key, String digit) {
       .left;
 }
 
+const FixturePredictionDto _myCall = FixturePredictionDto(
+  id: 'p-1',
+  participantId: 'part-1',
+  fixtureId: 'f-paris',
+  submittedAt: '2026-10-18T10:00:00.000Z',
+  homeGoals: 4,
+  awayGoals: 3,
+  isDouble: false,
+);
+
+const MyFixtureScoreDto _exact = MyFixtureScoreDto(
+  participantId: 'part-1',
+  fixtureId: 'f-paris',
+  grade: 'exact_scoreline',
+  points: 3,
+  resultHomeGoals: 4,
+  resultAwayGoals: 3,
+);
+
+const Key _verdict = Key('currentMonthFixtures.verdict.f-paris');
+const Key _points = Key('currentMonthFixtures.points.f-paris');
+const Key _reveal = Key('currentMonthFixtures.reveal.f-paris');
+
+/// The page with the viewer's own reads: [calls] as their predictions (null:
+/// the read fails) and [score] as the grade of this match.
+Future<void> _pumpMine(
+  WidgetTester tester, {
+  required List<FixturePredictionDto>? calls,
+  MyFixtureScoreDto? score,
+  Size size = const Size(900, 3000),
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final cm.CurrentMonthFixturesHarness harness = cm
+      .buildCurrentMonthFixturesHarness((request) async {
+        final String path = request.url.path;
+        if (path == '/fixtures/f-paris/details') return _json(_story.toJson());
+        if (path == '/feed/current-month-fixtures') {
+          return _json(<Object>[_item.toJson()]);
+        }
+        if (path == '/me/fixture-predictions' && calls != null) {
+          return _json(<Object>[
+            for (final FixturePredictionDto call in calls) call.toJson(),
+          ]);
+        }
+        if (path == '/me/fixture-scores') {
+          return _json(<Object>[if (score != null) score.toJson()]);
+        }
+        return errorEnvelope(404, 'test.unrouted', path);
+      });
+  addTearDown(harness.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: harness.overrides,
+      retry: (retryCount, error) => null,
+      child: MaterialApp(
+        theme: AppTheme.dark,
+        locale: const Locale('ar'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: const MatchDetailsPage(
+          item: _item,
+          home: ResolvedTeamIdentity(displayName: 'باريس إف سي'),
+          away: ResolvedTeamIdentity(displayName: 'رين'),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('the viewer call and its points show under the card', (
+    tester,
+  ) async {
+    await _pumpMine(
+      tester,
+      calls: const <FixturePredictionDto>[_myCall],
+      score: _exact,
+    );
+    final AppLocalizations l10n = AppLocalizations.of(
+      tester.element(find.byType(MatchDetailsPage)),
+    );
+
+    expect(
+      tester.widget<Text>(find.byKey(_points)).data,
+      l10n.pointsAbbreviated(3),
+    );
+    expect(
+      find.descendant(of: find.byKey(_verdict), matching: find.text('3 - 4')),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.historyGradeExact), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(_verdict)).dy,
+      greaterThan(
+        tester.getBottomLeft(find.byKey(const Key('matchDetails.header'))).dy,
+      ),
+    );
+  });
+
+  testWidgets('a match the viewer did not predict says so', (tester) async {
+    await _pumpMine(tester, calls: const <FixturePredictionDto>[]);
+
+    expect(find.text('لم تتوقّع'), findsOneWidget);
+    expect(find.byKey(_points), findsNothing);
+    expect(find.byKey(_reveal), findsOneWidget);
+  });
+
+  testWidgets('a failed read of the calls claims nothing', (tester) async {
+    await _pumpMine(tester, calls: null);
+
+    expect(find.text('لم تتوقّع'), findsNothing);
+    expect(find.byKey(_points), findsNothing);
+    expect(find.byKey(_reveal), findsOneWidget);
+  });
+
+  testWidgets('the button opens everyone predictions', (tester) async {
+    await _pumpMine(tester, calls: const <FixturePredictionDto>[_myCall]);
+
+    await tester.tap(find.byKey(_reveal));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+
+    expect(find.byType(FixturePredictionsBoardPage), findsOneWidget);
+  });
+
+  testWidgets('the points fit a 360px phone at text x2', (tester) async {
+    await _pumpMine(
+      tester,
+      calls: const <FixturePredictionDto>[_myCall],
+      score: _exact,
+      size: const Size(360, 6000),
+      textScale: 2,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(_points), findsOneWidget);
+  });
+
   testWidgets('the goals and cards show with their minutes, the ruled-out '
       'goal struck through, substitutions left out', (tester) async {
     await _pump(tester, _json(_story.toJson()));

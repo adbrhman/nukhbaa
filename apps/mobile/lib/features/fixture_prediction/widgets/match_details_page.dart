@@ -1,5 +1,7 @@
 library;
 
+import 'dart:async';
+
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,8 +15,13 @@ import '../../../core/error/error_presenter.dart';
 import '../../../core/format/timestamps.dart';
 import '../../../core/ui/score_pill.dart';
 import '../../../core/ui/team_logo.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../competition/team_identity.dart';
+import '../../history/my_fixture_scores_providers.dart';
+import '../../history/prediction_lookup_providers.dart';
 import '../match_details_providers.dart';
+import 'fixture_predictions_board_page.dart' show FixturePredictionsBoardPage;
+import 'fotmob_match_card.dart' show CallStrip, RevealPredictionsButton;
 
 /// The kinds of event the page shows; substitutions and other provider
 /// notes are left out, as on Sports Mole's match page.
@@ -77,7 +84,9 @@ List<MatchEventDto> inMatchTime(List<MatchEventDto> events) {
 /// around the final score, the half-time score, «انتهت», the ground and the
 /// referee, and under them the goals and cards in match time, each on its
 /// own side's half (script 120: doc). A goal the VAR ruled out shows too,
-/// struck through. Opened from a finished match's card.
+/// struck through. Opened from a finished match's card. Under the card: the
+/// viewer's own call and points, and the way to everyone's predictions
+/// (scr17, the owner's decision 7).
 class MatchDetailsPage extends ConsumerWidget {
   const MatchDetailsPage({
     super.key,
@@ -109,6 +118,25 @@ class MatchDetailsPage extends ConsumerWidget {
         for (final MatchEventDto event in loaded.events)
           if (shownEventKinds.contains(event.kind)) event,
     ]);
+    // The reads the match card already holds; the points are the server's.
+    // The strip waits for the calls, so a slow or failed read never says
+    // "you did not predict".
+    final AsyncValue<Map<String, FixturePredictionDto>> calls = ref.watch(
+      myFixturePredictionsByFixtureProvider,
+    );
+    final FixturePredictionDto? call = calls.value?[fixtureId];
+    final MyFixtureScoreDto? score = call == null
+        ? null
+        : ref.watch(
+            myFixtureScoresProvider.select(
+              (AsyncValue<Map<MyFixtureScoreKey, MyFixtureScoreDto>> rows) =>
+                  myFixtureScoreOf(rows.value, call),
+            ),
+          );
+    final bool graded =
+        score?.grade == 'exact_scoreline' ||
+        score?.grade == 'correct_outcome' ||
+        score?.grade == 'incorrect';
     return Scaffold(
       appBar: AppBar(title: const Text('تفاصيل المباراة')),
       body: RefreshIndicator(
@@ -123,6 +151,34 @@ class MatchDetailsPage extends ConsumerWidget {
               away: away,
               details: loaded,
               events: shown,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (calls.hasValue) ...<Widget>[
+              CallStrip(
+                fixtureId: fixtureId,
+                prediction: call,
+                grade: graded ? score?.grade : null,
+                points: graded ? score?.points : null,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            Center(
+              child: RevealPredictionsButton(
+                fixtureId: fixtureId,
+                matchSpoken:
+                    '${home.displayName} '
+                    '${AppLocalizations.of(context).versusShort} '
+                    '${away.displayName}',
+                onTap: () => unawaited(
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => FixturePredictionsBoardPage(
+                        kickoffAt: item.fixture.kickoffAt,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
             switch (details) {
               AsyncData<MatchDetailsDto>(:final value) =>
