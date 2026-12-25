@@ -1657,3 +1657,4 @@ packages/application/test/group/get_group_duel_standings_test.dart | analyze, im
 - 2026-12-25 [script adm09c] NKadm09c «مَن» في سجل التدقيق (أنت، اسم المشرف للمالك، أو معرّف مختصر)؛ عرض فقط، لا SQL | الملف: audit_log_section.dart | اختبار: audit_log_actor_test.dart | التالي: adm09d | لم يُدفع شيء | NKadm09c
 - 2026-12-25 [script adm09d] NKadm09d فحص أزرار 48 لصفحات الإدارة، وتكبير هدفي لمس صغيرين؛ عرض فقط، لا SQL | الملفات: owner_h2h_section.dart, new_players_section.dart | اختبار: tap_targets.dart واختبارات الصفحات | التالي: اكتملت الخطة | لم يُدفع شيء | NKadm09d
 - 2026-12-25 [script adm11] NKadm11 زر الرجوع يغلق التطبيق على أندرويد 16: تعطيل الرجوع الاستباقي في manifest بناء CI | الملف: build-verification.yml | التأكيد: تجربة APK على الهاتف | لم يُدفع شيء | NKadm11
+- 2026-12-25 [script scr00] NKscr00 خطة إعادة تصميم شاشات اللاعب تحل محل خطة الإدارة المكتملة؛ وثائق فقط | الملف: docs/handoff/screens-redesign-plan.md | اختبار: لا ينطبق | التالي: scr01 | NKscr00

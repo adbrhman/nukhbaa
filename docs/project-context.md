@@ -10634,7 +10634,7 @@ Owner decision: an admin without an owner seat does not see, in the admin lists,
 ### The admin panel's tabs replace the menu (adm02bb, 2026-12-24)
 
 Owner decision (2026-12-24), from the approved admin redesign
-(`docs/handoff/admin-redesign-plan.md`): the side menu and the phone drawer
+(that plan is finished and lives in git history): the side menu and the phone drawer
 are gone. `AdminHubScreen` draws four tabs, along the bottom of a phone
 (`AdminBottomBar`) and down the side of a wide screen (`AdminSideRail`):
 الرئيسية, المباريات, اللاعبون والدعم, then المالك for an owner seat or النظام
