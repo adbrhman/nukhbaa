@@ -509,125 +509,208 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
         _scope == LeaderboardScope.week &&
         (ref.watch(weekChampionsProvider).value?.champions.isNotEmpty ?? false);
 
-    final Widget content = SafeArea(
-      bottom: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final Widget title = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Row(
         children: <Widget>[
-          const SizedBox(height: AppSpacing.lg),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  // The one tab-title style (UI-20), in the page so the
-                  // champion's backdrop can run under it.
-                  child: Text(
-                    l10n.leaderboardsHeading,
-                    key: const Key('leaderboards.title'),
-                    textAlign: TextAlign.start,
-                    style: AppTabHeader.titleStyle(context),
-                  ),
-                ),
-                // On the Week tab the crown opens the weeks' record, while
-                // the week's celebration runs and after it (script 420e).
-                if (weekHasRecord)
-                  IconButton(
-                    key: const Key('leaderboards.weeks.record'),
-                    tooltip: l10n.weekChampionsRecordTitle,
-                    onPressed: () => _openWeekRecord(context),
-                    icon: const ChampionCrown(size: 24),
-                  )
-                // While the celebration runs, its own header links the
-                // record; afterwards this crown does.
-                else if (hasRecord && celebrating.isEmpty)
-                  IconButton(
-                    key: const Key('leaderboards.champions.record'),
-                    tooltip: l10n.championsRecordTitle,
-                    onPressed: () => _openRecord(context),
-                    icon: const ChampionCrown(size: 24),
-                  ),
-              ],
-            ),
-          ),
-          // NKfr01e: the friends tab starts at its own content.
-          if (_scope != LeaderboardScope.friends) ...<Widget>[
-            const SizedBox(height: 2),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Text(
-                subtitle,
-                key: const Key('leaderboards.subtitle'),
-                textAlign: TextAlign.start,
-                style: context.text.bodySmall?.copyWith(
-                  color: tokens.textMuted,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            // The door to the Hall of Fame: open to every player, always in view.
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: HallEntryCard(onTap: () => _openRecord(context)),
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ] else
-            const SizedBox(height: AppSpacing.md),
-          // What is ranked first, then which stretch of time.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: SegmentedPills(
-              keyPrefix: 'leaderboards.scope',
-              labels: <String>[
-                l10n.leaderboardScopeMonth,
-                l10n.leaderboardScopeDay,
-                l10n.leaderboardScopeWeek,
-                l10n.leaderboardScopeSeason,
-                l10n.leaderboardScopeFriends,
-              ],
-              selectedIndex: _scope.index,
-              onSelected: (index) =>
-                  setState(() => _scope = LeaderboardScope.values[index]),
-            ),
-          ),
-          // NKfr01f
-          if (_scope != LeaderboardScope.friends) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: _scope == LeaderboardScope.week
-                  ? WeekNavigator(
-                      week: _week,
-                      currentWeek: currentWeek,
-                      firstWeek: firstWeek,
-                      onSelected: (week) => setState(() => _week = week),
-                    )
-                  : _PeriodBar(
-                      label: period,
-                      onTap: _scope == LeaderboardScope.day ? _pickDay : null,
-                    ),
-            ),
-          ],
-          if (owner) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: _OwnerSearchField(
-                controller: _searchController,
-                onChanged: (value) => setState(() => _search = value),
-              ),
-            ),
-          ],
           Expanded(
-            child: owner
-                ? BoardSearchScope(
-                    query: foldBoardSearch(_search),
-                    child: board,
-                  )
-                : board,
+            // The one tab-title style (UI-20), in the page so the
+            // champion's backdrop can run under it.
+            child: Text(
+              l10n.leaderboardsHeading,
+              key: const Key('leaderboards.title'),
+              textAlign: TextAlign.start,
+              style: AppTabHeader.titleStyle(context),
+            ),
           ),
+          // On the Week tab the crown opens the weeks' record, while
+          // the week's celebration runs and after it (script 420e).
+          if (weekHasRecord)
+            IconButton(
+              key: const Key('leaderboards.weeks.record'),
+              tooltip: l10n.weekChampionsRecordTitle,
+              onPressed: () => _openWeekRecord(context),
+              icon: const ChampionCrown(size: 24),
+            )
+          // While the celebration runs, its own header links the
+          // record; afterwards this crown does.
+          else if (hasRecord && celebrating.isEmpty)
+            IconButton(
+              key: const Key('leaderboards.champions.record'),
+              tooltip: l10n.championsRecordTitle,
+              onPressed: () => _openRecord(context),
+              icon: const ChampionCrown(size: 24),
+            ),
         ],
       ),
+    );
+    final Widget pills = SegmentedPills(
+      keyPrefix: 'leaderboards.scope',
+      labels: <String>[
+        l10n.leaderboardScopeMonth,
+        l10n.leaderboardScopeDay,
+        l10n.leaderboardScopeWeek,
+        l10n.leaderboardScopeSeason,
+        l10n.leaderboardScopeFriends,
+      ],
+      selectedIndex: _scope.index,
+      onSelected: (index) =>
+          setState(() => _scope = LeaderboardScope.values[index]),
+    );
+    // NKscr03a: one scroll for the whole page. The head goes up with the
+    // finger, only the scope pills stay pinned. The friends tab keeps its own
+    // page scroll (NKpg01b), so it is not nested here.
+    final Widget content = SafeArea(
+      bottom: false,
+      child: _scope == LeaderboardScope.friends
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const SizedBox(height: AppSpacing.lg),
+                title,
+                const SizedBox(height: AppSpacing.md),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  child: pills,
+                ),
+                if (owner) ...<Widget>[
+                  const SizedBox(height: AppSpacing.sm),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    child: _OwnerSearchField(
+                      controller: _searchController,
+                      onChanged: (value) => setState(() => _search = value),
+                    ),
+                  ),
+                ],
+                Expanded(
+                  child: owner
+                      ? BoardSearchScope(
+                          query: foldBoardSearch(_search),
+                          child: board,
+                        )
+                      : board,
+                ),
+              ],
+            )
+          : NestedScrollView(
+              key: const Key('leaderboards.page.scroll'),
+              headerSliverBuilder:
+                  (BuildContext context, bool innerBoxIsScrolled) => <Widget>[
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          const SizedBox(height: AppSpacing.lg),
+                          title,
+                          // NKfr01e: the friends tab starts at its own content.
+                          if (_scope != LeaderboardScope.friends) ...<Widget>[
+                            const SizedBox(height: 2),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.lg,
+                              ),
+                              child: Text(
+                                subtitle,
+                                key: const Key('leaderboards.subtitle'),
+                                textAlign: TextAlign.start,
+                                style: context.text.bodySmall?.copyWith(
+                                  color: tokens.textMuted,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            // The door to the Hall of Fame: open to every player, always in view.
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.lg,
+                              ),
+                              child: HallEntryCard(
+                                onTap: () => _openRecord(context),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                          ] else
+                            const SizedBox(height: AppSpacing.md),
+                        ],
+                      ),
+                    ),
+                    // The absorber keeps the pinned row from hiding the top
+                    // of the body; the body leaves the same room for it.
+                    SliverOverlapAbsorber(
+                      handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
+                        context,
+                      ),
+                      sliver: SliverPersistentHeader(
+                        pinned: true,
+                        delegate: _PinnedPills(
+                          child: Container(
+                            key: const Key('leaderboards.scope.pinned'),
+                            color: tokens.background,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
+                            ),
+                            child: pills,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+              body: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  const SizedBox(height: _PinnedPills.height),
+                  // NKfr01f
+                  if (_scope != LeaderboardScope.friends) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                      ),
+                      child: _scope == LeaderboardScope.week
+                          ? WeekNavigator(
+                              week: _week,
+                              currentWeek: currentWeek,
+                              firstWeek: firstWeek,
+                              onSelected: (week) =>
+                                  setState(() => _week = week),
+                            )
+                          : _PeriodBar(
+                              label: period,
+                              onTap: _scope == LeaderboardScope.day
+                                  ? _pickDay
+                                  : null,
+                            ),
+                    ),
+                  ],
+                  if (owner) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                      ),
+                      child: _OwnerSearchField(
+                        controller: _searchController,
+                        onChanged: (value) => setState(() => _search = value),
+                      ),
+                    ),
+                  ],
+                  Expanded(
+                    child: owner
+                        ? BoardSearchScope(
+                            query: foldBoardSearch(_search),
+                            child: board,
+                          )
+                        : board,
+                  ),
+                ],
+              ),
+            ),
     );
     if (celebrating.isEmpty) return content;
     // Layer 1 of the celebration: the champion's faint picture behind the
@@ -649,6 +732,34 @@ class _ScopedLeaderboardState extends ConsumerState<_ScopedLeaderboard> {
       ],
     );
   }
+}
+
+/// The page's one pinned row (NKscr03a): the scope pills, kept in view
+/// while the head above them scrolls away.
+class _PinnedPills extends SliverPersistentHeaderDelegate {
+  const _PinnedPills({required this.child});
+
+  final Widget child;
+
+  /// The pills (48), their track's border (2) and the padding around them.
+  static const double height = 50 + 2 * AppSpacing.sm;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => SizedBox.expand(child: child);
+
+  @override
+  bool shouldRebuild(covariant _PinnedPills oldDelegate) =>
+      oldDelegate.child != child;
 }
 
 /// The owner's search box over the board below it: a name contains.
