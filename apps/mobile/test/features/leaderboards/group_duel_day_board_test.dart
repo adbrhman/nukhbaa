@@ -153,6 +153,8 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('duels.duel.u-1.result'))).data,
       'فاز Me',
     );
+    // Cards are parted by space, not by a line (scr19).
+    expect(find.byType(Divider), findsNothing);
   });
 
   testWidgets('a day not written yet says so in words', (tester) async {

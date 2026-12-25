@@ -92,6 +92,7 @@ class MySeasonsScreen extends ConsumerWidget implements NamedScreen {
         value: ref.watch(mySeasonRecordsProvider).whenData(rollUpSeasons),
         emptyMessage: l10n.mySeasonsEmpty,
         onRetry: () => ref.invalidate(mySeasonRecordsProvider),
+        spaced: true,
         itemBuilder: (context, total) => _SeasonTotalRow(total: total),
       ),
     );

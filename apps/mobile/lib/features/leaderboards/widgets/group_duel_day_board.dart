@@ -234,6 +234,7 @@ class GroupDuelDayBoard extends ConsumerWidget {
                   )
                 : AsyncListView<GroupDuelDayPairDto>(
                     key: Key('$k.list'),
+                    spaced: true,
                     value: dayRead.whenData(
                       (GroupDuelDayDto? d) => d?.duels ?? const [],
                     ),

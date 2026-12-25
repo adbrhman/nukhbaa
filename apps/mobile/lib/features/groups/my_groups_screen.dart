@@ -39,10 +39,11 @@ class MyGroupsScreen extends ConsumerWidget implements NamedScreen {
         value: myGroups.whenData((dto) => dto.groups),
         emptyMessage: l10n.myGroupsEmpty,
         onRetry: () => ref.invalidate(myGroupsProvider),
+        spaced: true,
         itemBuilder: (context, entry) => Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
-            vertical: AppSpacing.sm,
+            vertical: AppSpacing.xs,
           ),
           child: _GroupRow(entry: entry),
         ),

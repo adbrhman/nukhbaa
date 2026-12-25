@@ -35,6 +35,7 @@ class SeasonRecordScreen extends ConsumerWidget implements NamedScreen {
         value: ref.watch(mySeasonRecordsProvider),
         emptyMessage: l10n.seasonRecordEmpty,
         onRetry: () => ref.invalidate(mySeasonRecordsProvider),
+        spaced: true,
         itemBuilder: (context, record) => SeasonRecordRow(record: record),
       ),
     );
