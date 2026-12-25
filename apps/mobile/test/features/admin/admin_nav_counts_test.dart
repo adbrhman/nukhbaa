@@ -8,7 +8,9 @@ import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/design/app_tokens.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/core/ui/app_badge.dart';
 import 'package:mobile/features/admin/admin_hub_screen.dart';
 import 'package:mobile/features/admin/admin_nav_counts.dart';
 import 'package:mobile/features/admin/admin_providers.dart';
@@ -125,12 +127,23 @@ String? _tabCount(WidgetTester tester, String tab) {
   return tester.widget<Text>(label).data;
 }
 
+// NKadm09a_16
+/// The badge on the tab keyed [tab].
+Badge _tabBadge(WidgetTester tester, String tab) =>
+    tester.widget<Badge>(find.byKey(Key('admin.tabs.$tab.count')));
+
 /// Each tab's sum, then each section's own count in the tab's list.
 Future<void> _expectCounts(WidgetTester tester) async {
   expect(_tabCount(tester, 'home'), isNull);
   expect(_tabCount(tester, 'matches'), '2');
   expect(_tabCount(tester, 'players'), isNull);
   expect(_tabCount(tester, 'owner'), '3');
+  // NKadm09a_17: red is the critical errors' alone; the rest is neutral.
+  expect(_tabBadge(tester, 'owner').backgroundColor, AppTokens.dark.errorFill);
+  expect(
+    _tabBadge(tester, 'matches').backgroundColor,
+    AppTokens.dark.primaryText,
+  );
 
   // NKadm05ab_06: results are a segment of the matches page.
   await _tap(tester, 'admin.tabs.matches');
@@ -159,6 +172,18 @@ Future<void> _expectCounts(WidgetTester tester) async {
       reason: 'the count on ${section.name}',
     );
   }
+  // NKadm09a_18: the last list is the owner's, and its error row is red.
+  expect(
+    tester
+        .widget<AppBadge>(
+          find.descendant(
+            of: find.byKey(const Key('admin.tabMenu.section.errorLog')),
+            matching: find.byType(AppBadge),
+          ),
+        )
+        .tone,
+    AppBadgeTone.danger,
+  );
 }
 
 void main() {
