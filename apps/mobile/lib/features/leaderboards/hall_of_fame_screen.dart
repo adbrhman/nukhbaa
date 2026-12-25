@@ -111,6 +111,11 @@ class _HallBody extends StatelessWidget {
         ..add(_HolderRow(holder: hall.holders[i], rank: rank))
         ..add(const SizedBox(height: AppSpacing.sm));
     }
+    // NKscr09: the record of titles repeats the months above it while every
+    // champion holds one title. It shows only once someone holds two, so
+    // the names are not read twice.
+    final bool twoTitles = hall.holders.any((h) => h.count >= 2);
+
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
@@ -142,11 +147,12 @@ class _HallBody extends StatelessWidget {
             _MonthCard(champions: month),
             const SizedBox(height: AppSpacing.md),
           ],
-          _SectionHeader(
-            key: const Key('hall.section.titles'),
-            title: l10n.championsRecordTitle,
-          ),
-          ...holderRows,
+          if (twoTitles)
+            _SectionHeader(
+              key: const Key('hall.section.titles'),
+              title: l10n.championsRecordTitle,
+            ),
+          if (twoTitles) ...holderRows,
           if (hall.records.isNotEmpty) ...<Widget>[
             _SectionHeader(
               key: const Key('hall.section.records'),
@@ -732,64 +738,43 @@ class _LegendCard extends ConsumerWidget {
       for (final HallRecordKind kind in legend.records)
         l10n.hallLegendReasonRecord(_recordLabel(l10n, kind)),
     ];
+    // NKscr09: a brief card -- the name and how many numbers it holds.
     return Container(
       key: Key('hall.legend.${legend.holder.userId}'),
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: AppRadius.brCardLarge,
         border: Border.all(color: t.gold.withValues(alpha: 0.6)),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           ChampionFramedPhoto(
             displayName: latest.displayName,
             bytes: championPhotoBytes(ref, latest),
-            size: 56,
+            size: 40,
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  latest.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.titleMedium?.copyWith(
-                    color: t.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                for (final String reason in reasons)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Icon(
-                            Icons.workspace_premium,
-                            size: 16,
-                            color: t.gold,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: Text(
-                            reason,
-                            style: context.text.bodySmall?.copyWith(
-                              color: t.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+            child: Text(
+              latest.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.titleSmall?.copyWith(
+                color: t.textPrimary,
+                fontWeight: FontWeight.w800,
+              ),
             ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Text(
+            'أرقام: ${reasons.length}',
+            key: Key('hall.legend.${legend.holder.userId}.count'),
+            maxLines: 1,
+            style: context.text.labelMedium?.copyWith(color: t.textSecondary),
           ),
         ],
       ),
