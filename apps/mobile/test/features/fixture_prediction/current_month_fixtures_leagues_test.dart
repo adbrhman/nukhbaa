@@ -101,6 +101,9 @@ void main() {
       ],
       predicted: <String>['f-3'],
     );
+    // NKscr07b: both leagues wait for a prediction, so both open; close them.
+    await tester.tap(find.byKey(const Key('currentMonthFixtures.leagues.all')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Premier League'), findsOneWidget);
     expect(find.text('Serie A'), findsOneWidget);
@@ -181,7 +184,9 @@ void main() {
           .data,
       '1/2',
     );
-    expect(find.byKey(const ValueKey<String>('f-1')), findsNothing);
+    // NKscr07b: only the league still waiting for a prediction is open.
+    expect(find.byKey(const ValueKey<String>('f-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('f-2')), findsNothing);
 
     await tester.tap(all);
     await tester.pumpAndSettle();
@@ -218,6 +223,9 @@ void main() {
     await _pump(tester, <CurrentMonthFixtureItemDto>[
       for (int i = 0; i < names.length; i++) _item('n-$i', names[i], at),
     ]);
+    // NKscr07b: all wait for a prediction, so all open; close them first.
+    await tester.tap(find.byKey(const Key('currentMonthFixtures.leagues.all')));
+    await tester.pumpAndSettle();
 
     for (int i = 0; i < names.length; i++) {
       final Finder header = find.byKey(Key('currentMonthFixtures.league.$i'));

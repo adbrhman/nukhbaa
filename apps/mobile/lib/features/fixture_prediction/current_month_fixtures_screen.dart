@@ -86,6 +86,10 @@ class _CurrentMonthFixturesScreenState
   /// (script 301); a league he never touched follows the default.
   final Map<String, bool> _leagueOpen = <String, bool>{};
 
+  /// NKscr07b: what each league opened as, fixed once the predictions are
+  /// read, so saving the last one does not close the card under the finger.
+  final Map<String, bool> _autoOpen = <String, bool>{};
+
   /// Re-evaluates every clock-derived state on the screen once a minute.
   ///
   /// Kickoff passing changes nothing in the feed, so nothing rebuilt the
@@ -398,9 +402,34 @@ class _CurrentMonthFixturesScreenState
                       const <FixturePredictionDto>[])
                 p.fixtureId,
             };
-            // One league, or the live filter: nothing to choose, all open.
-            final bool openByDefault = liveOnly || groups.length == 1;
-            bool isOpen(_LeagueGroup g) => _leagueOpen[g.name] ?? openByDefault;
+            // NKscr07b: a league opens by itself when it holds a match
+            // that has not started and the player has not predicted. With none
+            // like that, every league opens; one league, or the live filter,
+            // opens all as before. The player's own choice still wins.
+            final bool predictionsRead = ref
+                .watch(myFixturePredictionsProvider)
+                .hasValue;
+            bool waits(CurrentMonthFixtureItemDto i) {
+              final DateTime? kickoff = DateTime.tryParse(
+                i.fixture.kickoffAt ?? '',
+              );
+              final bool started =
+                  kickoff != null && DateTime.now().isAfter(kickoff);
+              return !started && !predicted.contains(i.fixture.fixtureId);
+            }
+
+            final bool noneWaits = !groups.any((g) => g.items.any(waits));
+            bool isOpen(_LeagueGroup g) {
+              final bool? chosen = _leagueOpen[g.name];
+              if (chosen != null) return chosen;
+              if (liveOnly || groups.length == 1) return true;
+              final String key = '$day|${g.name}';
+              final bool auto =
+                  _autoOpen[key] ?? (noneWaits || g.items.any(waits));
+              if (predictionsRead) _autoOpen[key] = auto;
+              return auto;
+            }
+
             // NK302_02 script 302: «الكل» opens every league at once,
             // and closes them all once every one is open.
             final bool allOpen = groups.every(isOpen);
