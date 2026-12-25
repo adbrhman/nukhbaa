@@ -148,15 +148,6 @@
       }
     }
   },
-  "historySubmittedAt": "Predicted · {moment}",
-  "@historySubmittedAt": {
-    "description": "My predictions card: when the forecast was submitted, local day and time.",
-    "placeholders": {
-      "moment": {
-        "type": "String"
-      }
-    }
-  },
   "historyStatusUpcoming": "Not started",
   "historyGradeExact": "Exact score",
   "historyGradeOutcome": "Right outcome, wrong score",

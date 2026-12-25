@@ -42,9 +42,10 @@ Map<String, Object?> _prediction(String participantId, String name) =>
 /// clap from someone else) and sara's (nothing, until the viewer reacts:
 /// [mine]).
 final class _Server {
-  _Server({required this.kickoffAt, this.mine});
+  _Server({required this.kickoffAt, this.mine, this.khaledMine = false});
 
   final String kickoffAt;
+  final bool khaledMine;
   String? mine;
 
   Future<http.Response> handle(http.Request request) async {
@@ -90,9 +91,10 @@ final class _Server {
         return okJsonObject(
           PredictionReactionsDto(
             reactions: <PredictionReactionTallyDto>[
-              const PredictionReactionTallyDto(
+              PredictionReactionTallyDto(
                 participantId: 'p-khaled',
-                counts: <String, int>{'clap': 1},
+                counts: const <String, int>{'clap': 1},
+                mine: khaledMine ? 'clap' : null,
               ),
               if (mine != null)
                 PredictionReactionTallyDto(
@@ -110,12 +112,20 @@ final class _Server {
   }
 }
 
-Future<_Server> _pump(WidgetTester tester, {String? mine}) async {
+Future<_Server> _pump(
+  WidgetTester tester, {
+  String? mine,
+  bool khaledMine = false,
+}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
   final String kickoffAt = _minutesAgo(10);
-  final _Server server = _Server(kickoffAt: kickoffAt, mine: mine);
+  final _Server server = _Server(
+    kickoffAt: kickoffAt,
+    mine: mine,
+    khaledMine: khaledMine,
+  );
   final harness = buildCurrentMonthFixturesHarness(server.handle);
   addTearDown(harness.dispose);
   await tester.pumpWidget(
@@ -178,6 +188,18 @@ void main() {
       find.byKey(const Key('fixturePredictions.reactions.f-1.p-sara')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('no icon once the viewer has reacted that day', (tester) async {
+    await _pump(tester, khaledMine: true);
+
+    expect(_reactable('p-sara'), findsNothing);
+    // The cell still opens the reactions.
+    await tester.tap(
+      find.byKey(const Key('fixturePredictions.cell.f-1.p-sara')),
+    );
+    await _frames(tester);
+    expect(find.byKey(const Key('reactionSheet')), findsOneWidget);
   });
 
   testWidgets('no line once the viewer has reacted that day', (tester) async {

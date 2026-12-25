@@ -348,11 +348,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String historySubmittedAt(String moment) {
-    return 'Predicted · $moment';
-  }
-
-  @override
   String get historyStatusUpcoming => 'Not started';
 
   @override

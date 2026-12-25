@@ -32,8 +32,8 @@ import 'prediction_lookup_providers.dart';
 /// predictions in `prediction_history_screen.dart`" — the app has not
 /// launched yet, so there was no external history to preserve).
 ///
-/// Each card shows the fixture's kickoff, the forecast scoreline, when it
-/// was submitted, and one labelled status: the server's verdict and points
+/// Each card shows the fixture's kickoff, the forecast scoreline and one
+/// labelled status: the server's verdict and points
 /// once [myFixtureScoresProvider] resolves a grade, otherwise where the
 /// fixture stands against its kickoff (not started / live / awaiting).
 ///
@@ -167,9 +167,9 @@ class _PredictionHistoryScreenState
 /// earlier month. A still-loading read falls back to the bare call and no
 /// kickoff line rather than a broken card.
 ///
-/// Kickoff and submission are two separate, labelled lines: the card used
-/// to show only the submission instant at the top, where it read like the
-/// match time. The verdict and points come from [myFixtureScoresProvider]
+/// The only time on the card is the labelled kickoff (the submission time
+/// left it, the owner's decision 6). The verdict and points come from
+/// [myFixtureScoresProvider]
 /// (server-computed; the client derives no point). No row yet, a
 /// still-loading read, or any read error all degrade the same way: no
 /// verdict, only the kickoff-relative status.
@@ -235,8 +235,7 @@ class _FixturePredictionCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             // Reading order: when it kicks off and how it went (the verdict,
-            // with its points) on the first line, the call itself below,
-            // and when it was made last, as the least needed detail.
+            // with its points) on the first line, the call itself below.
             if (kickoffAt != null || status != null) ...<Widget>[
               // A Wrap, not a Row: at large text the status badge moves under
               // the kickoff instead of overflowing beside it (UI-36).
@@ -302,14 +301,6 @@ class _FixturePredictionCard extends ConsumerWidget {
                   ),
                 ),
             ],
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l10n.historySubmittedAt(
-                formatDayAndTime(context, prediction.submittedAt),
-              ),
-              key: Key('history.submittedAt.${prediction.id}'),
-              style: metaStyle,
-            ),
           ],
         ),
       ),

@@ -352,11 +352,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String historySubmittedAt(String moment) {
-    return 'تم التوقع · $moment';
-  }
-
-  @override
   String get historyStatusUpcoming => 'لم تبدأ';
 
   @override

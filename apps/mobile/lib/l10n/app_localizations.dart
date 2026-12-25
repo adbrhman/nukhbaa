@@ -668,12 +668,6 @@ abstract class AppLocalizations {
   /// **'Kickoff · {moment}'**
   String historyKickoffAt(String moment);
 
-  /// My predictions card: when the forecast was submitted, local day and time.
-  ///
-  /// In en, this message translates to:
-  /// **'Predicted · {moment}'**
-  String historySubmittedAt(String moment);
-
   /// No description provided for @historyStatusUpcoming.
   ///
   /// In en, this message translates to:

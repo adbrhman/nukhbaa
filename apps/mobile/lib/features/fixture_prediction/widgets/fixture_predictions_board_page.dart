@@ -16,9 +16,9 @@
 ///
 /// Tapping a prediction opens its reactions (migration 0094): anyone
 /// else's can be reacted to; the viewer's own shows what it received.
-/// Another player's prediction with none yet carries a faint reaction icon,
-/// and a line above the table says so until the viewer's first reaction of
-/// the day.
+/// Until the viewer's first reaction of the day, another player's prediction
+/// with none yet carries a faint reaction icon and a line above the table
+/// says so (the owner's decision 8).
 ///
 /// Admins also see each match's hero of the day (decided 2026-10-07): the
 /// one player who alone called its exact score, named above the table and
@@ -558,7 +558,12 @@ class _FixturePredictionsBoardPageState
                 if (message != null)
                   SliverFillRemaining(hasScrollBody: false, child: message)
                 else
-                  _Board(columns: columns, players: players, heroes: heroes),
+                  _Board(
+                    columns: columns,
+                    players: players,
+                    heroes: heroes,
+                    invites: showReactHint,
+                  ),
               ],
             ),
           ),
@@ -588,10 +593,14 @@ class _Board extends StatefulWidget {
     required this.columns,
     required this.players,
     required this.heroes,
+    required this.invites,
   });
 
   final List<_Column> columns;
   final List<_Player> players;
+
+  /// Whether other players' unreacted cells carry the faint reaction icon.
+  final bool invites;
 
   /// Each match's hero of the day, by fixture id: every one for an admin,
   /// the viewer's own for a player.
@@ -720,6 +729,7 @@ class _BoardState extends State<_Board> {
                                 _PredictionCell(
                                   column: column,
                                   player: player,
+                                  invites: widget.invites,
                                   hero:
                                       heroes[column.fixture.fixtureId]
                                               ?.participantId ==
@@ -1024,11 +1034,13 @@ class _PredictionCell extends StatelessWidget {
   const _PredictionCell({
     required this.column,
     required this.player,
+    required this.invites,
     this.hero,
   });
 
   final _Column column;
   final _Player player;
+  final bool invites;
 
   /// Set on the hero of the day's cell, for an admin or the hero himself.
   final DayHero? hero;
@@ -1111,7 +1123,7 @@ class _PredictionCell extends StatelessWidget {
                       tally: tally,
                     )
                   // Shows that the cell can be tapped to react.
-                  else if (!player.isMine)
+                  else if (invites && !player.isMine)
                     Icon(
                       Icons.add_reaction_outlined,
                       key: Key(

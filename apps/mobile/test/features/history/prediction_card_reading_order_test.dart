@@ -1,7 +1,7 @@
 /// A prediction card's reading order and how it reads aloud, through the
 /// real [PredictionHistoryScreen]: the verdict (here "not started") sits on
-/// the card's first line beside the kickoff, the call itself below it, and
-/// when it was made last; the whole card is one spoken node.
+/// the card's first line beside the kickoff and the call itself below it, with
+/// no submission time; the whole card is one spoken node.
 library;
 
 import 'package:contracts/contracts.dart';
@@ -16,7 +16,7 @@ import '../../support/current_month_fixtures_harness.dart' as cm;
 import '../../support/prediction_harness.dart' as ph;
 
 void main() {
-  testWidgets('verdict first, the call next, when it was made last', (
+  testWidgets('verdict first, the call next, no submission time', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2340);
@@ -64,14 +64,13 @@ void main() {
       final String id = ph.storedFixturePrediction.id;
       final Finder verdict = find.text(l10n.historyStatusUpcoming);
       final Finder call = find.byKey(Key('history.score.$id.$fixtureId'));
-      final Finder madeAt = find.byKey(Key('history.submittedAt.$id'));
       double top(Finder finder) => tester.getTopLeft(finder).dy;
 
       expect(verdict, findsOneWidget);
       expect(top(verdict), lessThan(top(call)), reason: 'the verdict leads');
-      expect(top(call), lessThan(top(madeAt)));
+      expect(find.byKey(Key('history.submittedAt.$id')), findsNothing);
       expect(
-        tester.getSemantics(madeAt).id,
+        tester.getSemantics(verdict).id,
         tester.getSemantics(call).id,
         reason: 'the card is one node, read as one sentence',
       );

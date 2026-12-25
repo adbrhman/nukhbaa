@@ -95,7 +95,6 @@
   "visibilityPrivate": "خاص",
   "predictionHistoryEmpty": "لم تقدّم أي توقعات بعد.",
   "historyKickoffAt": "موعد المباراة · {moment}",
-  "historySubmittedAt": "تم التوقع · {moment}",
   "historyStatusUpcoming": "لم تبدأ",
   "historyGradeExact": "أصبت النتيجة",
   "historyGradeOutcome": "أصبت الاتجاه لا النتيجة",
