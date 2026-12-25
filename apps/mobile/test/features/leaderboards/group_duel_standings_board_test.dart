@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/features/leaderboards/group_duel_texts.dart';
 import 'package:mobile/features/leaderboards/widgets/group_duel_standings_board.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
@@ -229,6 +230,12 @@ Future<void> _pump(
 }
 
 void main() {
+  test('the counted day follows the cycle length (scr18)', () {
+    expect(groupDuelCycleLine(1, 0, 2), 'الدورة 1 · 0 من يومين');
+    expect(groupDuelCycleLine(1, 1, 4), 'الدورة 1 · 1 من 4 أيام');
+    expect(groupDuelCycleLine(1, 8, 11), 'الدورة 1 · 8 من 11 يوماً');
+  });
+
   testWidgets('the lines the server counted are drawn as they came', (
     tester,
   ) async {
@@ -238,7 +245,7 @@ void main() {
     expect(server.paths, contains('/groups/g-1/duels-standings'));
     expect(
       tester.widget<Text>(find.byKey(const Key('duels.cycle'))).data,
-      'الدورة 2 · 1 من 4 يوم',
+      'الدورة 2 · 1 من 4 أيام',
     );
     expect(find.text('Friend'), findsOneWidget);
     expect(find.text('Me'), findsOneWidget);

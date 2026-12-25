@@ -437,7 +437,7 @@
   "myBadges": "شاراتي",
   "accountBadgesSubtitle": "ما حصلت عليه وما ينتظرك",
   "badgeWallSummary": "{held} من {total} شارات",
-  "badgeWallProgress": "{current} / {target}",
+  "badgeWallProgress": "\u200E{current} / {target}",
   "badgeWallUnlockedOn": "حصلت عليها في {date}",
   "badgeWallHeld": "حصلت عليها",
   "badgeWallFirstPredictionName": "التوقّع الأول",

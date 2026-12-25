@@ -26,7 +26,15 @@ const String groupDuelStandingsNone =
 
 /// The line above the standings, saying which cycle and how far it has come.
 String groupDuelCycleLine(int cycleNo, int settledDays, int daysInCycle) =>
-    'الدورة $cycleNo · $settledDays من $daysInCycle يوم';
+    'الدورة $cycleNo · $settledDays من ${_daysCounted(daysInCycle)}';
+
+/// «4 أيام», «11 يوماً»: the counted noun follows the number (scr18).
+String _daysCounted(int days) {
+  if (days == 2) return 'يومين';
+  final int tail = days % 100;
+  if (tail >= 3 && tail <= 10) return '$days أيام';
+  return tail >= 11 ? '$days يوماً' : '$days يوم';
+}
 
 /// What the standings say while every day of the cycle is settled.
 const String groupDuelCycleComplete = 'اكتملت الدورة.';

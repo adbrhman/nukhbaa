@@ -132,6 +132,8 @@ void main() {
       _textOf(tester, 'badges.progress.predictions_25'),
       ar.badgeWallProgress(7, 25),
     );
+    // The mark keeps "7 / 25" in that order inside Arabic text (scr18).
+    expect(ar.badgeWallProgress(7, 25), '\u200E7 / 25');
     expect(
       find.byKey(const Key('badges.unlocked.predictions_25')),
       findsNothing,

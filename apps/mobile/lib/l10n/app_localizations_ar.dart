@@ -1459,7 +1459,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String badgeWallProgress(int current, int target) {
-    return '$current / $target';
+    return '‎$current / $target';
   }
 
   @override
