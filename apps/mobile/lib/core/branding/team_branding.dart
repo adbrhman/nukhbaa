@@ -47,6 +47,12 @@ TeamBranding brandingForTeam(String teamName) {
   );
 }
 
+/// [word] past a leading "ال", when two letters or more are left: nearly
+/// every Arabic club starts with the article, so "الجزيرة" and "الظفرة" both
+/// drew "ال" and "الوحدة الإماراتي" drew two alefs.
+String _withoutArticle(String word) =>
+    word.length > 3 && word.startsWith('ال') ? word.substring(2) : word;
+
 /// The 1-2 letter fallback "logo" shown when no crest asset exists — mirrors
 /// the legacy `renderLogo` letter fallback. Single-word names (most national
 /// teams) yield the first two characters; multi-word club names yield the
@@ -56,6 +62,7 @@ String teamInitials(String teamName) {
       .trim()
       .split(RegExp(r'\s+'))
       .where((w) => w.isNotEmpty)
+      .map(_withoutArticle)
       .toList();
   if (words.isEmpty) return '?';
   if (words.length == 1) {

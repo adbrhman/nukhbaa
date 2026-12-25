@@ -55,6 +55,20 @@ void main() {
       expect(teamInitials('X'), 'X');
     });
 
+    test('an Arabic single word skips the article', () {
+      expect(teamInitials('الجزيرة'), 'جز');
+      expect(teamInitials('الظفرة'), 'ظف');
+    });
+
+    test('the article is skipped in each word of an Arabic name', () {
+      expect(teamInitials('الوحدة الإماراتي'), 'وإ');
+      expect(teamInitials('شباب الأهلي'), 'شأ');
+    });
+
+    test('a short word that starts like the article is kept', () {
+      expect(teamInitials('الم'), 'ال');
+    });
+
     test('blank/whitespace-only name -> "?"', () {
       expect(teamInitials('   '), '?');
     });
