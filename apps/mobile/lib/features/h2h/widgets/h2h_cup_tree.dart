@@ -250,9 +250,28 @@ class _PathTab extends StatelessWidget {
   }
 }
 
+/// The round being played, by the server's own phases (NKscr06b): the one
+/// with a pair in play, else the first with a pair not yet decided, else
+/// the last.
+int h2hCupCurrentStageIndex(H2hCupBoardPathDto path) {
+  int live = -1;
+  int pending = -1;
+  for (int i = 0; i < path.stages.length; i++) {
+    final H2hCupBoardStageDto s = path.stages[i];
+    if (s.pairs.isEmpty) continue;
+    if (live < 0 && s.phase == 'live') live = i;
+    if (pending < 0 && s.phase != 'settled') pending = i;
+  }
+  if (live >= 0) return live;
+  if (pending >= 0) return pending;
+  return path.stages.isEmpty ? 0 : path.stages.length - 1;
+}
+
 /// الشجرة: عمود لكل مرحلة، ثم عمود البطل، بينها خطوط وصل قصيرة. أول عمود على
 /// حافة البداية، فيكون نصف النهائي على اليمين في الواجهة العربية.
-class _TreeCard extends StatelessWidget {
+/// The tree card (NKscr06b): a state, so it holds the scroll that opens
+/// on the round the cup is at.
+class _TreeCard extends StatefulWidget {
   const _TreeCard({
     required this.path,
     required this.open,
@@ -262,6 +281,65 @@ class _TreeCard extends StatelessWidget {
   final H2hCupBoardPathDto path;
   final ({int stage, int slot})? open;
   final void Function(int stage, int slot) onToggle;
+
+  @override
+  State<_TreeCard> createState() => _TreeCardState();
+}
+
+class _TreeCardState extends State<_TreeCard> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _toCurrent());
+  }
+
+  @override
+  void didUpdateWidget(covariant _TreeCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.path.place != widget.path.place) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toCurrent());
+    }
+  }
+
+  /// Scrolls the wide tree so the round being played is in view.
+  void _toCurrent() {
+    if (!_scroll.hasClients) return;
+    final int at = h2hCupCurrentStageIndex(widget.path);
+    final double max = _scroll.position.maxScrollExtent;
+    // 10 is the connector's width. Offset 0 is the first stage's edge.
+    final double want = at * (_wideStageWidth + 10);
+    _scroll.jumpTo(want > max ? max : want);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _TreeCardBody(
+    path: widget.path,
+    open: widget.open,
+    onToggle: widget.onToggle,
+    scroll: _scroll,
+  );
+}
+
+class _TreeCardBody extends StatelessWidget {
+  const _TreeCardBody({
+    required this.path,
+    required this.open,
+    required this.onToggle,
+    required this.scroll,
+  });
+
+  final H2hCupBoardPathDto path;
+  final ({int stage, int slot})? open;
+  final void Function(int stage, int slot) onToggle;
+  final ScrollController scroll;
 
   @override
   Widget build(BuildContext context) {
@@ -304,6 +382,7 @@ class _TreeCard extends StatelessWidget {
       child: wide
           ? SingleChildScrollView(
               key: const Key('h2h.cupTree.scroll'),
+              controller: scroll,
               scrollDirection: Axis.horizontal,
               child: row,
             )

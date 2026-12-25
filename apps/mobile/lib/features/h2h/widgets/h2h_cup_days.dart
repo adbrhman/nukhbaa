@@ -355,7 +355,9 @@ class _DayPlayerName extends StatelessWidget {
     final AppTokens t = context.tokens;
     final bool won = h2hCupPairWon(pair, player);
     final bool lost = pair.decided && !won;
-    return Text(
+    // NKscr06b: the winner carries the tree's own green dot, not a heavier
+    // line alone; a screen reader hears «تأهل».
+    final Widget name = Text(
       h2hCupNameOf(player),
       key: Key(keyName),
       maxLines: 2,
@@ -366,8 +368,32 @@ class _DayPlayerName extends StatelessWidget {
         fontWeight: won || player.isMe ? FontWeight.w800 : FontWeight.w600,
       ),
     );
+    if (!won) return name;
+    return Semantics(
+      label: 'تأهل',
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (alignEnd) _dot(keyName, t),
+            if (alignEnd) const SizedBox(width: AppSpacing.xs),
+            Flexible(child: name),
+            if (!alignEnd) const SizedBox(width: AppSpacing.xs),
+            if (!alignEnd) _dot(keyName, t),
+          ],
+        ),
+      ),
+    );
   }
 }
+
+/// The winner's dot: the tree's own green (NKscr06b).
+Widget _dot(String keyName, AppTokens t) => Container(
+  key: Key('$keyName.winner'),
+  width: 8,
+  height: 8,
+  decoration: BoxDecoration(shape: BoxShape.circle, color: t.success),
+);
 
 /// وسط الصف: نقاط الزوج من الخادم أو «ضد» حين لا تصل، وتحتها حال الزوج.
 class _DayPairMiddle extends StatelessWidget {
