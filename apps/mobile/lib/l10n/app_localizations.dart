@@ -2292,6 +2292,54 @@ abstract class AppLocalizations {
   /// **'My record'**
   String get accountRecordsSection;
 
+  /// No description provided for @accountGroupsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get accountGroupsSection;
+
+  /// No description provided for @accountPrivacySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get accountPrivacySection;
+
+  /// No description provided for @accountBlockedPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked players'**
+  String get accountBlockedPlayers;
+
+  /// No description provided for @accountPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get accountPrivacyPolicy;
+
+  /// No description provided for @accountPrivacyOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy options'**
+  String get accountPrivacyOptions;
+
+  /// No description provided for @accountPrivacyOptionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your choice about advertising messages'**
+  String get accountPrivacyOptionsSubtitle;
+
+  /// No description provided for @accountManageSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountManageSection;
+
+  /// No description provided for @accountDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get accountDeleteAccount;
+
   /// No description provided for @accountStatPoints.
   ///
   /// In en, this message translates to:

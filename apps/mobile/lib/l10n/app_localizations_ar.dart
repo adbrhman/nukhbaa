@@ -323,8 +323,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get roundKingLabel => 'ملك الجولة';
 
   @override
-  String get groupLeaderboardEmpty =>
-      'لم ينضم أي عضو من هذه المجموعة للموسم بعد.';
+  String get groupLeaderboardEmpty => 'لم ينضم أي عضو من هذه الشلة للموسم بعد.';
 
   @override
   String get groupLeaderboardSelectSeasonTitle => 'اختر الموسم';
@@ -848,10 +847,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get myActiveSeasonsEmpty => 'لا مواسم نشطة لك حاليًا.';
 
   @override
-  String get myGroups => 'مجموعاتي';
+  String get myGroups => 'شلاتي';
 
   @override
-  String get myGroupsEmpty => 'لم تنضم إلى أي مجموعة بعد.';
+  String get myGroupsEmpty => 'لم تنضم إلى أي شلة بعد.';
 
   @override
   String get groupRoleOwner => 'مالك';
@@ -893,7 +892,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get joinGroupButton => 'انضمام';
 
   @override
-  String get groupCreatedTitle => 'تم إنشاء المجموعة';
+  String get groupCreatedTitle => 'تم إنشاء الشلة';
 
   @override
   String get groupInviteCodeHint => 'شارك هذا الرمز مع من تريد دعوته للانضمام';
@@ -950,7 +949,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notificationRoundScored => 'تم تسجيل نتيجة جولة توقعتها';
 
   @override
-  String get notificationGroupMemberJoined => 'انضم شخص إلى مجموعتك';
+  String get notificationGroupMemberJoined => 'انضم شخص إلى شلتك';
 
   @override
   String get notificationReactionReceived => 'تلقيت تفاعلاً';
@@ -1273,6 +1272,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get accountRecordsSection => 'سجلي';
+
+  @override
+  String get accountGroupsSection => 'الشلة';
+
+  @override
+  String get accountPrivacySection => 'الخصوصية';
+
+  @override
+  String get accountBlockedPlayers => 'اللاعبون المحظورون';
+
+  @override
+  String get accountPrivacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get accountPrivacyOptions => 'خيارات الخصوصية';
+
+  @override
+  String get accountPrivacyOptionsSubtitle =>
+      'تغيير اختيارك بشأن رسائل الإعلانات';
+
+  @override
+  String get accountManageSection => 'الحساب';
+
+  @override
+  String get accountDeleteAccount => 'حذف الحساب';
 
   @override
   String get accountStatPoints => 'النقاط';

@@ -1267,6 +1267,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountRecordsSection => 'My record';
 
   @override
+  String get accountGroupsSection => 'Groups';
+
+  @override
+  String get accountPrivacySection => 'Privacy';
+
+  @override
+  String get accountBlockedPlayers => 'Blocked players';
+
+  @override
+  String get accountPrivacyPolicy => 'Privacy policy';
+
+  @override
+  String get accountPrivacyOptions => 'Privacy options';
+
+  @override
+  String get accountPrivacyOptionsSubtitle =>
+      'Change your choice about advertising messages';
+
+  @override
+  String get accountManageSection => 'Account';
+
+  @override
+  String get accountDeleteAccount => 'Delete account';
+
+  @override
   String get accountStatPoints => 'Points';
 
   @override

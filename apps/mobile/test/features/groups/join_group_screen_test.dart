@@ -59,7 +59,7 @@ void main() {
     final Text error = tester.widget<Text>(
       find.byKey(const Key('joinGroup.error')),
     );
-    expect(error.data, contains('لا توجد مجموعة بهذا الرمز'));
+    expect(error.data, contains('لا توجد شلة بهذا الرمز'));
     expect(error.data, isNot(contains('group.invite_invalid')));
   });
 

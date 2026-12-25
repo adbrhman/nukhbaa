@@ -140,10 +140,10 @@ abstract final class ErrorPresenter {
         return 'محاولات كثيرة خلال وقت قصير. انتظر دقيقة ثم حاول مجدداً.';
       case 'group.invite_code_empty':
       case 'group.invite_code_malformed':
-        return 'رمز المجموعة 10 أحرف وأرقام إنجليزية. تأكد منه وحاول مجدداً.';
+        return 'رمز الشلة 10 أحرف وأرقام إنجليزية. تأكد منه وحاول مجدداً.';
       case 'group.invite_invalid':
-        return 'لا توجد مجموعة بهذا الرمز. تأكد منه أو اطلب رمزاً جديداً من '
-            'صاحب المجموعة.';
+        return 'لا توجد شلة بهذا الرمز. تأكد منه أو اطلب رمزاً جديداً من '
+            'صاحب الشلة.';
     }
 
     return switch (error.kind) {

@@ -100,25 +100,12 @@ class AccountSettingsScreen extends StatelessWidget implements NamedScreen {
                       title: l10n.accountRules,
                       onTap: () => open(const RulesScreen()),
                     ),
-                    AccountMenuRow(
-                      key: const Key('account.blocked'),
-                      icon: Icons.block_outlined,
-                      title: 'اللاعبون المحظورون',
-                      onTap: () => open(const BlockedPlayersScreen()),
-                    ),
-                    AccountMenuRow(
-                      key: const Key('account.privacy'),
-                      icon: Icons.privacy_tip_outlined,
-                      title: 'سياسة الخصوصية',
-                      onTap: () => unawaited(
-                        ProviderScope.containerOf(context, listen: false).read(
-                          legalLinkOpenerProvider,
-                        )(Uri.parse(privacyPolicyUrl)),
-                      ),
-                    ),
                   ],
                 ),
-                _PrivacyOptionsSection(
+                const SizedBox(height: AppSpacing.xl),
+                _PrivacySection(
+                  key: const Key('accountSettings.privacy'),
+                  onOpenBlocked: () => open(const BlockedPlayersScreen()),
                   check: checkPrivacyOptions,
                   open: openPrivacyOptions,
                 ),
@@ -141,7 +128,7 @@ class AccountSettingsScreen extends StatelessWidget implements NamedScreen {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.xl),
-                AccountSectionTitle(l10n.myGroups),
+                AccountSectionTitle(l10n.accountGroupsSection),
                 AccountMenuCard(
                   children: <Widget>[
                     AccountMenuRow(
@@ -167,13 +154,13 @@ class AccountSettingsScreen extends StatelessWidget implements NamedScreen {
                 // Google Play asks that an account can be deleted from the
                 // app (audit M-05, script 114).
                 const SizedBox(height: AppSpacing.xl),
-                const AccountSectionTitle('الحساب'),
+                AccountSectionTitle(l10n.accountManageSection),
                 AccountMenuCard(
                   children: <Widget>[
                     AccountMenuRow(
                       key: const Key('account.deleteAccount'),
                       icon: Icons.delete_forever_outlined,
-                      title: 'حذف الحساب',
+                      title: l10n.accountDeleteAccount,
                       onTap: () => open(const DeleteAccountScreen()),
                     ),
                   ],
@@ -187,20 +174,27 @@ class AccountSettingsScreen extends StatelessWidget implements NamedScreen {
   }
 }
 
-/// The privacy options row (script 07b): shown only where the SDK says the
-/// player must be able to open the consent choices again.
-class _PrivacyOptionsSection extends StatefulWidget {
-  const _PrivacyOptionsSection({this.check, this.open});
+/// The privacy rows: the block list, the policy and, only where the ads SDK
+/// says the player must be able to open the consent choices again
+/// (script 07b), those choices.
+class _PrivacySection extends ConsumerStatefulWidget {
+  const _PrivacySection({
+    required this.onOpenBlocked,
+    this.check,
+    this.open,
+    super.key,
+  });
 
+  final VoidCallback onOpenBlocked;
   final Future<bool> Function()? check;
   final Future<bool> Function()? open;
 
   @override
-  State<_PrivacyOptionsSection> createState() => _PrivacyOptionsSectionState();
+  ConsumerState<_PrivacySection> createState() => _PrivacySectionState();
 }
 
-class _PrivacyOptionsSectionState extends State<_PrivacyOptionsSection> {
-  bool _needed = false;
+class _PrivacySectionState extends ConsumerState<_PrivacySection> {
+  bool _consentNeeded = false;
 
   @override
   void initState() {
@@ -218,28 +212,42 @@ class _PrivacyOptionsSectionState extends State<_PrivacyOptionsSection> {
       needed = false;
     }
     if (!mounted || !needed) return;
-    setState(() => _needed = true);
+    setState(() => _consentNeeded = true);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_needed) return const SizedBox.shrink();
-    final Future<bool> Function() open =
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final Future<bool> Function() openConsent =
         widget.open ?? () => showPrivacyOptions();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const SizedBox(height: AppSpacing.xl),
-        const AccountSectionTitle('الخصوصية والإعلانات'),
+        AccountSectionTitle(l10n.accountPrivacySection),
         AccountMenuCard(
           children: <Widget>[
             AccountMenuRow(
-              key: const Key('account.privacyOptions'),
-              icon: Icons.tune,
-              title: 'خيارات الخصوصية',
-              subtitle: 'تغيير اختيارك بشأن رسائل الإعلانات',
-              onTap: () => unawaited(open()),
+              key: const Key('account.blocked'),
+              icon: Icons.block_outlined,
+              title: l10n.accountBlockedPlayers,
+              onTap: widget.onOpenBlocked,
             ),
+            AccountMenuRow(
+              key: const Key('account.privacy'),
+              icon: Icons.privacy_tip_outlined,
+              title: l10n.accountPrivacyPolicy,
+              onTap: () => unawaited(
+                ref.read(legalLinkOpenerProvider)(Uri.parse(privacyPolicyUrl)),
+              ),
+            ),
+            if (_consentNeeded)
+              AccountMenuRow(
+                key: const Key('account.privacyOptions'),
+                icon: Icons.tune,
+                title: l10n.accountPrivacyOptions,
+                subtitle: l10n.accountPrivacyOptionsSubtitle,
+                onTap: () => unawaited(openConsent()),
+              ),
           ],
         ),
       ],
