@@ -807,25 +807,48 @@ class _FriendsLeagueBoardState extends ConsumerState<FriendsLeagueBoard> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.xs,
-                        children: <Widget>[
-                          FilledButton.icon(
-                            key: Key('$k.invite'),
-                            onPressed: () => unawaited(_invite(group)),
-                            icon: const Icon(Icons.person_add_alt_1_rounded),
-                            label: const Text('ادعُ صديقاً'),
-                          ),
-                          if (standingsText != null)
-                            OutlinedButton.icon(
-                              key: Key('$k.share'),
-                              onPressed: () =>
-                                  unawaited(_shareStandings(standingsText)),
-                              icon: const Icon(Icons.ios_share_rounded),
-                              label: const Text('شارك في واتساب'),
-                            ),
-                        ],
+                      // NKscr03b: the two actions share one row, so the standings
+                      // rise; at large text or on a narrow card each takes its
+                      // own full row.
+                      LayoutBuilder(
+                        builder: (BuildContext context, BoxConstraints box) {
+                          final bool oneRow =
+                              standingsText != null &&
+                              box.maxWidth >= 280 &&
+                              MediaQuery.textScalerOf(context).scale(10) <= 13;
+                          final double width = oneRow
+                              ? (box.maxWidth - AppSpacing.sm) / 2
+                              : box.maxWidth;
+                          return Wrap(
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.xs,
+                            children: <Widget>[
+                              SizedBox(
+                                width: width,
+                                child: FilledButton.icon(
+                                  key: Key('$k.invite'),
+                                  onPressed: () => unawaited(_invite(group)),
+                                  icon: const Icon(
+                                    Icons.person_add_alt_1_rounded,
+                                  ),
+                                  label: const Text('ادعُ صديقاً'),
+                                ),
+                              ),
+                              if (standingsText != null)
+                                SizedBox(
+                                  width: width,
+                                  child: OutlinedButton.icon(
+                                    key: Key('$k.share'),
+                                    onPressed: () => unawaited(
+                                      _shareStandings(standingsText),
+                                    ),
+                                    icon: const Icon(Icons.ios_share_rounded),
+                                    label: const Text('شارك في واتساب'),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),

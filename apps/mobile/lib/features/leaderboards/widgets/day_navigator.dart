@@ -88,11 +88,22 @@ class DayNavigator extends StatelessWidget {
                   // The row keeps its height on the latest day, so the list
                   // under the bar does not jump when a day is walked back;
                   // a league with a single day has nothing to walk to.
+                  // NKscr03b: on the latest day the reserved line says so in quiet words
+                  // instead of leaving a blank hole under the date.
                   if (firstDay != lastDay)
                     SizedBox(
                       height: 40,
                       child: day == lastDay
-                          ? null
+                          ? Center(
+                              child: Text(
+                                'أحدث يوم',
+                                key: Key('$keyPrefix.latestNote'),
+                                maxLines: 1,
+                                style: context.text.labelSmall?.copyWith(
+                                  color: tokens.textMuted,
+                                ),
+                              ),
+                            )
                           : TextButton(
                               key: Key('$keyPrefix.latest'),
                               onPressed: () => onSelected(lastDay),
