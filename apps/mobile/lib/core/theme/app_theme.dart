@@ -274,6 +274,26 @@ abstract final class AppTheme {
           return tokens.controlBorder;
         }),
       ),
+      // NKscr05b: one chip theme for the app. A selected chip took Material's
+      // secondaryContainer -- the celebration gold -- so a chosen answer in
+      // «غرفة جديدة» read gold while every other choice in the
+      // app is blue. Selected is the action blue with white text; an
+      // unselected chip is the elevated surface. No check mark: six number
+      // chips do not fit one 360px row with it.
+      chipTheme: ChipThemeData(
+        backgroundColor: tokens.surfaceElevated,
+        selectedColor: scheme.primary,
+        disabledColor: tokens.surfaceHigh,
+        checkmarkColor: scheme.onPrimary,
+        labelStyle: textTheme.labelLarge?.copyWith(color: tokens.textPrimary),
+        secondaryLabelStyle: textTheme.labelLarge?.copyWith(
+          color: scheme.onPrimary,
+        ),
+        side: BorderSide(color: tokens.controlBorder),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.brButton),
+        showCheckmark: false,
+      ),
+
       dividerTheme: DividerThemeData(color: divider, thickness: 1, space: 1),
     );
   }
