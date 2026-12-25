@@ -7,9 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/design/app_spacing.dart';
 import '../../../../core/design/app_tokens.dart';
 import '../../../../core/error/error_presenter.dart';
+// NKadm08_11
+import '../../../../core/time/riyadh_clock.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../competition/competition_providers.dart';
 import '../../admin_providers.dart';
+// NKadm08_12
+import '../../widgets/admin_pickers.dart';
 import '../../widgets/admin_ui_kit.dart';
 
 /// قسم "المسابقات الشهرية" في لوحة الأدمن (خطة قسم 9).
@@ -20,7 +24,11 @@ import '../../widgets/admin_ui_kit.dart';
 /// الدفعة الثانية (هذه): نموذج إنشاء مسابقة (`CreateCompetitionController`).
 /// Start Season لكل مسابقة لا يزال غير مربوط — يُضاف في دفعة لاحقة منفصلة.
 class AdminMonthlyCompetitionsSection extends ConsumerWidget {
-  const AdminMonthlyCompetitionsSection({super.key});
+  const AdminMonthlyCompetitionsSection({super.key, this.now});
+
+  // NKadm08_13
+  /// The clock the month to open is read from; null reads the real time.
+  final DateTime Function()? now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,7 +53,11 @@ class AdminMonthlyCompetitionsSection extends ConsumerWidget {
               child: Column(
                 children: [
                   for (int i = 0; i < value.length; i++) ...[
-                    _CompetitionCurrentSeasonRow(competition: value[i]),
+                    // NKadm08_14
+                    _CompetitionCurrentSeasonRow(
+                      competition: value[i],
+                      now: now,
+                    ),
                     if (i != value.length - 1) const Divider(height: 1),
                   ],
                 ],
@@ -183,9 +195,12 @@ String _targetSeasonLabel(DateTime month) =>
 /// شهر 10 أثناء شهر 9 بدل انتظار اليوم الأول. التداخل يرفضه الـbackend
 /// (قيد `seasons_no_overlap`).
 class _CompetitionCurrentSeasonRow extends ConsumerWidget {
-  const _CompetitionCurrentSeasonRow({required this.competition});
+  const _CompetitionCurrentSeasonRow({required this.competition, this.now});
 
   final CompetitionDto competition;
+
+  // NKadm08_15
+  final DateTime Function()? now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -210,15 +225,18 @@ class _CompetitionCurrentSeasonRow extends ConsumerWidget {
     final bool seasonStateResolved = seasonState is AsyncData<SeasonDto?>;
     final bool hasActiveSeason =
         seasonState is AsyncData<SeasonDto?> && seasonState.value != null;
-    final DateTime nowUtc = DateTime.now().toUtc();
+    // NKadm08_16: the month that is running in Riyadh, where it turns three
+    // hours before it does in UTC.
+    final DateTime wall = RiyadhClock.wallOf((now ?? DateTime.now)());
     final DateTime targetMonth = hasActiveSeason
-        ? DateTime.utc(nowUtc.year, nowUtc.month + 1)
-        : DateTime.utc(nowUtc.year, nowUtc.month);
+        ? DateTime.utc(wall.year, wall.month + 1)
+        : DateTime.utc(wall.year, wall.month);
     final String targetSeasonLabel = _targetSeasonLabel(targetMonth);
 
     final Widget statusWidget = switch (seasonState) {
       AsyncData<SeasonDto?>(value: final SeasonDto season?) => Text(
-        season.label,
+        // NKadm08_17
+        adminMonthName(season.label),
         style: context.text.labelMedium?.copyWith(
           color: t.primaryText,
           fontWeight: FontWeight.w700,
@@ -240,20 +258,20 @@ class _CompetitionCurrentSeasonRow extends ConsumerWidget {
       ),
     };
 
-    // Only the season label rides along the title row. The button gets its
-    // own line below: `AdminListRow` gives `trailing` its natural width next
-    // to an Expanded title, so anything wide there collapses the title to
-    // zero and pushes itself past the edge -- silently, since a release build
-    // paints no overflow stripe. That is what turned this card into a stack
-    // of blank rows.
-    final Widget trailing = statusWidget;
+    // NKadm08_18: the state and the button each take their own line under the
+    // name. `AdminListRow` gives `trailing` its natural width next to an
+    // Expanded title, so anything wide there -- a month in words -- collapses
+    // the title and runs past the edge.
 
     final Widget? startSeasonButton = seasonStateResolved
         ? AdminSecondaryButton(
             key: Key(
               'admin.monthlyCompetitions.startSeasonButton.${competition.id}',
             ),
-            label: '${l10n.adminStartSeasonButton} $targetSeasonLabel',
+            // NKadm08_19
+            label:
+                '${l10n.adminStartSeasonButton} '
+                '${adminMonthName(targetSeasonLabel)}',
             loading: starting,
             onPressed: starting
                 ? null
@@ -279,7 +297,19 @@ class _CompetitionCurrentSeasonRow extends ConsumerWidget {
           leadingIcon: Icons.emoji_events_outlined,
           leadingColor: t.primary,
           title: competition.name,
-          trailing: trailing,
+        ),
+        // NKadm08_20
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            AppSpacing.sm,
+          ),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: statusWidget,
+          ),
         ),
         if (startSeasonButton != null)
           Padding(

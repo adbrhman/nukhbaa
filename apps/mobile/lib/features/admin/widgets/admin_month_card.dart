@@ -7,8 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../core/ui/forward_chevron.dart';
-import '../../competition/month_label.dart';
+// NKadm08_07
 import '../admin_providers.dart';
+import 'admin_pickers.dart';
 import 'admin_ui_kit.dart';
 
 /// How long the month has left at [now], in words: «بقي 12 يوماً». A part
@@ -107,7 +108,8 @@ class AdminMonthCard extends StatelessWidget {
         value.board?.candidates ?? const <ChampionCandidateDto>[];
     return <Widget>[
       AdminSectionHeader(
-        title: 'مسابقة ${monthLabelFromStored(month.label)}',
+        // NKadm08_08
+        title: 'مسابقة ${adminMonthName(month.label)}',
         subtitle: monthTimeLeft(month.endAt, now),
       ),
       if (top.isEmpty)

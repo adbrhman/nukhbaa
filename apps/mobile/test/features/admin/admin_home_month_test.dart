@@ -245,8 +245,9 @@ void main() {
       ),
     );
 
+    // NKadm08_21
     expect(
-      _in('admin.dashboard.month', find.text('مسابقة شهر 10')),
+      _in('admin.dashboard.month', find.text('مسابقة أكتوبر 2026')),
       findsOneWidget,
     );
     expect(

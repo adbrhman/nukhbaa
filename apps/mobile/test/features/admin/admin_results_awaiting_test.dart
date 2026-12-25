@@ -189,7 +189,8 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('admin.fixtures.seasonField.c-1')),
-        matching: find.text('شهر 10'),
+        // NKadm08_22
+        matching: find.text('أكتوبر 2026'),
       ),
       findsOneWidget,
     );

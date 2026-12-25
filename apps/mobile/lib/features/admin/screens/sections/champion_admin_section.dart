@@ -26,7 +26,7 @@ import '../../../../core/format/arabic_count.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/ui/app_dialog.dart';
 import '../../../../core/ui/user_avatar.dart';
-import '../../../competition/month_label.dart';
+// NKadm08_09
 import '../../../leaderboards/champions_providers.dart';
 import '../../../leaderboards/leaderboards_screen.dart';
 import '../../../leaderboards/widgets/champion_spotlight.dart';
@@ -237,7 +237,8 @@ class _ChampionAdminSectionState extends ConsumerState<ChampionAdminSection> {
     final bool force = month.unscoredFixtures > 0;
     final bool? confirmed = await AppDialog.confirm(
       context,
-      title: 'تتويج ${monthLabelFromStored(month.seasonLabel)}',
+      // NKadm08_10
+      title: 'تتويج ${adminMonthName(month.seasonLabel)}',
       message:
           'سيُتوَّج: $names.\n'
           'يظهر الاحتفال في شاشة المتصدرين حتى نهاية أول 48 ساعة من الشهر '

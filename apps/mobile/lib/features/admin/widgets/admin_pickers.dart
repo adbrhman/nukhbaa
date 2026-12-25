@@ -10,7 +10,7 @@ import '../../../core/error/error_presenter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../competition/competition_providers.dart';
 import '../../competition/leagues_providers.dart';
-import '../../competition/month_label.dart';
+// NKadm08_01
 import '../admin_providers.dart';
 import 'add_league_dialog.dart';
 
@@ -137,6 +137,8 @@ class SeasonPickerField extends ConsumerWidget {
             : null;
         return DropdownButtonFormField<String>(
           key: Key('admin.fixtures.seasonField.$competitionId'),
+          // NKadm08_23: the name at large text takes the field's width.
+          isExpanded: true,
           initialValue: value,
           decoration: InputDecoration(
             labelText: l10n.adminSelectSeasonLabel,
@@ -147,7 +149,8 @@ class SeasonPickerField extends ConsumerWidget {
               DropdownMenuItem<String>(
                 key: Key('admin.fixtures.seasonField.${season.id}'),
                 value: season.id,
-                child: Text(monthLabelFromStored(season.label)),
+                // NKadm08_02
+                child: Text(adminMonthName(season.label)),
               ),
           ],
           onChanged: !enabled
@@ -196,22 +199,14 @@ class MonthPickerField extends ConsumerWidget {
     required this.enabled,
     required this.selectedId,
     required this.onSelected,
-    this.labelOf,
+    // NKadm08_03
   });
 
   final bool enabled;
   final String? selectedId;
   final ValueChanged<SeasonDto> onSelected;
 
-  // NKadm05aa_08
-  /// How a month is named here; [monthLabel] when null.
-  final String Function(String stored)? labelOf;
-
-  /// Renders a stored `MM/YYYY` label the way the app names a month
-  /// everywhere else: `09/2026` → `شهر 9`. Anything not in that shape is
-  /// shown verbatim rather than mangled — the read only ever returns
-  /// `MM/YYYY`, so an unexpected label is worth seeing as it is.
-  static String monthLabel(String stored) => monthLabelFromStored(stored);
+  // NKadm08_04: a month is named by [adminMonthName].
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -255,9 +250,9 @@ class MonthPickerField extends ConsumerWidget {
               DropdownMenuItem<String>(
                 key: Key('admin.fixtures.monthField.${month.id}'),
                 value: month.id,
-                // NKadm05aa_09
+                // NKadm08_05
                 child: Text(
-                  (labelOf ?? monthLabel)(month.label),
+                  adminMonthName(month.label),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

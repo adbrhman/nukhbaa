@@ -224,7 +224,7 @@ class _FixturesAdminSectionState extends ConsumerState<FixturesAdminSection> {
             MonthPickerField(
               enabled: !busy,
               selectedId: seasonId,
-              labelOf: adminMonthName,
+              // NKadm08_06: the picker names months itself.
               onSelected: (SeasonDto month) => setState(() {
                 _pickedSeasonId = month.id;
                 _selected.clear();
