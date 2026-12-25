@@ -956,6 +956,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notificationAdminAnnouncement => 'تعليمات من الإدارة';
 
   @override
+  String get notificationShowMore => 'المزيد';
+
+  @override
+  String get notificationShowLess => 'أقل';
+
+  @override
   String get notificationsMarkAsRead => 'تمييز كمقروء';
 
   @override

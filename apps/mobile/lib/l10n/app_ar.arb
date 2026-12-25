@@ -275,6 +275,8 @@
   "notificationReactionReceived": "تلقيت تفاعلاً",
   "notificationFixtureScored": "تم احتساب نتيجة مباراة توقّعتها",
   "notificationAdminAnnouncement": "تعليمات من الإدارة",
+  "notificationShowMore": "المزيد",
+  "notificationShowLess": "أقل",
   "notificationsMarkAsRead": "تمييز كمقروء",
   "adminAddMatchSectionTitle": "تسجيل مباراة وإضافتها لجولة",
   "adminSelectSeasonLabel": "اختر الموسم",

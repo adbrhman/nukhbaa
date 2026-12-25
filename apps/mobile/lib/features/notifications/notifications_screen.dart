@@ -13,6 +13,7 @@ import '../../core/design/app_radius.dart';
 import '../../core/design/app_sizes.dart';
 import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
+import '../../core/format/timestamps.dart';
 import '../../l10n/app_localizations.dart';
 import '../competition/widgets/async_list_view.dart';
 import '../fixture_prediction/current_month_fixtures_providers.dart';
@@ -139,12 +140,16 @@ class _LinkifiedBody extends ConsumerStatefulWidget {
     required this.text,
     required this.style,
     required this.linkStyle,
+    this.maxLines,
     super.key,
   });
 
   final String text;
   final TextStyle style;
   final TextStyle linkStyle;
+
+  /// Null shows the whole body.
+  final int? maxLines;
 
   @override
   ConsumerState<_LinkifiedBody> createState() => _LinkifiedBodyState();
@@ -206,7 +211,94 @@ class _LinkifiedBodyState extends ConsumerState<_LinkifiedBody> {
     if (cursor < text.length) {
       spans.add(TextSpan(text: text.substring(cursor)));
     }
-    return Text.rich(TextSpan(children: spans), style: widget.style);
+    return Text.rich(
+      TextSpan(children: spans),
+      style: widget.style,
+      maxLines: widget.maxLines,
+      overflow: widget.maxLines == null ? null : TextOverflow.ellipsis,
+    );
+  }
+}
+
+/// Lines of an announcement's body shown before it folds (scr16).
+const int _foldedBodyLines = 4;
+
+/// [_LinkifiedBody] cut at [_foldedBodyLines] lines, with a button that opens
+/// the rest when it runs longer. The source chips under it stay either way, so
+/// a folded address is still one tap away.
+class _FoldingBody extends StatefulWidget {
+  const _FoldingBody({
+    required this.notificationId,
+    required this.text,
+    required this.style,
+    required this.linkStyle,
+  });
+
+  final String notificationId;
+  final String text;
+  final TextStyle style;
+  final TextStyle linkStyle;
+
+  @override
+  State<_FoldingBody> createState() => _FoldingBodyState();
+}
+
+class _FoldingBodyState extends State<_FoldingBody> {
+  bool _expanded = false;
+
+  /// Whether the text needs more than [_foldedBodyLines] lines in [width].
+  bool _runsLonger(BuildContext context, double width) {
+    final TextPainter painter = TextPainter(
+      text: TextSpan(
+        text: widget.text,
+        style: DefaultTextStyle.of(context).style.merge(widget.style),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      maxLines: _foldedBodyLines,
+    )..layout(maxWidth: width);
+    final bool longer = painter.didExceedMaxLines;
+    painter.dispose();
+    return longer;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool longer = _runsLonger(context, constraints.maxWidth);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            _LinkifiedBody(
+              key: Key('notifications.body.${widget.notificationId}'),
+              text: widget.text,
+              style: widget.style,
+              linkStyle: widget.linkStyle,
+              maxLines: longer && !_expanded ? _foldedBodyLines : null,
+            ),
+            if (longer)
+              TextButton(
+                key: Key('notifications.bodyToggle.${widget.notificationId}'),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size.square(AppSizes.minTouchTarget),
+                  alignment: AlignmentDirectional.centerStart,
+                ),
+                onPressed: () => setState(() => _expanded = !_expanded),
+                child: Text(
+                  _expanded
+                      ? l10n.notificationShowLess
+                      : l10n.notificationShowMore,
+                ),
+              ),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -391,19 +483,6 @@ class _NotificationRow extends ConsumerWidget {
     return null;
   }
 
-  /// تاريخ مقروء بالتوقيت المحلّي بدل طابع ISO الخام.
-  static String _formatDate(String iso) {
-    final DateTime? parsed = DateTime.tryParse(iso);
-    if (parsed == null) {
-      return iso;
-    }
-    // NK299_17 Riyadh's 24-hour clock (script 299).
-    final DateTime local = parsed.toUtc().add(const Duration(hours: 3));
-    String two(int value) => value.toString().padLeft(2, '0');
-    return '${local.year}/${two(local.month)}/${two(local.day)} '
-        '${two(local.hour)}:${two(local.minute)}';
-  }
-
   /// Marks [id] read while this row's page may already be covered: the
   /// controller is auto-disposed, so a listener holds it until the call
   /// and its invalidations finish.
@@ -490,8 +569,9 @@ class _NotificationRow extends ConsumerWidget {
         children: [
           if (hasBody) ...[
             const SizedBox(height: AppSpacing.xs),
-            _LinkifiedBody(
-              key: Key('notifications.body.${notification.id}'),
+            // A long body folds (scr16).
+            _FoldingBody(
+              notificationId: notification.id,
               text: body,
               style: TextStyle(color: tokens.textPrimary),
               linkStyle: TextStyle(
@@ -513,7 +593,7 @@ class _NotificationRow extends ConsumerWidget {
             GroupInvitationActions(groupId: notification.groupId),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            _formatDate(notification.createdAt),
+            formatDayAndTime(context, notification.createdAt),
             key: Key('notifications.createdAt.${notification.id}'),
             style: TextStyle(
               color: tokens.textSecondary,

@@ -10,9 +10,11 @@ library;
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mobile/core/format/timestamps.dart';
 import 'package:mobile/features/moderation/blocked_players.dart';
 import 'package:mobile/features/notifications/notifications_screen.dart';
 import 'package:mobile/l10n/app_localizations.dart';
@@ -23,6 +25,22 @@ const String _inboxPath = '/notifications';
 const String _link = 'https://links.nukhbaa.app/';
 const Key _bodyKey = Key('notifications.body.n1');
 const Key _labelKey = Key('notifications.label.n1');
+const Key _toggleKey = Key('notifications.bodyToggle.n1');
+const Key _chipKey = Key('notifications.source.n1.0');
+
+/// Twelve short lines, then the address: the fold hides the address.
+final String _longBody = <String>[
+  for (int i = 0; i < 12; i++) 'سطر من الإعلان',
+  _link,
+].join('\n');
+
+RenderParagraph _paragraph(WidgetTester tester) =>
+    tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byKey(_bodyKey),
+        matching: find.byType(RichText),
+      ),
+    );
 
 http.Response _inbox(String body) => http.Response(
   jsonEncode(<String, Object?>{
@@ -310,6 +328,58 @@ void main() {
       tester.widget<Text>(find.byKey(_labelKey)).data,
       '$blockedPlayerLabel تفاعل مع توقعك. اضغط لترى جدول التوقعات.',
     );
+  });
+
+  testWidgets('a long body folds, opens and folds again', (tester) async {
+    final List<Uri> opened = await _pumpInbox(tester, _longBody);
+
+    expect(_paragraph(tester).maxLines, 4);
+    expect(_paragraph(tester).didExceedMaxLines, isTrue);
+    // The folded address is still one tap away, on its chip.
+    await tester.tap(find.byKey(_chipKey));
+    expect(opened, <Uri>[Uri.parse(_link)]);
+
+    await tester.tap(find.byKey(_toggleKey));
+    await tester.pumpAndSettle();
+    expect(_paragraph(tester).maxLines, isNull);
+    expect(_paragraph(tester).didExceedMaxLines, isFalse);
+
+    await tester.tap(find.byKey(_toggleKey));
+    await tester.pumpAndSettle();
+    expect(_paragraph(tester).maxLines, 4);
+  });
+
+  testWidgets('a short body has no more button', (tester) async {
+    await _pumpInbox(tester, 'إعلان قصير');
+
+    expect(find.byKey(_toggleKey), findsNothing);
+    expect(_paragraph(tester).maxLines, isNull);
+  });
+
+  testWidgets('a long body folds at 360px and text x2 without overflow', (
+    tester,
+  ) async {
+    await _pumpResponse(
+      tester,
+      () => _inbox(_longBody),
+      textScale: 2,
+      width: 360,
+    );
+
+    expect(find.byKey(_toggleKey), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the date reads as the other screens write it', (tester) async {
+    await _pumpInbox(tester, 'إعلان قصير');
+    final Finder date = find.byKey(const Key('notifications.createdAt.n1'));
+    final String shown = tester.widget<Text>(date).data!;
+
+    expect(
+      shown,
+      formatDayAndTime(tester.element(date), '2026-10-03T19:51:00Z'),
+    );
+    expect(shown, isNot(contains('2026')));
   });
 
   testWidgets('a long name wraps at 360px and text x2 without overflow', (

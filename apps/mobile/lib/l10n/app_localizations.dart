@@ -1710,6 +1710,18 @@ abstract class AppLocalizations {
   /// **'A message from the admins'**
   String get notificationAdminAnnouncement;
 
+  /// No description provided for @notificationShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get notificationShowMore;
+
+  /// No description provided for @notificationShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get notificationShowLess;
+
   /// No description provided for @notificationsMarkAsRead.
   ///
   /// In en, this message translates to:

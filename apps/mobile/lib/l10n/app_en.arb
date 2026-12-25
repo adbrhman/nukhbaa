@@ -591,6 +591,8 @@
   "notificationReactionReceived": "You received a reaction",
   "notificationFixtureScored": "A match you predicted has been scored",
   "notificationAdminAnnouncement": "A message from the admins",
+  "notificationShowMore": "More",
+  "notificationShowLess": "Less",
   "notificationsMarkAsRead": "Mark as read",
   "adminAddMatchSectionTitle": "Register a match and add it to a round",
   "adminSelectSeasonLabel": "Select season",

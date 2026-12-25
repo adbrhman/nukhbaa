@@ -945,6 +945,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationAdminAnnouncement => 'A message from the admins';
 
   @override
+  String get notificationShowMore => 'More';
+
+  @override
+  String get notificationShowLess => 'Less';
+
+  @override
   String get notificationsMarkAsRead => 'Mark as read';
 
   @override
