@@ -110,14 +110,16 @@ void main() {
     expect(find.text('100%'), findsOneWidget);
   });
 
-  testWidgets('the league shows a trophy and its name, never a logo', (
+  testWidgets('the league is named once, by its header, never a logo', (
     tester,
   ) async {
     await _pump(tester, _item(decisive: 5));
 
     // Script 266: the leagues' logos are their owners' marks.
-    expect(find.byKey(const Key('competitionMark')), findsOneWidget);
-    expect(find.text('Ligue 1'), findsWidgets);
+    // NKscr07a: the card under the league's header repeats neither the
+    // trophy nor the name.
+    expect(find.byKey(const Key('competitionMark')), findsNothing);
+    expect(find.text('Ligue 1'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (Widget w) => w is Image && w.image is NetworkImage,

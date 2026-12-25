@@ -114,7 +114,16 @@ String _matchSpoken(BuildContext context, String home, String away) =>
 /// per `(seasonId, fixtureId)`).
 class FotmobMatchCard extends ConsumerStatefulWidget {
   /// Creates the card for [item].
-  const FotmobMatchCard({required this.item, super.key});
+  const FotmobMatchCard({
+    required this.item,
+    this.showCompetition = true,
+    super.key,
+  });
+
+  /// NKscr07a: whether the card's head names its league. The matches tab
+  /// already names the league in its own header, so it passes false; every
+  /// other home of the card keeps the name.
+  final bool showCompetition;
 
   /// The current-month feed item this card renders.
   final CurrentMonthFixtureItemDto item;
@@ -648,6 +657,7 @@ class _FotmobMatchCardState extends ConsumerState<FotmobMatchCard> {
                     // to everyone's predictions.
                     if (locked)
                       _StartedBody(
+                        showCompetition: widget.showCompetition,
                         item: widget.item,
                         home: home,
                         away: away,
@@ -679,6 +689,7 @@ class _FotmobMatchCardState extends ConsumerState<FotmobMatchCard> {
                       )
                     else ...<Widget>[
                       _CardHeader(
+                        showCompetition: widget.showCompetition,
                         // The league the match was played in when known, falling
                         // back to the contest's own name ("شهر 9") only while a
                         // fixture still carries no league. The reference design
@@ -891,6 +902,7 @@ class _FotmobMatchCardState extends ConsumerState<FotmobMatchCard> {
 /// trailing (RTL: left) side.
 class _CardHeader extends StatelessWidget {
   const _CardHeader({
+    this.showCompetition = true,
     required this.competitionId,
     required this.competitionName,
     required this.kickoffAt,
@@ -908,6 +920,9 @@ class _CardHeader extends StatelessWidget {
 
   final String? kickoffAt;
   final VoidCallback onOpenLeaderboard;
+
+  /// NKscr07a: false where the league is already named above the card.
+  final bool showCompetition;
 
   @override
   Widget build(BuildContext context) {
@@ -937,25 +952,28 @@ class _CardHeader extends StatelessWidget {
             builder: (BuildContext context, BoxConstraints constraints) => Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                const _CompetitionMark(),
-                const SizedBox(width: AppSpacing.xs),
-                Flexible(
-                  fit: FlexFit.loose,
-                  child: Text(
-                    competitionName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: AppFontSize.s12,
-                      fontWeight: FontWeight.w600,
-                      color: tokens.textSecondary,
+                if (showCompetition) const _CompetitionMark(),
+                if (showCompetition) const SizedBox(width: AppSpacing.xs),
+                if (showCompetition)
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: Text(
+                      competitionName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: AppFontSize.s12,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.textSecondary,
+                      ),
                     ),
                   ),
-                ),
                 if (kickoffLocal != null) ...<Widget>[
-                  const SizedBox(width: AppSpacing.xs),
-                  Text('•', style: TextStyle(color: tokens.textMuted)),
-                  const SizedBox(width: AppSpacing.xs),
+                  if (showCompetition) ...<Widget>[
+                    const SizedBox(width: AppSpacing.xs),
+                    Text('•', style: TextStyle(color: tokens.textMuted)),
+                    const SizedBox(width: AppSpacing.xs),
+                  ],
                   ConstrainedBox(
                     constraints: BoxConstraints(
                       maxWidth: constraints.maxWidth.isFinite
@@ -1707,6 +1725,7 @@ enum _MatchPhase {
 /// recorded result, the split comes from the server with the feed item.
 class _StartedBody extends StatelessWidget {
   const _StartedBody({
+    this.showCompetition = true,
     required this.item,
     required this.home,
     required this.away,
@@ -1731,6 +1750,9 @@ class _StartedBody extends StatelessWidget {
   final VoidCallback? onOpenDetails;
 
   SeasonFixtureCardDto get _fixture => item.fixture;
+
+  /// NKscr07a: false where the league is already named above the card.
+  final bool showCompetition;
 
   @override
   Widget build(BuildContext context) {
@@ -1783,6 +1805,7 @@ class _StartedBody extends StatelessWidget {
         _StartedHeader(
           competitionId: item.competitionId,
           competitionName: _fixture.leagueName ?? item.competitionName,
+          showCompetition: showCompetition,
           phase: phase,
           minute: phase == _MatchPhase.live ? item.liveMinute : null,
           fixtureId: fixtureId,
@@ -1882,6 +1905,7 @@ class _StartedBody extends StatelessWidget {
 /// status (and, while live, the minute) on the trailing side.
 class _StartedHeader extends StatelessWidget {
   const _StartedHeader({
+    this.showCompetition = true,
     required this.competitionId,
     required this.competitionName,
     required this.phase,
@@ -1894,6 +1918,9 @@ class _StartedHeader extends StatelessWidget {
   final _MatchPhase phase;
   final int? minute;
   final String fixtureId;
+
+  /// NKscr07a: false where the league is already named above the card.
+  final bool showCompetition;
 
   @override
   Widget build(BuildContext context) {
@@ -1926,11 +1953,11 @@ class _StartedHeader extends StatelessWidget {
     final tokens = context.tokens;
     return Row(
       children: <Widget>[
-        const _CompetitionMark(),
-        const SizedBox(width: AppSpacing.xs),
+        if (showCompetition) const _CompetitionMark(),
+        if (showCompetition) const SizedBox(width: AppSpacing.xs),
         Expanded(
           child: Text(
-            competitionName,
+            showCompetition ? competitionName : '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(

@@ -469,6 +469,8 @@ class _CurrentMonthFixturesScreenState
                     child: FotmobMatchCard(
                       key: ValueKey<String>(item.fixture.fixtureId),
                       item: item,
+                      // NKscr07a: the league's own header is right above.
+                      showCompetition: false,
                     ),
                   );
                 },
