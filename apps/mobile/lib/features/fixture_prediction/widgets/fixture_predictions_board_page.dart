@@ -104,6 +104,8 @@ final class _Column {
     required this.fixture,
     required this.homeName,
     required this.awayName,
+    required this.resultHomeGoals,
+    required this.resultAwayGoals,
     required this.predictions,
     required this.scores,
     required this.loading,
@@ -117,6 +119,10 @@ final class _Column {
   final SeasonFixtureCardDto fixture;
   final String homeName;
   final String awayName;
+
+  /// The recorded result from the feed; null until one is recorded.
+  final int? resultHomeGoals;
+  final int? resultAwayGoals;
   final Map<String, FixturePredictionDto> predictions;
   final Map<String, ParticipantFixtureScoreDto> scores;
   final bool loading;
@@ -196,6 +202,12 @@ class _FixturePredictionsBoardPageState
     final Map<String, PredictionsBoardKey> boardKeys = predictionsBoardKeys(
       started,
     );
+    // The recorded results, shown in the column headers.
+    final Map<String, CurrentMonthFixtureItemDto> itemsById =
+        <String, CurrentMonthFixtureItemDto>{
+          for (final CurrentMonthFixtureItemDto item in feed)
+            item.fixture.fixtureId: item,
+        };
     final List<_Column> columns = <_Column>[];
     for (final SeasonFixtureCardDto fixture in started) {
       final PredictionsBoardKey? key =
@@ -243,6 +255,8 @@ class _FixturePredictionsBoardPageState
             teamId: fixture.awayTeamId,
             teamName: fixture.awayTeam,
           ).displayName,
+          resultHomeGoals: itemsById[fixture.fixtureId]?.resultHomeGoals,
+          resultAwayGoals: itemsById[fixture.fixtureId]?.resultAwayGoals,
           predictions: <String, FixturePredictionDto>{
             for (final FixturePredictionDto p
                 in served?.predictions ?? const <FixturePredictionDto>[])
@@ -628,12 +642,16 @@ class _BoardState extends State<_Board> {
     final List<_Column> columns = widget.columns;
     final List<_Player> players = widget.players;
     final Map<String, DayHero> heroes = widget.heroes;
+    // Two team lines and the column's mark: taller with large text.
+    final double scaled = MediaQuery.textScalerOf(context).scale(40) + 20;
+    final double headerHeight = scaled > _headerHeight ? scaled : _headerHeight;
     return SliverMainAxisGroup(
       key: const Key('fixturePredictions.board'),
       slivers: <Widget>[
         SliverPersistentHeader(
           pinned: true,
           delegate: _PinnedHeaders(
+            height: headerHeight,
             child: ColoredBox(
               key: const Key('fixturePredictions.pinnedHeaders'),
               color: tokens.background,
@@ -643,6 +661,7 @@ class _BoardState extends State<_Board> {
                   SizedBox(
                     width: _nameWidth,
                     child: _HeaderBox(
+                      height: headerHeight,
                       child: Text(
                         l10n.fixturePredictionsPlayerHeader,
                         style: TextStyle(
@@ -661,7 +680,7 @@ class _BoardState extends State<_Board> {
                       child: Row(
                         children: <Widget>[
                           for (final _Column column in columns)
-                            _MatchHeader(column: column),
+                            _MatchHeader(column: column, height: headerHeight),
                         ],
                       ),
                     ),
@@ -725,15 +744,16 @@ class _BoardState extends State<_Board> {
 
 /// The header row, pinned on top of the table at the header's height.
 class _PinnedHeaders extends SliverPersistentHeaderDelegate {
-  const _PinnedHeaders({required this.child});
+  const _PinnedHeaders({required this.child, required this.height});
 
   final Widget child;
+  final double height;
 
   @override
-  double get minExtent => _headerHeight;
+  double get minExtent => height;
 
   @override
-  double get maxExtent => _headerHeight;
+  double get maxExtent => height;
 
   @override
   Widget build(
@@ -743,7 +763,8 @@ class _PinnedHeaders extends SliverPersistentHeaderDelegate {
   ) => SizedBox.expand(child: child);
 
   @override
-  bool shouldRebuild(_PinnedHeaders oldDelegate) => oldDelegate.child != child;
+  bool shouldRebuild(_PinnedHeaders oldDelegate) =>
+      oldDelegate.child != child || oldDelegate.height != height;
 }
 
 /// The day's cards above the table. Up to [_cardsShownOpen] show as they
@@ -831,9 +852,10 @@ class _DayCardsState extends State<_DayCards> {
 }
 
 class _HeaderBox extends StatelessWidget {
-  const _HeaderBox({required this.child, this.width});
+  const _HeaderBox({required this.child, required this.height, this.width});
 
   final Widget child;
+  final double height;
   final double? width;
 
   @override
@@ -841,7 +863,7 @@ class _HeaderBox extends StatelessWidget {
     final AppTokens tokens = context.tokens;
     return Container(
       width: width,
-      height: _headerHeight,
+      height: height,
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       decoration: BoxDecoration(
@@ -854,9 +876,33 @@ class _HeaderBox extends StatelessWidget {
 }
 
 class _MatchHeader extends StatelessWidget {
-  const _MatchHeader({required this.column});
+  const _MatchHeader({required this.column, required this.height});
 
   final _Column column;
+  final double height;
+
+  /// One side on its own line, its recorded goals at the end: side by side
+  /// in one line, both names were cut, and the table never said the result
+  /// its marks were judged against.
+  Widget _team(String name, int? goals, TextStyle style) {
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: goals == null ? TextAlign.center : TextAlign.start,
+            style: style,
+          ),
+        ),
+        if (goals != null) ...<Widget>[
+          const SizedBox(width: AppSpacing.xs),
+          Text('$goals', style: style.copyWith(fontWeight: FontWeight.w800)),
+        ],
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -866,72 +912,70 @@ class _MatchHeader extends StatelessWidget {
       fontWeight: FontWeight.w700,
       fontSize: AppFontSize.s12,
     );
+    final int? home = column.resultHomeGoals;
+    final int? away = column.resultAwayGoals;
+    final bool recorded = home != null && away != null;
+    final String versus = AppLocalizations.of(context).versusShort;
+    final String result = recorded
+        ? '\nالنتيجة: ${column.homeName} $home، ${column.awayName} $away'
+        : '';
     return _HeaderBox(
       width: _cellWidth,
-      child: Column(
-        key: Key('fixturePredictions.header.${column.fixture.fixtureId}'),
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          // Home on the reading side, as on the card and in each cell.
-          // Read once as "home vs away": as three texts the cross
-          // between them was read alone (script 170).
-          Semantics(
-            container: true,
-            label:
-                '${column.homeName} ${AppLocalizations.of(context).versusShort} ${column.awayName}',
-            child: ExcludeSemantics(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Flexible(
-                    child: Text(
-                      column.homeName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: style,
-                    ),
-                  ),
-                  Text(' × ', style: style.copyWith(color: tokens.textMuted)),
-                  Flexible(
-                    child: Text(
-                      column.awayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: style,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (column.loading)
-            const Padding(
-              padding: EdgeInsets.only(top: AppSpacing.xs),
-              child: SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
-          else if (column.failed)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xs),
-              child: Tooltip(
-                message: column.errorText ?? '',
-                child: InkWell(
-                  key: Key(
-                    'fixturePredictions.retry.${column.fixture.fixtureId}',
-                  ),
-                  onTap: column.onRetry,
-                  child: Icon(
-                    Icons.error_outline_rounded,
-                    size: AppSizes.iconXs,
-                    color: tokens.error,
+      height: height,
+      // Scaled down rather than overflowing when large text meets the box.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: _cellWidth - AppSpacing.xs * 2,
+          child: Column(
+            key: Key('fixturePredictions.header.${column.fixture.fixtureId}'),
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              // Read once as "home vs away": as separate texts the sides
+              // were read alone (script 170).
+              Semantics(
+                container: true,
+                label: '${column.homeName} $versus ${column.awayName}$result',
+                child: ExcludeSemantics(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      _team(column.homeName, recorded ? home : null, style),
+                      _team(column.awayName, recorded ? away : null, style),
+                    ],
                   ),
                 ),
               ),
-            ),
-        ],
+              if (column.loading)
+                const Padding(
+                  padding: EdgeInsets.only(top: AppSpacing.xs),
+                  child: SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              else if (column.failed)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Tooltip(
+                    message: column.errorText ?? '',
+                    child: InkWell(
+                      key: Key(
+                        'fixturePredictions.retry.${column.fixture.fixtureId}',
+                      ),
+                      onTap: column.onRetry,
+                      child: Icon(
+                        Icons.error_outline_rounded,
+                        size: AppSizes.iconXs,
+                        color: tokens.error,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -946,6 +990,12 @@ class _NameCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AppTokens tokens = context.tokens;
+    // Two lines while they fit the row, so a long name and "(you)" show.
+    const double lineHeight = 1.3;
+    final double twoLines =
+        MediaQuery.textScalerOf(context).scale(AppFontSize.s13) *
+        lineHeight *
+        2;
     return Container(
       key: Key('fixturePredictions.row.${player.participantId}'),
       height: _rowHeight,
@@ -957,9 +1007,10 @@ class _NameCell extends StatelessWidget {
       ),
       child: Text(
         player.isMine ? l10n.fixturePredictionsMine(player.name) : player.name,
-        maxLines: 1,
+        maxLines: twoLines <= _rowHeight - 4 ? 2 : 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
+          height: lineHeight,
           color: tokens.textPrimary,
           fontWeight: player.isMine ? FontWeight.w700 : FontWeight.w500,
           fontSize: AppFontSize.s13,
