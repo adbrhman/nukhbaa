@@ -423,7 +423,7 @@ class _PairBox extends StatelessWidget {
       onTap: onTap,
       child: ExcludeSemantics(
         child: Material(
-          color: t.backgroundElevated,
+          color: t.surfaceElevated, // NKscr06a
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.brMd,
@@ -532,7 +532,7 @@ class _ByeBox extends StatelessWidget {
         child: Container(
           key: Key(prefix),
           decoration: BoxDecoration(
-            color: t.backgroundElevated,
+            color: t.surfaceElevated, // NKscr06a
             borderRadius: AppRadius.brMd,
             border: Border.all(color: player.isMe ? t.primary : t.border),
           ),

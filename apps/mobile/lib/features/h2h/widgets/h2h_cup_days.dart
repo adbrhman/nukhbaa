@@ -282,7 +282,7 @@ class _DayPairRow extends StatelessWidget {
           child: Container(
             key: Key(prefix),
             decoration: BoxDecoration(
-              color: t.backgroundElevated,
+              color: t.surfaceElevated, // NKscr06a
               borderRadius: AppRadius.brMd,
               border: Border.all(color: mine ? t.primary : t.border),
             ),

@@ -33,7 +33,7 @@ Future<void> showH2hCupPairSheet(
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    backgroundColor: t.backgroundElevated,
+    backgroundColor: t.surfaceElevated, // NKscr06a
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
     ),
