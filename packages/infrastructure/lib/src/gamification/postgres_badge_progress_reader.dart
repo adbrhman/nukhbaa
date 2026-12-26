@@ -32,7 +32,17 @@ final class PostgresBadgeProgressReader implements BadgeProgressReader {
 
   final PostgresConnection _connection;
 
-  static const String _readAllSql = '''
+  /// NKtg09d: whether a judged month was finished in the elite groups: the
+  /// first division, and from January 2027 groups 10 to 16 as well, which
+  /// are stored in division 2. Reads the event as `e`, its group as `l`.
+  static const String eliteMonthSql = '''
+(e.payload->>'division' = '1'
+ OR (e.payload->>'month' >= '2027-01-01'
+     AND e.payload->>'division' = '2'
+     AND l.group_index < ${H2hSeasonPlan.firstLowerIndex}))''';
+
+  static const String _readAllSql =
+      '''
 SELECT e.user_id::text AS user_id,
        (count(*) FILTER (
          WHERE e.event_type = 'prediction_placed'
@@ -58,12 +68,13 @@ SELECT e.user_id::text AS user_id,
        ))::int AS months_won,
        (count(*) FILTER (
          WHERE e.event_type = 'h2h_league_finished'
-           AND e.payload->>'division' = '1'
+           AND $eliteMonthSql
        ))::int AS first_division_months,
        string_agg(e.payload->>'code', ',') FILTER (
          WHERE e.event_type = 'badge_unlocked'
        ) AS unlocked_codes
 FROM gamification.events e
+LEFT JOIN gamification.h2h_leagues l ON l.id = e.ref_id
 WHERE e.event_type IN (
   'prediction_placed',
   'daily_challenge_completed',

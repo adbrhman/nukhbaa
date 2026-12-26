@@ -2799,13 +2799,13 @@ abstract class AppLocalizations {
   /// Badge h2h_first_division.
   ///
   /// In en, this message translates to:
-  /// **'First division'**
+  /// **'Elite groups'**
   String get badgeWallH2hFirstDivisionName;
 
   /// How to earn h2h_first_division.
   ///
   /// In en, this message translates to:
-  /// **'Finish a month in the first division'**
+  /// **'Finish a month in the elite groups'**
   String get badgeWallH2hFirstDivisionHint;
 
   /// Title of the notification settings page and its section in settings.

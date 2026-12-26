@@ -1045,11 +1045,11 @@
   "@badgeWallH2hChampionHint": {
     "description": "How to earn h2h_champion."
   },
-  "badgeWallH2hFirstDivisionName": "First division",
+  "badgeWallH2hFirstDivisionName": "Elite groups",
   "@badgeWallH2hFirstDivisionName": {
     "description": "Badge h2h_first_division."
   },
-  "badgeWallH2hFirstDivisionHint": "Finish a month in the first division",
+  "badgeWallH2hFirstDivisionHint": "Finish a month in the elite groups",
   "@badgeWallH2hFirstDivisionHint": {
     "description": "How to earn h2h_first_division."
   },

@@ -55,6 +55,6 @@ final class BadgeProgress {
   /// nobody played.
   final int monthsWon;
 
-  /// Judged head-to-head months played in the first division.
+  /// Judged head-to-head months played in the elite groups.
   final int firstDivisionMonths;
 }

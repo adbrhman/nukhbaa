@@ -1548,11 +1548,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Top your group in the head-to-head league';
 
   @override
-  String get badgeWallH2hFirstDivisionName => 'First division';
+  String get badgeWallH2hFirstDivisionName => 'Elite groups';
 
   @override
   String get badgeWallH2hFirstDivisionHint =>
-      'Finish a month in the first division';
+      'Finish a month in the elite groups';
 
   @override
   String get notificationSettingsTitle => 'Notifications';

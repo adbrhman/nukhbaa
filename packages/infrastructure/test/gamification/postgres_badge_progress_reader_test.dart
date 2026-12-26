@@ -152,6 +152,17 @@ void main() {
       expect(standing.progress.perfectDays, 0);
     });
 
+    test('counts groups 1 to 16 as elite from January 2027', () async {
+      final connection = _rows(const <Map<String, dynamic>>[]);
+
+      await PostgresBadgeProgressReader(connection).readAll();
+
+      final sql = connection.sqls.single;
+      expect(sql, contains(PostgresBadgeProgressReader.eliteMonthSql));
+      expect(sql, contains('LEFT JOIN gamification.h2h_leagues l'));
+      expect(sql, contains('l.group_index < 7'));
+    });
+
     test('reads an empty list when no player has an event', () async {
       final result = await PostgresBadgeProgressReader(
         _rows(const <Map<String, dynamic>>[]),

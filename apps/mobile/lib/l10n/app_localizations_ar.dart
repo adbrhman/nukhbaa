@@ -1549,10 +1549,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get badgeWallH2hChampionHint => 'تصدّر مجموعتك في دوري المواجهات';
 
   @override
-  String get badgeWallH2hFirstDivisionName => 'الدرجة الأولى';
+  String get badgeWallH2hFirstDivisionName => 'مجموعات النخبة';
 
   @override
-  String get badgeWallH2hFirstDivisionHint => 'أنهِ شهراً في الدرجة الأولى';
+  String get badgeWallH2hFirstDivisionHint => 'أنهِ شهراً في مجموعات النخبة';
 
   @override
   String get notificationSettingsTitle => 'الإشعارات';

@@ -62,7 +62,8 @@ enum BadgeCode {
   /// points.
   h2hChampion('h2h_champion'),
 
-  /// Finished a head-to-head month in the first division.
+  /// Finished a head-to-head month in the elite groups: the first division,
+  /// and groups 1 to 16 from January 2027.
   h2hFirstDivision('h2h_first_division');
 
   const BadgeCode(this.wireName);

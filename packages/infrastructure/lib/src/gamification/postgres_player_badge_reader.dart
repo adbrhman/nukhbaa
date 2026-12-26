@@ -1,6 +1,7 @@
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
 import 'package:infrastructure/src/db/postgres_connection.dart';
+import 'package:infrastructure/src/gamification/postgres_badge_progress_reader.dart';
 import 'package:shared/shared.dart';
 
 /// Postgres-backed [PlayerBadgeReader] over `gamification.events`
@@ -21,7 +22,8 @@ final class PostgresPlayerBadgeReader implements PlayerBadgeReader {
 
   final PostgresConnection _connection;
 
-  static const String _progressSql = '''
+  static const String _progressSql =
+      '''
 SELECT (count(*) FILTER (
          WHERE e.event_type = 'prediction_placed'
        ))::int AS predictions_placed,
@@ -46,9 +48,10 @@ SELECT (count(*) FILTER (
        ))::int AS months_won,
        (count(*) FILTER (
          WHERE e.event_type = 'h2h_league_finished'
-           AND e.payload->>'division' = '1'
+           AND ${PostgresBadgeProgressReader.eliteMonthSql}
        ))::int AS first_division_months
 FROM gamification.events e
+LEFT JOIN gamification.h2h_leagues l ON l.id = e.ref_id
 WHERE e.user_id = @user_id
   AND e.event_type IN ('prediction_placed', 'daily_challenge_completed',
                        'h2h_league_finished')

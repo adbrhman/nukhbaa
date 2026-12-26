@@ -1,6 +1,7 @@
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
 import 'package:infrastructure/src/db/postgres_connection.dart';
+import 'package:infrastructure/src/gamification/postgres_badge_progress_reader.dart';
 import 'package:infrastructure/src/gamification/postgres_player_badge_reader.dart';
 import 'package:shared/shared.dart';
 import 'package:test/test.dart';
@@ -156,6 +157,19 @@ void main() {
         connection.sqls.last,
         contains("'${GamificationEventType.badgeUnlocked.wireName}'"),
       );
+    });
+
+    test('counts groups 1 to 16 as elite from January 2027', () async {
+      final connection = _FakeConnection([
+        Result.ok([_counts()]),
+        const Result.ok([]),
+      ]);
+
+      await PostgresPlayerBadgeReader(connection).recordOf(const UserId(_user));
+
+      final sql = connection.sqls.first;
+      expect(sql, contains(PostgresBadgeProgressReader.eliteMonthSql));
+      expect(sql, contains('LEFT JOIN gamification.h2h_leagues l'));
     });
 
     test('a player with no events reads as nothing held', () async {
