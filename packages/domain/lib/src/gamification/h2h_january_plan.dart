@@ -194,11 +194,11 @@ final class H2hJanuaryPlanner {
       // A player who is due to go down never comes up.
       excluded: {...taken, ...reserves, for (final (s, _) in due) s.userId},
     );
-    final firstDay = H2hJanuarySubstitutes.firstDayOf(counted, monthStart);
+    final lastDay = H2hJanuarySubstitutes.lastDayOf(counted, monthStart);
     final readyReserves = <UserId>[
-      if (firstDay != null)
+      if (lastDay != null)
         for (final reserve in reserves)
-          if (!taken.contains(reserve) && firstDay.present.contains(reserve))
+          if (!taken.contains(reserve) && lastDay.present.contains(reserve))
             reserve,
     ];
     final free =

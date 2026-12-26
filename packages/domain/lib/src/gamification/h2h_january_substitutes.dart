@@ -2,7 +2,7 @@
 /// goes down for absence, from January 2027 (NK447b, owner's decisions in
 /// `docs/handoff/absence-relegation-plan.md`).
 ///
-/// A substitute predicted the month's first day. The order among them is
+/// A substitute predicted the last day played before the swap. The order among them is
 /// their December commitment, then exact scorelines, then right outcomes
 /// ([H2hEliteCarry.compareCommitment]).
 ///
@@ -19,21 +19,21 @@ import 'package:domain/src/identity/user_id.dart';
 final class H2hJanuarySubstitutes {
   const H2hJanuarySubstitutes._();
 
-  /// The month's first counted round in [counted], or null when none is
-  /// counted yet: round 1, unless it was excused or void.
-  static H2hCountedRound? firstDayOf(
+  /// The month's latest counted round in [counted], or null when none is
+  /// counted yet: excused and void rounds are left out by the caller.
+  static H2hCountedRound? lastDayOf(
     List<H2hCountedRound> counted,
     DateTime monthStart,
   ) {
-    H2hCountedRound? first;
+    H2hCountedRound? last;
     for (final round in counted) {
       if (round.monthStart.year == monthStart.year &&
           round.monthStart.month == monthStart.month &&
-          (first == null || round.number < first.number)) {
-        first = round;
+          (last == null || round.number > last.number)) {
+        last = round;
       }
     }
-    return first;
+    return last;
   }
 
   /// The seats past group 16 whose holders may come up, best first; empty
@@ -48,8 +48,8 @@ final class H2hJanuarySubstitutes {
     required Map<UserId, H2hCommitment> december,
     required Set<UserId> excluded,
   }) {
-    final firstDay = firstDayOf(counted, monthStart);
-    if (firstDay == null) {
+    final lastDay = lastDayOf(counted, monthStart);
+    if (lastDay == null) {
       return const <H2hHeldSeat>[];
     }
     final eligible = <H2hHeldSeat>[
@@ -57,7 +57,7 @@ final class H2hJanuarySubstitutes {
         if (group.number > H2hJanuaryAbsencePolicy.lastTopGroup)
           for (final seat in group.seats)
             if (!excluded.contains(seat.userId) &&
-                firstDay.present.contains(seat.userId))
+                lastDay.present.contains(seat.userId))
               seat,
     ];
     eligible.sort(

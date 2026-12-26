@@ -120,7 +120,7 @@ void main() {
     expect(plan.moves.last.downSlot, 0);
   });
 
-  test('a reserve who missed the first day is passed over', () {
+  test('a reserve who missed the last day is passed over', () {
     final plan = _plan([
       _round(1, absent: {1, 21}),
     ]);
@@ -148,6 +148,16 @@ void main() {
 
     expect(_swaps(plan), [(_u(1), _u(11))]);
     expect(plan.moves.single.verdict, H2hJanuaryVerdict.relegate);
+  });
+
+  test('a substitute who missed the latest day is passed over', () {
+    final plan = _plan([
+      _round(1),
+      _round(2, absent: {1}),
+      _round(3, absent: {1, 11}),
+    ]);
+
+    expect(_swaps(plan), [(_u(1), _u(12))]);
   });
 
   test('with nobody to take the seat he stays for now', () {

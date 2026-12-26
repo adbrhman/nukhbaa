@@ -86,26 +86,27 @@ void main() {
     expect(ranked, [_u(2), _u(3)]);
   });
 
-  test('a substitute predicted the first day', () {
+  test('a substitute predicted the last day played', () {
     final ranked = _rank(
       groups: [
         _group(17, [1, 2]),
       ],
       counted: [
-        _round(2, {1, 2}),
-        _round(1, {2}),
+        _round(2, {2}),
+        _round(1, {1, 2}),
       ],
     );
 
     expect(ranked, [_u(2)]);
   });
 
-  test('an excused round 1 leaves round 2 as the first day', () {
+  test('missing the first day does not keep a later player out', () {
     final ranked = _rank(
       groups: [
         _group(17, [1, 2]),
       ],
       counted: [
+        _round(1, {2}),
         _round(2, {1}),
       ],
     );
