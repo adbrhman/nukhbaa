@@ -1,9 +1,10 @@
-/// One round's absence moves for the top groups, from January 2027 (NK447c,
-/// owner's decisions in `docs/handoff/absence-relegation-plan.md`).
+/// One round's absence moves, from January 2027 (NK447c, season plan).
 ///
-/// A player who missed the opening round is replaced by one of the reserves,
-/// and when they run out by a substitute from past group 16. A player who
-/// missed two rounds in a row is replaced from past group 16 only.
+/// In groups 1 to 16 a player who missed the opening round is replaced by one
+/// of the reserves, and when they run out by a substitute from past group 16.
+/// A player who missed two rounds in a row is replaced from past group 16
+/// only. Past group 16 the same rules apply and the substitute comes from the
+/// groups after his; in the last group he stays.
 ///
 /// Pure: no clock, no database.
 library;
@@ -142,13 +143,16 @@ final class H2hJanuaryPlanner {
     final ordered = List<H2hAbsenceGroup>.of(groups)
       ..sort((a, b) => a.number.compareTo(b.number));
 
+    final numberOf = <H2hLeagueId, int>{
+      for (final group in ordered) group.leagueId: group.number,
+    };
     final opening = <(H2hHeldSeat, H2hJanuaryAbsence)>[];
     final streak = <(H2hHeldSeat, H2hJanuaryAbsence)>[];
+    final lowerOpening = <(H2hHeldSeat, H2hJanuaryAbsence)>[];
+    final lowerStreak = <(H2hHeldSeat, H2hJanuaryAbsence)>[];
     final warnings = <H2hJanuaryWarning>[];
     for (final group in ordered) {
-      if (!H2hJanuaryAbsencePolicy.isTopGroup(group.number)) {
-        continue;
-      }
+      final top = H2hJanuaryAbsencePolicy.isTopGroup(group.number);
       final seats = List<H2hHeldSeat>.of(group.seats)
         ..sort((a, b) => a.slot.compareTo(b.slot));
       for (final seat in seats) {
@@ -168,20 +172,27 @@ final class H2hJanuaryPlanner {
               H2hJanuaryWarning(seat: seat, round: absence.absentRounds.last),
             );
           case H2hJanuaryVerdict.relegateOpening:
-            opening.add((seat, absence));
+            (top ? opening : lowerOpening).add((seat, absence));
           case H2hJanuaryVerdict.relegate:
-            streak.add((seat, absence));
+            (top ? streak : lowerStreak).add((seat, absence));
         }
       }
     }
 
+    final due = <(H2hHeldSeat, H2hJanuaryAbsence)>[
+      ...opening,
+      ...streak,
+      ...lowerOpening,
+      ...lowerStreak,
+    ];
     final taken = <UserId>{...alreadyOut, ...alreadyIn};
     final substitutes = H2hJanuarySubstitutes.rank(
       groups: ordered,
       counted: counted,
       monthStart: monthStart,
       december: december,
-      excluded: {...taken, ...reserves},
+      // A player who is due to go down never comes up.
+      excluded: {...taken, ...reserves, for (final (s, _) in due) s.userId},
     );
     final firstDay = H2hJanuarySubstitutes.firstDayOf(counted, monthStart);
     final readyReserves = <UserId>[
@@ -207,9 +218,12 @@ final class H2hJanuaryPlanner {
 
     final moves = <H2hJanuaryMove>[];
     final unfilled = <H2hUnfilledRelegation>[];
-    for (final (seat, absence) in [...opening, ...streak]) {
+    for (final (seat, absence) in due) {
+      final number = numberOf[seat.leagueId] ?? 0;
+      final top = H2hJanuaryAbsencePolicy.isTopGroup(number);
       final downGroup = free.isEmpty ? lastGroup : free.first.leagueId;
-      if (absence.verdict == H2hJanuaryVerdict.relegateOpening &&
+      if (top &&
+          absence.verdict == H2hJanuaryVerdict.relegateOpening &&
           readyReserves.isNotEmpty &&
           downGroup != null) {
         final downSlot = free.isEmpty ? null : free.removeAt(0).slot;
@@ -230,12 +244,18 @@ final class H2hJanuaryPlanner {
       H2hHeldSeat? chosen;
       for (final candidate in substitutes) {
         if (!taken.contains(candidate.userId) &&
+            (numberOf[candidate.leagueId] ?? 0) > number &&
             !wouldRepeat(seat.userId, candidate)) {
           chosen = candidate;
           break;
         }
       }
       if (chosen == null) {
+        // The last group has nobody below it: its absentee simply stays.
+        if (!top &&
+            !ordered.any((g) => g.number > number && g.seats.isNotEmpty)) {
+          continue;
+        }
         unfilled.add(H2hUnfilledRelegation(out: seat.userId, eliteSeat: seat));
         continue;
       }

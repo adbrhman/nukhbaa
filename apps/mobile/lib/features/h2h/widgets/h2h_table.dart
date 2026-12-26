@@ -14,6 +14,7 @@ import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../core/ui/user_avatar.dart';
+import '../h2h_plan_rules.dart';
 import '../h2h_texts.dart';
 import 'h2h_parts.dart';
 
@@ -39,6 +40,9 @@ class H2hTable extends StatelessWidget {
     final AppTokens t = context.tokens;
     final bool played = h2hAnyPlayed(league);
     final int count = league.standings.length;
+    // Season plan: past group 16 the first two take a seat above, for now.
+    final bool lower = h2hIsLowerGroup(league);
+    final bool enough = count >= h2hPromotionGroupSize;
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final bool compact =
@@ -76,7 +80,13 @@ class H2hTable extends StatelessWidget {
                   standing: s,
                   played: played,
                   compact: compact,
-                  promoted: s.rank <= league.promotionZone,
+                  promoted: lower
+                      ? played && enough && s.rank <= 2
+                      : s.rank <= league.promotionZone,
+                  progress: lower
+                      ? '${s.presentRounds} \u0645\u0646 $h2hPromotionRounds'
+                            '${played && enough && s.rank <= 2 ? ' \u00b7 \u0635\u0639\u0648\u062f \u0645\u0624\u0642\u062a' : ''}'
+                      : null,
                   relegated:
                       league.relegationZone > 0 &&
                       s.rank > count - league.relegationZone,
@@ -121,6 +131,8 @@ class _Zones extends StatelessWidget {
       spacing: AppSpacing.lg,
       runSpacing: AppSpacing.xs,
       children: <Widget>[
+        if (h2hIsLowerGroup(league))
+          zone(h2hPromotionLegend, t.success, const Key('h2h.zone.promotion')),
         if (league.promotionZone > 0)
           zone(
             h2hUsesEliteDraw(league.monthStart)
@@ -189,7 +201,11 @@ class _Row extends StatelessWidget {
     required this.compact,
     required this.promoted,
     required this.relegated,
+    this.progress,
   });
+
+  /// The rounds toward a cup seat, in a group past 16; null elsewhere.
+  final String? progress;
 
   final H2hStandingDto standing;
   final bool played;
@@ -265,11 +281,25 @@ class _Row extends StatelessWidget {
           Expanded(
             child: Semantics(
               label: h2hRecordLabel(s),
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: nameStyle,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: nameStyle,
+                  ),
+                  if (progress case final String line)
+                    Text(
+                      line,
+                      key: Key('h2h.standing.${s.userId}.progress'),
+                      style: context.text.labelSmall?.copyWith(
+                        color: t.textSecondary,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -314,6 +344,14 @@ class _Row extends StatelessWidget {
                     color: t.textSecondary,
                   ),
                 ),
+                if (progress case final String line)
+                  Text(
+                    line,
+                    key: Key('h2h.standing.${s.userId}.progress'),
+                    style: context.text.labelSmall?.copyWith(
+                      color: t.textSecondary,
+                    ),
+                  ),
                 if (s.form.isNotEmpty) ...<Widget>[
                   const SizedBox(height: AppSpacing.xs),
                   _FormStrip(form: s.form),

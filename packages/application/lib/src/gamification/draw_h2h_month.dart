@@ -3,7 +3,10 @@ import 'package:application/src/football_data/provider_sync_rules.dart'
     show riyadhDayOf;
 import 'package:application/src/gamification/ports/h2h_control_store.dart';
 import 'package:application/src/gamification/ports/h2h_draw_source.dart';
+import 'package:application/src/gamification/h2h_promotions.dart';
 import 'package:application/src/gamification/ports/h2h_league_store.dart';
+import 'package:application/src/gamification/ports/h2h_round_store.dart';
+import 'package:application/src/gamification/ports/h2h_sheet_reader.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
 
@@ -56,8 +59,12 @@ final class DrawH2hMonth {
     required H2hDrawSource source,
     required IdGenerator idGenerator,
     H2hControlStore? controls,
+    H2hRoundStore? rounds,
+    H2hSheetReader? sheets,
     bool waitingGroups = true,
   }) : _leagues = leagues,
+       _rounds = rounds,
+       _sheets = sheets,
        _source = source,
        _ids = idGenerator,
        _controls = controls,
@@ -67,6 +74,11 @@ final class DrawH2hMonth {
   final H2hDrawSource _source;
   final IdGenerator _ids;
   final H2hControlStore? _controls;
+
+  /// Season plan: with these two, last month's groups past 16 give their
+  /// cup seats.
+  final H2hRoundStore? _rounds;
+  final H2hSheetReader? _sheets;
 
   /// NK277: false when the host turned new players off
   /// (`NUKHBA_H2H_NEWCOMERS=off`): the draw cuts its last group as before
@@ -134,12 +146,30 @@ final class DrawH2hMonth {
       if (H2hLeaguePolicy.usesDecemberRules(month)) {
         // NK352A_01: from December 2026 nobody is carried: everyone who
         // is active is drawn afresh, in the source's order.
+        var guaranteed = const <UserId>{};
+        final rounds = _rounds;
+        final sheets = _sheets;
+        if (H2hSeasonPlan.appliesTo(previous) &&
+            rounds != null &&
+            sheets != null) {
+          final promoted = await h2hPromotedFrom(
+            leagues: _leagues,
+            rounds: rounds,
+            sheets: sheets,
+            month: previous,
+          );
+          if (promoted is Err<Set<UserId>>) {
+            return Result.err(promoted.error);
+          }
+          guaranteed = (promoted as Ok<Set<UserId>>).value;
+        }
         return drawInto(
           leagues: _leagues,
           ids: _ids,
           monthStart: month,
           isPilot: false,
           order: active,
+          guaranteed: guaranteed,
           waitingGroups: _waitingGroups,
         );
       }
@@ -190,6 +220,7 @@ final class DrawH2hMonth {
     required bool isPilot,
     required List<UserId> order,
     bool waitingGroups = true,
+    Set<UserId> guaranteed = const <UserId>{},
   }) async {
     // NK182: from November 2026, four even elite groups of the first 80,
     // then extra groups of twenty (`H2hLeaguePolicy.eliteDraw`).
@@ -201,7 +232,10 @@ final class DrawH2hMonth {
     // eight groups have no seat for are shared out over the extra groups
     // 9, 10, 11 ... up to 22 seats each (`absorbRest`), whether or not new
     // players are on: it is how many seats a group has, not who waits.
-    final groups = H2hLeaguePolicy.usesEliteDraw(monthStart)
+    final planned = H2hSeasonPlan.appliesTo(monthStart);
+    final groups = planned
+        ? H2hSeasonPlan.draw(order, guaranteed: guaranteed)
+        : H2hLeaguePolicy.usesEliteDraw(monthStart)
         ? H2hLeaguePolicy.eliteDraw(
             order,
             eliteGroupCount: H2hLeaguePolicy.eliteGroupsOf(monthStart),
@@ -230,7 +264,9 @@ final class DrawH2hMonth {
       monthStart: monthStart,
       isPilot: isPilot,
       groups: drawn,
-      capacity: H2hLeaguePolicy.groupCapacity,
+      capacity: planned
+          ? H2hSeasonPlan.groupSize
+          : H2hLeaguePolicy.groupCapacity,
     );
   }
 

@@ -24,13 +24,13 @@ void main() {
   final january = DateTime.utc(2027);
   final february = DateTime.utc(2027, 2);
 
-  test('only January 2027 is the bracket of thirty-two', () {
+  test('from January 2027 the bracket is of thirty-two', () {
     expect(H2hCupPolicy.isRound32(december), isFalse);
     expect(H2hCupPolicy.isRound32(january), isTrue);
-    expect(H2hCupPolicy.isRound32(february), isFalse);
+    expect(H2hCupPolicy.isRound32(february), isTrue);
     expect(H2hCupPolicy.daysOf(january), H2hCupPolicy.round32Days);
     expect(H2hCupPolicy.daysOf(december), H2hCupPolicy.bracketDays);
-    expect(H2hCupPolicy.daysOf(february), H2hCupPolicy.bracketDays);
+    expect(H2hCupPolicy.daysOf(february), H2hCupPolicy.round32Days);
     expect(
       [for (final d in H2hCupPolicy.round32Days) d.single.cupDay],
       [1, 2, 3, 4, 5],
@@ -71,7 +71,8 @@ void main() {
     expect(cup(january, H2hDivision.second, 6), isTrue);
     expect(cup(january, H2hDivision.second, 7), isFalse);
     expect(cup(december, H2hDivision.second, 0), isFalse);
-    expect(cup(february, H2hDivision.second, 0), isFalse);
+    expect(cup(february, H2hDivision.second, 0), isTrue);
+    expect(cup(february, H2hDivision.second, 7), isFalse);
     expect(
       H2hLeaguePolicy.cupZoneOf(
         H2hDivision.second,

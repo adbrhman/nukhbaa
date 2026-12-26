@@ -161,6 +161,31 @@ ORDER BY s.kind, s.at, s.group_index DESC, s.slot
 LIMIT 1
 ''';
 
+  /// Season plan (January 2027 on): the lowest free seat, of the first
+  /// `@size`, of the last group past 16. No row: that group is full, or
+  /// there is none.
+  static const String lastGroupSeatSql = '''
+WITH last AS (
+  SELECT l.id, LEAST(l.capacity::integer, @size::integer) AS seats
+  FROM gamification.h2h_leagues l
+  WHERE l.month_start = @month::date
+    AND l.division = 2
+    AND l.group_index >= @first_lower::integer
+    AND NOT EXISTS (
+      SELECT 1 FROM gamification.h2h_waiting_groups w
+      WHERE w.league_id = l.id
+    )
+  ORDER BY l.group_index DESC
+  LIMIT 1
+)
+SELECT g.id::text AS league_id, s.n AS slot
+FROM last g
+CROSS JOIN LATERAL generate_series(0, g.seats - 1) AS s(n)
+WHERE gamification.h2h_seat_holder(g.id, s.n::smallint) IS NULL
+ORDER BY s.n
+LIMIT 1
+''';
+
   /// The group index the month's next extra group takes.
   static const String nextIndexSql = '''
 SELECT COALESCE(max(l.group_index) + 1, 0)::integer AS next_index
@@ -216,9 +241,16 @@ VALUES (gen_random_uuid(), @month::date, @league_id::uuid, @slot::smallint,
     DateTime monthStart,
     UserId userId,
   ) async {
+    final plan = H2hSeasonPlan.appliesTo(monthStart);
     final result = await _connection.query(
-      openSeatSql,
-      parameters: {'month': _isoDay(monthStart), 'user_id': userId.value},
+      plan ? lastGroupSeatSql : openSeatSql,
+      parameters: plan
+          ? {
+              'month': _isoDay(monthStart),
+              'first_lower': H2hSeasonPlan.firstLowerIndex,
+              'size': H2hSeasonPlan.groupSize,
+            }
+          : {'month': _isoDay(monthStart), 'user_id': userId.value},
     );
     if (result is Err<List<Map<String, dynamic>>>) {
       return Result.err(result.error);
@@ -247,7 +279,13 @@ VALUES (gen_random_uuid(), @month::date, @league_id::uuid, @slot::smallint,
       return Result.err(result.error);
     }
     final rows = (result as Ok<List<Map<String, dynamic>>>).value;
-    return Result.ok(rows.isEmpty ? 0 : _int(rows.first['next_index']) ?? 0);
+    final next = rows.isEmpty ? 0 : _int(rows.first['next_index']) ?? 0;
+    // Season plan: a new group is never one of the sixteen cup groups.
+    if (H2hSeasonPlan.appliesTo(monthStart) &&
+        next < H2hSeasonPlan.firstLowerIndex) {
+      return const Result.ok(H2hSeasonPlan.firstLowerIndex);
+    }
+    return Result.ok(next);
   }
 
   @override
@@ -265,7 +303,7 @@ VALUES (gen_random_uuid(), @month::date, @league_id::uuid, @slot::smallint,
           'month': month,
           'division': H2hLeaguePolicy.extraDivision.level,
           'group_index': groupIndex,
-          'capacity': H2hLeaguePolicy.groupCapacity,
+          'capacity': H2hSeasonPlan.groupSizeOf(monthStart),
         },
       );
       if (group is Err<List<Map<String, dynamic>>>) {

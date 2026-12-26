@@ -1622,6 +1622,7 @@ final class H2hLeaguePolicy {
     required List<UserId> order,
     required int groups,
     bool elite = false,
+    int groupSize = H2hLeaguePolicy.groupCapacity,
   }) {
     final nextIndex = <H2hDivision, int>{};
     for (final group in existing) {
@@ -1643,14 +1644,15 @@ final class H2hLeaguePolicy {
           }
         }
       }
-      final end = start + groupCapacity < order.length
-          ? start + groupCapacity
+      final end = start + groupSize < order.length
+          ? start + groupSize
           : order.length;
       final index = nextIndex[division] ?? 0;
       added.add(
         H2hDrawGroup(
           division: division,
           groupIndex: index,
+          capacity: groupSize,
           seats: List<H2hDrawSeat>.unmodifiable([
             for (var k = start; k < end; k++)
               H2hDrawSeat(userId: order[k], slot: k - start),

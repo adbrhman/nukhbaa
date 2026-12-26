@@ -321,6 +321,15 @@ void main() {
   });
 
   group('PostgresH2hDrawSource', () {
+    test('December 2026 is read in the order of the season plan', () async {
+      final connection = _answers([<Map<String, dynamic>>[]]);
+      await PostgresH2hDrawSource(
+        connection,
+      ).activeOrder(monthStart: DateTime.utc(2026, 12), minActiveDays: 5);
+
+      expect(connection.sqls.single, PostgresH2hDrawSource.planOrderSql);
+    });
+
     test('maps the active order and the carried members', () async {
       final drawConnection = _answers([
         [

@@ -124,6 +124,7 @@ H2hStandingDto _standingToDto(H2hPlacing placing, MyH2hLeague league) {
     leaguePoints: standing.leaguePoints,
     pointsFor: standing.pointsFor,
     exactCount: standing.exactCount,
+    presentRounds: standing.presentRounds,
     form: [for (final match in recent) match.result.wireName],
     isMe: standing.userId == league.readerId,
     avatarUrl: _avatarUrlOf(standing.userId, league.profiles),

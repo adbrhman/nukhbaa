@@ -184,6 +184,28 @@ void main() {
     });
   });
 
+  test('season plan: January 2027 is drawn in groups of twelve', () async {
+    final store = FakeH2hLeagueStore()
+      ..months[_december] = H2hMonthInfo(
+        monthStart: _december,
+        isPilot: false,
+        seatedCount: 217,
+      )
+      ..closed[_december] = 217;
+    final source = FakeH2hDrawSource()..active[_december] = _users(1, 217);
+
+    final result = await _draw(
+      store,
+      source,
+    ).call(now: DateTime.utc(2026, 12, 31, 22));
+
+    expect((result as Ok<int>).value, 217);
+    expect(
+      [for (final g in store.drawn[DateTime.utc(2027)]!) g.group.seats.length],
+      [for (var i = 0; i < 16; i++) 12, 12, 12, 1],
+    );
+  });
+
   group('StartH2hPilot', () {
     StartH2hPilot pilot(
       FakeH2hLeagueStore store,

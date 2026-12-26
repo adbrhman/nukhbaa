@@ -283,8 +283,10 @@ select pg_temp.refused($q$execute cup_stage('c1900000-0000-4000-8000-0000000005a
   'h2h_cup_stages_after_league', 'no stage on the last round''s day');
 select pg_temp.refused($q$execute cup_stage('c1900000-0000-4000-8000-0000000005a1', '2099-11-01', 4, 'semi', 1, '2099-11-20', 3)$q$,
   'h2h_cup_stages_place_range', 'a fourth path is refused');
-select pg_temp.refused($q$execute cup_stage('c1900000-0000-4000-8000-0000000005a1', '2099-11-01', 1, 'round32', 1, '2099-11-20', 3)$q$,
-  'h2h_cup_stages_round32_month', 'a round of 32 outside January 2027 is refused');
+select pg_temp.check(
+  (select pg_get_constraintdef(oid) like '%month_start >= ''2027-01-01''%'
+     from pg_constraint where conname = 'h2h_cup_stages_round32_month'),
+  'a round of 32 needs January 2027 or later');
 
 -- ---------------------------------------------------------------------------
 -- The qualifiers

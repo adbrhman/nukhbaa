@@ -150,6 +150,7 @@ export 'src/gamification/h2h_cup_month_pick.dart';
 export 'src/gamification/h2h_cycle.dart';
 export 'src/gamification/h2h_group_pairs.dart';
 export 'src/gamification/h2h_month_book.dart';
+export 'src/gamification/h2h_promotions.dart';
 export 'src/gamification/h2h_round_phase.dart';
 export 'src/gamification/join_friend_duel.dart';
 export 'src/gamification/leave_friend_duel.dart';

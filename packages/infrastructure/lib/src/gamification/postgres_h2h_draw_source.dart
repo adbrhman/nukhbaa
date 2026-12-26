@@ -67,6 +67,51 @@ WHERE active_days >= @min_days::integer
 ORDER BY missed ASC, points DESC, outcomes DESC, exact DESC, user_id
 ''';
 
+  /// Season plan: the order that draws a month of 2027,
+  /// from the record of the month before it: the fewest days without
+  /// a prediction, then the most predictions, exact scorelines, right
+  /// outcomes, then the id.
+  static const String planOrderSql = '''
+WITH fx AS (
+  SELECT DISTINCT sf.season_id, fs.fixture_id,
+         (fs.kickoff_at AT TIME ZONE 'Asia/Riyadh')::date AS d
+  FROM competition.season_fixtures sf
+  JOIN competition.fixture_schedules fs ON fs.fixture_id = sf.fixture_id
+  WHERE fs.hidden_at IS NULL
+    AND NOT fs.is_test
+    AND (fs.kickoff_at AT TIME ZONE 'Asia/Riyadh')::date >= @month::date
+    AND (fs.kickoff_at AT TIME ZONE 'Asia/Riyadh')::date
+        < (@month::date + interval '1 month')::date
+),
+per AS (
+  SELECT p.user_id,
+         count(DISTINCT fx.d) FILTER (WHERE fp.id IS NOT NULL) AS active_days,
+         count(DISTINCT fx.d)
+           - count(DISTINCT fx.d) FILTER (WHERE fp.id IS NOT NULL)
+                                                              AS absent_days,
+         count(DISTINCT fx.fixture_id) FILTER (WHERE fp.id IS NOT NULL)
+                                                              AS predicted,
+         count(*) FILTER (WHERE s.grade = 'exact_scoreline')  AS exact,
+         count(*) FILTER (WHERE s.grade = 'correct_outcome')  AS outcomes
+  FROM competition.participants p
+  JOIN identity.users u ON u.id = p.user_id AND u.status <> 'suspended' AND u.hidden_at IS NULL
+  JOIN fx ON fx.season_id = p.season_id
+  LEFT JOIN prediction.fixture_predictions fp
+    ON fp.fixture_id = fx.fixture_id AND fp.participant_id = p.id
+  LEFT JOIN scoring.fixture_scores s
+    ON s.fixture_id = fx.fixture_id AND s.participant_id = p.id
+  WHERE NOT EXISTS (
+    SELECT 1 FROM gamification.h2h_reserves r
+    WHERE r.month_start = (@month::date + interval '1 month')::date AND r.user_id = p.user_id
+  )
+  GROUP BY p.user_id
+)
+SELECT user_id::text AS user_id
+FROM per
+WHERE active_days >= @min_days::integer
+ORDER BY absent_days ASC, predicted DESC, exact DESC, outcomes DESC, user_id
+''';
+
   static const String carriedSql = '''
 SELECT e.user_id::text                           AS user_id,
        (e.payload ->> 'next_division')::integer   AS next_division,
@@ -122,7 +167,11 @@ ORDER BY COALESCE(per.points, 0) DESC, COALESCE(per.exact, 0) DESC, pl.user_id
     required int minActiveDays,
   }) async {
     final result = await _connection.query(
-      activeOrderSql,
+      H2hSeasonPlan.appliesTo(
+            DateTime.utc(monthStart.year, monthStart.month + 1),
+          )
+          ? planOrderSql
+          : activeOrderSql,
       parameters: {'month': _isoDay(monthStart), 'min_days': minActiveDays},
     );
     return _users(result);

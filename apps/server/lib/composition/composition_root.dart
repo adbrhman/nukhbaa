@@ -5097,6 +5097,8 @@ final class CompositionRoot {
       ),
       drawH2hMonth: DrawH2hMonth(
         leagues: PostgresH2hLeagueStore(connection),
+        rounds: PostgresH2hRoundStore(connection),
+        sheets: PostgresH2hSheetReader(connection),
         source: PostgresH2hDrawSource(connection),
         idGenerator: idGenerator,
         controls: PostgresH2hControlStore(connection),
@@ -5189,6 +5191,8 @@ final class CompositionRoot {
           ),
           drawMonth: DrawH2hMonth(
             leagues: PostgresH2hLeagueStore(connection),
+            rounds: PostgresH2hRoundStore(connection),
+            sheets: PostgresH2hSheetReader(connection),
             source: PostgresH2hDrawSource(connection),
             idGenerator: idGenerator,
             controls: PostgresH2hControlStore(connection),

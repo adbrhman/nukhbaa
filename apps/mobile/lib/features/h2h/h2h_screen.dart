@@ -29,6 +29,7 @@ import '../../core/ui/segmented_pills.dart';
 import '../competition/widgets/async_list_view.dart';
 import 'chat/h2h_chat_screen.dart';
 import 'chat/h2h_chat_texts.dart';
+import 'h2h_plan_rules.dart';
 import 'h2h_providers.dart';
 import 'h2h_texts.dart';
 import 'widgets/h2h_cup_board.dart';
@@ -385,7 +386,9 @@ class H2hRulesList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppTokens t = context.tokens;
-    final rules = monthStart == null ? h2hRules : h2hRulesForMonth(monthStart!);
+    final rules = monthStart == null
+        ? h2hRules
+        : h2hPlanRulesForMonth(monthStart!);
     return Column(
       // NK172_047
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -28,6 +28,7 @@ final class H2hStandingDto {
     required this.form,
     required this.isMe,
     this.avatarUrl,
+    this.presentRounds = 0,
   });
 
   /// Deserializes from a JSON map, tolerating missing keys.
@@ -48,7 +49,11 @@ final class H2hStandingDto {
     ],
     isMe: (json['is_me'] as bool?) ?? false,
     avatarUrl: json['avatar_url'] as String?,
+    presentRounds: (json['present_rounds'] as int?) ?? 0,
   );
+
+  /// Rounds in which the member predicted.
+  final int presentRounds;
 
   /// 1-based, distinct.
   final int rank;
@@ -104,6 +109,7 @@ final class H2hStandingDto {
     'form': form,
     'is_me': isMe,
     'avatar_url': avatarUrl,
+    'present_rounds': presentRounds,
   };
 }
 

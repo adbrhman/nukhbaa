@@ -86,20 +86,20 @@ final class OwnerH2hReserves {
     );
   }
 
-  /// The first day of a month from January 2027 on.
+  /// January 2027, the only month with reserves (season plan).
   static Result<DateTime> monthOf(String? raw) {
     final match = RegExp(r'^(\d{4})-(\d{2})-01$').firstMatch(raw ?? '');
     if (match != null) {
       final year = int.parse(match.group(1)!);
       final month = int.parse(match.group(2)!);
-      if (year >= 2027 && month >= 1 && month <= 12) {
+      if (year == 2027 && month == 1) {
         return Result.ok(DateTime.utc(year, month));
       }
     }
     return const Result.err(
       AppError.validation(
         'h2h.month_invalid',
-        'Field "month" must be YYYY-MM-01, from 2027-01-01',
+        'Field "month" must be 2027-01-01',
       ),
     );
   }

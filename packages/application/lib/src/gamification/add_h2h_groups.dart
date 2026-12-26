@@ -155,6 +155,7 @@ final class AddH2hGroups {
       groups: groups,
       // NK182: from November 2026 an added group is an extra group.
       elite: H2hLeaguePolicy.usesEliteDraw(month),
+      groupSize: H2hSeasonPlan.groupSizeOf(month),
     );
     if (planned.isEmpty) {
       return const Result.err(
@@ -182,7 +183,7 @@ final class AddH2hGroups {
     final addedResult = await _extension.addGroups(
       monthStart: month,
       groups: drawn,
-      capacity: H2hLeaguePolicy.groupCapacity,
+      capacity: H2hSeasonPlan.groupSizeOf(month),
     );
     if (addedResult is Err<int>) {
       return Result.err(addedResult.error);

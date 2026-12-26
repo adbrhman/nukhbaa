@@ -364,10 +364,10 @@ abstract final class H2hCupPolicy {
   /// The players of the bracket of thirty-two.
   static const int round32Size = round32Groups * bracketQualifiers;
 
-  /// Whether the cup of [month] is the bracket of thirty-two: January 2027
-  /// alone. Selected from the month itself, never today's date.
-  static bool isRound32(DateTime month) =>
-      month.year == 2027 && month.month == 1;
+  /// Whether the cup of [month] is the bracket of thirty-two: every month
+  /// from January 2027 (season plan). Selected from the month itself, never
+  /// today's date.
+  static bool isRound32(DateTime month) => month.year >= 2027;
 
   /// The players of a full bracket of [month].
   static int bracketSizeOf(DateTime month) =>

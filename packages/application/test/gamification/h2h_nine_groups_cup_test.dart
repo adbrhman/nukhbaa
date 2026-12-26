@@ -272,7 +272,7 @@ final class _World {
 
 void main() {
   test(
-    'the January draw opens nine groups of twenty, the rest below',
+    'the January draw opens sixteen groups of twelve, the rest below',
     () async {
       final leagues = FakeH2hLeagueStore();
 
@@ -284,33 +284,25 @@ void main() {
         order: [for (var i = 0; i < 205; i++) userNo(1000 + i)],
       );
 
-      final drawn = leagues.drawn[_january]!;
-      expect([
-        for (final d in drawn)
-          if (d.group.division == H2hDivision.first) d.group.seats.length,
-      ], List<int>.filled(9, 20));
       expect(
-        [
-          for (final d in drawn)
-            if (d.group.division != H2hDivision.first) d.group.seats.length,
-        ],
-        [20, 5],
+        [for (final d in leagues.drawn[_january]!) d.group.seats.length],
+        [for (var i = 0; i < 16; i++) 12, 12, 1],
       );
     },
   );
 
-  test('nine groups: nine firsts and seven seconds, eight pairs', () async {
+  test('nine groups from February: all eighteen, nine pairs', () async {
     final w = _World();
 
     final run = await w.run(DateTime.utc(2027, 2, 19, 21, 30));
 
-    expect(run.entered, 16);
+    expect(run.entered, 18);
     expect(w.cups.entries.where((e) => e.place == 1), hasLength(9));
-    expect(w.cups.entries.where((e) => e.place == 2), hasLength(7));
+    expect(w.cups.entries.where((e) => e.place == 2), hasLength(9));
     final pairs = w.cups.stages.single.pairs;
-    expect(pairs, hasLength(8));
+    expect(pairs, hasLength(9));
     expect({
       for (final p in pairs) ...[p.home, p.away],
-    }, hasLength(16));
+    }, hasLength(18));
   });
 }

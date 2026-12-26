@@ -74,6 +74,7 @@ void main() {
   test('a month before January 2027 or not a first day is refused', () async {
     expect(code(await add(month: '2026-12-01')), 'h2h.month_invalid');
     expect(code(await add(month: '2027-01-02')), 'h2h.month_invalid');
+    expect(code(await add(month: '2027-02-01')), 'h2h.month_invalid');
     expect(roster.added, isEmpty);
   });
 

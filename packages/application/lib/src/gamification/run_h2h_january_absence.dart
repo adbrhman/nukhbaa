@@ -21,6 +21,11 @@ const String h2hJanuaryWarningBody =
     'غبت عن جولة في دوري المواجهات. إن لم تتوقع في الجولة القادمة تهبط إلى '
     'المجموعة 17 فما بعدها.';
 
+/// The warning of a player past group 16 who missed one round.
+const String h2hLowerWarningBody =
+    'غبت عن جولة في دوري المواجهات. إن لم تتوقع في الجولة القادمة تهبط إلى '
+    'مجموعة تلي مجموعتك.';
+
 /// Warns at any hour, and moves inside the hour before the next round. A
 /// round 1 absence is moved from round 1 while round 2 has not started.
 ///
@@ -123,7 +128,9 @@ Future<Result<H2hAbsenceRun>> runH2hJanuary({
   final plan = H2hJanuaryPlanner.plan(
     groups: state.playing,
     vacant: vacant,
-    reserves: (reservesResult as Ok<List<UserId>>).value,
+    reserves: H2hSeasonPlan.reservesIn(month)
+        ? (reservesResult as Ok<List<UserId>>).value
+        : const <UserId>[],
     counted: state.counted,
     monthStart: month,
     december: december,
@@ -155,10 +162,13 @@ Future<Result<H2hAbsenceRun>> runH2hJanuary({
     }
     if ((recorded as Ok<bool>).value) {
       warned++;
+      final warnedIn = numberIn(warning.seat.leagueId);
       await push(
         warning.seat.userId,
         RunH2hAbsence.warningTitle,
-        h2hJanuaryWarningBody,
+        warnedIn != null && warnedIn > H2hSeasonPlan.cupGroups
+            ? h2hLowerWarningBody
+            : h2hJanuaryWarningBody,
       );
     }
   }

@@ -134,8 +134,10 @@ select pg_temp.check(
     where month_start = '2099-11-01') = 'round16,quarter,semi,final',
   'a bracket runs round16, quarter, semi, final in order');
 
-select pg_temp.refused($q$execute cup_stage('c2280000-0000-4000-8000-0000000005a5', '2099-11-01', 1, 'round32', 1, '2099-11-24', 0)$q$,
-  'h2h_cup_stages_round32_month', 'a round of 32 outside January 2027 is refused');
+select pg_temp.check(
+  (select pg_get_constraintdef(oid) like '%month_start >= ''2027-01-01''%'
+     from pg_constraint where conname = 'h2h_cup_stages_round32_month'),
+  'a round of 32 needs January 2027 or later');
 select pg_temp.refused($q$execute cup_stage('c2280000-0000-4000-8000-0000000005a6', '2099-11-01', 1, 'round16', 2, '2099-11-24', 0)$q$,
   'h2h_cup_stages_in_order', 'a round of sixteen after the final is refused');
 select pg_temp.refused($q$execute cup_stage('c2280000-0000-4000-8000-0000000005a7', '2099-11-01', 1, 'semi', 2, '2099-11-23', 0)$q$,

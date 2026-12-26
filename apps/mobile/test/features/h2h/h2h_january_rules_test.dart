@@ -35,21 +35,24 @@ Future<String> _readRules(WidgetTester tester, String monthStart) async {
 
 void main() {
   for (final String month in <String>['2027-01-01', '2027-02-01']) {
-    testWidgets('$month reads the January absence rules', (tester) async {
+    testWidgets('$month reads the season plan rules', (tester) async {
       final String all = await _readRules(tester, month);
 
-      expect(all, contains('الغياب في المجموعات 1 إلى 16'));
-      expect(all, contains('من لم يتوقّع في الجولة 1 يهبط'));
-      expect(all, contains('غبت الجولة التالية مباشرة تهبط'));
-      expect(all, contains('المجموعة 17 فما بعدها'));
-      expect(all, contains('يُقدَّم الاحتياط'));
+      expect(all, contains('المجموعات 1 إلى 16 بـ12 لاعبًا'));
+      expect(all, contains('الغياب عن الجولة الأولى هبوط فوري'));
+      expect(all, contains('والغياب في الجولة التالية هبوط'));
+      expect(all, contains('من المجموعات التي تليه'));
       expect(all, contains('تواجه نقاط لاعب حاضر'));
       expect(all, contains('إذا غاب خصمك وأنت توقّعت'));
-      expect(all, contains('مقعدًا شاغرًا'));
+      expect(all, contains('دور الـ32'));
+      expect(
+        all,
+        month == '2027-01-01'
+            ? contains('ثلاثة احتياط')
+            : isNot(contains('ثلاثة احتياط')),
+      );
       expect(all, isNot(contains('الغياب في كل المجموعات')));
-      expect(all, isNot(contains('بعد جولتين متتاليتين')));
       expect(all, isNot(contains('مجموعة الغائبين')));
-      expect(all, isNot(contains('تركه غائب')));
     });
   }
 

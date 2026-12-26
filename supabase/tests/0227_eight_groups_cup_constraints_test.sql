@@ -122,8 +122,10 @@ select pg_temp.check(
     where month_start = '2099-11-01') = 'quarter,semi,final',
   'the stages run in order');
 
-select pg_temp.refused($q$execute cup_stage('c2270000-0000-4000-8000-0000000005a4', '2099-11-01', 2, 'round32', 1, '2099-11-23', 0)$q$,
-  'h2h_cup_stages_round32_month', 'a round of 32 outside January 2027 is refused');
+select pg_temp.check(
+  (select pg_get_constraintdef(oid) like '%month_start >= ''2027-01-01''%'
+     from pg_constraint where conname = 'h2h_cup_stages_round32_month'),
+  'a round of 32 needs January 2027 or later');
 select pg_temp.refused($q$execute cup_stage('c2270000-0000-4000-8000-0000000005a4', '2099-11-01', 4, 'final', 1, '2099-11-23', 0)$q$,
   'h2h_cup_stages_place_range', 'a fourth path is still refused (a final keeps the order of days, so the range check refuses it)');
 select pg_temp.refused($q$execute cup_stage('c2270000-0000-4000-8000-0000000005a4', '2099-11-01', 2, 'quarter', 1, '2099-11-22', 0)$q$,
