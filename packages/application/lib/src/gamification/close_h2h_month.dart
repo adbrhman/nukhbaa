@@ -1,5 +1,6 @@
 import 'package:application/src/common/id_generator.dart';
 import 'package:application/src/gamification/h2h_month_book.dart';
+import 'package:application/src/gamification/h2h_promotions.dart';
 import 'package:application/src/gamification/ports/gamification_event_sink.dart';
 import 'package:application/src/gamification/ports/h2h_control_store.dart';
 import 'package:application/src/gamification/ports/h2h_league_store.dart';
@@ -46,6 +47,10 @@ import 'package:shared/shared.dart';
 /// predicted on too few days to be drawn, `out`; `reason` is `not_counted`
 /// for a late group and `active_days` for a player who is out. [outcomes]
 /// is not read for such a month.
+///
+/// **The season plan (January 2027 on).** The first two of a group past 16
+/// who take a cup seat next month (`h2hPromotedFrom`, the rule the next
+/// draw uses) finish `promoted` with the reason `table`.
 ///
 /// **Past the month's end (NK279, owner 2026-11-14).** From December 2026 a
 /// league plays its 19 rounds even after its month's end: until it has them
@@ -330,18 +335,37 @@ final class CloseH2hMonth {
       // NK352B: from December 2026 nothing is carried (owner 2026-11-27):
       // the next draw deals every active player afresh, so a finish only
       // says who stays in the draw (held) and who does not (out).
+      // NKtg09p: under the season plan the first two of a group past 16
+      // take a cup seat; the next draw reads them from this same rule.
+      var promoted = const <UserId>{};
+      if (H2hSeasonPlan.appliesTo(month)) {
+        final found = await h2hPromotedFrom(
+          leagues: _leagues,
+          rounds: _rounds,
+          sheets: _sheets,
+          month: month,
+        );
+        if (found is Err<Set<UserId>>) {
+          return Result.err(found.error);
+        }
+        promoted = (found as Ok<Set<UserId>>).value;
+      }
       finishes = [
         for (final group in eliteGroups)
           for (final placing in group.placings)
             (
               placing: placing,
               division: group.division,
-              nextDivision: eligible.contains(placing.standing.userId)
-                  ? group.division
-                  : null,
-              outcome: eligible.contains(placing.standing.userId)
-                  ? H2hLeagueOutcome.held
-                  : H2hLeagueOutcome.out,
+              nextDivision: !eligible.contains(placing.standing.userId)
+                  ? null
+                  : promoted.contains(placing.standing.userId)
+                  ? H2hLeaguePolicy.eliteDivision
+                  : group.division,
+              outcome: !eligible.contains(placing.standing.userId)
+                  ? H2hLeagueOutcome.out
+                  : promoted.contains(placing.standing.userId)
+                  ? H2hLeagueOutcome.promoted
+                  : H2hLeagueOutcome.held,
               nextOrder: null,
               counted: group.counted,
             ),
@@ -404,9 +428,12 @@ final class CloseH2hMonth {
         occurredAt: endsAt,
         nextOrder: finish.nextOrder,
         // NK277: why, from December 2026.
-        reason: H2hLeaguePolicy.usesDecemberRules(month)
-            ? _reasonOf(finish.outcome, counted: finish.counted)
-            : null,
+        reason: !H2hLeaguePolicy.usesDecemberRules(month)
+            ? null
+            : H2hSeasonPlan.appliesTo(month) &&
+                  finish.outcome == H2hLeagueOutcome.promoted
+            ? 'table'
+            : _reasonOf(finish.outcome, counted: finish.counted),
       );
       if (built is Err<GamificationEvent>) {
         return Result.err(built.error);
