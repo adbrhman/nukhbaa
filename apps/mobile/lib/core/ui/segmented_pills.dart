@@ -28,6 +28,7 @@ class SegmentedPills extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     this.keyPrefix,
+    this.keyOffset = 0,
     super.key,
   });
 
@@ -42,6 +43,9 @@ class SegmentedPills extends StatelessWidget {
 
   /// When set, each pill is keyed `'$keyPrefix.$index'`.
   final String? keyPrefix;
+
+  /// Added to the index in each pill's key, for a list split over rows.
+  final int keyOffset;
 
   /// A full touch target: the pills were 42 (UI-15).
   static const double _height = 48;
@@ -61,7 +65,9 @@ class SegmentedPills extends StatelessWidget {
           for (int index = 0; index < labels.length; index++) ...<Widget>[
             Expanded(
               child: _Pill(
-                key: keyPrefix == null ? null : Key('$keyPrefix.$index'),
+                key: keyPrefix == null
+                    ? null
+                    : Key('$keyPrefix.${index + keyOffset}'),
                 label: labels[index],
                 selected: index == selectedIndex,
                 tokens: tokens,

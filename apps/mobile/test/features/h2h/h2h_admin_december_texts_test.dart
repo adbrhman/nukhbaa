@@ -21,7 +21,7 @@ void main() {
 
     test('by the month and never by the clock', () {
       // NK440_10
-      expect(h2hEliteRangeLabel('2027-01-01'), 'مجموعات النخبة 1 إلى 9');
+      expect(h2hEliteRangeLabel('2027-01-01'), 'مجموعات النخبة 1 إلى 16');
       expect(h2hEliteRangeLabel('2026-10-01'), 'مجموعات النخبة 1 إلى 4');
       expect(h2hEliteRangeLabel(''), 'مجموعات النخبة 1 إلى 4');
     });

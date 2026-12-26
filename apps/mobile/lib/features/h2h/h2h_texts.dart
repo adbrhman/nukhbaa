@@ -65,14 +65,32 @@ String h2hGroupTitle(String monthStart, int division, int groupIndex) {
 }
 
 // NK362E_texts
+/// The groups that play for the elite cup: 16 from January 2027
+/// (NKtg09c), the elite groups of the draw before it.
+int h2hCupGroupCount(String monthStart) =>
+    h2hUsesJanuaryRules(monthStart) ? 16 : h2hEliteGroupCount(monthStart);
+
+/// Whether the group at ([division], [groupIndex]) is one of them. Groups
+/// 10 to 16 of a January 2027+ month are stored in division 2.
+bool h2hIsEliteGroup(String monthStart, int division, int groupIndex) =>
+    division <= 1 ||
+    (h2hUsesJanuaryRules(monthStart) &&
+        h2hGroupNumber(
+              division,
+              groupIndex,
+              eliteGroups: h2hEliteGroupCount(monthStart),
+            ) <=
+            h2hCupGroupCount(monthStart));
+
 /// The elite groups' numbers for [monthStart]: `مجموعات النخبة 1 إلى 4`
 /// before December 2026, `مجموعات النخبة 1 إلى 8` from it.
 String h2hEliteRangeLabel(String monthStart) =>
-    'مجموعات النخبة 1 إلى ${h2hEliteGroupCount(monthStart)}';
+    'مجموعات النخبة 1 إلى ${h2hCupGroupCount(monthStart)}';
 
 /// The same groups counted in words: `الأربع` or `الثماني`.
 String h2hEliteCountWords(String monthStart) =>
-    switch (h2hEliteGroupCount(monthStart)) {
+    switch (h2hCupGroupCount(monthStart)) {
+      16 => 'الست عشرة',
       // NK440_05
       9 => 'التسع',
       8 => 'الثماني',
@@ -109,6 +127,12 @@ String h2hAbsenceRuleNote(String monthStart) => h2hUsesJanuaryRules(monthStart)
 String h2hDivisionTally(String monthStart, int division, int groups) {
   if (!h2hUsesEliteDraw(monthStart)) {
     return '${h2hDivisionName(division)}: $groups';
+  }
+  // NKtg09c: the server counts key 1 as the cup groups, key 2 the rest.
+  if (h2hUsesJanuaryRules(monthStart)) {
+    return division <= 1
+        ? 'المجموعات 1 إلى 16: $groups'
+        : 'المجموعات 17 فما بعدها: $groups';
   }
   return division <= 1
       ? 'مجموعات النخبة: $groups'

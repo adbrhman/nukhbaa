@@ -133,12 +133,16 @@ final class H2hShareFixture {
 
 /// مجموعات النخبة الأربع من قراءة المشرف: الدرجة الأولى في شهر قرعة النخبة،
 /// وفارغة في غيره.
-List<H2hAdminGroupDto> h2hEliteGroupsOf(H2hAdminGroupsDto data) =>
-    <H2hAdminGroupDto>[
-      if (h2hUsesEliteDraw(data.monthStart))
-        for (final H2hAdminGroupDto g in data.groups)
-          if (g.division <= 1) g,
-    ];
+List<H2hAdminGroupDto> h2hEliteGroupsOf(H2hAdminGroupsDto data) {
+  final List<H2hAdminGroupDto> elite = <H2hAdminGroupDto>[
+    if (h2hUsesEliteDraw(data.monthStart))
+      for (final H2hAdminGroupDto g in data.groups)
+        if (h2hIsEliteGroup(data.monthStart, g.division, g.groupIndex)) g,
+  ];
+  // NKtg09c: sixteen groups span two divisions, so keep them in number order.
+  if (h2hUsesJanuaryRules(data.monthStart)) elite.sort(_byDivisionThenIndex);
+  return elite;
+}
 
 /// كل مجموعات الشهر لمن يقرأ جدول المجموعات (قرار المالك 2026-12-01):
 /// مجموعات النخبة أولاً ثم الإضافية، كلٌّ منها بترتيب فهرسها مهما كان
@@ -1019,7 +1023,8 @@ Future<void> showH2hStandingsShare(
     keyPrefix: 'h2h.share.standings',
     fileName: 'nukhba-h2h-standings.png',
     shareText: _shareText(heading, subheading),
-    pixelRatio: groups.length > 2 ? 2 : 3,
+    // NKtg09c: sixteen groups make a very tall picture.
+    pixelRatio: groups.length > 9 ? 1.5 : (groups.length > 2 ? 2 : 3),
     card: H2hStandingsShareCard(
       heading: heading,
       subheading: subheading,
@@ -1040,7 +1045,8 @@ Future<void> showH2hMatchesShare(
     keyPrefix: 'h2h.share.matches',
     fileName: 'nukhba-h2h-matches.png',
     shareText: _shareText(heading, subheading),
-    pixelRatio: groups.length > 2 ? 2 : 3,
+    // NKtg09c: sixteen groups make a very tall picture.
+    pixelRatio: groups.length > 9 ? 1.5 : (groups.length > 2 ? 2 : 3),
     card: H2hMatchesShareCard(
       heading: heading,
       subheading: subheading,

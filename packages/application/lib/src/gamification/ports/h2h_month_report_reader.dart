@@ -43,7 +43,8 @@ final class H2hMonthReport {
   /// Seats held now (the draw's plus any added late).
   final int seats;
 
-  /// Groups per division level.
+  /// Groups per division level; from January 2027, under key 1 the cup
+  /// groups (1 to 16) and under key 2 the rest.
   final Map<int, int> groupsByDivision;
 
   /// When the month was judged, or null when it was not.

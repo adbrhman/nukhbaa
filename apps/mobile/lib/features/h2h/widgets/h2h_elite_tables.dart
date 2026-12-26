@@ -69,7 +69,10 @@ class _H2hEliteTablesState extends ConsumerState<H2hEliteTables> {
     final List<H2hAdminGroupDto> elite = h2hEliteGroupsOf(data);
     // مجموعات النخبة أولاً في [all] ثم الإضافية بعدها.
     final int eliteCount = all
-        .where((H2hAdminGroupDto g) => g.division <= 1)
+        .where(
+          (H2hAdminGroupDto g) =>
+              h2hIsEliteGroup(data.monthStart, g.division, g.groupIndex),
+        )
         .length;
     final int eliteGroups = h2hEliteGroupCount(data.monthStart);
     String numberOf(H2hAdminGroupDto g) =>
@@ -98,14 +101,14 @@ class _H2hEliteTablesState extends ConsumerState<H2hEliteTables> {
         Text('اختر المجموعة', style: caption),
         const SizedBox(height: AppSpacing.xs),
         if (eliteCount > 0)
-          SegmentedPills(
-            key: const Key('h2h.elite.groups'),
+          ..._pillRows(
+            key: 'h2h.elite.groups',
+            keyPrefix: 'h2h.elite.group',
             labels: <String>[
               for (final H2hAdminGroupDto g in all.take(eliteCount))
                 numberOf(g),
             ],
             selectedIndex: selected < eliteCount ? selected : -1,
-            keyPrefix: 'h2h.elite.group',
             onSelected: (int index) => setState(() => _picked = index),
           ),
         if (eliteCount < all.length) ...<Widget>[
@@ -116,14 +119,14 @@ class _H2hEliteTablesState extends ConsumerState<H2hEliteTables> {
             style: caption,
           ),
           const SizedBox(height: AppSpacing.xs),
-          SegmentedPills(
-            key: const Key('h2h.elite.extraGroups'),
+          ..._pillRows(
+            key: 'h2h.elite.extraGroups',
+            keyPrefix: 'h2h.elite.extraGroup',
             labels: <String>[
               for (final H2hAdminGroupDto g in all.skip(eliteCount))
                 numberOf(g),
             ],
             selectedIndex: selected >= eliteCount ? selected - eliteCount : -1,
-            keyPrefix: 'h2h.elite.extraGroup',
             onSelected: (int index) =>
                 setState(() => _picked = eliteCount + index),
           ),
@@ -141,7 +144,11 @@ class _H2hEliteTablesState extends ConsumerState<H2hEliteTables> {
                 ),
               ),
             ),
-            if (group.division > 1)
+            if (!h2hIsEliteGroup(
+              data.monthStart,
+              group.division,
+              group.groupIndex,
+            ))
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
                 child: Text(
@@ -209,6 +216,34 @@ class _H2hEliteTablesState extends ConsumerState<H2hEliteTables> {
       ],
     );
   }
+}
+
+/// أزرار المجموعات: صف واحد حتى تسعة، وما زاد صفوف من ثمانية كي يبقى
+/// الرقم مقروءًا (NKtg09c). مفتاح الزر برقمه في القائمة كلها.
+List<Widget> _pillRows({
+  required String key,
+  required String keyPrefix,
+  required List<String> labels,
+  required int selectedIndex,
+  required ValueChanged<int> onSelected,
+}) {
+  const int perRow = 8;
+  final int size = labels.length > 9 ? perRow : labels.length;
+  return <Widget>[
+    for (int start = 0; start < labels.length; start += size) ...<Widget>[
+      if (start > 0) const SizedBox(height: AppSpacing.xs),
+      SegmentedPills(
+        key: Key(start == 0 ? key : '$key.$start'),
+        labels: <String>[...labels.skip(start).take(size)],
+        selectedIndex: selectedIndex >= start && selectedIndex < start + size
+            ? selectedIndex - start
+            : -1,
+        keyPrefix: keyPrefix,
+        keyOffset: start,
+        onSelected: (int index) => onSelected(start + index),
+      ),
+    ],
+  ];
 }
 
 /// تعذّر التحميل.

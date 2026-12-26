@@ -1,4 +1,5 @@
 import 'package:application/application.dart';
+import 'package:domain/domain.dart';
 import 'package:infrastructure/src/db/postgres_connection.dart';
 import 'package:shared/shared.dart';
 
@@ -15,19 +16,28 @@ final class PostgresH2hMonthReportReader implements H2hMonthReportReader {
 
   final PostgresConnection _connection;
 
-  static const String reportSql = '''
+  static const String reportSql =
+      '''
 SELECT m.drawn_at                                      AS drawn_at,
        COALESCE(m.is_pilot, false)                     AS is_pilot,
        COALESCE(m.seated_count, 0)                     AS drawn_seats,
        (SELECT count(*)::integer
           FROM gamification.h2h_league_members lm
          WHERE lm.month_start = @month::date)          AS seats,
-       (SELECT COALESCE(string_agg(g.division || ':' || g.n, ','
-                                   ORDER BY g.division), '')
-          FROM (SELECT l.division, count(*)::integer AS n
+       (SELECT COALESCE(string_agg(g.level || ':' || g.n, ','
+                                   ORDER BY g.level), '')
+          FROM (SELECT CASE
+                         -- NKtg09c: the season plan counts the cup groups
+                         -- (1) and the rest (2), whatever their division.
+                         WHEN @month::date < DATE '2027-01-01' THEN l.division
+                         WHEN l.division = 1
+                           OR l.group_index < ${H2hSeasonPlan.firstLowerIndex} THEN 1
+                         ELSE 2
+                       END::integer      AS level,
+                       count(*)::integer AS n
                   FROM gamification.h2h_leagues l
                  WHERE l.month_start = @month::date
-                 GROUP BY l.division) g)               AS groups,
+                 GROUP BY 1) g)                        AS groups,
        c.closed_at                                     AS closed_at,
        COALESCE(c.member_count, 0)                     AS closed_members,
        (SELECT COALESCE(string_agg(o.outcome || ':' || o.n, ','
