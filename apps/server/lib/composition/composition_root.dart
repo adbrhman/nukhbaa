@@ -5088,6 +5088,9 @@ final class CompositionRoot {
         ownerSwitches: PostgresOwnerSwitches(connection),
       ),
       closeH2hMonth: CloseH2hMonth(
+        // h2h0030: judge the ended month at 00:00 Riyadh, so the next
+        // draw shows before 00:30. An unsettled round still waits.
+        grace: Duration.zero,
         leagues: PostgresH2hLeagueStore(connection),
         rounds: PostgresH2hRoundStore(connection),
         sheets: h2hSheets,
@@ -5182,6 +5185,8 @@ final class CompositionRoot {
             ownerSwitches: PostgresOwnerSwitches(connection),
           ),
           closeMonth: CloseH2hMonth(
+            // h2h0030: the admin run-now closes at the same time.
+            grace: Duration.zero,
             leagues: PostgresH2hLeagueStore(connection),
             rounds: PostgresH2hRoundStore(connection),
             sheets: h2hSheets,
