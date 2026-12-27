@@ -41,7 +41,7 @@ import 'package:shared/shared.dart';
 
 import '../../core/auth/biometric_unlock.dart';
 import '../../core/auth/google_id_token_source.dart';
-import '../../core/auth/remembered_google_account.dart';
+import '../../core/auth/google_web_redirect.dart';
 import '../../core/auth/remembered_password.dart';
 import '../../core/auth/token_store.dart';
 import '../../core/providers.dart';
@@ -68,6 +68,11 @@ class SessionController extends _$SessionController {
     ref.listen<int>(sessionExpiryProvider, (_, _) {
       state = const AsyncData(SessionUnauthenticated());
     });
+    // NKgac02: the web page came back from Google with a token.
+    final GoogleReturn? google = ref.read(googleWebRedirectProvider)?.take();
+    if (google != null) {
+      return _exchangeGoogleToken(google.idToken, nonce: google.nonce);
+    }
     return _restore();
   }
 
@@ -246,14 +251,23 @@ class SessionController extends _$SessionController {
   /// Signs in with Google: the device's account picker supplies an ID
   /// token, which `POST /auth/google` exchanges for a session (created on
   /// first use). Closing the picker returns to the form without an error.
+  /// The web build leaves for Google's page instead, and [build] takes the
+  /// answer up when the page comes back.
   Future<void> signInWithGoogle() async {
+    final GoogleWebRedirect? web = ref.read(googleWebRedirectProvider);
+    if (web != null) {
+      if (await web.start() case Err<void>(:final error)) {
+        state = AsyncData(SessionFailed(error));
+      }
+      return;
+    }
     state = const AsyncData(SessionAuthenticating());
     final Result<String?> picked = await ref
         .read(googleIdTokenSourceProvider)
         .pickIdToken();
     switch (picked) {
       case Ok<String?>(value: final String idToken):
-        await _exchangeGoogleToken(idToken);
+        state = AsyncData(await _exchangeGoogleToken(idToken));
       case Ok<String?>():
         state = const AsyncData(SessionUnauthenticated());
       case Err<String?>(:final error):
@@ -261,38 +275,13 @@ class SessionController extends _$SessionController {
     }
   }
 
-  /// The web build (NKgsw01): Google's own button has already produced
-  /// [idToken].
-  Future<void> signInWithGoogleToken(String idToken) async {
-    if (state.value is SessionAuthenticating) return;
-    state = const AsyncData(SessionAuthenticating());
-    await _exchangeGoogleToken(idToken);
-  }
-
-  /// The web button failed before there was a token to send.
-  void reportGoogleFailure(AppError error) {
-    state = AsyncData(SessionFailed(error));
-  }
-
-  Future<void> _exchangeGoogleToken(String idToken) async {
-    final result = await _authApi.signInWithGoogle(idToken: idToken);
-    final SessionState next = await _onAuthResponse(result);
-    if (next is SessionAuthenticated) {
-      await _rememberGoogleAccount(idToken);
-    }
-    state = AsyncData(next);
-  }
-
-  /// Keeps the name and e-mail for the button of the next sign-in (NKgac01).
-  Future<void> _rememberGoogleAccount(String idToken) async {
-    final RememberedGoogleAccount? account =
-        RememberedGoogleAccount.fromIdToken(idToken);
-    if (account == null) return;
-    try {
-      await ref.read(rememberedGoogleAccountStoreProvider).write(account);
-    } on Object {
-      // Remembering is a convenience.
-    }
+  Future<SessionState> _exchangeGoogleToken(
+    String idToken, {
+    String? nonce,
+  }) async {
+    return _onAuthResponse(
+      await _authApi.signInWithGoogle(idToken: idToken, nonce: nonce),
+    );
   }
 
   /// Signs back in with the fingerprint after a sign-out: the refresh token
@@ -435,11 +424,7 @@ class SessionController extends _$SessionController {
     // A deleted account's password is not kept on the phone.
     if (email != null) {
       await _rememberPassword(email, '', remember: false);
-      try {
-        await ref.read(rememberedGoogleAccountStoreProvider).forget(email);
-      } on Object {
-        // Only the button's label.
-      }
+      // NKgac02: the password is all the phone kept.
     }
     try {
       final BiometricPreferenceStore prefs = ref.read(

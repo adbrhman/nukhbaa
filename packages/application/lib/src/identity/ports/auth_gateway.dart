@@ -60,6 +60,7 @@ abstract class AuthGateway {
   Future<Result<IssuedSession>> signInWithIdToken({
     required String provider,
     required String idToken,
+    String? nonce,
   });
 
   /// Sends a password-reset email without revealing whether the address exists.

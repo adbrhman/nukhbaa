@@ -194,17 +194,24 @@ final class RefreshSessionRequestDto {
 /// account picker minted for the project's Web OAuth client.
 final class GoogleSignInRequestDto {
   /// Creates a Google sign-in request.
-  const GoogleSignInRequestDto({required this.idToken});
+  const GoogleSignInRequestDto({required this.idToken, this.nonce});
 
   /// Deserializes from a JSON map.
   factory GoogleSignInRequestDto.fromJson(Map<String, dynamic> json) =>
-      GoogleSignInRequestDto(idToken: json['id_token']! as String);
+      GoogleSignInRequestDto(
+        idToken: json['id_token']! as String,
+        nonce: json['nonce'] as String?,
+      );
 
   /// The Google ID token (never logged; forwarded to Supabase Auth only).
   final String idToken;
 
+  /// The raw nonce whose SHA-256 is inside [idToken] (the web's redirect,
+  /// NKgac02); null from the device's account picker.
+  final String? nonce;
+
   /// Serializes to a JSON-encodable map.
-  Map<String, dynamic> toJson() => {'id_token': idToken};
+  Map<String, dynamic> toJson() => {'id_token': idToken, 'nonce': ?nonce};
 }
 
 /// Request body for PUT /me/display-name: the display name an account that

@@ -39,6 +39,7 @@ final class _ResetGateway implements AuthGateway {
   Future<Result<IssuedSession>> signInWithIdToken({
     required String provider,
     required String idToken,
+    String? nonce,
   }) => throw UnimplementedError();
 
   @override

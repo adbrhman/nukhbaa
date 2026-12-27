@@ -48,10 +48,12 @@ final class SupabaseAuthGateway implements AuthGateway {
   Future<Result<IssuedSession>> signInWithIdToken({
     required String provider,
     required String idToken,
+    String? nonce,
   }) async {
     final result = await _client.signInWithIdToken(
       provider: provider,
       idToken: idToken,
+      nonce: nonce,
     );
     return result.map(_toIssuedSession);
   }

@@ -25,8 +25,11 @@ final class _FakeGateway implements AuthGateway {
   Future<Result<IssuedSession>> signInWithIdToken({
     required String provider,
     required String idToken,
+    String? nonce,
   }) async {
-    received.add('$provider:$idToken');
+    received.add(
+      nonce == null ? '$provider:$idToken' : '$provider:$idToken:$nonce',
+    );
     return _response;
   }
 
@@ -117,6 +120,19 @@ void main() {
       expect(body['access_token'], 'access-g');
       expect(body['refresh_token'], 'refresh-g');
       expect(gateway.received, ['google:google-id-token']);
+    });
+
+    test('hands the web nonce on to the provider', () async {
+      final gateway = _FakeGateway(const Result.ok(_session));
+      final context = _wire(
+        gateway,
+        body: jsonEncode({'id_token': 'google-id-token', 'nonce': 'raw'}),
+      );
+
+      final response = await route.onRequest(context);
+
+      expect(response.statusCode, HttpStatus.ok);
+      expect(gateway.received, ['google:google-id-token:raw']);
     });
 
     test('a refused token becomes one readable 400', () async {

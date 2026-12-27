@@ -7733,6 +7733,7 @@ final class _UnwiredAuthGateway implements AuthGateway {
   Future<Result<IssuedSession>> signInWithIdToken({
     required String provider,
     required String idToken,
+    String? nonce,
   }) => throw StateError('An auth use-case was not wired into this root');
 
   @override

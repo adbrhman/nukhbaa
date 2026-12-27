@@ -10,6 +10,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'app.dart';
 import 'core/ads/ads_consent.dart';
+import 'core/auth/google_web_redirect.dart';
 import 'core/auth/install_id.dart';
 import 'core/auth/token_store.dart';
 import 'core/config/app_config.dart';
@@ -22,6 +23,8 @@ import 'core/session/session_scope.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // NKgac02: Google's answer leaves the address bar before the router looks.
+  captureGoogleReturn();
 
   // Crash reporting wraps everything that follows, so a failure while
   // starting Firebase or reading the build configuration is reported too.

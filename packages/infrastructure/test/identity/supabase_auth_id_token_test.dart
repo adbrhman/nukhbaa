@@ -66,6 +66,19 @@ void main() {
     expect(session.refreshToken, 'g-refresh');
   });
 
+  test('the web nonce reaches the identity provider', () async {
+    final captured = <http.Request>[];
+    final useCase = SignInWithGoogle(SupabaseAuthGateway(_client(captured)));
+
+    await useCase(idToken: 'google-id-token', nonce: 'raw');
+
+    expect(jsonDecode(captured.single.body), {
+      'provider': 'google',
+      'id_token': 'google-id-token',
+      'nonce': 'raw',
+    });
+  });
+
   test('a blank token never reaches the identity provider', () async {
     final captured = <http.Request>[];
     final useCase = SignInWithGoogle(SupabaseAuthGateway(_client(captured)));

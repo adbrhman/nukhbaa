@@ -45,6 +45,7 @@ final class _CodeGateway implements AuthGateway {
   Future<Result<IssuedSession>> signInWithIdToken({
     required String provider,
     required String idToken,
+    String? nonce,
   }) => throw UnimplementedError();
 
   @override

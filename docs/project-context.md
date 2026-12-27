@@ -10803,3 +10803,12 @@ The web build signs in with Google's own rendered button (`core/auth/google_web_
 
 - قرار المالك: لا حدّ لعدد الحسابات على الهاتف. أُزيل `gate:` من `RecordDeviceSighting` في `composition_root.dart`؛ الحدّ (حسابان، script 245) يعود بإعادة تمرير `PostgresInstallAccountGate`. قاعدة «لا يتوقع حسابان من هاتف واحد المباراة نفسها» باقية.
 - زر Google في أندرويد صار يشبه زر الويب (`google_continue_button.dart`). بعد أول دخول بـ Google يُحفظ الاسم والبريد فقط (`remembered_google_account.dart`) فيظهر «المواصلة باسم ...»، والضغط يفتح نافذة اختيار الحساب.
+
+<!-- NKgac02 -->
+
+### زر Google واحد للتطبيق والويب (script gac02, 2026-12-27)
+
+- قرار المالك: الزر «المتابعة بحساب Google» بإطار وحرف G يمينًا في الاثنين. يلغي زر gac01 الأزرق وتذكّر الحساب، وزر Google المرسوم (gsw01).
+- The web build redirects to Google (`response_type=id_token`, same Web client) and comes back to the app's page with the token in the fragment; `main()` reads it and `SessionController.build()` exchanges it. Google gets SHA-256(nonce), `POST /auth/google` takes the raw `nonce` (optional; Android sends none). No SQL, no new dependency (`google_sign_in_web` is no longer a direct one).
+- The OAuth Web client needs these Authorized redirect URIs: `https://nukhbaa.app/nukhbaa/`, `https://www.nukhbaa.app/nukhbaa/`, `https://p01--nukhbaa-web--42bcqlpqwp8m.code.run/nukhbaa/`, `https://adbrhman.github.io/nukhbaa/`.
+- Not tried against Google or in an installed iPhone web app.

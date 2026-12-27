@@ -51,6 +51,11 @@ Future<Response> _handle(
   final root = await context.read<Future<CompositionRoot>>();
   final result = await root.signInWithGoogle(
     idToken: (tokenResult as Ok<String>).value,
+    // NKgac02: only the web's redirect sends one.
+    nonce: switch (body['nonce']) {
+      final String nonce when nonce.isNotEmpty => nonce,
+      _ => null,
+    },
   );
 
   return switch (result) {

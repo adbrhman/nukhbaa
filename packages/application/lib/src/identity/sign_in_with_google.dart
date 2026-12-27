@@ -16,7 +16,10 @@ final class SignInWithGoogle {
 
   /// Executes the sign-in. Never throws; returns a typed [Result]. A blank
   /// token is refused here, without a round trip to the identity provider.
-  Future<Result<IssuedSession>> call({required String idToken}) async {
+  Future<Result<IssuedSession>> call({
+    required String idToken,
+    String? nonce,
+  }) async {
     final String token = idToken.trim();
     if (token.isEmpty) {
       return const Result.err(
@@ -26,6 +29,10 @@ final class SignInWithGoogle {
         ),
       );
     }
-    return _gateway.signInWithIdToken(provider: 'google', idToken: token);
+    return _gateway.signInWithIdToken(
+      provider: 'google',
+      idToken: token,
+      nonce: nonce,
+    );
   }
 }

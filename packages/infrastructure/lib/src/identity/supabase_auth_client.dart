@@ -171,11 +171,12 @@ final class SupabaseAuthClient {
   Future<Result<SupabaseSession>> signInWithIdToken({
     required String provider,
     required String idToken,
+    String? nonce,
   }) {
     return _post(
       path: 'token',
       query: {'grant_type': 'id_token'},
-      body: {'provider': provider, 'id_token': idToken},
+      body: {'provider': provider, 'id_token': idToken, 'nonce': ?nonce},
       onSuccess: _sessionFromLogin,
     );
   }

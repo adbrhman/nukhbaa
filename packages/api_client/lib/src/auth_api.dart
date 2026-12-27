@@ -45,10 +45,13 @@ final class AuthApi {
   }
 
   /// Exchanges a Google [idToken] for a session via `POST /auth/google`.
-  Future<Result<AuthResponseDto>> signInWithGoogle({required String idToken}) {
+  Future<Result<AuthResponseDto>> signInWithGoogle({
+    required String idToken,
+    String? nonce,
+  }) {
     return _transport.postObject<AuthResponseDto>(
       '/auth/google',
-      body: GoogleSignInRequestDto(idToken: idToken).toJson(),
+      body: GoogleSignInRequestDto(idToken: idToken, nonce: nonce).toJson(),
       parse: AuthResponseDto.fromJson,
     );
   }

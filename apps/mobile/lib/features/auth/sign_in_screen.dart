@@ -8,8 +8,7 @@ import 'package:contracts/contracts.dart';
 import 'package:shared/shared.dart';
 import '../../core/auth/biometric_unlock.dart';
 import '../../core/auth/google_id_token_source.dart';
-import '../../core/auth/google_web_button.dart';
-import '../../core/auth/remembered_google_account.dart';
+import '../../core/auth/google_web_redirect.dart';
 import '../../core/auth/remembered_password.dart';
 import '../../core/design/app_radius.dart';
 import '../../core/design/app_sizes.dart';
@@ -24,7 +23,6 @@ import '../update/update_gate.dart';
 import 'app_lock.dart';
 import 'consent_box.dart';
 import 'google_continue_button.dart';
-import 'google_web_sign_in.dart';
 import 'name_setup_screen.dart' show isTwoPartDisplayName;
 import 'session_controller.dart';
 import 'password_reset_screen.dart';
@@ -520,14 +518,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                               ),
                             ],
                             if (ref
-                                .watch(googleIdTokenSourceProvider)
-                                .isSupported) ...[
+                                    .watch(googleIdTokenSourceProvider)
+                                    .isSupported ||
+                                ref.watch(googleWebRedirectProvider) !=
+                                    null) ...[
                               const SizedBox(height: AppSpacing.md),
                               GoogleContinueButton(
                                 key: const Key('signIn.google'),
-                                account: ref
-                                    .watch(rememberedGoogleAccountProvider)
-                                    .value,
                                 onPressed: inFlight
                                     ? null
                                     : () => unawaited(
@@ -538,15 +535,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                                             )
                                             .signInWithGoogle(),
                                       ),
-                              ),
-                            ],
-                            // NKgsw01: the web build's own Google button.
-                            if (ref.watch(googleWebButtonProvider)
-                                case final GoogleWebButton webGoogle) ...[
-                              const SizedBox(height: AppSpacing.md),
-                              GoogleWebSignInButton(
-                                key: const Key('signIn.googleWeb'),
-                                button: webGoogle,
                               ),
                             ],
                           ],

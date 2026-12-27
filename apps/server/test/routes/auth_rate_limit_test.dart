@@ -64,6 +64,7 @@ final class _CountingGateway implements AuthGateway {
   Future<Result<IssuedSession>> signInWithIdToken({
     required String provider,
     required String idToken,
+    String? nonce,
   }) async {
     googleSignIns++;
     return const Result.ok(_session);
