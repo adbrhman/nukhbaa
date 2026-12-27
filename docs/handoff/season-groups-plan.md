@@ -120,3 +120,61 @@ end $$;
 select count(*) as jan_left from gamification.h2h_months
 where month_start = date '2027-01-01';
 ```
+
+## جاهزية يناير (2026-12-27) <!-- NKh2h02 -->
+
+### لماذا ظهر `days_6plus = null`
+- الخادم يستورد المباريات لليوم ويومين بعده فقط (`provider_sync_scheduler.dart`)، فالاستعلام لم يرَ ما بعد 29 ديسمبر. ليس خللًا.
+
+### المنتظر آليًا (توقيت الرياض وعدن)
+- حتى الثلاثاء 29 ديسمبر 22:30: يُحدَّد نهائي كأس ديسمبر يوم الأربعاء 30 (7 مباريات في جدول الدوري الإنجليزي).
+- الخميس 31 فجرًا: يُتوَّج البطل.
+- الجمعة 1 يناير نحو 03:00: إغلاق ديسمبر ثم قرعة يناير.
+- السبت 2 يناير: أول جولة في يناير.
+
+### تجربة على Postgres محلي بكل الهجرات
+- مع سطر 22 ديسمبر لا تكتب القرعة شيئًا. بعد الحذف نجح إغلاق ديسمبر ثم قرعة يناير.
+- بعدد 279: 23 مجموعة من 12 ومجموعة أخيرة من 3 يملؤها الجدد، ولكلٍّ ترتيب أدوار، ولا احتياطي.
+- لم يُشغَّل كود Dart: جمل SQL مأخوذة من المخازن، وتوزيع المجموعات منسوخ من `H2hSeasonPlan.draw`.
+
+### المتبقي الوحيد: قبل منتصف ليل الخميس 31 ديسمبر
+خذ النسخة (الاستعلام أعلاه)، ثم شغّل المقطع التالي كما هو. المنتظر `jan_left = 0` و`semi_results = 2`.
+
+```sql
+do $$
+declare
+  jan date := '2027-01-01';
+  t int; m int; l int; h int;
+begin
+  alter table gamification.h2h_league_turns disable trigger h2h_league_turns_reject_mutation;
+  alter table gamification.h2h_league_members disable trigger h2h_league_members_reject_mutation;
+  alter table gamification.h2h_leagues disable trigger h2h_leagues_reject_mutation;
+  alter table gamification.h2h_months disable trigger h2h_months_reject_mutation;
+
+  delete from gamification.h2h_league_turns where league_id in
+    (select id from gamification.h2h_leagues where month_start = jan);
+  get diagnostics t = row_count;
+  delete from gamification.h2h_league_members where month_start = jan;
+  get diagnostics m = row_count;
+  delete from gamification.h2h_leagues where month_start = jan;
+  get diagnostics l = row_count;
+  delete from gamification.h2h_months where month_start = jan;
+  get diagnostics h = row_count;
+
+  alter table gamification.h2h_league_turns enable trigger h2h_league_turns_reject_mutation;
+  alter table gamification.h2h_league_members enable trigger h2h_league_members_reject_mutation;
+  alter table gamification.h2h_leagues enable trigger h2h_leagues_reject_mutation;
+  alter table gamification.h2h_months enable trigger h2h_months_reject_mutation;
+
+  if (t, m, l, h) is distinct from (16, 192, 16, 1) then
+    raise exception 'unexpected counts: % % % %', t, m, l, h;
+  end if;
+end $$;
+
+select
+ (select count(*) from gamification.h2h_months
+   where month_start = date '2027-01-01') as jan_left,
+ (select count(*) from gamification.h2h_cup_results r
+    join gamification.h2h_cup_stages s on s.id = r.stage_id
+   where s.month_start = date '2026-12-01' and s.stage = 'semi') as semi_results;
+```
