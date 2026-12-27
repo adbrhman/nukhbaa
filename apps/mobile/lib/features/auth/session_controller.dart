@@ -41,6 +41,7 @@ import 'package:shared/shared.dart';
 
 import '../../core/auth/biometric_unlock.dart';
 import '../../core/auth/google_id_token_source.dart';
+import '../../core/auth/remembered_google_account.dart';
 import '../../core/auth/remembered_password.dart';
 import '../../core/auth/token_store.dart';
 import '../../core/providers.dart';
@@ -275,7 +276,23 @@ class SessionController extends _$SessionController {
 
   Future<void> _exchangeGoogleToken(String idToken) async {
     final result = await _authApi.signInWithGoogle(idToken: idToken);
-    state = AsyncData(await _onAuthResponse(result));
+    final SessionState next = await _onAuthResponse(result);
+    if (next is SessionAuthenticated) {
+      await _rememberGoogleAccount(idToken);
+    }
+    state = AsyncData(next);
+  }
+
+  /// Keeps the name and e-mail for the button of the next sign-in (NKgac01).
+  Future<void> _rememberGoogleAccount(String idToken) async {
+    final RememberedGoogleAccount? account =
+        RememberedGoogleAccount.fromIdToken(idToken);
+    if (account == null) return;
+    try {
+      await ref.read(rememberedGoogleAccountStoreProvider).write(account);
+    } on Object {
+      // Remembering is a convenience.
+    }
   }
 
   /// Signs back in with the fingerprint after a sign-out: the refresh token
@@ -418,6 +435,11 @@ class SessionController extends _$SessionController {
     // A deleted account's password is not kept on the phone.
     if (email != null) {
       await _rememberPassword(email, '', remember: false);
+      try {
+        await ref.read(rememberedGoogleAccountStoreProvider).forget(email);
+      } on Object {
+        // Only the button's label.
+      }
     }
     try {
       final BiometricPreferenceStore prefs = ref.read(

@@ -10796,3 +10796,10 @@ The web build signs in with Google's own rendered button (`core/auth/google_web_
 - إغلاق الشهر (tg09p): لا يستعمل `H2hEliteCarry` من ديسمبر 2026 (تصحيح لما كُتب هنا سابقًا). من يناير يُسجَّل أول اثنين مستحقين من 17+ بحصيلة `promoted`، والباقون `held` أو `out`. ولا هبوط بالترتيب عند الإغلاق.
 
 التحقق (2026-12-27): مراجعة قراءة للكود وSQL فقط، دون تشغيل.
+
+<!-- NKgac01 -->
+
+### فتح عدد الحسابات على الهاتف وزر Google في التطبيق (script gac01, 2026-12-27)
+
+- قرار المالك: لا حدّ لعدد الحسابات على الهاتف. أُزيل `gate:` من `RecordDeviceSighting` في `composition_root.dart`؛ الحدّ (حسابان، script 245) يعود بإعادة تمرير `PostgresInstallAccountGate`. قاعدة «لا يتوقع حسابان من هاتف واحد المباراة نفسها» باقية.
+- زر Google في أندرويد صار يشبه زر الويب (`google_continue_button.dart`). بعد أول دخول بـ Google يُحفظ الاسم والبريد فقط (`remembered_google_account.dart`) فيظهر «المواصلة باسم ...»، والضغط يفتح نافذة اختيار الحساب.

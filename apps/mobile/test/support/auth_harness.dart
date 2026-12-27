@@ -28,6 +28,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/core/auth/biometric_unlock.dart';
 import 'package:mobile/core/auth/google_id_token_source.dart';
+import 'package:mobile/core/auth/remembered_google_account.dart';
 import 'package:mobile/core/auth/remembered_password.dart';
 import 'package:mobile/core/auth/token_store.dart';
 import 'package:mobile/core/providers.dart';
@@ -79,6 +80,7 @@ AuthHarness buildAuthHarness(
   BiometricPreferenceStore? biometricStore,
   BiometricAuthenticator? biometricAuthenticator,
   RememberedPasswordStore? rememberedPasswords,
+  RememberedGoogleAccountStore? rememberedGoogle,
 }) {
   final captured = <CapturedRequest>[];
   final store = InMemoryTokenStore(seedToken);
@@ -99,6 +101,9 @@ AuthHarness buildAuthHarness(
       biometricAuthenticatorProvider.overrideWithValue(biometricAuthenticator),
     rememberedPasswordStoreProvider.overrideWithValue(
       rememberedPasswords ?? InMemoryRememberedPasswordStore(),
+    ),
+    rememberedGoogleAccountStoreProvider.overrideWithValue(
+      rememberedGoogle ?? InMemoryRememberedGoogleAccountStore(),
     ),
     apiTransportProvider.overrideWith(
       (ref) => ApiTransport(
