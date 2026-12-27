@@ -1,7 +1,6 @@
 library;
 
 import 'dart:async';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:contracts/contracts.dart';
@@ -80,7 +79,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final String email = rememberedEmailKey(_emailController.text);
     if (email == _lookedUp) return;
     _lookedUp = email;
-    final String? saved = email.isEmpty || kIsWeb
+    final String? saved = email.isEmpty
         ? null
         : await ref.read(rememberedPasswordStoreProvider).passwordFor(email);
     if (!mounted || _lookedUp != email) return;
@@ -148,14 +147,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       '${_familyController.text.trim()}',
                   email: _emailController.text.trim(),
                   password: _passwordController.text,
-                  remember: _remember && !kIsWeb,
+                  remember: _remember,
                 )
           : ref
                 .read(sessionControllerProvider.notifier)
                 .signInWithCredentials(
                   email: _emailController.text.trim(),
                   password: _passwordController.text,
-                  remember: _remember && !kIsWeb,
+                  remember: _remember,
                 ),
     );
   }
@@ -391,16 +390,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                                   ? l10n.passwordTooShort
                                   : null,
                             ),
-                            if (!kIsWeb)
-                              Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: _RememberBox(
-                                  checked: _remember,
-                                  enabled: !inFlight,
-                                  label: l10n.rememberMe,
-                                  onTap: () => unawaited(_onRememberTap()),
-                                ),
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: _RememberBox(
+                                checked: _remember,
+                                enabled: !inFlight,
+                                label: l10n.rememberMe,
+                                onTap: () => unawaited(_onRememberTap()),
                               ),
+                            ),
                             if (!_isRegister) ...[
                               if (_savedPassword != null && !_showSaved)
                                 Text(

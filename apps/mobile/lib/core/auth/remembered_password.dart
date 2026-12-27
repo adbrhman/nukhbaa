@@ -4,13 +4,13 @@
 ///
 /// Kept in the platform secure storage (the Android keystore), one entry
 /// per e-mail, so several accounts on one phone each keep their own. It
-/// never leaves the phone and is never sent to the server; the web keeps
-/// nothing (no secure storage there, and no phone to tie it to).
+/// never leaves the device and is never sent to the server. On the web it
+/// sits in the browser's own storage (encrypted by the plugin, with no
+/// keystore behind it), and no fingerprint stands in front of it.
 library;
 
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -64,7 +64,6 @@ class SecureRememberedPasswordStore implements RememberedPasswordStore {
 
   @override
   Future<String?> passwordFor(String email) async {
-    if (kIsWeb) return null;
     try {
       return (await _read())[rememberedEmailKey(email)];
     } on Object {
@@ -77,7 +76,6 @@ class SecureRememberedPasswordStore implements RememberedPasswordStore {
     required String email,
     required String password,
   }) async {
-    if (kIsWeb) return;
     try {
       final Map<String, String> all = await _read();
       all[rememberedEmailKey(email)] = password;
@@ -89,7 +87,6 @@ class SecureRememberedPasswordStore implements RememberedPasswordStore {
 
   @override
   Future<void> forget(String email) async {
-    if (kIsWeb) return;
     try {
       final Map<String, String> all = await _read();
       if (all.remove(rememberedEmailKey(email)) != null) {

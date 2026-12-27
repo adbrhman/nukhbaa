@@ -1697,3 +1697,4 @@ packages/application/test/group/get_group_duel_standings_test.dart | analyze, im
 - 2026-12-27 [script tg09c] NKtg09c المجموعات 1–16 نخبة في التقرير والشاشات وصور المشاركة من يناير؛ 12 لاعبًا في بطاقة المجموعات الإضافية؛ لا SQL | اختبار: postgres_h2h_month_report_sql_test وh2h_january_cup_groups_test (في CI) | الباقي: قرار أوسمة الشهر | لم يُدفع شيء | NKtg09c
 - 2026-12-27 [script tg09d] NKtg09d وسام «مجموعات النخبة»: من يناير للمجموعات 1–16؛ بطل الشهر كما هو؛ لا SQL | اختبار: postgres_badge_progress_reader_test وpostgres_player_badge_reader_test | لم يُدفع شيء | NKtg09d
 - 2026-12-27 [script gac02] NKgac02 زر Google واحد للتطبيق والويب (إعادة توجيه + nonce)؛ سيرفر بلا SQL | اختبار: google_web_redirect_test.dart، auth_google_route_test.dart، supabase_auth_id_token_test.dart
+- 2026-12-27 [script 03] NK03 مربع «تذكرني» يظهر ويعمل في الويب أيضاً (تعطيل حراس kIsWeb)؛ لا SQL ولا تبعيات | اختبار: remember_password_test.dart | لم يُدفع شيء | NK03
