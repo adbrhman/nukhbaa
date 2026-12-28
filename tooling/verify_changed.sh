@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks what changed since a git ref (default HEAD, untracked files included):
 # format, analyze, import lint and the affected tests. Test selection is a
-# heuristic; Build Verification runs the full suites.
+# heuristic; Build Verification runs the full suites. Generated files never
+# select tests; a changed ARB key selects through the code that reads it.
 #
 # usage: bash tooling/verify_changed.sh [base-ref]
 set -Eeuo pipefail
@@ -22,7 +23,7 @@ mapfile -t changed < <(
 
 dart_files=()   # existing changed Dart files, to format
 dart_touched=0  # any Dart change, deletions included
-arb_changed=0
+arb_files=()
 sql_changed=0
 for f in "${changed[@]}"; do
   case "$f" in
@@ -30,7 +31,7 @@ for f in "${changed[@]}"; do
       dart_touched=1
       if [ -f "$f" ]; then dart_files+=("$f"); fi
       ;;
-    *.arb) arb_changed=1 ;;
+    *.arb) arb_files+=("$f") ;;
     *pubspec.yaml) dart_touched=1 ;;
     supabase/*) sql_changed=1 ;;
   esac
@@ -39,7 +40,7 @@ done
 if [ "$sql_changed" = 1 ]; then
   echo "note: SQL changed; database tests run only in CI (db-tests.yml)."
 fi
-if [ "$dart_touched" = 0 ] && [ "$arb_changed" = 0 ]; then
+if [ "$dart_touched" = 0 ] && [ "${#arb_files[@]}" = 0 ]; then
   echo "OK: no Dart or ARB changes since $base."
   exit 0
 fi
@@ -50,7 +51,7 @@ step deps
 flutter pub get
 
 if [ -d apps/mobile ]; then
-  if [ "$arb_changed" = 1 ]; then
+  if [ "${#arb_files[@]}" -gt 0 ]; then
     step gen-l10n
     (cd apps/mobile && flutter gen-l10n)
   fi
@@ -99,10 +100,59 @@ add_matching() { # grep options and pattern
   )
 }
 
+# Written by a tool: importing it says nothing about what changed.
+generated() {
+  [[ "$1" == */lib/l10n/app_localizations*.dart || "$1" == *.g.dart ||
+    "$1" == *.freezed.dart ]]
+}
+
+# The keys whose message differs from the base ref, added and removed included.
+changed_arb_keys() {
+  python3 -c '
+import json, pathlib, subprocess, sys
+
+base, path = sys.argv[1], sys.argv[2]
+old = subprocess.run(
+    ["git", "show", base + ":" + path], capture_output=True, encoding="utf-8"
+)
+before = json.loads(old.stdout) if old.returncode == 0 else {}
+file = pathlib.Path(path)
+after = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
+for key in sorted(set(before) | set(after)):
+    if not key.startswith("@") and before.get(key) != after.get(key):
+        print(key)
+' "$base" "$1"
+}
+
+# Code and tests that read a changed key are affected like changed files.
+arb_users=()
+if [ "${#arb_files[@]}" -gt 0 ]; then
+  keys=""
+  for f in "${arb_files[@]}"; do
+    found="$(changed_arb_keys "$f")"
+    keys+="$found"$'\n'
+  done
+  alternatives="$(printf '%s' "$keys" | sed '/^$/d' | sort -u | paste -sd'|' -)"
+  if [ -n "$alternatives" ]; then
+    # l10n.key, ar.key, AppLocalizations.of(context).key, or a wrapped ".key".
+    pattern="((l10n|_?ar|en|\))\.|^[[:space:]]*\.)($alternatives)\b"
+    mapfile -t arb_users < <(
+      grep -rlE --include='*.dart' -e "$pattern" \
+        packages/*/lib apps/*/lib packages/*/test apps/*/test 2>/dev/null || true
+    )
+  fi
+fi
+
 uncovered=()
 if [ "${#test_dirs[@]}" -gt 0 ]; then
-  for f in "${changed[@]}"; do
+  if [ "${#arb_files[@]}" -gt 0 ]; then
+    for dir in "${test_dirs[@]}"; do # the tests that guard the texts themselves
+      for t in "$dir"/l10n/*_test.dart; do add "$t"; done
+    done
+  fi
+  for f in "${changed[@]}" "${arb_users[@]}"; do
     [[ "$f" == *.dart ]] || continue
+    if generated "$f"; then continue; fi
     stem="$(basename "$f" .dart)"
     matched=0
     case "$f" in
