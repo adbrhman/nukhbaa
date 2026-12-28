@@ -10828,3 +10828,12 @@ The web build signs in with Google's own rendered button (`core/auth/google_web_
 - `CurrentMonthFixturesScreen` لا يجلب `/feed/current-month-fixtures` ولا يعيد الرسم والتطبيق `hidden` أو `paused`. حالة `inactive` تُعد ظاهرة.
 - عند العودة يجلب مرة واحدة إذا كانت مباراة داخل `liveWindow` (120 دقيقة) في أي لحظة من الغياب، أو كان توقّع محفوظ ينتظر التحديث.
 - أثر الـ egress غير مقيس. لا migration ولا تبعيات.
+
+<!-- NKrdm09a -->
+
+### حذف الحساب يمحو صور الأسبوع (script rdm09a, 2026-12-28)
+
+- `0204` يمحو كل صور التتويج، وصور `competition.week_champions` و`week_podium` (`0231`) جاءت بعده ولم تكن تُمحى.
+- `0256`: trigger على `identity.users.deleted_at` (كما في `0187` و`0216`)؛ لا يُستبدل `identity.delete_account`.
+- حارسا `0231` يسمحان على الصف المستبدَل بتغيير واحد: محو الصورة لحساب محذوف. بدونه يفشل حذف الحساب كله.
+- يمحو مرة واحدة صور الأسبوع للحسابات المحذوفة سابقاً. السجلات تبقى. بلا تغيير Dart أو عقد.
