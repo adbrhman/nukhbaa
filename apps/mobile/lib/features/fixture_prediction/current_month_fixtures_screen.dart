@@ -63,8 +63,12 @@ import 'widgets/live_matches_chip.dart';
 
 /// The current-month fixtures screen.
 class CurrentMonthFixturesScreen extends ConsumerStatefulWidget {
-  /// Creates the current-month fixtures screen.
-  const CurrentMonthFixturesScreen({super.key});
+  /// Creates the current-month fixtures screen. [now] is the clock that
+  /// times an absence in the background; tests pass their own.
+  const CurrentMonthFixturesScreen({super.key, this.now});
+
+  /// The clock; null reads the real time.
+  final DateTime Function()? now;
 
   @override
   ConsumerState<CurrentMonthFixturesScreen> createState() =>
@@ -72,7 +76,8 @@ class CurrentMonthFixturesScreen extends ConsumerStatefulWidget {
 }
 
 class _CurrentMonthFixturesScreenState
-    extends ConsumerState<CurrentMonthFixturesScreen> {
+    extends ConsumerState<CurrentMonthFixturesScreen>
+    with WidgetsBindingObserver {
   DateTime _selectedDay = RiyadhDayTurnover.dayKeyOf(DateTime.now());
   bool _userPickedDay = false;
 
@@ -101,11 +106,54 @@ class _CurrentMonthFixturesScreenState
   Timer? _clockTick;
   int _ticks = 0;
 
+  /// When the app went to the background; null while it is in view. The
+  /// minute tick does nothing then: no feed read, no rebuild (R07c).
+  DateTime? _awaySince;
+
+  DateTime _now() => (widget.now ?? DateTime.now)().toUtc();
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // `inactive` is still in view: an unfocused browser window, or the
+    // notification shade pulled over the app.
+    if (state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.inactive) {
+      _backInView();
+    } else {
+      _awaySince ??= _now();
+    }
+  }
+
+  /// One feed read on return, when a saved prediction waits for it or a
+  /// match was in play at any point of the absence.
+  void _backInView() {
+    final DateTime? since = _awaySince;
+    if (since == null || !mounted) return;
+    _awaySince = null;
+    final DateTime now = _now();
+    final bool played =
+        ref.read(currentMonthFixturesProvider).value?.any((item) {
+          final DateTime? kickoff = DateTime.tryParse(
+            item.fixture.kickoffAt ?? '',
+          )?.toUtc();
+          return kickoff != null &&
+              kickoff.isBefore(now) &&
+              kickoff.add(liveWindow).isAfter(since);
+        }) ??
+        false;
+    if (played || ref.read(feedRefreshSignalProvider)) {
+      ref.read(feedRefreshSignalProvider.notifier).consume();
+      ref.invalidate(currentMonthFixturesProvider);
+    }
+    setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _clockTick = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (!mounted) return;
+      if (!mounted || _awaySince != null) return;
       // One coalesced feed read per minute, instead of one per saved
       // prediction (see feed_refresh_signal.dart).
       _ticks++;
@@ -128,6 +176,7 @@ class _CurrentMonthFixturesScreenState
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _clockTick?.cancel();
     super.dispose();
   }
