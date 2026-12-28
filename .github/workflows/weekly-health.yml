@@ -1,0 +1,81 @@
+name: Weekly Health
+
+# Sunday morning, with or without a push: the whole verification (tests that
+# depend on the calendar rot between pushes), outdated packages, and the tasks
+# whose RETRY-AFTER date arrived. Read-only and without secrets. GitHub
+# e-mails the owner when the run fails.
+on:
+  schedule:
+    # 07:23 Riyadh on Sunday (04:23 UTC).
+    - cron: '23 4 * * 0'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tasks due for another try
+        run: |
+          set -euo pipefail
+          due="$(bash tooling/ci/retry_due.sh)"
+          {
+            echo '## Due for another try'
+            echo "${due:-None.}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Test the check scripts
+        run: bash tooling/ci/test_agent_checks.sh
+
+      - name: Read pinned Flutter version from .fvmrc
+        id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: 'stable'
+          cache: true
+
+      - name: Resolve workspace dependencies
+        run: flutter pub get
+
+      - name: Generate code (build_runner, mobile)
+        working-directory: apps/mobile
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      # The same steps, in the same order, as Build Verification.
+      - name: Analyze (workspace, fatal warnings)
+        run: dart analyze --fatal-warnings .
+
+      - name: Verify formatting (workspace)
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Import-lint (Clean Architecture boundaries)
+        run: dart run tooling/import_lint/bin/import_lint.dart
+
+      - name: Test all Dart packages (melos)
+        run: dart run melos run test
+
+      - name: Test apps/mobile (flutter)
+        working-directory: apps/mobile
+        run: flutter test
+
+      - name: Outdated packages (report only)
+        if: always()
+        run: |
+          {
+            echo '## Outdated packages'
+            echo '```'
+            flutter pub outdated --no-dev-dependencies || echo 'could not be listed'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

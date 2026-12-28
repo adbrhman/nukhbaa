@@ -10609,7 +10609,7 @@ material — mitigating algorithm-confusion / `alg`-substitution (CWE-347).
 
 - Treat this file as the only project memory; do not regenerate ratified ADRs
   or re-derive architecture already decided in §1.
-- Resume: read this file top to bottom, then continue exactly from §4.
+- Resume: follow `CLAUDE.md` (read §1 and §5 here, search the rest, then the last lines of `docs/checkpoints/session-log.md`).
 - Never regenerate completed work; never redesign architecture; never restart
   a completed phase/milestone.
 - Production-ready code only — no TODOs, no placeholders, no mocks.
