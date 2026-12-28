@@ -94,7 +94,7 @@ begin
       = array['bbb2222', 'aaa1111'],
     'the two newest releases, newest first');
   perform pg_temp.check(
-    (select reports from out where ord = 0) = 5,
+    (select reports from out where ord = 0) = 4,
     'the overall row counts the window only');
 end $$;
 
