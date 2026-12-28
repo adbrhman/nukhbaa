@@ -1783,6 +1783,25 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get shareAccuracyTitle => 'دقة توقعاتي هذا الشهر';
+
+  @override
+  String shareAccuracyLine(int correct, int decided) {
+    return 'أصبت $correct من $decided';
+  }
+
+  @override
+  String get shareAccuracyExactLabel => 'نتائج دقيقة';
+
+  @override
+  String get shareAccuracyRunLabel => 'أطول سلسلة صحيحة في 8 أسابيع';
+
+  @override
+  String shareAccuracyMessage(int percent) {
+    return 'دقة توقعاتي هذا الشهر في نُخبة: ‎$percent% 🎯';
+  }
+
+  @override
   String matchCardShareMessage(String home, String score, String away) {
     return 'توقعت $home $score $away في نُخبة 🎯';
   }

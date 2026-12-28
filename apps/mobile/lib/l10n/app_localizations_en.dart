@@ -1777,6 +1777,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get shareAccuracyTitle => 'My accuracy this month';
+
+  @override
+  String shareAccuracyLine(int correct, int decided) {
+    return 'I got $correct of $decided';
+  }
+
+  @override
+  String get shareAccuracyExactLabel => 'Exact scores';
+
+  @override
+  String get shareAccuracyRunLabel => 'Longest right run, 8 weeks';
+
+  @override
+  String shareAccuracyMessage(int percent) {
+    return 'My accuracy on Nukhba this month: $percent% 🎯';
+  }
+
+  @override
   String matchCardShareMessage(String home, String score, String away) {
     return 'My call: $home $score $away on Nukhba 🎯';
   }

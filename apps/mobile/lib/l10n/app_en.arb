@@ -1306,6 +1306,39 @@
       }
     }
   },
+  "shareAccuracyTitle": "My accuracy this month",
+  "@shareAccuracyTitle": {
+    "description": "Title of the monthly accuracy share card."
+  },
+  "shareAccuracyLine": "I got {correct} of {decided}",
+  "@shareAccuracyLine": {
+    "description": "Right of decided, on the accuracy card.",
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "decided": {
+        "type": "int"
+      }
+    }
+  },
+  "shareAccuracyExactLabel": "Exact scores",
+  "@shareAccuracyExactLabel": {
+    "description": "Label over the exact-score count on the accuracy card."
+  },
+  "shareAccuracyRunLabel": "Longest right run, 8 weeks",
+  "@shareAccuracyRunLabel": {
+    "description": "Label over the longest run; the server reads it over eight weeks."
+  },
+  "shareAccuracyMessage": "My accuracy on Nukhba this month: {percent}% 🎯",
+  "@shareAccuracyMessage": {
+    "description": "Text shared with the accuracy card.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "matchCardShareMessage": "My call: {home} {score} {away} on Nukhba 🎯",
   "@matchCardShareMessage": {
     "description": "Text the match card's share button sends. A call, not a hit: the match may not have started yet.",

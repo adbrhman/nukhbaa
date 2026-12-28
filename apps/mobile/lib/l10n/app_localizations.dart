@@ -3138,6 +3138,36 @@ abstract class AppLocalizations {
   /// **'Play with me: {link}'**
   String shareHitJoin(String link);
 
+  /// Title of the monthly accuracy share card.
+  ///
+  /// In en, this message translates to:
+  /// **'My accuracy this month'**
+  String get shareAccuracyTitle;
+
+  /// Right of decided, on the accuracy card.
+  ///
+  /// In en, this message translates to:
+  /// **'I got {correct} of {decided}'**
+  String shareAccuracyLine(int correct, int decided);
+
+  /// Label over the exact-score count on the accuracy card.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact scores'**
+  String get shareAccuracyExactLabel;
+
+  /// Label over the longest run; the server reads it over eight weeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest right run, 8 weeks'**
+  String get shareAccuracyRunLabel;
+
+  /// Text shared with the accuracy card.
+  ///
+  /// In en, this message translates to:
+  /// **'My accuracy on Nukhba this month: {percent}% 🎯'**
+  String shareAccuracyMessage(int percent);
+
   /// Text the match card's share button sends. A call, not a hit: the match may not have started yet.
   ///
   /// In en, this message translates to:
