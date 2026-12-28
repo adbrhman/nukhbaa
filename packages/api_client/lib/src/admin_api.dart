@@ -562,6 +562,15 @@ final class AdminApi {
     );
   }
 
+  /// `GET /admin/result-exceptions` -- the matches the results sync left for
+  /// an admin, with why.
+  Future<Result<ResultExceptionListDto>> resultExceptions() {
+    return _transport.getObject<ResultExceptionListDto>(
+      '/admin/result-exceptions',
+      parse: ResultExceptionListDto.fromJson,
+    );
+  }
+
   /// `GET /admin/errors/{id}` -- one error with its last samples and builds.
   Future<Result<AdminErrorDetailDto>> errorDetail(int id) {
     return _transport.getObject<AdminErrorDetailDto>(

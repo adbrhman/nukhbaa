@@ -188,6 +188,7 @@ final class CompositionRoot {
     required this.addH2hGroups,
     required this.evaluateBadges,
     required this.providerSyncMode,
+    this.listResultExceptions,
     this.syncProviderFixtures,
     this.syncProviderResults,
     this.liveScoreBoard,
@@ -483,6 +484,7 @@ final class CompositionRoot {
     AddH2hGroups? addH2hGroups,
     EvaluateBadges? evaluateBadges,
     this.providerSyncMode = ProviderSyncMode.off,
+    this.listResultExceptions,
     this.syncProviderFixtures,
     this.syncProviderResults,
     this.liveScoreBoard,
@@ -2921,6 +2923,10 @@ final class CompositionRoot {
   /// provide one.
   final AdminCorrectLiveScore? correctLiveScore;
 
+  /// The matches the results sync left for an admin; null in tests that do not
+  /// provide one.
+  final ListResultExceptions? listResultExceptions;
+
   /// Reads the story of each finished match from Highlightly (script 118);
   /// null while the provider sync is off or Highlightly has no key.
   final SyncMatchDetails? syncMatchDetails;
@@ -3855,6 +3861,8 @@ final class CompositionRoot {
     );
     SyncProviderFixtures? syncProviderFixtures;
     SyncProviderResults? syncProviderResults;
+    // Why each late match has no result (R04a); empty while the sync is off.
+    final resultExceptions = ResultExceptionBoard();
     // The story of each finished match (script 118): read from Highlightly
     // once its result is recorded, shown on the match details page.
     final matchDetailsStore = PostgresMatchDetailsStore(connection);
@@ -3958,6 +3966,7 @@ final class CompositionRoot {
         leagueRepository: syncLeagues,
         rules: phaseOneRules,
         corrections: liveScoreCorrections,
+        exceptions: resultExceptions,
         // The last look at a match before its result is recorded: a kickoff
         // brought forward that the fixtures sync never saw moves here, so
         // ScoreFixture grades from the real one (C-03).
@@ -5294,6 +5303,7 @@ final class CompositionRoot {
       providerSyncMode: providerSyncMode,
       syncProviderFixtures: syncProviderFixtures,
       syncProviderResults: syncProviderResults,
+      listResultExceptions: ListResultExceptions(board: resultExceptions),
       liveScoreBoard: liveScoreBoard,
       refreshLiveScores: refreshLiveScores,
       correctLiveScore: AdminCorrectLiveScore(

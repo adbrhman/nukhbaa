@@ -1,7 +1,7 @@
 # خطة الإضافات — نُخبة (additions roadmap)
 
-> **الخطوة التالية:** `R04a2` — توصيل `ResultExceptionBoard` في `composition_root.dart`، ثم route للـ admin وDTO و`api_client`.
-> **آخر تحديث:** 2026-12-28 — `rdm03a`: أسباب بقاء المباراة بلا نتيجة (R04a1، طبقة `application`).
+> **الخطوة التالية:** `R04a3` — عرض السبب في `admin_awaiting_results.dart` عبر `AdminApi.resultExceptions()`.
+> **آخر تحديث:** 2026-12-28 — `rdm03b`: `GET /admin/result-exceptions` و`api_client` (R04a2).
 
 ## كيف تستأنف (أي جلسة، أي حساب)
 
@@ -147,7 +147,7 @@ git archive --format=zip -o /sdcard/Download/nukhbaa-latest.zip main
 
 ## ملاحظة التسليم
 
-- البند الجاري: لا يوجد. عاجل خارج هذه الخطة: حذف سطر قرعة 22 ديسمبر قبل منتصف ليل الخميس 31 ديسمبر (`season-groups-plan.md`).
+- البند الجاري: لا يوجد. قرار المالك: الـ push عند انتهاء الخطة. سطر قرعة 22 ديسمبر حُذف.
 - اختبارات أو أخطاء متبقية: لا يوجد.
 - R03a (التفصيل حسب الشاشة) لم يُبنَ: يحتاج جمعاً جديداً من التطبيق وقد يحتاج migration؛ ينتظر قرار المالك.
 - قرارات معلّقة: مصير R09، وdependency المشاركة إن احتاج R05b واحدة.
@@ -159,4 +159,5 @@ git archive --format=zip -o /sdcard/Download/nukhbaa-latest.zip main
 | rdm00 | توثيق فقط | الكود كله (R00) |
 | rdm01 | R00: قراءة الكود للبنود R01–R10 | تشغيل الاختبارات، والإنتاج |
 | rdm03a | R04a1: analyze وimport_lint واختبارات مزامنة النتائج على الهاتف | الإنتاج؛ القائمة لا تُعرض قبل R04a3 |
+| rdm03b | R04a2: analyze وimport_lint واختبارا الـ route و`api_client` على الهاتف | server منشور |
 | rdm02 | R03b: analyze وimport_lint واختبارات البطاقة والمستودع على الهاتف | SQL الجديد على قاعدة حقيقية (يُفحص في db-tests بعد الدفع) |

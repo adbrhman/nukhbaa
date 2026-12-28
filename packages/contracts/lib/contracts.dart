@@ -75,6 +75,7 @@ export 'src/prediction_dto.dart';
 export 'src/prediction_reaction_dto.dart';
 export 'src/predictions_board_dto.dart';
 export 'src/push_opened_dto.dart';
+export 'src/result_exception_dto.dart';
 export 'src/retention_dto.dart';
 export 'src/scoring_dto.dart';
 export 'src/screen_views_dto.dart';
