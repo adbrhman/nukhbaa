@@ -490,6 +490,7 @@
   "insightsFollowedBias": "فرقك: \u200E{followed}% - غيرها: \u200E{others}%",
   "insightsLongestRun": "أطول سلسلة توقعات صحيحة: {count}",
   "insightsEmpty": "لا شيء بعد: ستظهر هنا نتائجك الأولى",
+  "insightsShareButton": "شارك دقتك",
   "weeklyLeagueOvertakenBy": "{name} تخطّاك هذا الأسبوع",
   "favoriteTeamsTitle": "فرقك المفضلة",
   "favoriteTeamsHint": "اختر حتى ٣ فرق تتابعها",

@@ -1199,6 +1199,10 @@
   "@insightsEmpty": {
     "description": "Shown before any prediction is decided."
   },
+  "insightsShareButton": "Share my accuracy",
+  "@insightsShareButton": {
+    "description": "Button on the insights month card that opens the share card."
+  },
   "weeklyLeagueOvertakenBy": "{name} passed you this week",
   "@weeklyLeagueOvertakenBy": {
     "description": "The overtaken card on the weekly league.",

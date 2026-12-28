@@ -2940,6 +2940,12 @@ abstract class AppLocalizations {
   /// **'Nothing to learn yet: your first results will show here'**
   String get insightsEmpty;
 
+  /// Button on the insights month card that opens the share card.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my accuracy'**
+  String get insightsShareButton;
+
   /// The overtaken card on the weekly league.
   ///
   /// In en, this message translates to:

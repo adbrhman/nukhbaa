@@ -1642,6 +1642,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get insightsEmpty => 'لا شيء بعد: ستظهر هنا نتائجك الأولى';
 
   @override
+  String get insightsShareButton => 'شارك دقتك';
+
+  @override
   String weeklyLeagueOvertakenBy(String name) {
     return '$name تخطّاك هذا الأسبوع';
   }

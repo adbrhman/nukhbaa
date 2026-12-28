@@ -1643,6 +1643,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nothing to learn yet: your first results will show here';
 
   @override
+  String get insightsShareButton => 'Share my accuracy';
+
+  @override
   String weeklyLeagueOvertakenBy(String name) {
     return '$name passed you this week';
   }

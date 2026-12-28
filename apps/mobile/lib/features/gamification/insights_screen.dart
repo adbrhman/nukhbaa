@@ -5,6 +5,8 @@
 /// Nothing is computed here: every number and every name is the server's.
 library;
 
+import 'dart:async';
+
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +21,7 @@ import '../../l10n/app_localizations.dart';
 import '../auth/widgets/account_menu.dart';
 import '../competition/team_registry.dart';
 import '../competition/widgets/async_list_view.dart';
+import 'insights_share.dart';
 
 /// `GET /me/insights`.
 final insightsProvider = FutureProvider.autoDispose<InsightsDto>((ref) async {
@@ -127,6 +130,17 @@ class _MonthCard extends StatelessWidget {
                     color: tokens.textSecondary,
                   ),
                 ),
+              // NKrdm06b: nothing decided means nothing to share.
+              if (insights.month.decided > 0) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                OutlinedButton.icon(
+                  key: const Key('insights.share'),
+                  onPressed: () =>
+                      unawaited(showInsightsShare(context, insights)),
+                  icon: const Icon(Icons.ios_share_rounded),
+                  label: Text(l10n.insightsShareButton),
+                ),
+              ],
             ],
           ),
         ),
