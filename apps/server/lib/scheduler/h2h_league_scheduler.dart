@@ -36,6 +36,45 @@ final class H2hAbsenceGate {
 /// startup probe or the first requests.
 const Duration h2hLeagueFirstRunDelay = Duration(minutes: 3);
 
+/// NK_H2O01: extra runs just after a Riyadh month opens, so the new month is
+/// drawn before 00:02 instead of on whichever tick comes next. The later
+/// ones cover a run skipped because another was still going.
+const List<Duration> h2hMonthOpenRuns = [
+  Duration(seconds: 2),
+  Duration(seconds: 40),
+  Duration(seconds: 80),
+];
+
+/// The first instant after [now] that lies [offset] past a Riyadh month start.
+DateTime nextH2hMonthOpenRun(DateTime now, Duration offset) {
+  const riyadh = Duration(hours: 3);
+  final local = now.toUtc().add(riyadh);
+  final at = DateTime.utc(local.year, local.month).subtract(riyadh).add(offset);
+  return at.isAfter(now)
+      ? at
+      : DateTime.utc(local.year, local.month + 1).subtract(riyadh).add(offset);
+}
+
+/// Calls [run] at each of [h2hMonthOpenRuns], every month. [clock] and [once]
+/// exist for tests.
+void scheduleH2hMonthOpen(
+  void Function() run, {
+  DateTime Function() clock = DateTime.now,
+  OneShotTimerFactory once = Timer.new,
+}) {
+  for (final offset in h2hMonthOpenRuns) {
+    void arm(DateTime after) {
+      final at = nextH2hMonthOpenRun(after, offset);
+      once(at.difference(clock()), () {
+        run();
+        arm(at);
+      });
+    }
+
+    arm(clock());
+  }
+}
+
 /// Runs the monthly head-to-head league (migration 0100), four jobs in
 /// order on each tick:
 ///
@@ -60,6 +99,7 @@ Timer startH2hLeagueScheduler(CompositionRoot root) {
   Timer(h2hLeagueFirstRunDelay, () {
     unawaited(_tick(root));
   });
+  scheduleH2hMonthOpen(() => unawaited(_tick(root)));
   return phasedPeriodic(h2hLeaguePhase, h2hLeagueTick, (_) {
     unawaited(_tick(root));
   });
