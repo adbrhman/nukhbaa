@@ -27,12 +27,29 @@ VALUES (
 ''';
 
   // The first row is every build together (build and platform are null,
-  // ord 0); then one row per build and platform, newest report first, for
-  // the @max_builds newest builds. The same build on the web and on a
-  // phone reads as two rows: the two do not draw alike, and mixed they
-  // hide which one is slow. Counts are cast to bigint so the driver
-  // hands back plain ints.
+  // ord 0); then one row per build and platform, newest release first, for
+  // the @max_builds newest builds still reporting. A release is dated by the
+  // first report ever kept for it (the monthly cleanup keeps the first
+  // Android row of every build): by the newest report, an old build still in
+  // use would read as newer than the one that replaced it. The same build on
+  // the web and on a phone reads as two rows: the two do not draw alike.
+  // Counts are cast to bigint so the driver hands back plain ints.
   static const String _totalsSql = '''
+WITH seen AS (
+  SELECT build, platform,
+    min(reported_at) AS first_seen,
+    max(reported_at) AS last_seen
+  FROM ops.frame_reports
+  GROUP BY build, platform
+),
+newest AS (
+  SELECT build
+  FROM seen
+  GROUP BY build
+  HAVING max(last_seen) >= @since
+  ORDER BY min(first_seen) DESC
+  LIMIT @max_builds
+)
 SELECT * FROM (
   SELECT
     NULL::text AS build,
@@ -44,37 +61,30 @@ SELECT * FROM (
     coalesce(sum(frozen_frames), 0)::bigint AS frozen_frames,
     coalesce(max(worst_frame_ms), 0)::bigint AS worst_frame_ms,
     max(reported_at) AS last_reported_at,
-    0 AS ord
+    0 AS ord,
+    NULL::timestamptz AS first_seen
   FROM ops.frame_reports
   WHERE reported_at >= @since
   UNION ALL
-  (
-    SELECT
-      build,
-      platform,
-      count(*)::bigint,
-      count(DISTINCT user_id)::bigint,
-      coalesce(sum(frames), 0)::bigint,
-      coalesce(sum(slow_frames), 0)::bigint,
-      coalesce(sum(frozen_frames), 0)::bigint,
-      coalesce(max(worst_frame_ms), 0)::bigint,
-      max(reported_at),
-      1
-    FROM ops.frame_reports
-    WHERE reported_at >= @since
-      AND build IN (
-        SELECT build
-        FROM ops.frame_reports
-        WHERE reported_at >= @since
-        GROUP BY build
-        ORDER BY max(reported_at) DESC
-        LIMIT @max_builds
-      )
-    GROUP BY build, platform
-    ORDER BY max(reported_at) DESC
-  )
+  SELECT
+    r.build,
+    r.platform,
+    count(*)::bigint,
+    count(DISTINCT r.user_id)::bigint,
+    coalesce(sum(r.frames), 0)::bigint,
+    coalesce(sum(r.slow_frames), 0)::bigint,
+    coalesce(sum(r.frozen_frames), 0)::bigint,
+    coalesce(max(r.worst_frame_ms), 0)::bigint,
+    max(r.reported_at),
+    1,
+    s.first_seen
+  FROM ops.frame_reports r
+  JOIN seen s ON s.build = r.build AND s.platform = r.platform
+  WHERE r.reported_at >= @since
+    AND r.build IN (SELECT build FROM newest)
+  GROUP BY r.build, r.platform, s.first_seen
 ) totals
-ORDER BY ord, last_reported_at DESC NULLS LAST
+ORDER BY ord, first_seen DESC NULLS LAST, platform
 ''';
 
   // Least smooth first: the share of slow frames, then the most sessions.

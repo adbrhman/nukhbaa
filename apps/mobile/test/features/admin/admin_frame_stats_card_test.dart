@@ -19,11 +19,13 @@ FrameTotalsDto _totals(
   required int frames,
   required int slow,
   String? platform,
+  int reports = 4,
+  int users = 3,
 }) => FrameTotalsDto(
   build: build,
   platform: platform,
-  reports: 4,
-  users: 3,
+  reports: reports,
+  users: users,
   frames: frames,
   slowFrames: slow,
   frozenFrames: 3,
@@ -149,6 +151,106 @@ void main() {
       find.descendant(of: web, matching: find.text(_iso('1%'))),
       findsOneWidget,
       reason: 'the web line is its own, not averaged into the phone',
+    );
+  });
+
+  testWidgets('a worse newer build is flagged, on its platform alone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    FrameTotalsDto row(
+      String build,
+      String platform,
+      int slow, {
+      int reports = 12,
+    }) => _totals(
+      build,
+      platform: platform,
+      frames: 10000,
+      slow: slow,
+      reports: reports,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          adminFrameStatsProvider.overrideWith(
+            (ref) async => AdminFrameStatsDto(
+              windowDays: 7,
+              overall: _totals(null, frames: 60000, slow: 3000),
+              builds: [
+                row('new1111', 'android', 900),
+                row('new1111', 'web', 690),
+                row('tiny222', 'android', 0, reports: 2),
+                row('old3333', 'android', 400),
+                row('old3333', 'web', 400),
+              ],
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: child!,
+            ),
+          ),
+          home: const Scaffold(body: AdminFrameStatsCard()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final Finder alert = find.byKey(
+      const Key('admin.frameStats.regression.android'),
+    );
+    expect(alert, findsOneWidget);
+    expect(
+      find.descendant(of: alert, matching: find.textContaining(_iso('9%'))),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: alert,
+        matching: find.textContaining(_iso('old3333')),
+      ),
+      findsOneWidget,
+      reason: 'the build with two sessions is passed over',
+    );
+    expect(
+      find.byKey(const Key('admin.frameStats.regression.web')),
+      findsNothing,
+      reason: '2.9 points is under the threshold',
+    );
+  });
+
+  testWidgets('a rise on too few sessions is not flagged', (tester) async {
+    await _pump(
+      tester,
+      AdminFrameStatsDto(
+        windowDays: 7,
+        overall: _totals(null, frames: 10000, slow: 900),
+        builds: [
+          _totals('new1111', platform: 'android', frames: 5000, slow: 800),
+          _totals(
+            'old3333',
+            platform: 'android',
+            frames: 5000,
+            slow: 100,
+            reports: 20,
+          ),
+        ],
+      ),
+    );
+
+    expect(
+      find.byKey(const Key('admin.frameStats.regression.android')),
+      findsNothing,
     );
   });
 

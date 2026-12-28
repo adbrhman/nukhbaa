@@ -10812,3 +10812,11 @@ The web build signs in with Google's own rendered button (`core/auth/google_web_
 - The web build redirects to Google (`response_type=id_token`, same Web client) and comes back to the app's page with the token in the fragment; `main()` reads it and `SessionController.build()` exchanges it. Google gets SHA-256(nonce), `POST /auth/google` takes the raw `nonce` (optional; Android sends none). No SQL, no new dependency (`google_sign_in_web` is no longer a direct one).
 - The OAuth Web client needs these Authorized redirect URIs: `https://nukhbaa.app/nukhbaa/`, `https://www.nukhbaa.app/nukhbaa/`, `https://p01--nukhbaa-web--42bcqlpqwp8m.code.run/nukhbaa/`, `https://adbrhman.github.io/nukhbaa/`.
 - Not tried against Google or in an installed iPhone web app.
+
+<!-- NKrdm02 -->
+
+### تنبيه انحدار السلاسة (script rdm02, 2026-12-28)
+
+- `GET /admin/frame-stats` يرتّب الإصدارات بأول تقرير محفوظ لها (تاريخ النزول) لا بآخر تقرير.
+- بطاقة «سلاسة التطبيق» تقارن لكل منصة أحدث إصدار بالذي قبله، وتنبّه إذا زادت الإطارات البطيئة 3 نقاط أو أكثر. شرط المقارنة: 10 جلسات و3 لاعبين لكل إصدار خلال النافذة.
+- تنبيه داخل البطاقة فقط، لا إشعار. بلا migration ولا تغيير في العقد.

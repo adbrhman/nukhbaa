@@ -18,6 +18,15 @@ const double _smoothBelow = 5;
 /// Share of slow frames from which it reads as janky.
 const double _jankyFrom = 15;
 
+/// A build is compared only with this much behind it on one platform, so
+/// one player's bad evening is not read as a regression.
+const int _compareMinSessions = 10;
+const int _compareMinUsers = 3;
+
+/// The rise in slow frames that counts as a regression, in tenths of a
+/// percentage point (3 points).
+const int _regressionTenths = 30;
+
 /// Smoothness over the last week: the share of slow and frozen frames, the
 /// slowest frame, how many sessions and players it rests on, and the same
 /// per build and platform (a phone and the web do not draw alike), newest
@@ -120,6 +129,29 @@ class _Body extends StatelessWidget {
           '${stats.windowDays} أيام',
           style: muted,
         ),
+        for (final (FrameTotalsDto now, FrameTotalsDto before) in _regressions(
+          stats.builds,
+        )) ...[
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            key: Key('admin.frameStats.regression.${now.platform}'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.warning_amber_rounded, color: t.errorText),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'تراجعت السلاسة (${_ltr(now.platform ?? '—')}): '
+                  '${_percent(now.slowPercent)} إطارات بطيئة في '
+                  '${_ltr(now.build ?? '—')}، مقابل '
+                  '${_percent(before.slowPercent)} في '
+                  '${_ltr(before.build ?? '—')}',
+                  style: context.text.bodySmall?.copyWith(color: t.errorText),
+                ),
+              ),
+            ],
+          ),
+        ],
         if (stats.devices.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -184,6 +216,27 @@ class _Body extends StatelessWidget {
       ],
     );
   }
+}
+
+/// For each platform, the newest build against the one released before it,
+/// where the newer one draws clearly more slow frames. [builds] come newest
+/// release first; a build with too little behind it is passed over.
+List<(FrameTotalsDto, FrameTotalsDto)> _regressions(
+  List<FrameTotalsDto> builds,
+) {
+  final Map<String?, List<FrameTotalsDto>> byPlatform = {};
+  for (final FrameTotalsDto b in builds) {
+    if (b.reports >= _compareMinSessions && b.users >= _compareMinUsers) {
+      (byPlatform[b.platform] ??= []).add(b);
+    }
+  }
+  return [
+    for (final List<FrameTotalsDto> rows in byPlatform.values)
+      if (rows.length > 1 &&
+          ((rows[0].slowPercent - rows[1].slowPercent) * 10).round() >=
+              _regressionTenths)
+        (rows[0], rows[1]),
+  ];
 }
 
 /// A Latin label -- a build sha, a device model -- read left to right but
