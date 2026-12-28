@@ -8,8 +8,18 @@ import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../core/format/timestamps.dart';
 import '../../fixture_prediction/current_month_fixtures_providers.dart';
+import '../admin_providers.dart';
 import '../screens/sections/admin_home_section.dart';
 import 'admin_ui_kit.dart';
+
+/// Why a match waits, in words; null when the server gave no reason.
+String? _reasonText(String? reason) => switch (reason) {
+  'overdue' => 'تأخّرت نتيجتها من المزوّد',
+  'postponed' => 'المزوّد يقول: مؤجّلة',
+  'cancelled' => 'المزوّد يقول: أُلغيت',
+  'correctionUnsettled' => 'نتيجة المزوّد تخالف تصحيح المشرف',
+  _ => null,
+};
 
 /// «بانتظار النتيجة» atop النتائج والاحتساب (2026-10-08): the month's real
 /// matches that are over with no result -- the very list the home page and
@@ -47,6 +57,13 @@ class AdminAwaitingResults extends ConsumerWidget {
       _ => const <CurrentMonthFixtureItemDto>[],
     };
     if (items.isEmpty) return const SizedBox.shrink();
+    // Read only when something waits.
+    final Map<String, String> reasons = switch (ref.watch(
+      adminResultExceptionsProvider,
+    )) {
+      AsyncData<Map<String, String>>(:final value) => value,
+      _ => const <String, String>{},
+    };
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: AdminCard(
@@ -75,13 +92,30 @@ class AdminAwaitingResults extends ConsumerWidget {
                       color: t.textPrimary,
                     ),
                   ),
-                  subtitle: Text(
-                    item.fixture.kickoffAt == null
-                        ? 'موعد غير محدد'
-                        : formatTimestamp(context, item.fixture.kickoffAt!),
-                    style: context.text.bodySmall?.copyWith(
-                      color: t.textSecondary,
-                    ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.fixture.kickoffAt == null
+                            ? 'موعد غير محدد'
+                            : formatTimestamp(context, item.fixture.kickoffAt!),
+                        style: context.text.bodySmall?.copyWith(
+                          color: t.textSecondary,
+                        ),
+                      ),
+                      if (_reasonText(reasons[item.fixture.fixtureId])
+                          case final String why)
+                        Text(
+                          why,
+                          key: Key(
+                            'admin.results.awaiting.reason.'
+                            '${item.fixture.fixtureId}',
+                          ),
+                          style: context.text.bodySmall?.copyWith(
+                            color: t.errorText,
+                          ),
+                        ),
+                    ],
                   ),
                   onTap: () => onPick(item),
                 ),

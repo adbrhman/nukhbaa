@@ -1,7 +1,7 @@
 # خطة الإضافات — نُخبة (additions roadmap)
 
-> **الخطوة التالية:** `R04a3` — عرض السبب في `admin_awaiting_results.dart` عبر `AdminApi.resultExceptions()`.
-> **آخر تحديث:** 2026-12-28 — `rdm03b`: `GET /admin/result-exceptions` و`api_client` (R04a2).
+> **الخطوة التالية:** `R04b` — مصدر احتياطي، وإيقاف التسوية عند تعارض مصدرين (ابدأ بتصميم يوافق عليه المالك).
+> **آخر تحديث:** 2026-12-28 — `rdm03c`: عرض سبب بقاء المباراة بلا نتيجة (R04a3).
 
 ## كيف تستأنف (أي جلسة، أي حساب)
 
@@ -160,4 +160,5 @@ git archive --format=zip -o /sdcard/Download/nukhbaa-latest.zip main
 | rdm01 | R00: قراءة الكود للبنود R01–R10 | تشغيل الاختبارات، والإنتاج |
 | rdm03a | R04a1: analyze وimport_lint واختبارات مزامنة النتائج على الهاتف | الإنتاج؛ القائمة لا تُعرض قبل R04a3 |
 | rdm03b | R04a2: analyze وimport_lint واختبارا الـ route و`api_client` على الهاتف | server منشور |
+| rdm03c | R04a3: analyze وimport_lint واختبارات شاشة النتائج على الهاتف | الشاشة على جهاز ببيانات الإنتاج |
 | rdm02 | R03b: analyze وimport_lint واختبارات البطاقة والمستودع على الهاتف | SQL الجديد على قاعدة حقيقية (يُفحص في db-tests بعد الدفع) |

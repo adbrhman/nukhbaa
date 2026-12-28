@@ -45,6 +45,19 @@ final adminFrameStatsProvider = FutureProvider<AdminFrameStatsDto>((ref) async {
   return _unwrap(await ref.watch(adminApiProvider).frameStats());
 });
 
+/// `GET /admin/result-exceptions` -- why a late match has no result, by
+/// fixture id. A failed read is an empty map: the waiting list still shows,
+/// without reasons. A plain provider: no code generation.
+final adminResultExceptionsProvider =
+    FutureProvider.autoDispose<Map<String, String>>((ref) async {
+      return switch (await ref.watch(adminApiProvider).resultExceptions()) {
+        Ok<ResultExceptionListDto>(:final value) => <String, String>{
+          for (final ResultExceptionDto e in value.items) e.fixtureId: e.reason,
+        },
+        Err<ResultExceptionListDto>() => const <String, String>{},
+      };
+    }, retry: (_, _) => null);
+
 /// `GET /admin/retention` -- do players come back (migration 0069), the
 /// last eight weeks. A plain provider: no code generation. A failed read
 /// shows at once instead of spinning through automatic retries.
