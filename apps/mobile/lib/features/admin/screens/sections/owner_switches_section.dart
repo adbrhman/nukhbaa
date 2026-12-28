@@ -219,6 +219,10 @@ String _byLabel(String? by) => switch (by) {
   _ => '',
 };
 
+// NKrdm08b
+/// The shares offered for a switch that takes one.
+const List<int> _rolloutChoices = <int>[5, 10, 25, 50, 100];
+
 // NKadm03cb_01
 /// The confirmation of turning a switch, shared by the switches page and the
 /// league's management: the reason, or null when the owner cancels.
@@ -276,6 +280,36 @@ class _OwnerSwitchesSectionState extends ConsumerState<OwnerSwitchesSection> {
     switch (result) {
       case Ok<OwnerSwitchDto>(:final value):
         _say(value.isOn ? 'شُغّل «${text.name}»' : 'أُوقف «${text.name}»');
+        ref.invalidate(ownerSwitchesProvider);
+      case Err<OwnerSwitchDto>(:final error):
+        _say(ErrorPresenter.message(error));
+    }
+  }
+
+  // NKrdm08b
+  Future<void> _share(OwnerSwitchDto line, int percent) async {
+    final _SwitchText text = _textOf(line.key);
+    final String? reason = await showAdminConfirmSheet(
+      context,
+      title: 'شريحة «${text.name}»: \u200E$percent%',
+      impact:
+          'حين يكون المفتاح مشغّلاً يُتاح لهذه النسبة من اللاعبين من الطلب '
+          'التالي، ومن هو خارجها يقرأ أنه مغلق. لا يُحذف شيء مما سُجّل.',
+      confirmLabel: 'غيّر الشريحة',
+      askReason: true,
+      destructive: percent < (line.rolloutPercent ?? 100),
+      reasonMaxLength: ownerSwitchReasonMaxLength,
+    );
+    if (reason == null || !mounted) return;
+    setState(() => _sending = line.key);
+    final Result<OwnerSwitchDto> result = await ref
+        .read(adminApiProvider)
+        .setOwnerRollout(line.key, percent: percent, reason: reason);
+    if (!mounted) return;
+    setState(() => _sending = null);
+    switch (result) {
+      case Ok<OwnerSwitchDto>():
+        _say('صارت شريحة «${text.name}»: \u200E$percent%');
         ref.invalidate(ownerSwitchesProvider);
       case Err<OwnerSwitchDto>(:final error):
         _say(ErrorPresenter.message(error));
@@ -353,6 +387,7 @@ class _OwnerSwitchesSectionState extends ConsumerState<OwnerSwitchesSection> {
                   busy: _sending != null,
                   sending: _sending == line.key,
                   onChanged: (bool on) => unawaited(_turn(line, on)),
+                  onRollout: (int percent) => unawaited(_share(line, percent)),
                 ),
               ),
           // NK293_01
@@ -405,7 +440,12 @@ class OwnerSwitchCard extends StatelessWidget {
     required this.sending,
     required this.onChanged,
     this.keyPrefix = 'admin.switches.',
+    this.onRollout,
   });
+
+  // NKrdm08b
+  /// Asked to open the switch to this share; null draws no share control.
+  final ValueChanged<int>? onRollout;
 
   /// The switch as the server reports it.
   final OwnerSwitchDto line;
@@ -473,6 +513,33 @@ class OwnerSwitchCard extends StatelessWidget {
                 color: tokens.textSecondary,
               ),
             ),
+            // NKrdm08b
+            if (onRollout != null && line.rolloutPercent != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'متاح لـ \u200E${line.rolloutPercent}% من اللاعبين حين يعمل',
+                key: Key('$keyPrefix${line.key}.share'),
+                style: context.text.bodySmall?.copyWith(
+                  color: tokens.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: <Widget>[
+                  for (final int share in _rolloutChoices)
+                    ChoiceChip(
+                      key: Key('$keyPrefix${line.key}.share.$share'),
+                      label: Text('\u200E$share%'),
+                      selected: line.rolloutPercent == share,
+                      onSelected: busy || line.rolloutPercent == share
+                          ? null
+                          : (_) => onRollout?.call(share),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: AppSpacing.sm),
             AppButton(
               // NKadm03cb_07

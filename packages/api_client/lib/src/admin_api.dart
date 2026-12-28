@@ -352,6 +352,21 @@ final class AdminApi {
     );
   }
 
+  // NKrdm08b
+  /// The same `PUT` with a share: opens the switch [key] to [percent] of
+  /// the players for [reason].
+  Future<Result<OwnerSwitchDto>> setOwnerRollout(
+    String key, {
+    required int percent,
+    required String reason,
+  }) {
+    return _transport.putObject<OwnerSwitchDto>(
+      '/owner/switches/${Uri.encodeComponent(key)}',
+      body: <String, Object?>{'rollout_percent': percent, 'reason': reason},
+      parse: OwnerSwitchDto.fromJson,
+    );
+  }
+
   // NK292_09
   /// `GET /owner/mode` -- the app's mode and its last change (script 292).
   /// An owner seat alone.
