@@ -104,6 +104,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: No key files or secrets in tracked files
+        run: bash tooling/ci/check_no_secrets.sh
+
       - name: Read pinned Flutter version from .fvmrc
         id: fvm
         run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
