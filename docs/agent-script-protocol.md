@@ -1,8 +1,9 @@
 # Agent script protocol
 
-How an AI assistant delivers code changes to this repository. Read this and
-`docs/project-context.md` (the only project reference) before proposing
-anything. The owner works from Termux on Android: an Arabic keyboard corrupts
+How an AI assistant delivers code changes to this repository. Read
+`CLAUDE.md` (working principles) first, then this and
+`docs/project-context.md` (the only project reference; large: read it as
+`CLAUDE.md` says) before proposing anything. The owner works from Termux on Android: an Arabic keyboard corrupts
 typed English commands and long heredocs break, so every change arrives as one
 downloadable bash script.
 
