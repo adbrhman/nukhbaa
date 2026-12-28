@@ -28,6 +28,7 @@ export 'src/admin/conceal_owner_accounts.dart';
 export 'src/admin/owner_hidden_accounts.dart';
 export 'src/admin/owner_reset_password.dart';
 export 'src/admin/owner_person_links.dart';
+export 'src/admin/owner_rollout.dart';
 export 'src/admin/owner_switch_board.dart';
 export 'src/admin/owner_switch_hold.dart';
 export 'src/admin/ports/account_name_directory.dart';

@@ -11,7 +11,7 @@ import 'package:shared/shared.dart';
 /// Total: never throws; a malformed row is a transient `ops.row_corrupt`.
 // NK289_03
 final class PostgresOwnerSwitches
-    implements OwnerSwitches, OwnerSwitchSettings {
+    implements OwnerSwitches, OwnerSwitchSettings, OwnerRollouts {
   /// Creates the switches over an open [PostgresConnection].
   const PostgresOwnerSwitches(this._connection);
 
@@ -42,6 +42,33 @@ WHERE switch_key = @key
       return const Result.err(
         AppError.transient('ops.row_corrupt', 'An owner switch is not a flag'),
       );
+    }
+    return Result.ok(value);
+  }
+
+  // NKrdm07a
+  static const String _rolloutSql = '''
+SELECT rollout_percent
+FROM ops.owner_switches
+WHERE switch_key = @key
+''';
+
+  @override
+  Future<Result<int>> rolloutPercent(OwnerSwitch which) async {
+    final result = await _connection.query(
+      _rolloutSql,
+      parameters: {'key': which.key},
+    );
+    if (result is Err<List<Map<String, dynamic>>>) {
+      return Result.err(result.error);
+    }
+    final rows = (result as Ok<List<Map<String, dynamic>>>).value;
+    if (rows.isEmpty) {
+      return const Result.ok(100);
+    }
+    final Object? value = rows.first['rollout_percent'];
+    if (value is! int || value < 0 || value > 100) {
+      return const Result.err(_corrupt);
     }
     return Result.ok(value);
   }

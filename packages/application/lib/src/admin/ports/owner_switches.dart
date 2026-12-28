@@ -72,6 +72,16 @@ abstract interface class OwnerSwitches {
   Future<Result<bool>> isOn(OwnerSwitch which);
 }
 
+// NKrdm07a
+/// Port for the share of players a switch is open to (migration 0255). The
+/// switch itself still stops everyone while it is off.
+///
+/// MUST NOT throw; an infrastructure failure is transient.
+abstract interface class OwnerRollouts {
+  /// The share of [which], from 0 to 100; 100 while it has no row.
+  Future<Result<int>> rolloutPercent(OwnerSwitch which);
+}
+
 /// One owner switch as it stands (script 289): whether it is on, and the
 /// last change made to it.
 final class OwnerSwitchState {
