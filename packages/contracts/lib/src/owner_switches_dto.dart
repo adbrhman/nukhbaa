@@ -10,6 +10,7 @@ final class OwnerSwitchDto {
     required this.changedAt,
     this.reason,
     this.changedBy,
+    this.rolloutPercent,
   });
 
   /// Deserializes from a JSON map.
@@ -19,9 +20,14 @@ final class OwnerSwitchDto {
       isOn: json['is_on']! as bool,
       reason: json['reason'] as String?,
       changedBy: json['changed_by'] as String?,
+      rolloutPercent: json['rollout_percent'] as int?,
       changedAt: DateTime.parse(json['changed_at']! as String).toUtc(),
     );
   }
+
+  // NKrdm08a
+  /// The share of players it is open to; null for a switch that takes none.
+  final int? rolloutPercent;
 
   /// Its key, as `crowning`.
   final String key;
@@ -55,6 +61,7 @@ final class OwnerSwitchDto {
     'reason': reason,
     'changed_by': changedBy,
     'changed_at': changedAt.toUtc().toIso8601String(),
+    'rollout_percent': ?rolloutPercent,
   };
 
   @override
@@ -64,10 +71,12 @@ final class OwnerSwitchDto {
       other.isOn == isOn &&
       other.reason == reason &&
       other.changedBy == changedBy &&
-      other.changedAt == changedAt;
+      other.changedAt == changedAt &&
+      other.rolloutPercent == rolloutPercent;
 
   @override
-  int get hashCode => Object.hash(key, isOn, reason, changedBy, changedAt);
+  int get hashCode =>
+      Object.hash(key, isOn, reason, changedBy, changedAt, rolloutPercent);
 }
 
 /// The wire shape of `GET /owner/switches` (script 289): the owners'

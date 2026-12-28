@@ -4324,6 +4324,7 @@ final class CompositionRoot {
       // guard reads on every run.
       ownerSwitchBoard: OwnerSwitchBoard(
         settings: PostgresOwnerSwitches(connection),
+        rollouts: PostgresOwnerSwitches(connection),
         owners: OwnerInbox(
           owners: PostgresOwnerRegistry(connection),
           announcements: announcementRepository,

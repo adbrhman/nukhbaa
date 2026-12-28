@@ -21,8 +21,12 @@ final class OwnerSwitchBoard {
   const OwnerSwitchBoard({
     required OwnerSwitchSettings settings,
     required OwnerNotices owners,
+    OwnerRollouts? rollouts,
   }) : _settings = settings,
-       _owners = owners;
+       _owners = owners,
+       _rollouts = rollouts;
+
+  final OwnerRollouts? _rollouts;
 
   final OwnerSwitchSettings _settings;
   final OwnerNotices _owners;
@@ -74,6 +78,72 @@ final class OwnerSwitchBoard {
       by: (gate as Ok<UserId>).value,
     );
     if (written is Err<void>) return Result.err(written.error);
+    return _stateOf(which);
+  }
+
+  // NKrdm08a
+  /// Opens the switch [key] to [percent] of the players for [reason], and
+  /// answers it as it now stands. Only a switch with
+  /// [OwnerSwitch.hasRollout] takes a share.
+  Future<Result<OwnerSwitchState>> setRollout({
+    required AuthenticatedUser principal,
+    required String key,
+    required int percent,
+    required String? reason,
+  }) async {
+    final Result<UserId> gate = await _ownerOnly(principal);
+    if (gate is Err<UserId>) return Result.err(gate.error);
+    final OwnerSwitch? which = OwnerSwitch.byKey(key);
+    if (which == null) {
+      return const Result.err(
+        AppError.validation(
+          'owner.switch_unknown',
+          'لا يوجد مفتاح بهذا الاسم.',
+        ),
+      );
+    }
+    if (!which.hasRollout) {
+      return const Result.err(
+        AppError.validation(
+          'owner.rollout_unsupported',
+          'هذا المفتاح لا يقبل شريحة.',
+        ),
+      );
+    }
+    if (percent < 0 || percent > 100) {
+      return const Result.err(
+        AppError.validation('owner.rollout_invalid', 'الشريحة من 0 إلى 100.'),
+      );
+    }
+    final String why = (reason ?? '').trim();
+    if (why.isEmpty || why.length > maxReason) {
+      return const Result.err(
+        AppError.validation(
+          'owner.reason_required',
+          'اكتب السبب (200 حرف على الأكثر).',
+        ),
+      );
+    }
+    final OwnerRollouts? rollouts = _rollouts;
+    if (rollouts == null) {
+      return const Result.err(
+        AppError.transient(
+          'owner.switches_unavailable',
+          'The owner switches are unavailable',
+        ),
+      );
+    }
+    final Result<void> written = await rollouts.setRolloutPercent(
+      which: which,
+      percent: percent,
+      reason: why,
+      by: (gate as Ok<UserId>).value,
+    );
+    if (written is Err<void>) return Result.err(written.error);
+    return _stateOf(which);
+  }
+
+  Future<Result<OwnerSwitchState>> _stateOf(OwnerSwitch which) async {
     final Result<List<OwnerSwitchState>> all = await _settings.all();
     if (all is Err<List<OwnerSwitchState>>) return Result.err(all.error);
     for (final OwnerSwitchState state

@@ -50,6 +50,11 @@ enum OwnerSwitch {
   final bool onWhenMissing;
 
   // NK289_01
+  // NKrdm08a
+  /// Whether the switch can be narrowed to a share of players: only where
+  /// the server asks it per player.
+  bool get hasRollout => this == OwnerSwitch.friendDuels;
+
   /// The switch whose key is [key], or null for a key this server does not
   /// know.
   static OwnerSwitch? byKey(String key) {
@@ -80,6 +85,15 @@ abstract interface class OwnerSwitches {
 abstract interface class OwnerRollouts {
   /// The share of [which], from 0 to 100; 100 while it has no row.
   Future<Result<int>> rolloutPercent(OwnerSwitch which);
+
+  /// Opens [which] to [percent] of the players for [reason], by the owner
+  /// seat [by]. The switch's state is left as it is.
+  Future<Result<void>> setRolloutPercent({
+    required OwnerSwitch which,
+    required int percent,
+    required String reason,
+    required UserId by,
+  });
 }
 
 /// One owner switch as it stands (script 289): whether it is on, and the
@@ -92,7 +106,11 @@ final class OwnerSwitchState {
     required this.changedAt,
     this.reason,
     this.changedBy,
+    this.rolloutPercent = 100,
   });
+
+  /// The share of players it is open to, from 0 to 100.
+  final int rolloutPercent;
 
   /// The switch.
   final OwnerSwitch which;

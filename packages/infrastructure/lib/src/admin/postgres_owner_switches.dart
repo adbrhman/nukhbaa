@@ -74,7 +74,8 @@ WHERE switch_key = @key
   }
 
   static const String _allSql = '''
-SELECT switch_key, is_on, reason, changed_by::text AS changed_by, changed_at
+SELECT switch_key, is_on, rollout_percent, reason,
+       changed_by::text AS changed_by, changed_at
 FROM ops.owner_switches
 ''';
 
@@ -114,12 +115,16 @@ RETURNING switch_key
         final String s => DateTime.tryParse(s)?.toUtc(),
         _ => null,
       };
+      final Object? share = row['rollout_percent'] ?? 100;
       final Object? reason = row['reason'];
       final Object? by = row['changed_by'];
       final Result<UserId>? parsed = by == null
           ? null
           : UserId.tryParse(by.toString());
       if (parsed is Err<UserId>) return const Result.err(_corrupt);
+      if (share is! int || share < 0 || share > 100) {
+        return const Result.err(_corrupt);
+      }
       if (on is! bool || at == null || (reason != null && reason is! String)) {
         return const Result.err(_corrupt);
       }
@@ -127,6 +132,7 @@ RETURNING switch_key
         OwnerSwitchState(
           which: which,
           isOn: on,
+          rolloutPercent: share,
           reason: reason as String?,
           changedBy: parsed is Ok<UserId> ? parsed.value : null,
           changedAt: at,
@@ -148,6 +154,40 @@ RETURNING switch_key
       parameters: {
         'key': which.key,
         'on': on,
+        'reason': reason,
+        'by': by.value,
+      },
+    );
+    return switch (result) {
+      Err<List<Map<String, dynamic>>>(:final error) => Result.err(error),
+      Ok<List<Map<String, dynamic>>>(:final value) =>
+        value.isEmpty ? const Result.err(_corrupt) : const Result.ok(null),
+    };
+  }
+
+  // NKrdm08a
+  static const String _setRolloutSql = '''
+UPDATE ops.owner_switches
+SET rollout_percent = @percent::smallint,
+    reason = @reason,
+    changed_by = @by::uuid,
+    changed_at = now()
+WHERE switch_key = @key
+RETURNING switch_key
+''';
+
+  @override
+  Future<Result<void>> setRolloutPercent({
+    required OwnerSwitch which,
+    required int percent,
+    required String reason,
+    required UserId by,
+  }) async {
+    final result = await _connection.query(
+      _setRolloutSql,
+      parameters: {
+        'key': which.key,
+        'percent': percent,
         'reason': reason,
         'by': by.value,
       },

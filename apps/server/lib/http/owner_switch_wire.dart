@@ -16,5 +16,6 @@ OwnerSwitchDto ownerSwitchWire(OwnerSwitchState state, UserId reader) {
         ? (state.reason == null ? null : OwnerSwitchDto.bySqlEditor)
         : (by == reader ? OwnerSwitchDto.byYou : OwnerSwitchDto.byOtherOwner),
     changedAt: state.changedAt,
+    rolloutPercent: state.which.hasRollout ? state.rolloutPercent : null,
   );
 }

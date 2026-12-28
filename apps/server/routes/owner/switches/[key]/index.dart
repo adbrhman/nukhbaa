@@ -40,6 +40,10 @@ Future<Response> onRequest(RequestContext context, String key) async {
   }
   final Map<String, Object?> body =
       (bodyResult as Ok<Map<String, Object?>>).value;
+  // NKrdm08a
+  if (body.containsKey('rollout_percent')) {
+    return _setRollout(context, board, key, body);
+  }
   final Object? on = body['is_on'];
   if (on is! bool) {
     return errorResponse(
@@ -55,6 +59,48 @@ Future<Response> onRequest(RequestContext context, String key) async {
     principal: principal,
     key: key,
     on: on,
+    reason: reason is String ? reason : null,
+  );
+  return switch (set) {
+    Ok<OwnerSwitchState>(:final value) => Response.json(
+      body: ownerSwitchWire(value, principal.userId).toJson(),
+    ),
+    Err<OwnerSwitchState>(:final error) => errorResponse(error),
+  };
+}
+
+/// The same `PUT` with `{"rollout_percent": int, "reason": "..."}` (rdm08a):
+/// the share of players the switch is open to. A body with `is_on` too is
+/// `400 owner.switch_invalid`.
+Future<Response> _setRollout(
+  RequestContext context,
+  OwnerSwitchBoard board,
+  String key,
+  Map<String, Object?> body,
+) async {
+  if (body.containsKey('is_on')) {
+    return errorResponse(
+      const AppError.validation(
+        'owner.switch_invalid',
+        'Send is_on or rollout_percent, not both',
+      ),
+    );
+  }
+  final Object? percent = body['rollout_percent'];
+  if (percent is! int) {
+    return errorResponse(
+      const AppError.validation(
+        'owner.rollout_invalid',
+        'rollout_percent must be an integer from 0 to 100',
+      ),
+    );
+  }
+  final Object? reason = body['reason'];
+  final principal = context.read<AuthenticatedUser>();
+  final Result<OwnerSwitchState> set = await board.setRollout(
+    principal: principal,
+    key: key,
+    percent: percent,
     reason: reason is String ? reason : null,
   );
   return switch (set) {
