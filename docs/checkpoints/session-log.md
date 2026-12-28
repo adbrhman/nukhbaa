@@ -1703,3 +1703,4 @@ packages/application/test/group/get_group_duel_standings_test.dart | analyze, im
 - 2026-12-28 08:06 PST | rdm00: additions roadmap plan (docs only) | docs/handoff/additions-roadmap-plan.md | tests: n/a
 - 2026-12-28 | rdm01: R00 code check (docs only) | docs/handoff/additions-roadmap-plan.md | tests: n/a
 - 2026-12-28 | rdm02: R03b smoothness regression alert; builds ordered by first report; no SQL migration | admin_frame_stats_card.dart, postgres_frame_report_repository.dart, supabase/tests/frame_stats_release_order_query_test.sql | tests: admin_frame_stats_card_test, postgres_frame_report_repository_test; SQL test runs in CI | next: R04a
+- 2026-12-28 | rdm03a: R04a1 result exception board filled by SyncProviderResults; in memory, no SQL | result_exception_board.dart, sync_provider_results.dart, application.dart | tests: result_exception_board_test, sync_provider_results_test, live_score_correction_test | next: R04a2

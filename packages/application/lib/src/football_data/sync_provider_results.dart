@@ -4,6 +4,7 @@ import 'package:application/src/football_data/ports/league_repository.dart';
 import 'package:application/src/football_data/ports/live_score_corrections.dart';
 import 'package:application/src/football_data/ports/provider_sync_store.dart';
 import 'package:application/src/football_data/provider_sync_rules.dart';
+import 'package:application/src/football_data/result_exception_board.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
 
@@ -72,6 +73,7 @@ final class SyncProviderResults {
     required ProviderResultRecorder recorder,
     FollowProviderKickoff? kickoffFollower,
     LiveScoreCorrections? corrections,
+    ResultExceptionBoard? exceptions,
     this.settleTime = const Duration(minutes: 90),
     this.confirmAfter = const Duration(minutes: 15),
     this.lookback = const Duration(hours: 6),
@@ -85,7 +87,8 @@ final class SyncProviderResults {
        _rules = rules,
        _recorder = recorder,
        _kickoffs = kickoffFollower,
-       _corrections = corrections;
+       _corrections = corrections,
+       _exceptions = exceptions;
 
   final Map<String, FootballDataProvider> _providers;
   final ProviderSyncStore _store;
@@ -100,6 +103,10 @@ final class SyncProviderResults {
   /// The admins' corrections of running scores; null where none are made
   /// (tests that do not look at them).
   final LiveScoreCorrections? _corrections;
+
+  /// Where the fixtures left for an admin are listed; null where nothing reads
+  /// them.
+  final ResultExceptionBoard? _exceptions;
 
   /// The unsettled corrections already put to the admins, by
   /// `source|fixtureId|providerHome-providerAway`.
@@ -156,13 +163,14 @@ final class SyncProviderResults {
         if (_providers.containsKey(rule.source)) rule.source,
     };
 
+    final windowStart = nowUtc.subtract(
+      lateLookback > lookback ? lateLookback : lookback,
+    );
     final pendingBySource = <String, List<PendingProviderFixture>>{};
     for (final source in sources) {
       final pendingResult = await _store.fixturesAwaitingResult(
         source: source,
-        kickedOffFrom: nowUtc.subtract(
-          lateLookback > lookback ? lateLookback : lookback,
-        ),
+        kickedOffFrom: windowStart,
         kickedOffBefore: nowUtc.subtract(settleTime),
       );
       if (pendingResult is Err<List<PendingProviderFixture>>) {
@@ -179,6 +187,14 @@ final class SyncProviderResults {
       for (final entry in pendingBySource.entries)
         for (final fixture in entry.value) '${entry.key}|${fixture.fixtureId}',
     };
+    _exceptions?.prune(
+      now: nowUtc,
+      windowStart: windowStart,
+      waiting: <String>{
+        for (final pending in pendingBySource.values)
+          for (final fixture in pending) fixture.fixtureId,
+      },
+    );
     _sightings.removeWhere((key, _) => !waitingKeys.contains(key));
     _parked.removeWhere((key, _) => !waitingKeys.contains(key));
     _overdue.removeWhere((key) => !waitingKeys.contains(key));
@@ -246,6 +262,16 @@ final class SyncProviderResults {
       return at != null && nowUtc.difference(at) < parkFor;
     }
 
+    void flag(PendingProviderFixture fixture, ResultExceptionReason reason) {
+      _exceptions?.put(
+        ResultException(
+          fixtureId: fixture.fixtureId,
+          reason: reason,
+          kickoffAt: fixture.kickoffAt.toUtc(),
+        ),
+      );
+    }
+
     // Puts each late fixture of [fixtures] to the admins, once; a match the
     // provider called postponed or cancelled has its own entry already.
     void flagOverdue(
@@ -255,9 +281,11 @@ final class SyncProviderResults {
     ) {
       for (final fixture in fixtures) {
         final key = '$source|${fixture.fixtureId}';
-        if (!isLate(fixture) ||
-            _parked.containsKey(key) ||
-            !_overdue.add(key)) {
+        if (!isLate(fixture) || _parked.containsKey(key)) {
+          continue;
+        }
+        flag(fixture, ResultExceptionReason.overdue);
+        if (!_overdue.add(key)) {
           continue;
         }
         final game = fixture.game.isEmpty
@@ -357,6 +385,7 @@ final class SyncProviderResults {
         final sightingKey = '${rule.source}|${fixture.fixtureId}';
         final previous = _sightings.remove(sightingKey);
         _parked.remove(sightingKey);
+        _exceptions?.remove(fixture.fixtureId);
         why[fixture.fixtureId] = 'لم يُعلن المزوّد انتهاءها';
         final match = byId[fixture.externalId];
         if (match == null) {
@@ -372,6 +401,12 @@ final class SyncProviderResults {
           case ProviderMatchStatus.cancelled:
             skipped++;
             _parked[sightingKey] = nowUtc;
+            flag(
+              fixture,
+              match.status == ProviderMatchStatus.postponed
+                  ? ResultExceptionReason.postponed
+                  : ResultExceptionReason.cancelled,
+            );
             notes.add(
               'needs admin (${match.status.name}): ${match.homeTeamName} - '
               '${match.awayTeamName}, fixture ${fixture.fixtureId}',
@@ -461,6 +496,7 @@ final class SyncProviderResults {
             !counted.settled &&
             !isLate(fixture)) {
           waiting++;
+          flag(fixture, ResultExceptionReason.correctionUnsettled);
           if (_unsettled.add('$sightingKey|$providerHome-$providerAway')) {
             final game = fixture.game.isEmpty
                 ? '${match.homeTeamName} - ${match.awayTeamName}'
