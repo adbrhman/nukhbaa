@@ -41,7 +41,11 @@ Future<Response> onRequest(
     );
   }
 
-  final stopped = await ownerSwitchStop(root, OwnerSwitch.friendDuels);
+  final stopped = await ownerSwitchStop(
+    root,
+    OwnerSwitch.friendDuels,
+    player: context.read<AuthenticatedUser>().userId,
+  );
   if (stopped != null) {
     return stopped;
   }

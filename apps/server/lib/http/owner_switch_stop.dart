@@ -1,5 +1,6 @@
 import 'package:application/application.dart';
 import 'package:dart_frog/dart_frog.dart';
+import 'package:domain/domain.dart';
 import 'package:server/composition/composition_root.dart';
 import 'package:server/http/error_envelope.dart';
 import 'package:shared/shared.dart';
@@ -52,15 +53,36 @@ AppError ownerSwitchPaused(OwnerSwitch which) => switch (which) {
 /// refused, admins included. A switch that cannot be read refuses with
 /// the failure (`503`): the write would have failed on the same database.
 /// No switches wired (a test that provides none) serves it.
+///
+/// With [player], an open switch also refuses a player outside its share
+/// (rdm07b, migration 0255), with the same answer as a closed one.
 Future<Response?> ownerSwitchStop(
   CompositionRoot root,
-  OwnerSwitch which,
-) async {
+  OwnerSwitch which, {
+  UserId? player,
+}) async {
   final OwnerSwitches? switches = root.ownerSwitches;
   if (switches == null) return null;
-  return switch (await switches.isOn(which)) {
-    Ok<bool>(value: true) => null,
-    Ok<bool>() => errorResponse(ownerSwitchPaused(which)),
-    Err<bool>(:final error) => errorResponse(error),
+  switch (await switches.isOn(which)) {
+    case Ok<bool>(value: true):
+      break;
+    case Ok<bool>():
+      return errorResponse(ownerSwitchPaused(which));
+    case Err<bool>(:final error):
+      return errorResponse(error);
+  }
+  // NKrdm07b
+  final Object source = switches;
+  if (player == null || source is! OwnerRollouts) return null;
+  return switch (await source.rolloutPercent(which)) {
+    Ok<int>(:final value)
+        when ownerRolloutIncludes(
+          key: which.key,
+          user: player,
+          percent: value,
+        ) =>
+      null,
+    Ok<int>() => errorResponse(ownerSwitchPaused(which)),
+    Err<int>(:final error) => errorResponse(error),
   };
 }
