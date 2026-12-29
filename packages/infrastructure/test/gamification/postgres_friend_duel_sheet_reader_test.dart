@@ -195,6 +195,15 @@ void main() {
     );
   });
 
+  test('the rounds are the rooms\' own days, apart from the head-to-head '
+      'league', () {
+    const sql = PostgresFriendDuelSheetReader.roomRoundsCte;
+    expect(sql, isNot(contains('h2h_')));
+    expect(sql, contains('gamification.friend_duel_days'));
+    expect(sql, contains('HAVING count(*) >= 6'));
+    expect(sql, contains('min(s.kickoff_at) > c.started_at'));
+  });
+
   test('a corrupt seat row is a transient error', () async {
     final db = _FakeConnection([
       [

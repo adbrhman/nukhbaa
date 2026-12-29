@@ -1,6 +1,7 @@
 import 'package:application/src/admin/ports/owner_switches.dart';
 import 'package:application/src/gamification/advance_friend_duel_knockout.dart';
 import 'package:application/src/gamification/get_friend_duel.dart';
+import 'package:application/src/gamification/ports/friend_duel_day_store.dart';
 import 'package:application/src/gamification/ports/friend_duel_sheet_reader.dart';
 import 'package:application/src/gamification/ports/friend_duel_store.dart';
 import 'package:domain/domain.dart';
@@ -34,6 +35,9 @@ final class FriendDuelAdvanceRun {
 /// While the owners' `friend_duels` switch is off (fdl15b) no room moves and
 /// none is crowned: a champion is written once and never changed. A switch
 /// that cannot be read holds the run too, and is returned as its failure.
+///
+/// The round days (0258) are kept first, switch on or off: a day's list is
+/// frozen near its kickoff, not when the switch comes back.
 // NKfdl15b
 final class AdvanceFriendDuels {
   /// Creates the use-case over its collaborators.
@@ -42,7 +46,9 @@ final class AdvanceFriendDuels {
     required FriendDuelSheetReader sheets,
     required OwnerSwitches switches,
     AdvanceFriendDuelKnockout? knockout,
-  }) : _knockout = knockout,
+    FriendDuelDayStore? days,
+  }) : _days = days,
+       _knockout = knockout,
        _store = store,
        _sheets = sheets,
        _switches = switches;
@@ -51,6 +57,7 @@ final class AdvanceFriendDuels {
   final FriendDuelSheetReader _sheets;
   final OwnerSwitches _switches;
   final AdvanceFriendDuelKnockout? _knockout;
+  final FriendDuelDayStore? _days;
 
   static const AppError _teamsUnavailable = AppError.invariant(
     'friend_duel.teams_unavailable',
@@ -64,6 +71,13 @@ final class AdvanceFriendDuels {
 
   /// Runs once over every room that may move on.
   Future<Result<FriendDuelAdvanceRun>> call() async {
+    final days = _days;
+    if (days != null) {
+      final kept = await days.lockDue();
+      if (kept is Err<int>) {
+        return Result.err(kept.error);
+      }
+    }
     final on = await _switches.isOn(OwnerSwitch.friendDuels);
     if (on is Err<bool>) {
       return Result.err(on.error);

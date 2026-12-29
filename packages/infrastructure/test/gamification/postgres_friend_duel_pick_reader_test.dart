@@ -217,7 +217,7 @@ void main() {
 
       expect(sql, startsWith(PostgresFriendDuelSheetReader.roomRoundsCte));
       expect(sql, contains('WHERE rr.round_no = @round::integer'));
-      expect(sql, contains('JOIN gamification.h2h_round_fixtures f'));
+      expect(sql, contains('JOIN gamification.friend_duel_day_fixtures f'));
       expect(sql, contains('NOT fs.is_test'));
     });
 

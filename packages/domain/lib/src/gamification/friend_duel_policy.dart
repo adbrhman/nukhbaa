@@ -34,6 +34,9 @@ final class FriendDuelPairing {
 final class FriendDuelPolicy {
   const FriendDuelPolicy._();
 
+  /// Fixtures a Riyadh day needs to be a round of the rooms (0258).
+  static const int roundFixtures = 6;
+
   /// The smallest room.
   static const int minSize = 10;
 

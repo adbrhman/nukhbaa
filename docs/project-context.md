@@ -10845,3 +10845,11 @@ The web build signs in with Google's own rendered button (`core/auth/google_web_
 - `0257`: `public.before_user_created_official_only` خطّاف Before User Created يرفض كل حساب جديد من غير Google (بريد، هاتف، مجهول). الدخول بحساب قائم لا يمر به.
 - تفعيله من لوحة Supabase وليس من الهجرة. الخطة: `docs/handoff/official-signin-plan.md`.
 - NKsgn02a: الخادم يغلق `POST /auth/register` برمز `auth.google_required` دون نداء GoTrue.
+
+<!-- NKfdl30 -->
+
+### غرف التحدّي لها أيام جولاتها (script fdl30, 2026-12-29)
+
+- قرار المالك: كل يوم (بتوقيت الرياض) فيه 6 مباريات أو أكثر جولةٌ للغرف (`FriendDuelPolicy.roundFixtures`)، منفصلة عن دوري المواجهات وحدّه 19 جولة شهرياً. يحلّ محل ربط الغرف بـ`h2h_rounds`.
+- `0258`: `friend_duel_calendar` (لحظة الإطلاق؛ لا يُحتسب يوم سبقها) و`friend_duel_days` و`friend_duel_day_fixtures`، مع نسخ جولات المواجهات المقفلة حتى لا يتغير ما لعبته الغرف.
+- اليوم مقفل من أول كيك أوف. `AdvanceFriendDuels` يحفظ قائمته (`FriendDuelDayStore`) كل 30 دقيقة ولو كان مفتاح الغرف مغلقاً.

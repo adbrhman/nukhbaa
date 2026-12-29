@@ -4783,6 +4783,7 @@ final class CompositionRoot {
         store: PostgresFriendDuelStore(connection),
         sheets: PostgresFriendDuelSheetReader(connection),
         switches: PostgresOwnerSwitches(connection),
+        days: PostgresFriendDuelDayStore(connection),
         // NKtlg05d: a team room is played as a two-leg knockout.
         knockout: AdvanceFriendDuelKnockout(
           store: PostgresFriendDuelStore(connection),

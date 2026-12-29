@@ -134,7 +134,48 @@ _harness(Map<FriendDuelId, int?> settledByRoom) {
 FriendDuelAdvanceRun _ok(Result<FriendDuelAdvanceRun> result) =>
     (result as Ok<FriendDuelAdvanceRun>).value;
 
+final class _Days implements FriendDuelDayStore {
+  _Days(this.answer);
+
+  final Result<int> answer;
+  int calls = 0;
+
+  @override
+  Future<Result<int>> lockDue() async {
+    calls++;
+    return answer;
+  }
+}
+
 void main() {
+  test('the round days are kept even with the switch off', () async {
+    final days = _Days(const Result.ok(1));
+    final switches = _Switches()..answer = const Result.ok(false);
+
+    final result = await AdvanceFriendDuels(
+      store: _harness({}).store,
+      sheets: _Sheets(),
+      switches: switches,
+      days: days,
+    )();
+
+    expect(result, isA<Ok<FriendDuelAdvanceRun>>());
+    expect(days.calls, 1);
+  });
+
+  test('days that cannot be kept hold the run and are returned', () async {
+    const error = AppError.transient('db.down', 'Down');
+
+    final result = await AdvanceFriendDuels(
+      store: _harness({}).store,
+      sheets: _Sheets(),
+      switches: _Switches(),
+      days: _Days(const Result.err(error)),
+    )();
+
+    expect((result as Err<FriendDuelAdvanceRun>).error, error);
+  });
+
   test('a room with an unsettled round-robin round stays running', () async {
     final h = _harness({_first: 8});
 

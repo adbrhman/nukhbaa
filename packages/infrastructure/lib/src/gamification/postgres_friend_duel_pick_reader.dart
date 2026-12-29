@@ -12,7 +12,7 @@ import 'package:shared/shared.dart';
 /// ([PostgresFriendDuelSheetReader.roomRoundsCte], the one expression the
 /// sheet, the scores and the finalists share) whose number it is, the
 /// final's being the room's size. A locked round's fixtures are its frozen
-/// list (`h2h_round_fixtures`); an unlocked round's are the visible,
+/// list (`friend_duel_day_fixtures`); an unlocked round's are the visible,
 /// non-test fixtures of its Riyadh day, the list the head-to-head league
 /// would freeze now. A fixture that left the round's day, was hidden, is a
 /// test fixture or had no result by the end of the Riyadh day after the
@@ -43,21 +43,21 @@ final class PostgresFriendDuelPickReader implements FriendDuelPickReader {
       '''
 ${PostgresFriendDuelSheetReader.roomRoundsCte},
 picked AS (
-  SELECT rr.round_id, rr.day, rr.locked
+  SELECT rr.day, rr.kept, rr.locked
   FROM room_rounds rr
   WHERE rr.round_no = @round::integer
 ),
 round_list AS (
   SELECT f.fixture_id
   FROM picked pk
-  JOIN gamification.h2h_round_fixtures f ON f.round_id = pk.round_id
-  WHERE pk.locked
+  JOIN gamification.friend_duel_day_fixtures f ON f.day = pk.day
+  WHERE pk.kept
   UNION
   SELECT fs.fixture_id
   FROM picked pk
   JOIN competition.fixture_schedules fs
     ON (fs.kickoff_at AT TIME ZONE 'Asia/Riyadh')::date = pk.day
-  WHERE NOT pk.locked
+  WHERE NOT pk.kept
     AND fs.hidden_at IS NULL
     AND NOT fs.is_test
     AND EXISTS (

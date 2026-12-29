@@ -167,6 +167,7 @@ export 'src/gamification/owner_h2h_reserves.dart';
 export 'src/gamification/ports/badge_progress_reader.dart';
 export 'src/gamification/ports/daily_challenge_repository.dart';
 export 'src/gamification/ports/experiment_repository.dart';
+export 'src/gamification/ports/friend_duel_day_store.dart';
 export 'src/gamification/ports/friend_duel_month_reader.dart';
 export 'src/gamification/ports/friend_duel_pick_reader.dart';
 export 'src/gamification/ports/friend_duel_roster_store.dart';

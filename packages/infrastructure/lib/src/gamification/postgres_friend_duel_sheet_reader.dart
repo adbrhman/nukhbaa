@@ -6,19 +6,20 @@ import 'package:shared/shared.dart';
 /// Postgres adapter for [FriendDuelSheetReader] (fdl13).
 ///
 /// **The room's rounds** come from one expression ([roomRoundsCte]), so the
-/// rounds, the scores and the finalists never disagree: the public
-/// head-to-head rounds (`h2h_rounds`) by day, whose first fixture kicked off
-/// after the room's approval while the room was not suspended. A locked round
+/// rounds, the scores and the finalists never disagree: the rooms' own days
+/// (0258), apart from the head-to-head league, whose first fixture kicked off
+/// after the room's approval while the room was not suspended. A day is a
+/// round when it has `FriendDuelPolicy.roundFixtures` fixtures or more. A locked round
 /// keeps its number even when all its fixtures are cancelled later (owner,
 /// 2026-12-12): it gives no one a point. In an individual room the first
 /// `size - 1` of them are the round-robin and the final is the next one that
 /// still has a fixture. A team room numbers every one of them with no limit,
 /// because its knockout plays its legs on them (tlg05c).
 ///
-/// **A round's fixtures** are those the head-to-head league counts
-/// (`PostgresH2hSheetReader`): a locked round's frozen list less the hidden,
-/// test, moved and past-deadline ones. A round not yet locked takes its
-/// day's schedule, only to know its first kickoff.
+/// **A round is locked** from its day's first kickoff. A kept day
+/// (`friend_duel_days`) plays its frozen list; a day not kept yet plays its
+/// schedule. Either counts less the hidden, test, moved and past-deadline
+/// fixtures.
 ///
 /// Total (Application ADR, Section 2): never throws, binds every value
 /// through a `@named` parameter (Security ADR, Section 2). It reads only.
@@ -32,7 +33,8 @@ final class PostgresFriendDuelSheetReader implements FriendDuelSheetReader {
   /// (`room_rounds`). `room.size` is the seats of the circle: the players of
   /// an individual room, the teams of a team room (tmd08). `room.knockout`
   /// marks a team room, whose rounds have no limit (NKtlg05c).
-  static const String roomRoundsCte = '''
+  static const String roomRoundsCte =
+      '''
 WITH room AS (
   SELECT d.id,
          CASE WHEN d.mode = 'teams' THEN d.size / d.team_size
@@ -42,32 +44,49 @@ WITH room AS (
   FROM gamification.friend_duels d
   WHERE d.id = @duel_id::uuid AND d.approved_at IS NOT NULL
 ),
-days AS (
-  SELECT r.id AS round_id, r.day, k.round_id IS NOT NULL AS locked,
-         k.locked_at
+scheduled AS (
+  SELECT (fs.kickoff_at AT TIME ZONE 'Asia/Riyadh')::date AS day,
+         fs.fixture_id, fs.kickoff_at
   FROM room
-  JOIN gamification.h2h_rounds r
-    ON r.day >= (room.approved_at AT TIME ZONE 'Asia/Riyadh')::date
-  LEFT JOIN gamification.h2h_round_locks k ON k.round_id = r.id
-),
-listed AS (
-  SELECT d.round_id, d.day, d.locked, rf.fixture_id
-  FROM days d
-  JOIN gamification.h2h_round_fixtures rf ON rf.round_id = d.round_id
-  WHERE d.locked
-  UNION ALL
-  SELECT d.round_id, d.day, d.locked, fs.fixture_id
-  FROM days d
   JOIN competition.fixture_schedules fs
-    ON (fs.kickoff_at AT TIME ZONE 'Asia/Riyadh')::date = d.day
-  WHERE NOT d.locked
+    ON (fs.kickoff_at AT TIME ZONE 'Asia/Riyadh')::date
+       >= (room.approved_at AT TIME ZONE 'Asia/Riyadh')::date
+  WHERE fs.hidden_at IS NULL
+    AND NOT fs.is_test
     AND EXISTS (
       SELECT 1 FROM competition.season_fixtures sf
       WHERE sf.fixture_id = fs.fixture_id
     )
 ),
+days AS (
+  SELECT k.day, TRUE AS kept, TRUE AS locked, k.locked_at
+  FROM room
+  JOIN gamification.friend_duel_days k
+    ON k.day >= (room.approved_at AT TIME ZONE 'Asia/Riyadh')::date
+  UNION ALL
+  SELECT s.day, FALSE, min(s.kickoff_at) <= now(), NULL::timestamptz
+  FROM scheduled s
+  CROSS JOIN gamification.friend_duel_calendar c
+  WHERE NOT EXISTS (
+    SELECT 1 FROM gamification.friend_duel_days k WHERE k.day = s.day
+  )
+  GROUP BY s.day, c.started_at
+  HAVING count(*) >= ${FriendDuelPolicy.roundFixtures}
+     AND min(s.kickoff_at) > c.started_at
+),
+listed AS (
+  SELECT d.day, d.kept, d.locked, f.fixture_id
+  FROM days d
+  JOIN gamification.friend_duel_day_fixtures f ON f.day = d.day
+  WHERE d.kept
+  UNION ALL
+  SELECT d.day, d.kept, d.locked, s.fixture_id
+  FROM days d
+  JOIN scheduled s ON s.day = d.day
+  WHERE NOT d.kept
+),
 valid AS (
-  SELECT l.round_id, l.day, l.locked, l.fixture_id, fs.kickoff_at
+  SELECT l.day, l.kept, l.locked, l.fixture_id, fs.kickoff_at
   FROM listed l
   JOIN competition.fixture_schedules fs ON fs.fixture_id = l.fixture_id
   LEFT JOIN scoring.fixture_results rr ON rr.fixture_id = l.fixture_id
@@ -78,31 +97,31 @@ valid AS (
          OR now() < ((l.day + 2)::timestamp AT TIME ZONE 'Asia/Riyadh'))
 ),
 frozen AS (
-  SELECT d.round_id, d.day,
+  SELECT d.day,
          COALESCE(
            min(fs.kickoff_at) FILTER (
              WHERE (fs.kickoff_at AT TIME ZONE 'Asia/Riyadh')::date = d.day),
            LEAST(min(fs.kickoff_at), d.locked_at)) AS first_kickoff
   FROM days d
-  JOIN gamification.h2h_round_fixtures rf ON rf.round_id = d.round_id
+  JOIN gamification.friend_duel_day_fixtures rf ON rf.day = d.day
   JOIN competition.fixture_schedules fs ON fs.fixture_id = rf.fixture_id
-  WHERE d.locked
-  GROUP BY d.round_id, d.day, d.locked_at
+  WHERE d.kept
+  GROUP BY d.day, d.locked_at
 ),
 candidates AS (
-  SELECT f.round_id, f.day, TRUE AS locked, f.first_kickoff,
+  SELECT f.day, TRUE AS kept, TRUE AS locked, f.first_kickoff,
          EXISTS (
-           SELECT 1 FROM valid v WHERE v.round_id = f.round_id
+           SELECT 1 FROM valid v WHERE v.day = f.day
          ) AS playable
   FROM frozen f
   UNION ALL
-  SELECT v.round_id, v.day, FALSE, min(v.kickoff_at), TRUE
+  SELECT v.day, FALSE, v.locked, min(v.kickoff_at), TRUE
   FROM valid v
-  WHERE NOT v.locked
-  GROUP BY v.round_id, v.day
+  WHERE NOT v.kept
+  GROUP BY v.day, v.locked
 ),
 numbered AS (
-  SELECT f.round_id, f.day, f.locked, f.first_kickoff, f.playable,
+  SELECT f.day, f.kept, f.locked, f.first_kickoff, f.playable,
          row_number() OVER (ORDER BY f.day)::integer AS round_no
   FROM candidates f
   CROSS JOIN room
@@ -122,12 +141,12 @@ numbered AS (
     )
 ),
 room_rounds AS (
-  SELECT n.round_id, n.round_no, n.day, n.locked, n.first_kickoff
+  SELECT n.round_no, n.day, n.kept, n.locked, n.first_kickoff
   FROM numbered n
   CROSS JOIN room
   WHERE room.knockout OR n.round_no < room.size
   UNION ALL
-  (SELECT n.round_id, room.size, n.day, n.locked, n.first_kickoff
+  (SELECT room.size, n.day, n.kept, n.locked, n.first_kickoff
    FROM numbered n
    CROSS JOIN room
    WHERE NOT room.knockout AND n.round_no >= room.size AND n.playable
@@ -137,7 +156,7 @@ room_rounds AS (
 room_fixtures AS (
   SELECT rr.round_no, rr.locked, v.fixture_id, v.kickoff_at
   FROM room_rounds rr
-  JOIN valid v ON v.round_id = rr.round_id
+  JOIN valid v ON v.day = rr.day
 )
 ''';
 
