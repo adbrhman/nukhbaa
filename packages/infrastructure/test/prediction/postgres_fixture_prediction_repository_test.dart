@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
 import 'package:infrastructure/src/db/postgres_connection.dart';
@@ -63,6 +65,52 @@ Map<String, dynamic> _row({
   'away_goals': awayGoals,
   'is_double': isDouble,
   'submitted_at': (submittedAt ?? DateTime.utc(2026, 8, 1)).toIso8601String(),
+};
+
+List<int> _uuidBytes(String uuid) {
+  final hex = uuid.replaceAll('-', '');
+  return [
+    for (var at = 0; at < 32; at += 2)
+      int.parse(hex.substring(at, at + 2), radix: 16),
+  ];
+}
+
+/// One prediction as `listByUser`'s statement packs it (45 bytes), the layout
+/// supabase/tests/my_prediction_history_query_test.sql checks on Postgres.
+List<int> _packed({
+  String id = _predictionId,
+  String fixtureId = _fixtureA,
+  int homeGoals = 2,
+  int awayGoals = 1,
+  bool isDouble = false,
+  DateTime? submittedAt,
+}) {
+  final tail = ByteData(13)
+    ..setInt16(0, homeGoals)
+    ..setInt16(2, awayGoals)
+    ..setUint8(4, isDouble ? 1 : 0)
+    ..setInt64(
+      5,
+      (submittedAt ?? DateTime.utc(2026, 8, 1))
+          .difference(DateTime.utc(2000))
+          .inMicroseconds,
+    );
+  return [
+    ..._uuidBytes(id),
+    ..._uuidBytes(fixtureId),
+    ...tail.buffer.asUint8List(),
+  ];
+}
+
+/// One row of `listByUser`'s statement: a season's predictions.
+Map<String, dynamic> _season(
+  List<List<int>> predictions, {
+  String participantId = _participantId,
+  String seasonId = _seasonId,
+}) => {
+  'participant_id': participantId,
+  'season_id': seasonId,
+  'packed': Uint8List.fromList([for (final one in predictions) ...one]),
 };
 
 void main() {
@@ -316,7 +364,9 @@ void main() {
 
     test('listByUser sends the joined query bound to user_id', () async {
       final connection = _FakeConnection([
-        Result.ok([_row(participantId: _participantId, fixtureId: _fixtureA)]),
+        Result.ok([
+          _season([_packed()]),
+        ]),
       ]);
       final repo = PostgresFixturePredictionRepository(connection);
       final result = await repo.listByUser(const UserId(_userId));
@@ -325,25 +375,74 @@ void main() {
       expect((result as Ok<List<FixturePredictionView>>).value, hasLength(1));
       expect(connection.sqls.single, contains('c.user_id = @user_id'));
       expect(connection.sqls.single, contains('JOIN competition.participants'));
+      expect(connection.sqls.single, contains('GROUP BY fp.participant_id'));
       expect(connection.parameters.single, {'user_id': _userId});
     });
 
-    test('listByUser maps every returned row', () async {
+    test('listByUser unpacks every season, newest first then by id', () async {
+      const older = '99999999-9999-9999-9999-999999999999';
+      const tied = '0a0b0c0d-0e0f-4a1b-8c2d-ffeeddccbbaa';
+      const otherParticipant = '77777777-7777-7777-7777-777777777777';
+      const otherSeason = '66666666-6666-6666-6666-666666666666';
+      final newest = DateTime.utc(2026, 9, 2, 18, 30, 15, 123, 456);
       final repo = PostgresFixturePredictionRepository(
         _FakeConnection([
           Result.ok([
-            _row(participantId: _participantId, fixtureId: _fixtureA),
-            _row(
-              id: '99999999-9999-9999-9999-999999999999',
-              participantId: _participantId,
-              fixtureId: _fixtureB,
+            _season([
+              _packed(id: older, submittedAt: DateTime.utc(2026, 8, 1)),
+              _packed(
+                fixtureId: _fixtureB,
+                homeGoals: 0,
+                awayGoals: 99,
+                isDouble: true,
+                submittedAt: newest,
+              ),
+            ]),
+            _season(
+              [_packed(id: tied, submittedAt: newest)],
+              participantId: otherParticipant,
+              seasonId: otherSeason,
             ),
           ]),
         ]),
       );
+
       final result = await repo.listByUser(const UserId(_userId));
-      expect(result, isA<Ok<List<FixturePredictionView>>>());
-      expect((result as Ok<List<FixturePredictionView>>).value, hasLength(2));
+      final views = (result as Ok<List<FixturePredictionView>>).value;
+
+      expect(views.map((v) => v.prediction.id.value), [
+        tied,
+        _predictionId,
+        older,
+      ]);
+      expect(views.first.prediction.participantId.value, otherParticipant);
+      expect(views.first.seasonId?.value, otherSeason);
+      final full = views[1];
+      expect(full.prediction.fixture.value, _fixtureB);
+      expect(full.prediction.participantId.value, _participantId);
+      expect(full.prediction.homeGoals, 0);
+      expect(full.prediction.awayGoals, 99);
+      expect(full.prediction.isDouble, isTrue);
+      expect(full.submittedAt, newest);
+      expect(full.seasonId?.value, _seasonId);
+    });
+
+    test('listByUser: a packed history cut short is row_corrupt', () async {
+      final repo = PostgresFixturePredictionRepository(
+        _FakeConnection([
+          Result.ok([
+            {
+              ..._season([_packed()]),
+              'packed': Uint8List.fromList(_packed().sublist(0, 44)),
+            },
+          ]),
+        ]),
+      );
+      final result = await repo.listByUser(const UserId(_userId));
+      expect(
+        (result as Err<List<FixturePredictionView>>).error.code,
+        'prediction.row_corrupt',
+      );
     });
 
     test(

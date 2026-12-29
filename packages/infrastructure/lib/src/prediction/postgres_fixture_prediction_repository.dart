@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
 import 'package:infrastructure/src/db/postgres_connection.dart';
@@ -446,28 +448,45 @@ ORDER BY submitted_at ASC, id ASC
   // A user holds a DIFFERENT competition.participants row per season
   // (Database ADR §1), so this joins fixture_predictions -> participants on
   // user_id (not a single participant_id) to span every season the user has
-  // ever played — mirrors PostgresPredictionRepository._selectByUserSql.
-  // Ordered newest-first (history), then by id for a stable tie-break.
+  // ever played.
   //
-  // Also selects `c.season_id` (from `participants`, the permanent N:1 owner
-  // of a prediction's season — not the M:N `competition.season_fixtures`
-  // link, which answers a different question) to populate
-  // `FixturePredictionView.seasonId`. Every other repository method leaves
-  // that field null; only this query's row shape carries the column.
+  // NKegr13a: one row per participant (so per season), its predictions packed
+  // into one bytea. The history is the largest read of the metered database
+  // (43% of the bytes in the 2026-12-29 reports): a row per prediction
+  // repeated the participant and season ids on every one and framed every
+  // column. A packed prediction is [_packedSize] bytes, in this order:
+  // id (16), fixture_id (16), home_goals (2), away_goals (2), is_double (1),
+  // submitted_at (8: microseconds since 2000-01-01 UTC, as Postgres sends
+  // it). supabase/tests/my_prediction_history_query_test.sql runs this
+  // statement on a real Postgres. The order is restored here, newest first
+  // then by id.
+  //
+  // `c.season_id` (from `participants`, the permanent N:1 owner of a
+  // prediction's season -- not the M:N `competition.season_fixtures` link)
+  // populates `FixturePredictionView.seasonId`. Every other repository method
+  // leaves that field null.
   static const String _selectByUserSql = '''
-SELECT fp.id             AS id,
-       fp.fixture_id     AS fixture_id,
-       fp.participant_id AS participant_id,
-       fp.home_goals     AS home_goals,
-       fp.away_goals     AS away_goals,
-       fp.is_double      AS is_double,
-       fp.submitted_at   AS submitted_at,
-       c.season_id       AS season_id
+SELECT fp.participant_id AS participant_id,
+       c.season_id       AS season_id,
+       string_agg(
+         uuid_send(fp.id)
+           || uuid_send(fp.fixture_id)
+           || int2send(fp.home_goals::int2)
+           || int2send(fp.away_goals::int2)
+           || boolsend(fp.is_double)
+           || timestamptz_send(fp.submitted_at),
+         ''::bytea
+       )                 AS packed
 FROM prediction.fixture_predictions fp
 JOIN competition.participants c ON c.id = fp.participant_id
 WHERE c.user_id = @user_id
-ORDER BY fp.submitted_at DESC, fp.id ASC
+GROUP BY fp.participant_id, c.season_id
 ''';
+
+  static const int _packedSize = 45;
+
+  /// The instant Postgres counts a binary timestamp from.
+  static final DateTime _postgresEpoch = DateTime.utc(2000);
 
   @override
   Future<Result<List<FixturePredictionView>>> listByUser(UserId userId) async {
@@ -477,14 +496,78 @@ ORDER BY fp.submitted_at DESC, fp.id ASC
     );
     return switch (result) {
       Err<List<Map<String, dynamic>>>(:final error) => Result.err(error),
-      Ok<List<Map<String, dynamic>>>(:final value) => _mapListWithSeason(value),
+      Ok<List<Map<String, dynamic>>>(:final value) => _mapPackedHistory(value),
     };
   }
 
-  // listByUser's row shape carries `season_id` (see the query above); every
-  // other query in this repository does not select that column, so this
-  // mapping is kept separate from the shared `_mapList` rather than adding a
-  // conditional branch to it.
+  /// Unpacks the rows of [_selectByUserSql] into the history, newest
+  /// submission first, then by prediction id.
+  Result<List<FixturePredictionView>> _mapPackedHistory(
+    List<Map<String, dynamic>> rows,
+  ) {
+    final views = <FixturePredictionView>[];
+    for (final row in rows) {
+      final packed = row['packed'];
+      if (packed is! List<int> || packed.length % _packedSize != 0) {
+        return Result.err(
+          _corrupt('fixture_predictions', 'packed', 'not whole records'),
+        );
+      }
+      final mapped = _mapListWithSeason(_unpack(row, packed));
+      if (mapped is Err<List<FixturePredictionView>>) {
+        return mapped;
+      }
+      views.addAll((mapped as Ok<List<FixturePredictionView>>).value);
+    }
+    views.sort((a, b) {
+      final byTime = b.submittedAt.compareTo(a.submittedAt);
+      return byTime != 0
+          ? byTime
+          : a.prediction.id.value.compareTo(b.prediction.id.value);
+    });
+    return Result.ok(List<FixturePredictionView>.unmodifiable(views));
+  }
+
+  /// One column map per packed prediction of [row], in the shape [_mapOne]
+  /// reads.
+  List<Map<String, dynamic>> _unpack(
+    Map<String, dynamic> row,
+    List<int> packed,
+  ) {
+    final bytes = Uint8List.fromList(packed);
+    final data = ByteData.sublistView(bytes);
+    return [
+      for (var at = 0; at < bytes.length; at += _packedSize)
+        {
+          'id': _uuidAt(bytes, at),
+          'fixture_id': _uuidAt(bytes, at + 16),
+          'participant_id': row['participant_id'],
+          'season_id': row['season_id'],
+          'home_goals': data.getInt16(at + 32),
+          'away_goals': data.getInt16(at + 34),
+          'is_double': data.getUint8(at + 36) != 0,
+          'submitted_at': _postgresEpoch.add(
+            Duration(microseconds: data.getInt64(at + 37)),
+          ),
+        },
+    ];
+  }
+
+  /// The 16 bytes at [start] in the lower-case text form the database uses.
+  static String _uuidAt(Uint8List bytes, int start) {
+    final text = StringBuffer();
+    for (var i = 0; i < 16; i++) {
+      if (i == 4 || i == 6 || i == 8 || i == 10) {
+        text.write('-');
+      }
+      text.write(bytes[start + i].toRadixString(16).padLeft(2, '0'));
+    }
+    return text.toString();
+  }
+
+  // The unpacked history carries `season_id`; every other query in this
+  // repository does not select that column, so this mapping is kept separate
+  // from the shared `_mapList` rather than adding a conditional branch to it.
   Result<List<FixturePredictionView>> _mapListWithSeason(
     List<Map<String, dynamic>> rows,
   ) {
