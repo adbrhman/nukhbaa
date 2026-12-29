@@ -8136,8 +8136,8 @@ let support ask him for his real name instead of a borrowed one.
 - `NotifyNewUserRegistered(displayName:, email:)`: the body is
   "«name» · e-mail"; the push carries the new link `new_players`
   (`PushLink.newPlayers`; migration 0198 adds it to the check of
-  `notification.push_opens`). `POST /auth/register` sends it with the
-  name registered; `PUT /me/display-name` sends it when a first Google
+  `notification.push_opens`). `POST /auth/register` is closed
+  since sgn02a; `PUT /me/display-name` sends it when a first Google
   sign-in chooses its name (it alerted nobody before).
 - `GET /admin/new-players?days=` (`AdminListNewPlayers`,
   `PostgresNewPlayerReader`): the plain players who joined in the last
@@ -10844,3 +10844,4 @@ The web build signs in with Google's own rendered button (`core/auth/google_web_
 
 - `0257`: `public.before_user_created_official_only` خطّاف Before User Created يرفض كل حساب جديد من غير Google (بريد، هاتف، مجهول). الدخول بحساب قائم لا يمر به.
 - تفعيله من لوحة Supabase وليس من الهجرة. الخطة: `docs/handoff/official-signin-plan.md`.
+- NKsgn02a: الخادم يغلق `POST /auth/register` برمز `auth.google_required` دون نداء GoTrue.
