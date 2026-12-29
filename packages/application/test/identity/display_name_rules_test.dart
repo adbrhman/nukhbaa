@@ -177,6 +177,27 @@ void main() {
     });
   });
 
+  // "إلياس" was refused as a surname: the hamza folds into "ال".
+  test('a given name that only looks like the article is kept', () async {
+    for (final String name in <String>[
+      'إلياس الخضر',
+      'الياس الخضر',
+      'إلهام علي',
+      'إلهامي علي',
+      'آلاء محمد',
+      'ألين سالم',
+      'إليان حسن',
+      'أليسار حسن',
+      'ألمى سالم',
+      'ألطاف حسن',
+      'ألفت سالم',
+    ]) {
+      final (Result<User> result, _Directory directory) = await _choose(name);
+      expect(result, isA<Ok<User>>(), reason: name);
+      expect(directory.renames, <String>[name], reason: name);
+    }
+  });
+
   // Refined by the owner 2026-11-03: never a surname first, never an alias.
   test(
     'a first Google sign-in cannot choose a surname alone or an alias',

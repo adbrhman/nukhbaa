@@ -344,6 +344,18 @@ final class User {
     'المثني',
     'النعمان',
     'الحكم',
+    // Not the article: the name opens with a hamza and lam (or alef
+    // madda and lam), and [_nameKey] folds the hamza into a bare alef.
+    'الياس',
+    'الهام',
+    'الهامي',
+    'الاء',
+    'الين',
+    'اليان',
+    'اليسار',
+    'المي',
+    'الطاف',
+    'الفت',
   };
 
   /// Words of the aliases players chose (the titles flagged in the new
