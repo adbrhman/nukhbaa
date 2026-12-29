@@ -1,6 +1,7 @@
 /// Batch 131: what the sign-in form and the error presenter tell a player.
-/// M-01 -- an account awaiting its email confirmation is told to open its
-/// mail, as news. L-01 -- signing in accepts an older, shorter password. M-09 -- a refusal
+/// M-01 -- a new account awaiting its email confirmation is told to open
+/// its mail, as news, and the form moves to signing in. L-01 -- a new
+/// password needs 8 characters, as on the reset screen. M-09 -- a refusal
 /// of one action is not "your session is over". M-02 / L-10 -- the web
 /// reset link is told apart from a sign-up confirmation, and the address
 /// bar returns to the app's own page. Through the real [SessionGate] and
@@ -20,15 +21,14 @@ import 'package:shared/shared.dart';
 
 import '../../support/auth_harness.dart';
 
-/// Opens the sign-in form, types a password and submits it. NKsgn03a.
-Future<List<http.Request>> _signIn(WidgetTester tester, String password) async {
+Future<List<http.Request>> _openRegister(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
-  final List<http.Request> logins = <http.Request>[];
+  final List<http.Request> registers = <http.Request>[];
   final harness = buildAuthHarness((request) async {
-    if (request.url.path == '/auth/login') {
-      logins.add(request);
+    if (request.url.path == '/auth/register') {
+      registers.add(request);
       return errorEnvelope(
         400,
         'auth.confirmation_required',
@@ -50,6 +50,17 @@ Future<List<http.Request>> _signIn(WidgetTester tester, String password) async {
     ),
   );
   await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('signIn.tabRegister')));
+  await tester.pumpAndSettle();
+  return registers;
+}
+
+Future<void> _fill(WidgetTester tester, String password) async {
+  await tester.enterText(find.byKey(const Key('signIn.nameField')), 'Khaled');
+  await tester.enterText(
+    find.byKey(const Key('signIn.familyNameField')),
+    'Saleh',
+  );
   await tester.enterText(
     find.byKey(const Key('signIn.emailField')),
     'k@example.com',
@@ -58,19 +69,27 @@ Future<List<http.Request>> _signIn(WidgetTester tester, String password) async {
     find.byKey(const Key('signIn.passwordField')),
     password,
   );
+  await tester.enterText(
+    find.byKey(const Key('signIn.confirmPasswordField')),
+    password,
+  );
+  await tester.ensureVisible(find.byKey(const Key('consent.box')));
+  await tester.tap(find.byKey(const Key('consent.box')));
+  await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(const Key('signIn.submit')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('signIn.submit')));
   await tester.pumpAndSettle();
-  return logins;
 }
 
 void main() {
   testWidgets('an account awaiting its email confirmation is told so, as '
-      'news', (tester) async {
-    final logins = await _signIn(tester, 'secret-123');
+      'news, on the sign-in tab', (tester) async {
+    final registers = await _openRegister(tester);
 
-    expect(logins, hasLength(1));
+    await _fill(tester, 'secret-123');
+
+    expect(registers, hasLength(1));
     expect(find.byKey(const Key('signIn.errorBanner')), findsNothing);
     final Finder info = find.byKey(const Key('signIn.infoBanner'));
     expect(info, findsOneWidget);
@@ -79,12 +98,20 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('auth.confirmation_required'), findsNothing);
+    // Moved to signing in, the email kept for it.
+    expect(find.byKey(const Key('signIn.nameField')), findsNothing);
+    expect(find.text('k@example.com'), findsOneWidget);
   });
 
-  testWidgets('signing in sends an older, shorter password', (tester) async {
-    final logins = await _signIn(tester, 'abc12');
+  testWidgets('a new password shorter than 8 characters is refused before '
+      'it is sent', (tester) async {
+    final registers = await _openRegister(tester);
+    final l10n = await AppLocalizations.delegate.load(const Locale('ar'));
 
-    expect(logins, hasLength(1));
+    await _fill(tester, 'abc12');
+
+    expect(registers, isEmpty);
+    expect(find.text(l10n.passwordTooShort), findsOneWidget);
   });
 
   group('ErrorPresenter', () {

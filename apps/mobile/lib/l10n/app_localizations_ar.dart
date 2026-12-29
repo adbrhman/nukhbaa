@@ -36,11 +36,38 @@ class AppLocalizationsAr extends AppLocalizations {
   String get markNotificationRead => 'تعليم كمقروءة';
 
   @override
+  String get createAccount => 'إنشاء حساب';
+
+  @override
+  String get registerTitle => 'إنشاء حساب في نُخبة';
+
+  @override
+  String get firstName => 'الاسم الأول الحقيقي';
+
+  @override
+  String get firstNameHint => 'مثال: محمد';
+
+  @override
+  String get firstNameRequired => 'اكتب اسمك الأول.';
+
+  @override
+  String get familyName => 'اسم العائلة الحقيقي';
+
+  @override
+  String get familyNameHint => 'مثال: أحمد';
+
+  @override
+  String get familyNameRequired => 'اكتب اسم عائلتك أو اسم أبيك.';
+
+  @override
+  String get realNameNote => 'يجب إدخال الاسم الذي يعرفك به الآخرون في حياتك.';
+
+  @override
   String get signInSubtitle =>
       'سجّل الدخول بالبريد الإلكتروني وكلمة المرور للمتابعة.';
 
   @override
-  String get signInNewAccountHint => 'حساب جديد؟ تابع بحساب Google';
+  String get signUpSubtitle => 'أنشئ حساباً لتبدأ اللعب في نُخبة.';
 
   @override
   String get email => 'البريد الإلكتروني';
@@ -104,6 +131,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tagline => 'منصة توقعات كرة القدم';
+
+  @override
+  String get authTabSignIn => 'دخول';
+
+  @override
+  String get authTabRegister => 'تسجيل جديد';
+
+  @override
+  String get confirmPassword => 'تأكيد كلمة المرور';
+
+  @override
+  String get confirmPasswordRequired => 'الرجاء تأكيد كلمة المرور.';
 
   @override
   String get passwordMismatch => 'كلمتا المرور غير متطابقتين.';
