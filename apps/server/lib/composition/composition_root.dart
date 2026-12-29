@@ -3520,6 +3520,10 @@ final class CompositionRoot {
     final h2hJobMoves = CachedH2hAttendanceStore(
       PostgresH2hSeatMoveStore(connection),
     );
+    // egr14a: a finished cup, read once for the scheduled jobs.
+    final h2hJobCups = CachedFinishedH2hCupStore(
+      PostgresH2hCupStore(connection),
+    );
     // egr10: the two board sums, held 10 minutes and dropped on a score, on
     // a result and when the cache epoch moves; a suspended or hidden account
     // leaves the boards within that time. One month cache for the month
@@ -4196,6 +4200,7 @@ final class CompositionRoot {
           rankSnapshots.forget();
           // egr06: an edit in the SQL Editor.
           h2hJobMoves.forget();
+          h2hJobCups.forget();
           teamRepository.invalidate();
         },
       ),
@@ -5095,9 +5100,7 @@ final class CompositionRoot {
         idGenerator: idGenerator,
         controls: PostgresH2hControlStore(connection),
         turns: PostgresH2hTurnKeeper(connection),
-        cups: env['NUKHBA_H2H_CUP'] != 'off'
-            ? PostgresH2hCupStore(connection)
-            : null,
+        cups: env['NUKHBA_H2H_CUP'] != 'off' ? h2hJobCups : null,
         // NK279: off returns every day to its own month.
         cycleOverrun: env['NUKHBA_H2H_CYCLE_OVERRUN'] != 'off',
         ownerSwitches: PostgresOwnerSwitches(connection),
@@ -5252,7 +5255,7 @@ final class CompositionRoot {
         vacancies: PostgresH2hVacancyStore(connection),
       ),
       runH2hCup: RunH2hCup(
-        cups: PostgresH2hCupStore(connection),
+        cups: h2hJobCups,
         rounds: PostgresH2hRoundStore(connection),
         leagues: PostgresH2hLeagueStore(connection),
         sheets: h2hSheets,
