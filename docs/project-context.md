@@ -10837,3 +10837,10 @@ The web build signs in with Google's own rendered button (`core/auth/google_web_
 - `0256`: trigger على `identity.users.deleted_at` (كما في `0187` و`0216`)؛ لا يُستبدل `identity.delete_account`.
 - حارسا `0231` يسمحان على الصف المستبدَل بتغيير واحد: محو الصورة لحساب محذوف. بدونه يفشل حذف الحساب كله.
 - يمحو مرة واحدة صور الأسبوع للحسابات المحذوفة سابقاً. السجلات تبقى. بلا تغيير Dart أو عقد.
+
+<!-- NKsgn01a -->
+
+### التسجيل الجديد بحساب Google فقط (script sgn01a, 2026-12-29)
+
+- `0257`: `public.before_user_created_official_only` خطّاف Before User Created يرفض كل حساب جديد من غير Google (بريد، هاتف، مجهول). الدخول بحساب قائم لا يمر به.
+- تفعيله من لوحة Supabase وليس من الهجرة. الخطة: `docs/handoff/official-signin-plan.md`.
