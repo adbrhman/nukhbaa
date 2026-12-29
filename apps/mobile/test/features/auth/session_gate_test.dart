@@ -174,29 +174,19 @@ void main() {
     expect(find.textContaining('تحقّق من اتصالك'), findsOneWidget);
   });
 
-  _authTest('the register tab renders exactly one display-name field', (
-    tester,
-  ) async {
+  // NKsgn03a
+  _authTest('the sign-in form offers no e-mail registration', (tester) async {
     final harness = buildAuthHarness((_) async => okMe(sampleUser));
     addTearDown(harness.dispose);
 
     await tester.pumpWidget(_appUnder(harness));
     await tester.pumpAndSettle();
 
-    // Sign-in tab: no display-name input at all.
+    expect(find.byKey(const Key('signIn.tabRegister')), findsNothing);
     expect(find.byKey(const Key('signIn.nameField')), findsNothing);
-
-    await tester.tap(find.byKey(const Key('signIn.tabRegister')));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.byKey(const Key('signIn.nameField')),
-      findsOneWidget,
-      reason: 'Registration must expose the display-name input exactly once.',
-    );
-    // The real first name and the real family name, two fields (2026-11-03).
-    expect(find.byKey(const Key('signIn.familyNameField')), findsOneWidget);
-    expect(find.byKey(const Key('signIn.realNameNote')), findsOneWidget);
+    expect(find.byKey(const Key('signIn.confirmPasswordField')), findsNothing);
+    expect(find.byKey(const Key('signIn.newAccountHint')), findsOneWidget);
+    expect(find.byKey(const Key('signIn.google')), findsOneWidget);
   });
 
   _authTest('sign-out from the account screen returns to the sign-in form', (

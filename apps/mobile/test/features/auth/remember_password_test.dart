@@ -1,7 +1,6 @@
 /// Script 204 (2026-11-03): "تذكرني" at the lower corner of the password
 /// field keeps the password on this phone; signing in again on the same
-/// phone, a tap on the box shows it. And the server's refusal of a name
-/// that is not a real one reaches the register form. Through the real
+/// phone, a tap on the box shows it. Through the real
 /// [SessionGate], [SignInScreen] and `AuthApi` over the auth harness's fake
 /// server.
 library;
@@ -47,18 +46,13 @@ final class _Sensor implements BiometricAuthenticator {
   }
 }
 
-/// A server that signs in and registers anyone, recording each body.
+/// A server that signs anyone in, recording each body. NKsgn03a.
 final class _Server {
   final List<Map<String, Object?>> logins = <Map<String, Object?>>[];
-  final List<Map<String, Object?>> registers = <Map<String, Object?>>[];
 
   Future<http.Response> handle(http.Request request) async {
     if (request.url.path == '/auth/login') {
       logins.add(jsonDecode(request.body) as Map<String, Object?>);
-      return okLoginResponse('jwt');
-    }
-    if (request.url.path == '/auth/register') {
-      registers.add(jsonDecode(request.body) as Map<String, Object?>);
       return okLoginResponse('jwt');
     }
     return okMe(_player);
@@ -223,86 +217,5 @@ void main() {
     await _submit(tester);
 
     expect(store.passwords, isEmpty);
-  });
-
-  testWidgets('registering with the box ticked keeps the password', (
-    tester,
-  ) async {
-    final server = _Server();
-    final store = InMemoryRememberedPasswordStore();
-    final harness = _harness(server.handle, rememberedPasswords: store);
-    addTearDown(harness.dispose);
-    await _open(tester, harness);
-    await tester.tap(find.byKey(const Key('signIn.tabRegister')));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byKey(const Key('signIn.nameField')), 'Khaled');
-    await tester.enterText(
-      find.byKey(const Key('signIn.familyNameField')),
-      'Saleh',
-    );
-    await _typeEmail(tester);
-    await tester.enterText(
-      find.byKey(const Key('signIn.passwordField')),
-      'secret-123',
-    );
-    await tester.enterText(
-      find.byKey(const Key('signIn.confirmPasswordField')),
-      'secret-123',
-    );
-    await tester.ensureVisible(find.byKey(const Key('consent.box')));
-    await tester.tap(find.byKey(const Key('consent.box')));
-    await tester.pumpAndSettle();
-    await _tapRemember(tester);
-    await _submit(tester);
-
-    expect(server.registers, hasLength(1));
-    expect(store.passwords, <String, String>{'k@example.com': 'secret-123'});
-    expect(find.byType(NukhbaaShell), findsOneWidget);
-  });
-
-  testWidgets('the server refusal of an alias reaches the register form', (
-    tester,
-  ) async {
-    final List<http.Request> registers = <http.Request>[];
-    final harness = _harness((request) async {
-      if (request.url.path == '/auth/register') {
-        registers.add(request);
-        return errorEnvelope(
-          400,
-          'identity.display_name_alias',
-          'اكتب اسمك الحقيقي لا اسماً مستعاراً، مثل: محمد العماري',
-        );
-      }
-      return okMe(_player);
-    });
-    addTearDown(harness.dispose);
-    await _open(tester, harness);
-    await tester.tap(find.byKey(const Key('signIn.tabRegister')));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byKey(const Key('signIn.nameField')), 'ملك');
-    await tester.enterText(
-      find.byKey(const Key('signIn.familyNameField')),
-      'الجمال',
-    );
-    await _typeEmail(tester);
-    await tester.enterText(
-      find.byKey(const Key('signIn.passwordField')),
-      'secret-123',
-    );
-    await tester.enterText(
-      find.byKey(const Key('signIn.confirmPasswordField')),
-      'secret-123',
-    );
-    await tester.ensureVisible(find.byKey(const Key('consent.box')));
-    await tester.tap(find.byKey(const Key('consent.box')));
-    await tester.pumpAndSettle();
-    await _submit(tester);
-
-    expect(registers, hasLength(1));
-    expect(find.byKey(const Key('signIn.errorBanner')), findsOneWidget);
-    expect(find.textContaining('لا اسماً مستعاراً'), findsOneWidget);
-    expect(find.byType(NukhbaaShell), findsNothing);
   });
 }

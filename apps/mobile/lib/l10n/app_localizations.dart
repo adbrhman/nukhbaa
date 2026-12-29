@@ -152,71 +152,17 @@ abstract class AppLocalizations {
   /// **'Mark as read'**
   String get markNotificationRead;
 
-  /// No description provided for @createAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Create account'**
-  String get createAccount;
-
-  /// No description provided for @registerTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a Nukhbaa account'**
-  String get registerTitle;
-
-  /// No description provided for @firstName.
-  ///
-  /// In en, this message translates to:
-  /// **'Real first name'**
-  String get firstName;
-
-  /// No description provided for @firstNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'e.g. Mohammed'**
-  String get firstNameHint;
-
-  /// No description provided for @firstNameRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your first name.'**
-  String get firstNameRequired;
-
-  /// No description provided for @familyName.
-  ///
-  /// In en, this message translates to:
-  /// **'Real family name'**
-  String get familyName;
-
-  /// No description provided for @familyNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'e.g. Ahmed'**
-  String get familyNameHint;
-
-  /// No description provided for @familyNameRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your family name or your father\'s name.'**
-  String get familyNameRequired;
-
-  /// No description provided for @realNameNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the name people know you by in your life.'**
-  String get realNameNote;
-
   /// No description provided for @signInSubtitle.
   ///
   /// In en, this message translates to:
   /// **'Sign in with your email and password to continue.'**
   String get signInSubtitle;
 
-  /// No description provided for @signUpSubtitle.
+  /// No description provided for @signInNewAccountHint.
   ///
   /// In en, this message translates to:
-  /// **'Create an account to start playing Nukhba.'**
-  String get signUpSubtitle;
+  /// **'New here? Continue with Google'**
+  String get signInNewAccountHint;
 
   /// No description provided for @email.
   ///
@@ -331,30 +277,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Football prediction platform'**
   String get tagline;
-
-  /// No description provided for @authTabSignIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in'**
-  String get authTabSignIn;
-
-  /// No description provided for @authTabRegister.
-  ///
-  /// In en, this message translates to:
-  /// **'New account'**
-  String get authTabRegister;
-
-  /// No description provided for @confirmPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm password'**
-  String get confirmPassword;
-
-  /// No description provided for @confirmPasswordRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Please confirm your password.'**
-  String get confirmPasswordRequired;
 
   /// No description provided for @passwordMismatch.
   ///
