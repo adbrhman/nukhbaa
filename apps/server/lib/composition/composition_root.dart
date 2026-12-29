@@ -3502,10 +3502,15 @@ final class CompositionRoot {
     // The head-to-head sheet read once for every route (script db03e):
     // held 5 minutes, dropped when a score or a result is written and
     // when the cache epoch moves.
-    final h2hSheetSource = PostgresH2hSheetReader(connection);
+    final h2hRoundStatus = H2hRoundStatusCache();
+    final h2hSheetSource = PostgresH2hSheetReader(
+      connection,
+      roundStatus: h2hRoundStatus,
+    );
     final h2hSheets = CachedH2hSheetReader(
       sheets: h2hSheetSource,
       outcomes: h2hSheetSource,
+      roundStatus: h2hRoundStatus,
       // Egress (2026-12-22, the owner): a player's screen may read every
       // group of the month, so a sheet is held 5 minutes, not 60 seconds.
       ttl: const Duration(minutes: 5),

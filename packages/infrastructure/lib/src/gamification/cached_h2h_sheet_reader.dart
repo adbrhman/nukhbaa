@@ -2,6 +2,7 @@ import 'package:application/application.dart';
 import 'package:domain/domain.dart';
 import 'package:infrastructure/src/common/read_coalescer.dart';
 import 'package:infrastructure/src/common/ttl_cache.dart';
+import 'package:infrastructure/src/gamification/h2h_round_status_cache.dart';
 import 'package:shared/shared.dart';
 
 /// Read-through cache around the head-to-head group sheet (script db03e,
@@ -27,11 +28,13 @@ final class CachedH2hSheetReader implements H2hSheetReader, H2hOutcomeReader {
   CachedH2hSheetReader({
     required H2hSheetReader sheets,
     required H2hOutcomeReader outcomes,
+    H2hRoundStatusCache? roundStatus,
     Duration ttl = const Duration(seconds: 60),
     int maxEntries = 256,
     DateTime Function() now = DateTime.now,
   }) : _sheets = sheets,
        _outcomes = outcomes,
+       _roundStatus = roundStatus,
        _held = TtlCache<String, H2hGroupSheet>(
          ttl: ttl,
          maxEntries: maxEntries,
@@ -40,12 +43,16 @@ final class CachedH2hSheetReader implements H2hSheetReader, H2hOutcomeReader {
 
   final H2hSheetReader _sheets;
   final H2hOutcomeReader _outcomes;
+  final H2hRoundStatusCache? _roundStatus;
   final TtlCache<String, H2hGroupSheet> _held;
   final ReadCoalescer<String, Result<H2hGroupSheet>> _loads =
       ReadCoalescer<String, Result<H2hGroupSheet>>();
 
   /// Drops every held sheet (a score was written, or the cache epoch moved).
-  void forget() => _held.clear();
+  void forget() {
+    _held.clear();
+    _roundStatus?.forget();
+  }
 
   @override
   Future<Result<H2hGroupSheet>> sheetOf({

@@ -1,6 +1,7 @@
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
 import 'package:infrastructure/src/db/postgres_connection.dart';
+import 'package:infrastructure/src/gamification/h2h_round_status_cache.dart';
 import 'package:shared/shared.dart';
 
 /// Postgres adapter for [H2hSheetReader] (migration 0100).
@@ -41,9 +42,16 @@ import 'package:shared/shared.dart';
 /// through a `@named` parameter (Security ADR, Section 2).
 final class PostgresH2hSheetReader implements H2hSheetReader, H2hOutcomeReader {
   /// Creates the reader over [_connection].
-  const PostgresH2hSheetReader(this._connection);
+  const PostgresH2hSheetReader(
+    this._connection, {
+    H2hRoundStatusCache? roundStatus,
+  }) : _roundStatus = roundStatus;
 
   final PostgresConnection _connection;
+
+  /// Shares a month's round status between its groups; null reads it
+  /// every time (the jobs).
+  final H2hRoundStatusCache? _roundStatus;
 
   /// Each seat's holders (NK183, migration 0189): the draw's member from
   /// round 1, then whoever a seat swap put in it from the swap's round; a
@@ -400,10 +408,10 @@ GROUP BY p.user_id
       return byRound != 0 ? byRound : a.userId.value.compareTo(b.userId.value);
     });
 
-    final statusResult = await _connection.query(
-      roundStatusSql,
-      parameters: parameters,
-    );
+    Future<Result<List<Map<String, dynamic>>>> readStatus() =>
+        _connection.query(roundStatusSql, parameters: parameters);
+    final statusResult =
+        await (_roundStatus?.of(rounds, readStatus) ?? readStatus());
     if (statusResult is Err<List<Map<String, dynamic>>>) {
       return Result.err(statusResult.error);
     }
