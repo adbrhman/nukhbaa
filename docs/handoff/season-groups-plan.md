@@ -178,3 +178,24 @@ select
     join gamification.h2h_cup_stages s on s.id = r.stage_id
    where s.month_start = date '2026-12-01' and s.stage = 'semi') as semi_results;
 ```
+
+## فحص ليلة القرعة: الجمعة 1 يناير 00:15 بالرياض (قراءة فقط) <!-- NKh2h03 -->
+
+بعد `h2h0030` يُغلق ديسمبر وتجري القرعة من 00:00 لا نحو 03:00 (يحل هذا محل الموعد المذكور أعلاه).
+
+```sql
+select
+ (select to_char(drawn_at at time zone 'Asia/Riyadh', 'MM-DD HH24:MI')
+    from gamification.h2h_months
+   where month_start = date '2027-01-01') as jan_drawn,
+ (select count(*) from gamification.h2h_league_members
+   where month_start = date '2027-01-01') as jan_seats,
+ (select count(*) from gamification.h2h_month_closures
+   where month_start = date '2026-12-01') as dec_closed,
+ (select count(*) from gamification.h2h_rounds
+   where month_start = date '2026-12-01') as dec_rounds;
+```
+
+- النجاح: `jan_drawn` غير فارغ، و`jan_seats` أكبر من صفر، و`dec_closed` = 1.
+- `dec_rounds` أقل من 19: ديسمبر لا يُغلق ولا تجري القرعة حتى تكتمل الجولة 19.
+- `dec_rounds` = 19 و`dec_closed` = 0: جولة مقفلة لم تكتمل نتائجها (ينتظر 3 أيام على الأكثر)، أو مهمة `h2h-close` تفشل (سجل الأخطاء).
