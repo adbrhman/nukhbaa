@@ -69,6 +69,7 @@ export 'src/gamification/streak_tally.dart';
 export 'src/gamification/variant_allocator.dart';
 export 'src/gamification/weekly_league_id.dart';
 export 'src/gamification/weekly_league_policy.dart';
+export 'src/gamification/weekly_treble.dart';
 export 'src/group/group.dart';
 export 'src/group/group_duel_cycle_id.dart';
 export 'src/group/group_duel_day_id.dart';
