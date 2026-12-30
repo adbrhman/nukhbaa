@@ -1,6 +1,9 @@
 // NK311_01
+import 'dart:typed_data';
+
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
+import 'package:infrastructure/src/db/packed_uuid.dart';
 import 'package:infrastructure/src/db/postgres_connection.dart';
 import 'package:shared/shared.dart';
 
@@ -92,14 +95,38 @@ LEFT JOIN scoring.fixture_results res ON res.fixture_id = l.fixture_id
 ORDER BY l.stage_id, fs.kickoff_at NULLS LAST, fs.fixture_id
 ''';
 
+  // NKegr15: the picks come back as one row, one record of [_pickSize]
+  // bytes each: user_id (16), fixture_id (16), home_goals (2), away_goals
+  // (2), is_double (1), points (4, [_noPoints] for none), exact (1). The
+  // mask stays inside the subquery, so a masked row is never packed.
+  static const int _pickSize = 42;
+  static const int _noPoints = -2147483648;
+
+  static const String _picksHead = '''
+SELECT string_agg(
+         uuid_send(x.user_id)
+           || uuid_send(x.fixture_id)
+           || int2send(x.home_goals::int2)
+           || int2send(x.away_goals::int2)
+           || boolsend(x.is_double)
+           || int4send(coalesce(x.points, '-2147483648'::int4))
+           || boolsend(x.exact),
+         ''::bytea
+         ORDER BY x.user_id, x.fixture_id, x.submitted_at, x.participant_id
+       ) AS packed
+FROM (
+''';
+
   static const String _picksBase = '''
-SELECT p.user_id::text            AS user_id,
-       fp.fixture_id::text        AS fixture_id,
+SELECT p.user_id                  AS user_id,
+       fp.fixture_id              AS fixture_id,
        fp.home_goals              AS home_goals,
        fp.away_goals              AS away_goals,
        fp.is_double               AS is_double,
        sc.points                  AS points,
-       COALESCE(sc.exact, false)  AS exact
+       COALESCE(sc.exact, false)  AS exact,
+       fp.submitted_at            AS submitted_at,
+       p.id                       AS participant_id
 FROM competition.participants p
 JOIN identity.users u ON u.id = p.user_id
 JOIN competition.season_fixtures sf ON sf.season_id = p.season_id
@@ -126,17 +153,18 @@ WHERE sf.fixture_id = ANY(string_to_array(@fixture_ids::text, ',')::uuid[])
            AND fs.kickoff_at <= @now::timestamptz))
 ''';
 
-  static const String _picksOrder = '''
-ORDER BY p.user_id, fp.fixture_id, fp.submitted_at, p.id
+  static const String _picksTail = '''
+) AS x
 ''';
 
   /// The picks of the players of the stages, the reader's own and, for a
   /// fixture that has kicked off, everyone else's.
-  static const String maskedPicksSql = '$_picksBase$_picksMask$_picksOrder';
+  static const String maskedPicksSql =
+      '$_picksHead$_picksBase$_picksMask$_picksTail';
 
   /// The picks of the players of the stages, all of them: for the owners'
   /// gate alone.
-  static const String unmaskedPicksSql = '$_picksBase$_picksOrder';
+  static const String unmaskedPicksSql = '$_picksHead$_picksBase$_picksTail';
 
   @override
   Future<Result<Map<H2hCupStageId, List<H2hCupStageFixture>>>> fixturesOf({
@@ -224,32 +252,42 @@ ORDER BY p.user_id, fp.fixture_id, fp.submitted_at, p.id
     }
     final picks = <String, _Pick>{};
     for (final row in (picksResult as Ok<List<Map<String, dynamic>>>).value) {
-      final user = UserId.tryParse(row['user_id']?.toString());
-      final fixture = row['fixture_id']?.toString();
-      final home = _int(row['home_goals']);
-      final away = _int(row['away_goals']);
-      if (user is Err<UserId> ||
-          fixture == null ||
-          home == null ||
-          away == null) {
+      final Object? packed = row['packed'];
+      // No pick at all aggregates to one row holding NULL.
+      if (packed == null) {
+        continue;
+      }
+      if (packed is! List<int> || packed.length % _pickSize != 0) {
         return Result.err(_corrupt('prediction'));
       }
-      final key = _key((user as Ok<UserId>).value, fixture);
-      final points = _int(row['points']);
-      final exact = row['exact'] == true;
-      final seen = picks[key];
-      if (seen == null) {
-        picks[key] = _Pick(
-          homeGoals: home,
-          awayGoals: away,
-          isDouble: row['is_double'] == true,
-          points: points,
-          exact: exact,
+      final bytes = Uint8List.fromList(packed);
+      final data = ByteData.sublistView(bytes);
+      for (var at = 0; at < bytes.length; at += _pickSize) {
+        final user = UserId.tryParse(packedUuidAt(bytes, at));
+        if (user is Err<UserId>) {
+          return Result.err(_corrupt('prediction'));
+        }
+        final key = _key(
+          (user as Ok<UserId>).value,
+          packedUuidAt(bytes, at + 16),
         );
-      } else {
-        seen
-          ..points = _sum(seen.points, points)
-          ..exact = seen.exact || exact;
+        final stored = data.getInt32(at + 37);
+        final points = stored == _noPoints ? null : stored;
+        final exact = bytes[at + 41] != 0;
+        final seen = picks[key];
+        if (seen == null) {
+          picks[key] = _Pick(
+            homeGoals: data.getInt16(at + 32),
+            awayGoals: data.getInt16(at + 34),
+            isDouble: bytes[at + 36] != 0,
+            points: points,
+            exact: exact,
+          );
+        } else {
+          seen
+            ..points = _sum(seen.points, points)
+            ..exact = seen.exact || exact;
+        }
       }
     }
 

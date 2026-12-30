@@ -39,6 +39,31 @@ const _participant = 'c8171000-0000-4000-8000-0000000000a1';
 const _f1 = 'c8171000-0000-4000-8000-0000000000f1';
 const _f2 = 'c8171000-0000-4000-8000-0000000000f2';
 
+// NKegr15
+List<int> _record(String fixture, int home, int away) {
+  final hex = fixture.replaceAll('-', '');
+  return <int>[
+    for (var i = 0; i < 32; i += 2)
+      int.parse(hex.substring(i, i + 2), radix: 16),
+    (home >> 8) & 0xff,
+    home & 0xff,
+    (away >> 8) & 0xff,
+    away & 0xff,
+  ];
+}
+
+Map<String, dynamic> _group(
+  String? grade,
+  int? points,
+  List<List<int>> records, {
+  String participant = _participant,
+}) => <String, dynamic>{
+  'participant_id': participant,
+  'grade': grade,
+  'points': points,
+  'packed': <int>[for (final r in records) ...r],
+};
+
 Future<Result<List<MyFixtureScore>>> _read(List<Map<String, dynamic>> rows) =>
     PostgresMyFixtureScoreReader(
       _FakeConnection(Result.ok(rows)),
@@ -48,23 +73,10 @@ void main() {
   group('PostgresMyFixtureScoreReader', () {
     test('binds the user and maps a scored row and a waiting one', () async {
       final connection = _FakeConnection(
-        const Result.ok(<Map<String, dynamic>>[
-          {
-            'participant_id': _participant,
-            'fixture_id': _f1,
-            'grade': 'exact_scoreline',
-            'points': 6,
-            'result_home_goals': 1,
-            'result_away_goals': 0,
-          },
-          {
-            'participant_id': _participant,
-            'fixture_id': _f2,
-            'grade': null,
-            'points': null,
-            'result_home_goals': 2,
-            'result_away_goals': 1,
-          },
+        Result.ok(<Map<String, dynamic>>[
+          // Out of order on purpose: the reader sorts by fixture.
+          _group(null, null, [_record(_f2, 2, 1)]),
+          _group('exact_scoreline', 6, [_record(_f1, 1, 0)]),
         ]),
       );
 
@@ -90,14 +102,7 @@ void main() {
 
     test('a score without a recorded result keeps a null result', () async {
       final result = await _read([
-        {
-          'participant_id': _participant,
-          'fixture_id': _f1,
-          'grade': 'incorrect',
-          'points': 0,
-          'result_home_goals': null,
-          'result_away_goals': null,
-        },
+        _group('incorrect', 0, [_record(_f1, -1, -1)]),
       ]);
 
       final row = (result as Ok<List<MyFixtureScore>>).value.single;
@@ -108,38 +113,13 @@ void main() {
 
     test('a broken row is reported, not shown half-read', () async {
       for (final broken in <Map<String, dynamic>>[
-        {
-          'participant_id': 'not-a-uuid',
-          'fixture_id': _f1,
-          'grade': null,
-          'points': null,
-          'result_home_goals': 1,
-          'result_away_goals': 0,
-        },
-        {
-          'participant_id': _participant,
-          'fixture_id': _f1,
-          'grade': 'nearly',
-          'points': 1,
-          'result_home_goals': 1,
-          'result_away_goals': 0,
-        },
-        {
-          'participant_id': _participant,
-          'fixture_id': _f1,
-          'grade': 'incorrect',
-          'points': null,
-          'result_home_goals': 1,
-          'result_away_goals': 0,
-        },
-        {
-          'participant_id': _participant,
-          'fixture_id': _f1,
-          'grade': null,
-          'points': null,
-          'result_home_goals': 1,
-          'result_away_goals': null,
-        },
+        _group(null, null, [_record(_f1, 1, 0)], participant: 'not-a-uuid'),
+        _group('nearly', 1, [_record(_f1, 1, 0)]),
+        _group('incorrect', null, [_record(_f1, 1, 0)]),
+        _group(null, null, [_record(_f1, 1, -1)]),
+        _group(null, null, [
+          <int>[1, 2, 3],
+        ]),
       ]) {
         final result = await _read([broken]);
         expect(

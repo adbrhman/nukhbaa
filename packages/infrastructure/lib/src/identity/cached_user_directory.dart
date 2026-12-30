@@ -159,6 +159,8 @@ final class CachedUserDirectory implements UserDirectory {
   ) async {
     final Result<User> result = await _inner.setAvatar(userId, bytes, mime);
     _avatars.remove(userId.value);
+    // NKegr15: the boards hold which players have a picture.
+    _onNameChanged?.call();
     return _rememberOrForget(userId, result);
   }
 
@@ -166,6 +168,8 @@ final class CachedUserDirectory implements UserDirectory {
   Future<Result<User>> clearAvatar(UserId userId) async {
     final Result<User> result = await _inner.clearAvatar(userId);
     _avatars.remove(userId.value);
+    // NKegr15: the boards hold which players have a picture.
+    _onNameChanged?.call();
     return _rememberOrForget(userId, result);
   }
 

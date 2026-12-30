@@ -21,7 +21,11 @@ import 'package:shared/shared.dart';
 /// reads of the same batch share one query ([ReadCoalescer]). Failures are
 /// never cached.
 ///
-/// [findParticipantById] and [findAvatarRefs] pass straight through.
+/// NKegr15: [findAvatarRefs] is held the same way, "no picture" included.
+/// It was read on every board opening. `setAvatar` and `clearAvatar` drop
+/// the held refs through [forgetNames] too.
+///
+/// [findParticipantById] passes straight through.
 final class CachedParticipantReader implements ParticipantReader {
   /// Wraps [inner]; [now] is injectable for tests.
   CachedParticipantReader(
@@ -33,17 +37,31 @@ final class CachedParticipantReader implements ParticipantReader {
          ttl: ttl,
          maxEntries: maxEntries,
          now: now,
+       ),
+       _avatars = TtlCache<String, _Avatar>(
+         ttl: ttl,
+         maxEntries: maxEntries,
+         now: now,
        );
 
   final ParticipantReader _inner;
+
+  final TtlCache<String, _Avatar> _avatars;
+  final ReadCoalescer<String, Result<Map<String, ParticipantAvatarRef>>>
+  _avatarLoads =
+      ReadCoalescer<String, Result<Map<String, ParticipantAvatarRef>>>();
 
   /// One entry per participant id, in lower case (the database's form).
   final TtlCache<String, _Name> _names;
   final ReadCoalescer<String, Result<Map<String, String>>> _loads =
       ReadCoalescer<String, Result<Map<String, String>>>();
 
-  /// Drops every held name: a player was renamed or deleted.
-  void forgetNames() => _names.clear();
+  /// Drops every held name and picture ref: a player was renamed or
+  /// deleted, or changed a picture.
+  void forgetNames() {
+    _names.clear();
+    _avatars.clear();
+  }
 
   @override
   Future<Result<Map<String, String>>> findDisplayNames(
@@ -106,7 +124,53 @@ final class CachedParticipantReader implements ParticipantReader {
   @override
   Future<Result<Map<String, ParticipantAvatarRef>>> findAvatarRefs(
     List<ParticipantId> ids,
-  ) => _inner.findAvatarRefs(ids);
+  ) async {
+    if (ids.isEmpty) {
+      return _inner.findAvatarRefs(ids);
+    }
+    final Map<String, ParticipantAvatarRef> found =
+        <String, ParticipantAvatarRef>{};
+    final Map<String, ParticipantId> missing = <String, ParticipantId>{};
+    for (final ParticipantId id in ids) {
+      final String key = id.value.toLowerCase();
+      final _Avatar? held = _avatars.read(key);
+      if (held == null) {
+        missing[key] = id;
+      } else if (held.ref case final ParticipantAvatarRef ref) {
+        found[key] = ref;
+      }
+    }
+    if (missing.isNotEmpty) {
+      final List<String> keys = missing.keys.toList()..sort();
+      final int startedAt = _avatars.generation;
+      final Result<Map<String, ParticipantAvatarRef>> loaded =
+          await _avatarLoads.run('$startedAt|${keys.join(',')}', () async {
+            final Result<Map<String, ParticipantAvatarRef>> read = await _inner
+                .findAvatarRefs(<ParticipantId>[
+                  for (final String key in keys) missing[key]!,
+                ]);
+            if (read case Ok<Map<String, ParticipantAvatarRef>>(:final value)) {
+              final Map<String, ParticipantAvatarRef> byKey =
+                  <String, ParticipantAvatarRef>{
+                    for (final entry in value.entries)
+                      entry.key.toLowerCase(): entry.value,
+                  };
+              for (final String key in keys) {
+                _avatars.write(key, _Avatar(byKey[key]), startedAt: startedAt);
+              }
+            }
+            return read;
+          });
+      if (loaded case Err<Map<String, ParticipantAvatarRef>>(:final error)) {
+        return Result.err(error);
+      }
+      for (final entry
+          in (loaded as Ok<Map<String, ParticipantAvatarRef>>).value.entries) {
+        found[entry.key.toLowerCase()] = entry.value;
+      }
+    }
+    return Result.ok(found);
+  }
 }
 
 /// A held name, so "no name" (`null`, a deleted account) is held as well.
@@ -114,4 +178,11 @@ final class _Name {
   const _Name(this.name);
 
   final String? name;
+}
+
+/// A held picture ref, so "no picture" is held as well.
+final class _Avatar {
+  const _Avatar(this.ref);
+
+  final ParticipantAvatarRef? ref;
 }

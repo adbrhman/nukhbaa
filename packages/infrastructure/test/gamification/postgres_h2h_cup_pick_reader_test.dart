@@ -109,6 +109,40 @@ Map<String, dynamic> _pickRow(
   'exact': exact,
 };
 
+// NKegr15: the pick rows as the statement packs them.
+List<Map<String, dynamic>> _packed(List<Map<String, dynamic>> picks) {
+  List<int> uuid(Object? id) {
+    final hex = '$id'.replaceAll('-', '');
+    return [
+      for (var i = 0; i < 32; i += 2)
+        int.parse(hex.substring(i, i + 2), radix: 16),
+    ];
+  }
+
+  List<int> number(int value, int size) => [
+    for (var i = size - 1; i >= 0; i--) (value >> (8 * i)) & 0xff,
+  ];
+
+  return [
+    {
+      'packed': <int>[
+        for (final p in picks) ...[
+          ...uuid(p['user_id']),
+          ...uuid(p['fixture_id']),
+          ...number(p['home_goals']! as int, 2),
+          ...number(p['away_goals']! as int, 2),
+          if (p['is_double'] == true) 1 else 0,
+          ...number(
+            p['points'] == null ? -2147483648 : int.parse('${p['points']}'),
+            4,
+          ),
+          if (p['exact'] == true) 1 else 0,
+        ],
+      ],
+    },
+  ];
+}
+
 final _now = DateTime.utc(2026, 11, 22, 13);
 
 void main() {
@@ -119,7 +153,7 @@ void main() {
       expect(sql, contains('p.user_id = @reader::uuid'));
       expect(sql, contains('fs.kickoff_at <= @now::timestamptz'));
       expect(sql, contains("u.status <> 'suspended'"));
-      expect(sql, contains('ORDER BY p.user_id, fp.fixture_id'));
+      expect(sql, contains('ORDER BY x.user_id, x.fixture_id'));
     });
 
     test('the owners statement withholds nothing and takes no reader', () {
@@ -129,14 +163,14 @@ void main() {
       expect(sql, isNot(contains('@now')));
       expect(sql, isNot(contains('kickoff_at')));
       expect(sql, contains("u.status <> 'suspended'"));
-      expect(sql, contains('ORDER BY p.user_id, fp.fixture_id'));
+      expect(sql, contains('ORDER BY x.user_id, x.fixture_id'));
     });
 
     test('both pick statements read the same rows apart from the mask', () {
       const masked = PostgresH2hCupPickReader.maskedPicksSql;
       const unmasked = PostgresH2hCupPickReader.unmaskedPicksSql;
       final cut = masked.indexOf('  AND (p.user_id = @reader');
-      final end = masked.indexOf('ORDER BY');
+      final end = masked.indexOf(') AS x');
 
       expect(cut, greaterThan(0));
       expect(masked.substring(0, cut) + masked.substring(end), unmasked);
@@ -168,14 +202,14 @@ void main() {
             _fixtureRow(_stageA, _f2, '2026-11-22T15:00:00Z', counted: false),
             _fixtureRow(_stageB, _f1, DateTime.utc(2026, 11, 22, 12)),
           ],
-          [
+          _packed([
             _pickRow(_u1, _f1, 2, 1, isDouble: true, points: 6, exact: true),
             _pickRow(_u1, _f1, 0, 0, points: BigInt.from(1)),
             _pickRow(_u2, _f1, 1, 0, points: 3),
             _pickRow(_u3, _f1, 4, 4),
             _pickRow(_u4, _f1, 5, 5),
             _pickRow(_u1, _f2, 1, 1),
-          ],
+          ]),
         ]);
 
         final result = await PostgresH2hCupPickReader(connection).fixturesOf(
@@ -271,7 +305,7 @@ void main() {
     test('runs the unmasked statement and sends no reader or clock', () async {
       final connection = _answers([
         [_fixtureRow(_stageA, _f1, DateTime.utc(2026, 11, 23, 12))],
-        [_pickRow(_u1, _f1, 2, 1), _pickRow(_u2, _f1, 0, 0)],
+        _packed([_pickRow(_u1, _f1, 2, 1), _pickRow(_u2, _f1, 0, 0)]),
       ]);
 
       final result = await PostgresH2hCupPickReader(
@@ -349,13 +383,15 @@ void main() {
       );
     });
 
-    test('a prediction row without goals is an error, not a guess', () async {
+    test('a packed row cut short is an error, not a guess', () async {
       final result =
           await PostgresH2hCupPickReader(
             _answers([
               [_fixtureRow(_stageA, _f1, DateTime.utc(2026, 11, 22, 12))],
               [
-                {..._pickRow(_u1, _f1, 1, 0), 'home_goals': null},
+                {
+                  'packed': <int>[1, 2, 3],
+                },
               ],
             ]),
           ).fixturesOf(
