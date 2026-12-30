@@ -32,7 +32,8 @@ enum TrebleSlotState {
   /// Confirmed at or after the kickoff as it is now known: never counts.
   late,
 
-  /// The match was not played when picked for: the player may pick again.
+  /// The slot is empty again: the match was not played when picked for, or
+  /// its team was taken meanwhile. The player may pick again.
   reopened,
 }
 
@@ -117,10 +118,21 @@ abstract final class WeeklyTreblePolicy {
     DateTime.utc(2027, 2, 1, 12),
   );
 
-  /// Where [pick] stands against [match].
-  static TrebleSlotState stateOf(TreblePick pick, TrebleMatch match) {
+  /// Where [pick] stands against [match] at [now], on its own.
+  /// [statesOf] also applies the no-repeated-team rule across the slots.
+  static TrebleSlotState stateOf(
+    TreblePick pick,
+    TrebleMatch match,
+    DateTime now,
+  ) {
     if (!pick.confirmedAt.isBefore(match.kickoffAt)) {
       return TrebleSlotState.late;
+    }
+    // A match moved to another week never counts for the picked one, even
+    // once it has been played.
+    if (WeekWindow.containing(match.kickoffAt) !=
+        WeekWindow.containing(pick.kickoffAtPick)) {
+      return TrebleSlotState.reopened;
     }
     final int? home = match.homeGoals;
     final int? away = match.awayGoals;
@@ -129,14 +141,46 @@ abstract final class WeeklyTreblePolicy {
           ? TrebleSlotState.hit
           : TrebleSlotState.miss;
     }
+    final DateTime? hiddenAt = match.hiddenAt;
+    if (hiddenAt != null && hiddenAt.isBefore(match.kickoffAt)) {
+      return TrebleSlotState.reopened;
+    }
+    // Postponed inside the week: open only until the new kickoff, so a pick
+    // is never taken back from a match that is being played.
     final bool postponed = _riyadhDay(
       match.kickoffAt,
     ).isAfter(_riyadhDay(pick.kickoffAtPick));
-    final DateTime? hiddenAt = match.hiddenAt;
-    final bool pulled = hiddenAt != null && hiddenAt.isBefore(match.kickoffAt);
-    return postponed || pulled
+    return postponed && now.isBefore(match.kickoffAt)
         ? TrebleSlotState.reopened
         : TrebleSlotState.pending;
+  }
+
+  /// The state of every filled slot of one player's week. A null match (no
+  /// longer found) stays locked. A slot whose team a later pick has taken is
+  /// open again, so a team is never held twice.
+  static Map<TrebleSlot, TrebleSlotState> statesOf(
+    Iterable<({TreblePick pick, TrebleMatch? match})> picks,
+    DateTime now,
+  ) {
+    final newestFirst = picks.toList()
+      ..sort((a, b) => b.pick.confirmedAt.compareTo(a.pick.confirmedAt));
+    final held = <String>{};
+    final states = <TrebleSlot, TrebleSlotState>{};
+    for (final (:pick, :match) in newestFirst) {
+      var state = match == null
+          ? TrebleSlotState.pending
+          : stateOf(pick, match, now);
+      if (state != TrebleSlotState.reopened) {
+        final Set<String> teams = heldTeams(pick, match);
+        if (teams.any(held.contains)) {
+          state = TrebleSlotState.reopened;
+        } else {
+          held.addAll(teams);
+        }
+      }
+      states[pick.slot] = state;
+    }
+    return states;
   }
 
   /// The points of one player's week, from the state of each filled slot.
@@ -145,16 +189,16 @@ abstract final class WeeklyTreblePolicy {
       ? points
       : 0;
 
-  /// The teams [pick] keeps the other slots away from. A reopened slot frees
-  /// them; the three-goals slot holds both sides of its match.
-  static Set<String> reservedTeams(TreblePick pick, TrebleMatch match) {
-    if (stateOf(pick, match) == TrebleSlotState.reopened) {
-      return const <String>{};
-    }
+  /// The teams [pick] keeps the other slots away from while it is locked; the
+  /// three-goals slot holds both sides of its match.
+  static Set<String> heldTeams(TreblePick pick, TrebleMatch? match) {
     final String? team = pick.teamKey;
-    return team == null
-        ? <String>{match.homeTeamKey, match.awayTeamKey}
-        : <String>{team};
+    if (team != null) {
+      return <String>{team};
+    }
+    return match == null
+        ? const <String>{}
+        : <String>{match.homeTeamKey, match.awayTeamKey};
   }
 
   static bool _holds(TreblePick pick, TrebleMatch match, int home, int away) {

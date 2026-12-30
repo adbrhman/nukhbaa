@@ -30,8 +30,16 @@ TrebleMatch _match({
   awayGoals: away,
 );
 
-TrebleSlotState _state(TrebleSlot slot, TrebleMatch match, {String? team}) =>
-    WeeklyTreblePolicy.stateOf(_pick(slot, team: team), match);
+TrebleSlotState _state(
+  TrebleSlot slot,
+  TrebleMatch match, {
+  String? team,
+  DateTime? now,
+}) => WeeklyTreblePolicy.stateOf(
+  _pick(slot, team: team),
+  match,
+  now ?? _confirmed,
+);
 
 void main() {
   group('slot conditions', () {
@@ -126,7 +134,37 @@ void main() {
         away: 0,
         kickoffAt: DateTime.utc(2027, 2, 3, 17),
       );
-      expect(WeeklyTreblePolicy.stateOf(pick, match), TrebleSlotState.late);
+      expect(
+        WeeklyTreblePolicy.stateOf(pick, match, _kickoff),
+        TrebleSlotState.late,
+      );
+    });
+
+    test('a match played in another week never counts', () {
+      // 00:00 on Monday 8 February in Riyadh.
+      final match = _match(
+        home: 2,
+        away: 0,
+        kickoffAt: DateTime.utc(2027, 2, 7, 21),
+      );
+      expect(_state(TrebleSlot.winner, match), TrebleSlotState.reopened);
+    });
+
+    test('the last minute of the week still counts', () {
+      final match = _match(
+        home: 2,
+        away: 0,
+        kickoffAt: DateTime.utc(2027, 2, 7, 20, 59),
+      );
+      expect(_state(TrebleSlot.winner, match), TrebleSlotState.hit);
+    });
+
+    test('a postponed match closes again at its new kickoff', () {
+      final later = DateTime.utc(2027, 2, 4, 18);
+      expect(
+        _state(TrebleSlot.winner, _match(kickoffAt: later), now: later),
+        TrebleSlotState.pending,
+      );
     });
   });
 
@@ -158,27 +196,36 @@ void main() {
     });
   });
 
-  group('reserved teams', () {
+  group('held teams', () {
     test('a team slot holds its team and three goals holds both', () {
+      expect(WeeklyTreblePolicy.heldTeams(_pick(TrebleSlot.winner), _match()), {
+        'home',
+      });
       expect(
-        WeeklyTreblePolicy.reservedTeams(_pick(TrebleSlot.winner), _match()),
-        {'home'},
-      );
-      expect(
-        WeeklyTreblePolicy.reservedTeams(
-          _pick(TrebleSlot.threeGoals),
-          _match(),
-        ),
+        WeeklyTreblePolicy.heldTeams(_pick(TrebleSlot.threeGoals), _match()),
         {'home', 'away'},
       );
     });
 
-    test('a reopened slot frees its team', () {
-      final match = _match(hiddenAt: DateTime.utc(2027, 2, 3, 12));
-      expect(
-        WeeklyTreblePolicy.reservedTeams(_pick(TrebleSlot.winner), match),
-        isEmpty,
+    test('a reopened slot whose team was taken stays empty', () {
+      // Moved from Wednesday to Thursday, then played.
+      final match = _match(
+        home: 2,
+        away: 0,
+        kickoffAt: DateTime.utc(2027, 2, 4, 18),
       );
+      final states = WeeklyTreblePolicy.statesOf([
+        (pick: _pick(TrebleSlot.winner), match: match),
+        (
+          pick: _pick(
+            TrebleSlot.cleanSheet,
+            confirmedAt: DateTime.utc(2027, 2, 2),
+          ),
+          match: match,
+        ),
+      ], DateTime.utc(2027, 2, 5));
+      expect(states[TrebleSlot.winner], TrebleSlotState.reopened);
+      expect(states[TrebleSlot.cleanSheet], TrebleSlotState.hit);
     });
   });
 
