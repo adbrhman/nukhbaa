@@ -113,9 +113,10 @@ abstract final class WeeklyTreblePolicy {
   /// The goals a match needs for [TrebleSlot.threeGoals].
   static const int goalsNeeded = 3;
 
-  /// The first week the treble is played: Monday 2027-02-01 in Riyadh.
+  /// The first week the treble is played: Monday 2027-01-11 in Riyadh.
+  // NKtrbd1
   static final WeekWindow firstWeek = WeekWindow.containing(
-    DateTime.utc(2027, 2, 1, 12),
+    DateTime.utc(2027, 1, 11, 12),
   );
 
   /// Where [pick] stands against [match] at [now], on its own.

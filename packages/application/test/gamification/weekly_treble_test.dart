@@ -185,8 +185,9 @@ void main() {
   });
 
   test('nothing is taken before the first week', () async {
-    clock.now = DateTime.utc(2027, 1, 26, 9);
-    fixtures.put(_m1, 'alpha', 'bravo', kickoffAt: DateTime.utc(2027, 1, 27));
+    // NKtrbd1: the week of Monday 2027-01-04, one before the first.
+    clock.now = DateTime.utc(2027, 1, 5, 9);
+    fixtures.put(_m1, 'alpha', 'bravo', kickoffAt: DateTime.utc(2027, 1, 6));
     expect(await pick('winner', _m1, 'home'), 'treble.not_started');
   });
 

@@ -229,7 +229,8 @@ void main() {
     });
   });
 
-  test('the first week opens on Monday 1 February 2027 in Riyadh', () {
-    expect(WeeklyTreblePolicy.firstWeek.key, '2027-02-01');
+  // NKtrbd1
+  test('the first week opens on Monday 11 January 2027 in Riyadh', () {
+    expect(WeeklyTreblePolicy.firstWeek.key, '2027-01-11');
   });
 }
