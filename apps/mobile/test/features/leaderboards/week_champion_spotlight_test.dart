@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:mobile/core/design/app_motion.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/leaderboards/week_keys.dart';
 import 'package:mobile/features/leaderboards/widgets/week_champion_spotlight.dart';
@@ -71,6 +72,7 @@ Future<void> _pump(
   Locale locale = const Locale('en'),
   Size size = const Size(800, 1200),
   double textScale = 1,
+  bool lessMotion = false,
   LeaderboardsHarness? harness,
 }) async {
   tester.view.physicalSize = size;
@@ -85,9 +87,10 @@ Future<void> _pump(
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: lessMotion,
+          ),
           child: child!,
         ),
         home: Scaffold(
@@ -173,6 +176,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('$_p.name')), findsOneWidget);
       expect(find.byKey(const Key('$_p.podium')), findsOneWidget);
+    });
+
+    testWidgets('the fold animates its size', (tester) async {
+      await _pump(tester, champion: _champion());
+      final AnimatedSize size = tester.widget<AnimatedSize>(
+        find.descendant(
+          of: find.byType(WeekChampionSpotlight),
+          matching: find.byType(AnimatedSize),
+        ),
+      );
+      expect(size.duration, AppMotion.expand);
+    });
+
+    testWidgets('less motion folds and opens at once', (tester) async {
+      await _pump(tester, champion: _champion(), lessMotion: true);
+      expect(find.byKey(const Key('$_p.name')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(WeekChampionSpotlight),
+          matching: find.byType(AnimatedSize),
+        ),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const Key('$_p.toggle')));
+      await tester.pump();
+      expect(find.byKey(const Key('$_p.name')), findsNothing);
+      await tester.tap(find.byKey(const Key('$_p.toggle')));
+      await tester.pump();
+      expect(find.byKey(const Key('$_p.name')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('starts folded on a short screen', (tester) async {

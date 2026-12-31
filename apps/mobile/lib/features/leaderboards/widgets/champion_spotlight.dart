@@ -27,10 +27,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/web_links.dart';
+import '../../../core/design/app_motion.dart';
 import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_motion_widgets.dart';
 import '../../../core/ui/avatar_bytes_provider.dart';
 import '../../../core/ui/share_picture.dart';
 import '../../../l10n/app_localizations.dart';
@@ -236,7 +238,7 @@ class _ChampionSpotlightState extends ConsumerState<ChampionSpotlight>
     with SingleTickerProviderStateMixin {
   late final AnimationController _confetti = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2800),
+    duration: AppMotion.celebration,
   );
   bool? _expanded;
   bool _started = false;
@@ -383,10 +385,7 @@ class _ChampionSpotlightState extends ConsumerState<ChampionSpotlight>
               AppSpacing.xs,
               AppSpacing.xs,
             ),
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              alignment: Alignment.topCenter,
+            child: AppFoldSize(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

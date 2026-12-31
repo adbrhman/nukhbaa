@@ -27,4 +27,6 @@ abstract final class AppMotion {
   static const Duration reveal = Duration(milliseconds: 250);
   static const Duration fade = Duration(milliseconds: 300);
   static const Duration blink = Duration(milliseconds: 800);
+  static const Duration expand = Duration(milliseconds: 220);
+  static const Duration celebration = Duration(milliseconds: 2800);
 }

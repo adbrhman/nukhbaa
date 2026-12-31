@@ -1,7 +1,7 @@
 # خطة التحسين (imp)
 
-> **الخطوة التالية:** `imp03b`
-> **آخر تحديث:** 2026-12-31، `imp03a` (مدد الحركة في الغلاف والشارة وشجرة الكأس وتحدي اليوم من `AppMotion`).
+> **الخطوة التالية:** `imp03c`
+> **آخر تحديث:** 2026-12-31، `imp03b` (رموز الحركة للأبطال وشاشة التحديث، وطي البطاقة بلا حركة عند «تقليل الحركة»).
 
 ## 0) ابدأ من هنا (أي حساب)
 
@@ -43,7 +43,7 @@
 | imp01c | ربطه، وطباعته مع تقرير `[db-egress]` | `slow_request_log.dart`، `egress_scheduler.dart`، اختباراهما | بعد imp01b | ✅ |
 | imp02a | وثيقة الحدود والاحتفاظ | `docs/performance-budget.md` | بعد imp01c | ✅ |
 | imp03a | رموز الحركة: الغلاف، الشارة، شجرة الكأس، تحدي اليوم | `app_motion.dart`، `nukhbaa_shell.dart`، `unread_badge.dart`، `h2h_cup_tree.dart`، `daily_challenge_card.dart` | الآن | ✅ |
-| imp03b | رموز الحركة وتقليلها: الأبطال وشاشة التحديث | `champion_spotlight.dart`، `week_champion_spotlight.dart`، `update_gate.dart` | بعد imp03a | ⬜ |
+| imp03b | رموز الحركة وتقليلها: الأبطال وشاشة التحديث | `champion_spotlight.dart`، `week_champion_spotlight.dart`، `update_gate.dart`، `app_motion.dart`، `app_motion_widgets.dart` | بعد imp03a | ✅ |
 | imp03c | اختبار يمنع المدد الحرفية للحركة | اختبار في `apps/mobile/test/core` | بعد imp03b | ⬜ |
 | imp04a | بطاقة المباراة: نقل «بعد الانطلاق» و«النسب» | البطاقة وملفا `part` | قبل 01-08 | ⬜ |
 | imp04b | بطاقة المباراة: نقل الرأس والعدادات والأزرار | البطاقة وملف `part` | بعد imp04a | ⬜ |

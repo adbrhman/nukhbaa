@@ -5,6 +5,24 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../design/app_motion.dart';
 
+/// A block that grows and shrinks as it folds; a device that asks for less
+/// motion gets the new size at once.
+class AppFoldSize extends StatelessWidget {
+  const AppFoldSize({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? child
+      : AnimatedSize(
+          duration: AppMotion.expand,
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
+}
+
 /// A copy button that answers with a check where the finger is.
 class AppCopyButton extends StatefulWidget {
   const AppCopyButton({

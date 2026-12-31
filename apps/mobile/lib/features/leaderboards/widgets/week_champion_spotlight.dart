@@ -24,6 +24,7 @@ import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
 import '../../../core/design/app_typography.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_motion_widgets.dart';
 import '../../../core/ui/avatar_bytes_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../week_keys.dart';
@@ -283,10 +284,7 @@ class _WeekChampionSpotlightState extends ConsumerState<WeekChampionSpotlight> {
           AppSpacing.xs,
           AppSpacing.xs,
         ),
-        child: AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-          alignment: Alignment.topCenter,
+        child: AppFoldSize(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

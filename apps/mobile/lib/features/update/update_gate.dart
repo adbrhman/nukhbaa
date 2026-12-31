@@ -65,6 +65,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared/shared.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/design/app_motion.dart';
 import '../../core/design/app_typography.dart';
 import '../../core/design/app_tokens.dart';
 import '../../core/platform/browser_url.dart';
@@ -716,7 +717,7 @@ class _UpdateProgressDialogState extends State<_UpdateProgressDialog> {
         setState(() => _current = p);
         if (p.isTerminal) {
           final delay = p.phase == UpdatePhase.completed
-              ? const Duration(milliseconds: 600)
+              ? AppMotion.lazy
               : Duration.zero;
           Future<void>.delayed(delay, () => _settle(p.phase));
         } else {
