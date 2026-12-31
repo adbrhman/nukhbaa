@@ -38,6 +38,7 @@ import '../../../core/ui/share_picture.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/sign_in_screen.dart' show kBrandLogoAsset;
 import '../champions_providers.dart';
+import '../cup_champions_providers.dart';
 import 'champion_crown.dart';
 
 // The hero is a picture that can leave the app (the champion shares it), so
@@ -125,6 +126,19 @@ String championTitle(
       ? l10n.championTitleTwo(month)
       : l10n.championTitleOne(month);
 }
+
+/// The title over a hero: the double's own when [isDouble] (the month's
+/// champion also won that month's Elite Cup), else [championTitle].
+String championHeroTitle(
+  AppLocalizations l10n,
+  List<MonthChampionDto> champions,
+  Locale locale, {
+  required bool isDouble,
+}) => isDouble
+    ? l10n.championDoubleTitle(
+        championMonthName(champions.first.seasonLabel, locale),
+      )
+    : championTitle(l10n, champions, locale);
 
 /// Layer 1: the champion's picture, faint, behind the leaderboard's header.
 ///
@@ -280,7 +294,16 @@ class _ChampionSpotlightState extends ConsumerState<ChampionSpotlight>
     final Locale locale = Localizations.localeOf(context);
     final List<MonthChampionDto> champions = widget.champions;
     final bool expanded = _expanded ?? true;
-    final String title = championTitle(l10n, champions, locale);
+    // The Elite Cup's titles, to name a champion who won both of a month.
+    final List<CupChampionDto> cup =
+        ref.watch(cupChampionsProvider).value?.champions ??
+        const <CupChampionDto>[];
+    final String title = championHeroTitle(
+      l10n,
+      champions,
+      locale,
+      isDouble: champions.length == 1 && isCupDouble(champions.single, cup),
+    );
     final String p = widget.keyPrefix;
     // The second and third places of the same month (0191), once the admin
     // fixed them; nothing before.
@@ -400,7 +423,15 @@ class _ChampionSpotlightState extends ConsumerState<ChampionSpotlight>
                         ),
                         child: ChampionHeroBody(
                           champion: c,
-                          title: title,
+                          title: isCupDouble(c, cup)
+                              ? championHeroTitle(
+                                  l10n,
+                                  <MonthChampionDto>[c],
+                                  locale,
+                                  isDouble: true,
+                                )
+                              : title,
+                          isDouble: isCupDouble(c, cup),
                           keyPrefix: p,
                           titleKeyed: c == champions.first,
                           bytes: championPhotoBytes(
@@ -445,6 +476,7 @@ class ChampionHeroBody extends StatelessWidget {
     required this.keyPrefix,
     required this.bytes,
     this.titleKeyed = true,
+    this.isDouble = false,
     this.onShare,
     super.key,
   });
@@ -463,6 +495,9 @@ class ChampionHeroBody extends StatelessWidget {
 
   /// Whether the title carries the `.title` key (the first hero only).
   final bool titleKeyed;
+
+  /// Whether the champion also won that month's Elite Cup.
+  final bool isDouble;
 
   /// Shares the crowning; null hides the button.
   final VoidCallback? onShare;
@@ -500,7 +535,7 @@ class ChampionHeroBody extends StatelessWidget {
                 child: Text(
                   title,
                   key: titleKeyed ? Key('$keyPrefix.title') : null,
-                  maxLines: 1,
+                  maxLines: isDouble ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.text.labelLarge?.copyWith(
                     color: _navy,
@@ -571,7 +606,8 @@ class ChampionHeroBody extends StatelessWidget {
           ],
         ),
         Text(
-          l10n.championCongratsLine(month),
+          isDouble ? l10n.championDoubleLine : l10n.championCongratsLine(month),
+          key: Key('$keyPrefix.line.$id'),
           textAlign: TextAlign.center,
           style: context.text.bodyMedium?.copyWith(
             color: _white,
@@ -599,6 +635,7 @@ class ChampionHeroBody extends StatelessWidget {
       container: true,
       label: <String>[
         title,
+        if (isDouble) l10n.championDoubleLine,
         champion.displayName,
         l10n.boardPoints(champion.points),
         if (accuracy != null) l10n.boardAccuracyIs(accuracy),
@@ -964,6 +1001,12 @@ class ChampionShareCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final Locale locale = Localizations.localeOf(context);
+    // The card wears the same title the hero does.
+    final bool isDouble = isCupDouble(
+      champion,
+      ref.watch(cupChampionsProvider).value?.champions ??
+          const <CupChampionDto>[],
+    );
     return Container(
       key: const Key('championShare.card'),
       width: 340,
@@ -986,9 +1029,13 @@ class ChampionShareCard extends ConsumerWidget {
               children: <Widget>[
                 ChampionHeroBody(
                   champion: champion,
-                  title: championTitle(l10n, <MonthChampionDto>[
-                    champion,
-                  ], locale),
+                  title: championHeroTitle(
+                    l10n,
+                    <MonthChampionDto>[champion],
+                    locale,
+                    isDouble: isDouble,
+                  ),
+                  isDouble: isDouble,
                   keyPrefix: 'championShare',
                   bytes: championPhotoBytes(ref, champion, previewPhotos),
                 ),
@@ -1117,9 +1164,18 @@ class _ChampionShareDialogState extends ConsumerState<ChampionShareDialog> {
       _shareFailed = false;
     });
     try {
-      final String message = l10n.championShareMessage(
-        championMonthName(widget.champion.seasonLabel, locale),
+      final String month = championMonthName(
+        widget.champion.seasonLabel,
+        locale,
       );
+      final bool isDouble = isCupDouble(
+        widget.champion,
+        ref.read(cupChampionsProvider).value?.champions ??
+            const <CupChampionDto>[],
+      );
+      final String message = isDouble
+          ? l10n.championDoubleShareMessage(month)
+          : l10n.championShareMessage(month);
       final String text = '$message\n${l10n.shareHitJoin(appSiteLink())}';
       final bool shared = await sharePicture(
         boundaryKey: _cardKey,

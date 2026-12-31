@@ -1986,6 +1986,19 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String championDoubleTitle(String month) {
+    return 'بطل الثنائية · $month';
+  }
+
+  @override
+  String get championDoubleLine => 'بطل الشهر وكأس النخبة';
+
+  @override
+  String championDoubleShareMessage(String month) {
+    return 'تُوِّجتُ بثنائية $month في نُخبة: بطولة الشهر وكأس النخبة 👑';
+  }
+
+  @override
   String get leaderboardMonthStarting =>
       'بدأ شهر جديد: نقاط الجميع تبدأ من الصفر، ويظهر الترتيب مع أول مباراة تُحتسب.';
 

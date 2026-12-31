@@ -3426,6 +3426,24 @@ abstract class AppLocalizations {
   /// **'I was crowned the {month} champion on Nukhba 👑'**
   String championShareMessage(String month);
 
+  /// No description provided for @championDoubleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} double'**
+  String championDoubleTitle(String month);
+
+  /// No description provided for @championDoubleLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Month champion and Elite Cup champion'**
+  String get championDoubleLine;
+
+  /// No description provided for @championDoubleShareMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'I won the {month} double on Nukhba: month champion and Elite Cup 👑'**
+  String championDoubleShareMessage(String month);
+
   /// No description provided for @leaderboardMonthStarting.
   ///
   /// In en, this message translates to:

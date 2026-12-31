@@ -1970,6 +1970,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String championDoubleTitle(String month) {
+    return '$month double';
+  }
+
+  @override
+  String get championDoubleLine => 'Month champion and Elite Cup champion';
+
+  @override
+  String championDoubleShareMessage(String month) {
+    return 'I won the $month double on Nukhba: month champion and Elite Cup 👑';
+  }
+
+  @override
   String get leaderboardMonthStarting =>
       'A new month has begun: everyone starts from zero, and the standings appear with the first scored match.';
 

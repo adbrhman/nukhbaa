@@ -50,6 +50,16 @@ bool _decidedWithin(String? decidedAt, DateTime now, Duration window) {
   return at != null && now.difference(at) < window;
 }
 
+/// Whether [champion] of a month also won the Elite Cup (path 1) of that
+/// same month.
+bool isCupDouble(MonthChampionDto champion, List<CupChampionDto> cup) =>
+    cup.any(
+      (CupChampionDto c) =>
+          c.place == 1 &&
+          c.userId == champion.userId &&
+          cupMonthLabel(c.monthStart) == champion.seasonLabel,
+    );
+
 /// The name of the cup of path [place] (1 to 3).
 String cupPathName(int place) => switch (place) {
   1 => 'كأس النخبة',
