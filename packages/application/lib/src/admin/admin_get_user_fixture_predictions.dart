@@ -5,8 +5,9 @@ import 'package:application/src/competition/ports/fixture_schedule_repository.da
 import 'package:application/src/identity/authorization.dart';
 import 'package:application/src/prediction/fixture_prediction_view.dart';
 import 'package:application/src/prediction/ports/fixture_prediction_repository.dart';
+import 'package:application/src/scoring/my_fixture_score.dart';
 import 'package:application/src/scoring/ports/fixture_result_repository.dart';
-import 'package:application/src/scoring/ports/fixture_score_repository.dart';
+import 'package:application/src/scoring/ports/my_fixture_score_reader.dart';
 import 'package:domain/domain.dart';
 import 'package:shared/shared.dart';
 
@@ -15,7 +16,9 @@ import 'package:shared/shared.dart';
 /// The repository query is scoped by user id (`FixturePredictionRepository.listByUser`),
 /// so the client never receives a cross-user prediction collection. Schedules,
 /// results and server-computed scores are joined on the server to build the
-/// report. No points are calculated by the client and no ledger is touched.
+/// report. The scores are read for this player alone
+/// ([MyFixtureScoreReader], NKimp01a), never every participant's.
+/// No points are calculated by the client and no ledger is touched.
 ///
 /// **A prediction stays sealed until its kickoff** (decided by the owner on
 /// 2026-11-11, script 261): the admins play like any player, so a match not
@@ -30,14 +33,14 @@ final class AdminGetUserFixturePredictions {
     required FixturePredictionRepository fixturePredictionRepository,
     required FixtureScheduleRepository fixtureScheduleRepository,
     required FixtureResultRepository fixtureResultRepository,
-    required FixtureScoreRepository fixtureScoreRepository,
+    required MyFixtureScoreReader myFixtureScoreReader,
     required AuditRecorder auditRecorder,
     required Clock clock,
   }) : _users = userAdminRepository,
        _predictions = fixturePredictionRepository,
        _schedules = fixtureScheduleRepository,
        _results = fixtureResultRepository,
-       _scores = fixtureScoreRepository,
+       _scores = myFixtureScoreReader,
        _audit = auditRecorder,
        _clock = clock;
 
@@ -45,7 +48,7 @@ final class AdminGetUserFixturePredictions {
   final FixturePredictionRepository _predictions;
   final FixtureScheduleRepository _schedules;
   final FixtureResultRepository _results;
-  final FixtureScoreRepository _scores;
+  final MyFixtureScoreReader _scores;
   final AuditRecorder _audit;
   final Clock _clock;
 
@@ -173,12 +176,12 @@ final class AdminGetUserFixturePredictions {
       for (final result in results) result.fixture.value: result,
     };
 
-    final scoreResult = await _scores.listBySeasonFixtures(filteredFixtures);
-    if (scoreResult is Err<List<ParticipantFixtureScore>>) {
+    final scoreResult = await _scores.listByUser(targetId);
+    if (scoreResult is Err<List<MyFixtureScore>>) {
       return Result.err(scoreResult.error);
     }
-    final scores = (scoreResult as Ok<List<ParticipantFixtureScore>>).value;
-    final scoreByKey = <String, ParticipantFixtureScore>{
+    final scores = (scoreResult as Ok<List<MyFixtureScore>>).value;
+    final scoreByKey = <String, MyFixtureScore>{
       for (final score in scores)
         _scoreKey(score.participantId, score.fixture): score,
     };
@@ -203,7 +206,7 @@ final class AdminGetUserFixturePredictions {
           predictedAwayGoals: prediction.awayGoals,
           finalHomeGoals: actual?.homeGoals,
           finalAwayGoals: actual?.awayGoals,
-          grade: score?.result.grade ?? FixtureScoreGrade.pending,
+          grade: score?.grade ?? FixtureScoreGrade.pending,
           isDouble: prediction.isDouble,
           points: score?.points,
         ),

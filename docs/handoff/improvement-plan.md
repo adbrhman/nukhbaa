@@ -1,7 +1,7 @@
 # خطة التحسين (imp)
 
-> **الخطوة التالية:** `imp01a`
-> **آخر تحديث:** 2026-12-31، `imp00` (الخطة وحدها، لا كود).
+> **الخطوة التالية:** `imp01b`
+> **آخر تحديث:** 2026-12-31، `imp01a` (سجل توقعات لاعب للمشرف يقرأ درجاته وحده).
 
 ## 0) ابدأ من هنا (أي حساب)
 
@@ -38,7 +38,7 @@
 | ID | العمل | الملفات | متى | الحالة |
 |---|---|---|---|---|
 | imp00 | هذه الخطة | هذا الملف، session-log | الآن | ✅ |
-| imp01a | سجل توقعات لاعب (للمشرف) يقرأ درجاته وحده | `admin_get_user_fixture_predictions.dart`، `composition_root.dart`، اختبار حالة الاستخدام | الآن | ⬜ |
+| imp01a | سجل توقعات لاعب (للمشرف) يقرأ درجاته وحده | `admin_get_user_fixture_predictions.dart`، `composition_root.dart`، اختبار حالة الاستخدام | الآن | ✅ |
 | imp01b | مجمّع حجم الاستجابة لكل مسار (غير مربوط) | `apps/server/lib/http/response_size_tally.dart`، اختباره | الآن | ⬜ |
 | imp01c | ربطه، وطباعته مع تقرير `[db-egress]` | `slow_request_log.dart`، `egress_scheduler.dart`، اختباراهما | بعد imp01b | ⬜ |
 | imp02a | وثيقة الحدود والاحتفاظ | `docs/performance-budget.md` | بعد imp01c | ⬜ |

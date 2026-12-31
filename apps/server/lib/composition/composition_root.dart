@@ -2169,7 +2169,7 @@ final class CompositionRoot {
     fixturePredictionRepository: _unwiredFixturePredictionRepository,
     fixtureScheduleRepository: _unwiredFixtureScheduleRepository,
     fixtureResultRepository: _unwiredFixtureResultRepository,
-    fixtureScoreRepository: _unwiredFixtureScoreRepository,
+    myFixtureScoreReader: _UnwiredMyFixtureScoreReader(),
     auditRecorder: _absentAuditRecorder(),
     clock: _unwiredClock,
   );
@@ -6044,7 +6044,7 @@ final class CompositionRoot {
         fixturePredictionRepository: fixturePredictionRepository,
         fixtureScheduleRepository: fixtureScheduleRepository,
         fixtureResultRepository: fixtureResultRepository,
-        fixtureScoreRepository: fixtureScoreRepository,
+        myFixtureScoreReader: myFixtureScoreReader,
         auditRecorder: auditRecorder,
         clock: clock,
       ),

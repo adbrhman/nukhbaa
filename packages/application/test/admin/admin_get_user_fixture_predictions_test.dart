@@ -5,7 +5,6 @@ import 'package:test/test.dart';
 
 import '../prediction/fake_fixture_prediction_repository.dart';
 import '../prediction/fake_fixture_schedule_repository.dart';
-import '../scoring/fake_fixture_score_repository.dart';
 import '../scoring/fakes.dart';
 import 'fakes.dart';
 
@@ -15,6 +14,22 @@ const _prediction1 = '99999999-9999-4999-8999-999999999999';
 const _prediction2 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const _participant = participantUuid;
 
+/// Answers with [rows] and records whose scores were asked for.
+final class _Reader implements MyFixtureScoreReader {
+  _Reader([this.rows = const <MyFixtureScore>[], this.error]);
+
+  final List<MyFixtureScore> rows;
+  final AppError? error;
+  final List<UserId> askedFor = <UserId>[];
+
+  @override
+  Future<Result<List<MyFixtureScore>>> listByUser(UserId userId) async {
+    askedFor.add(userId);
+    final failure = error;
+    return failure == null ? Result.ok(rows) : Result.err(failure);
+  }
+}
+
 void main() {
   test(
     'returns only the selected user and server-computed score data',
@@ -23,7 +38,6 @@ void main() {
       final predictions = FakeFixturePredictionRepository();
       final schedules = FakeFixtureScheduleRepository();
       final results = FakeFixtureResultRepository();
-      final scores = FakeFixtureScoreRepository();
       final auditLog = InMemoryAuditLogRepository();
       final audit = auditRecorderOver(auditLog);
 
@@ -86,17 +100,12 @@ void main() {
       results.seed(
         FixtureResult.fromStored(fixture: fixture2, homeGoals: 1, awayGoals: 0),
       );
-      final scoreResult = FixtureScoreResult(
-        fixture: fixture1,
-        grade: FixtureScoreGrade.exactScoreline,
-        points: 6,
-      );
-      await scores.saveFixtureScores([
-        ParticipantFixtureScore.fromStored(
-          fixture: fixture1,
+      final scores = _Reader([
+        MyFixtureScore(
           participantId: participant,
-          rulesetVersion: 1,
-          result: scoreResult,
+          fixture: fixture1,
+          grade: FixtureScoreGrade.exactScoreline,
+          points: 6,
         ),
       ]);
 
@@ -105,7 +114,7 @@ void main() {
         fixturePredictionRepository: predictions,
         fixtureScheduleRepository: schedules,
         fixtureResultRepository: results,
-        fixtureScoreRepository: scores,
+        myFixtureScoreReader: scores,
         auditRecorder: audit,
         clock: FakeClock(DateTime.utc(2026, 9, 14)),
       );
@@ -134,6 +143,7 @@ void main() {
       expect(auditLog.rows.single.action, AuditAction.userPredictionsViewed);
       expect(auditLog.rows.single.targetRef, targetUuid);
       expect(history.sealedCount, 0);
+      expect(scores.askedFor, [target.id]);
     },
   );
 
@@ -185,13 +195,24 @@ void main() {
           ),
         );
 
+      // Played but not scored yet, and a stray score for the sealed match.
+      final reader = _Reader(const [
+        MyFixtureScore(participantId: participant, fixture: played),
+        MyFixtureScore(
+          participantId: participant,
+          fixture: upcoming,
+          grade: FixtureScoreGrade.exactScoreline,
+          points: 6,
+        ),
+      ]);
+
       final result =
           await AdminGetUserFixturePredictions(
             userAdminRepository: users,
             fixturePredictionRepository: predictions,
             fixtureScheduleRepository: schedules,
             fixtureResultRepository: FakeFixtureResultRepository(),
-            fixtureScoreRepository: FakeFixtureScoreRepository(),
+            myFixtureScoreReader: reader,
             auditRecorder: auditRecorderOver(auditLog),
             clock: FakeClock(kickoff.subtract(const Duration(minutes: 1))),
           )(
@@ -203,6 +224,9 @@ void main() {
       expect(history.sealedCount, 1);
       expect(history.predictionCount, 1);
       expect(history.predictions.single.fixtureId, played);
+      expect(history.predictions.single.grade, FixtureScoreGrade.pending);
+      expect(history.predictions.single.points, isNull);
+      expect(history.totalPoints, 0);
       expect(
         history.predictions.where((row) => row.fixtureId == upcoming),
         isEmpty,
@@ -246,7 +270,7 @@ void main() {
           fixturePredictionRepository: predictions,
           fixtureScheduleRepository: schedules,
           fixtureResultRepository: FakeFixtureResultRepository(),
-          fixtureScoreRepository: FakeFixtureScoreRepository(),
+          myFixtureScoreReader: _Reader(),
           auditRecorder: auditRecorderOver(InMemoryAuditLogRepository()),
           clock: FakeClock(kickoff),
         )(
@@ -257,5 +281,59 @@ void main() {
     final history = (result as Ok<AdminUserPredictionHistory>).value;
     expect(history.sealedCount, 0);
     expect(history.predictions.single.predictedHomeGoals, 4);
+  });
+
+  test('a failed score read is an error, never a pending report', () async {
+    final users = InMemoryUserAdminRepository();
+    final predictions = FakeFixturePredictionRepository();
+    final schedules = FakeFixtureScheduleRepository();
+    final target = storedUser(id: targetUuid, email: 'target@example.com');
+    users.seed(target);
+    const participant = ParticipantId(_participant);
+    const fixture = FixtureRef(_fixture1);
+    final kickoff = DateTime.utc(2026, 9, 13, 18);
+    predictions
+      ..seedParticipantOwner(participant, target.id)
+      ..seedPrediction(
+        const FixturePrediction.fromStored(
+          id: PredictionId(_prediction1),
+          fixture: fixture,
+          participantId: participant,
+          homeGoals: 1,
+          awayGoals: 0,
+        ),
+        DateTime.utc(2026, 9, 13, 10),
+      );
+    schedules.seed(
+      FixtureSchedule.fromStored(
+        fixture: fixture,
+        homeTeam: 'A',
+        awayTeam: 'B',
+        kickoffAt: kickoff,
+      ),
+    );
+
+    final result =
+        await AdminGetUserFixturePredictions(
+          userAdminRepository: users,
+          fixturePredictionRepository: predictions,
+          fixtureScheduleRepository: schedules,
+          fixtureResultRepository: FakeFixtureResultRepository(),
+          myFixtureScoreReader: _Reader(
+            const [],
+            const AppError.transient('scoring.read_failed', 'down'),
+          ),
+          auditRecorder: auditRecorderOver(InMemoryAuditLogRepository()),
+          clock: FakeClock(kickoff),
+        )(
+          principal: principal(userId: adminUuid),
+          userId: targetUuid,
+        );
+
+    expect(result, isA<Err<AdminUserPredictionHistory>>());
+    expect(
+      (result as Err<AdminUserPredictionHistory>).error.code,
+      'scoring.read_failed',
+    );
   });
 }
