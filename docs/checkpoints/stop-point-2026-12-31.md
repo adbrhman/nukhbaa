@@ -13,7 +13,7 @@ Resume message for a new session: read CLAUDE.md, then docs/agent-script-protoco
 ## Before the push (owner only, explicit permission)
 1. January draw starts Fri 2027-01-01 00:00 Riyadh. Touch nothing on the database during it.
 2. 00:15 Riyadh: run the read-only draw check from docs/handoff/season-groups-plan.md (section "draw night check"). Success: jan_drawn not null, jan_seats > 0, dec_closed = 1. If not, do not push; read the plan's three failure lines.
-3. OPEN: egr15_check.sql (egress plan line 380: score_diff = 0 and picks_diff = 0) does not exist in the repo, in /sdcard/Download, in the egr15 script or in its log. Either write it from the plan lines 373 to 382 (packed reads of fixture scores and cup picks must equal the old reads) and run it, or the owner accepts the risk. Commit b845d845 (egr15) is inside the push.
+3. Run supabase/queries/egr15_check.sql (written by egr15b) in the SQL Editor after the draw check. Pass: score_diff = 0, picks_diff = 0, score_rows > 0, pick_rows > 0. It checks the packing and unpacking; the old side is rebuilt from the current subquery, not from git history. Commit b845d845 (egr15) is inside the push.
 4. Push: git push origin main. Then watch db-tests (first run of the 0259 test) and Build Verification in GitHub Actions.
 5. The December champion celebration lasts 48 hours from the crowning, so push soon after step 2 for dbl01 to be seen.
 
