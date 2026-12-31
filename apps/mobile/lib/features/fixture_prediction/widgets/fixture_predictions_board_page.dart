@@ -42,6 +42,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/analytics/screen_views.dart';
+import '../../../core/design/app_motion.dart';
 import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_sizes.dart';
 import '../../../core/design/app_spacing.dart';
@@ -855,7 +856,14 @@ class _DayCardsState extends State<_DayCards> {
             ),
           ),
         ),
-        if (_open) ...widget.cards,
+        AnimatedSize(
+          duration: AppMotion.standard,
+          curve: AppMotion.emphasizedOut,
+          alignment: Alignment.topCenter,
+          child: _open
+              ? Column(children: widget.cards)
+              : const SizedBox(width: double.infinity),
+        ),
       ],
     );
   }

@@ -1,6 +1,5 @@
 library;
 
-import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import '../design/app_colors_light.dart';
@@ -105,11 +104,6 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: <TargetPlatform, PageTransitionsBuilder>{
-          TargetPlatform.android: FadeThroughPageTransitionsBuilder(),
-        },
-      ),
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: scaffold,

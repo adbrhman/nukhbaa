@@ -1192,7 +1192,9 @@ class _ConfirmBadge extends StatelessWidget {
       label: l10n.predictionScorePickedLabel,
       child: Transform.scale(
         scale: 0.5,
-        child: Container(
+        child: AnimatedContainer(
+          duration: AppMotion.standard,
+          curve: AppMotion.emphasizedOut,
           width: _size,
           height: _size,
           alignment: Alignment.center,
@@ -1209,10 +1211,16 @@ class _ConfirmBadge extends StatelessWidget {
                     width: AppStroke.hairline,
                   ),
           ),
-          child: Icon(
-            Icons.check_rounded,
-            size: AppSizes.iconMd,
-            color: confirmed ? tokens.onSuccess : tokens.textSecondary,
+          // The check settles into place the moment the save lands.
+          child: AnimatedScale(
+            scale: confirmed ? 1 : 0.8,
+            duration: AppMotion.standard,
+            curve: Curves.easeOutBack,
+            child: Icon(
+              Icons.check_rounded,
+              size: AppSizes.iconMd,
+              color: confirmed ? tokens.onSuccess : tokens.textSecondary,
+            ),
           ),
         ),
       ),

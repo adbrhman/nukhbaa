@@ -7,6 +7,7 @@ import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/design/app_motion.dart';
 import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../core/error/error_presenter.dart';
@@ -317,11 +318,17 @@ class _HowToRowState extends State<_HowToRow> {
             ),
           ),
         ),
-        if (_open)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.sm),
-            child: Text(widget.howTo, style: widget.soft),
-          ),
+        AnimatedSize(
+          duration: AppMotion.standard,
+          curve: AppMotion.emphasizedOut,
+          alignment: AlignmentDirectional.topStart,
+          child: _open
+              ? Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Text(widget.howTo, style: widget.soft),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
       ],
     );
   }
