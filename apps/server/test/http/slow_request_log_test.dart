@@ -6,6 +6,7 @@ import 'package:infrastructure/infrastructure.dart'
 import 'package:mocktail/mocktail.dart';
 import 'package:server/http/error_capture.dart';
 import 'package:server/http/request_scope.dart';
+import 'package:server/http/response_size_tally.dart'; // NKimp01c_T1
 import 'package:server/http/slow_request_log.dart';
 import 'package:test/test.dart';
 
@@ -305,6 +306,65 @@ void main() {
       expect(routes, <String?>[null]);
       expect(rig.lines.single, endsWith(_noDb));
       expect(rig.lines.single, isNot(contains('db_rows')));
+    });
+  });
+
+  group('slowRequestLog and the response sizes (imp01c)', () {
+    // NKimp01c_T2
+    late ResponseSizeTally sizes;
+    setUp(() {
+      DbRequestTally.egress = DbEgressTally();
+      sizes = ResponseSizeTally();
+      ResponseSizeTally.active = sizes;
+    });
+    tearDown(() {
+      DbRequestTally.egress = null;
+      ResponseSizeTally.active = null;
+    });
+
+    test('a fast request is counted under its hidden path', () async {
+      final rig = _Rig();
+      final Response sent = Response(body: '\u0646\u062e\u0628\u0629');
+      final Handler handler = rig.log()((context) async => sent);
+
+      final Response got = await handler(
+        _context('http://localhost/seasons/12/live?token=secret'),
+      );
+
+      expect(got, same(sent));
+      expect(rig.lines, isEmpty);
+      final ResponseSizeEntry entry = sizes.drain().single;
+      expect(entry.key, 'GET /seasons/:n/live');
+      expect(entry.calls, 1);
+      expect(entry.bytes, 8);
+      // The body is still there to be sent.
+      expect(await got.body(), '\u0646\u062e\u0628\u0629');
+    });
+
+    test('a request whose handler threw is not counted', () async {
+      final rig = _Rig();
+      final Handler handler = rig.log()((context) async {
+        throw StateError('boom');
+      });
+
+      await expectLater(
+        handler(_context('http://localhost/x')),
+        throwsStateError,
+      );
+
+      expect(sizes.drain(), isEmpty);
+    });
+
+    test('with the egress tally off nothing is counted', () async {
+      DbRequestTally.egress = null;
+      final rig = _Rig();
+      final Handler handler = rig.log()(
+        (context) async => Response(body: 'ok'),
+      );
+
+      await handler(_context('http://localhost/x'));
+
+      expect(sizes.drain(), isEmpty);
     });
   });
 

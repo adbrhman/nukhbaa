@@ -49,6 +49,11 @@ final class ResponseSizeTally {
   /// chooses the path it asks for, so the map must not grow without end.
   static const String overflow = '(other)';
 
+  // NKimp01c_1
+  /// The tally of this process, or null while nothing is counted. The egress
+  /// report sets it, and the request log notes each response into it.
+  static ResponseSizeTally? active;
+
   /// The most routes named between two drains.
   final int maxEntries;
 

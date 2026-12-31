@@ -1,6 +1,7 @@
 import 'package:dart_frog/dart_frog.dart';
 import 'package:infrastructure/infrastructure.dart' show DbRequestTally;
 import 'package:server/http/request_scope.dart';
+import 'package:server/http/response_size_tally.dart'; // NKimp01c_2
 import 'package:shared/shared.dart';
 
 /// Environment variable holding the slow-request threshold, in milliseconds.
@@ -64,6 +65,10 @@ int _running = 0;
 /// key those statements are filed under: its method and its path hidden as
 /// above (`GET /seasons/:n/live`). Off, the line is the one described here.
 ///
+/// While it is on, the declared size of every response, slow or not, is added
+/// to [ResponseSizeTally.active] under that same key (imp01c). A request whose
+/// handler threw has no response and is not counted.
+///
 /// `inflight` is how many other requests of this process (every route, not
 /// one) were running when this one came in.
 /// `status` is `error` when the handler threw, and `id` is `-` when the
@@ -85,12 +90,12 @@ Middleware slowRequestLog({
   return (Handler handler) => (RequestContext context) async {
     // NK_TMO02_s1
     // NK_EGR02B_7
-    final DbRequestTally tally = DbRequestTally(
-      route: DbRequestTally.egress == null
-          ? null
-          : '${context.request.method.value} '
-                '${slowRequestPath(context.request.uri.path)}',
-    );
+    // NKimp01c_3
+    final String? route = DbRequestTally.egress == null
+        ? null
+        : '${context.request.method.value} '
+              '${slowRequestPath(context.request.uri.path)}';
+    final DbRequestTally tally = DbRequestTally(route: route);
     final int others = _running;
     _running++;
     final Duration started = now();
@@ -101,6 +106,11 @@ Middleware slowRequestLog({
       final Response response = await tally.run(() => handler(context));
       status = response.statusCode.toString();
       id = response.headers[requestIdHeader] ?? '-';
+      // NKimp01c_4
+      // The headers only: the body is never read.
+      if (route != null) {
+        ResponseSizeTally.active?.note(key: route, headers: response.headers);
+      }
       return response;
     } finally {
       _running--;

@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:infrastructure/infrastructure.dart'
     show DbEgressEntry, DbEgressReport, DbEgressTally, DbRequestTally;
+import 'package:server/http/response_size_tally.dart'; // NKimp01c_5
 import 'package:server/scheduler/phased_timer.dart';
 
 /// Environment variable that turns the egress report on (egr02c).
@@ -54,6 +55,48 @@ List<String> egressReportLines(
   ];
 }
 
+// NKimp01c_6
+/// The lines for what the server answered since the last report (imp01c): a
+/// summary, then the [top] routes that sent the most, in the order of
+/// [entries]. No response, no line.
+///
+/// `[db-egress] resp #1 kb=812.4 calls=33 unsized=0 max_kb=40.2 | GET /x`
+///
+/// `kb` is the sum of the sizes the responses declared, before any
+/// compression, and `max_kb` the largest one. `unsized` responses declared
+/// none and add nothing to either.
+List<String> responseSizeLines(
+  List<ResponseSizeEntry> entries, {
+  required Duration window,
+  int top = egressLogTop,
+}) {
+  if (entries.isEmpty) {
+    return const <String>[];
+  }
+  var calls = 0;
+  var unsized = 0;
+  var bytes = 0;
+  for (final ResponseSizeEntry entry in entries) {
+    calls += entry.calls;
+    unsized += entry.unsized;
+    bytes += entry.bytes;
+  }
+  final List<ResponseSizeEntry> shown = entries.take(top).toList();
+  final int shownBytes = shown.fold<int>(
+    0,
+    (int sum, ResponseSizeEntry entry) => sum + entry.bytes,
+  );
+  return <String>[
+    '[db-egress] resp window_s=${window.inSeconds} calls=$calls '
+        'unsized=$unsized kb=${_kb(bytes)} routes=${entries.length} '
+        'shown=${shown.length} shown_kb=${_kb(shownBytes)}',
+    for (var i = 0; i < shown.length; i++)
+      '[db-egress] resp #${i + 1} kb=${_kb(shown[i].bytes)} '
+          'calls=${shown[i].calls} unsized=${shown[i].unsized} '
+          'max_kb=${_kb(shown[i].largest)} | ${shown[i].key}',
+  ];
+}
+
 String _kb(int bytes) => (bytes / 1024).toStringAsFixed(1);
 
 /// Starts the egress report, or returns null when [egressLogEnvKey] is not `1`
@@ -78,6 +121,9 @@ Timer? startEgressScheduler(
   }
   final DbEgressTally tally = DbEgressTally();
   DbRequestTally.egress = tally;
+  // NKimp01c_7
+  final ResponseSizeTally sizes = ResponseSizeTally();
+  ResponseSizeTally.active = sizes;
   final void Function(String line) write = log ?? _printLine;
   final Stopwatch watch = Stopwatch()..start();
   final Duration Function() now = clock ?? (() => watch.elapsed);
@@ -96,6 +142,13 @@ Timer? startEgressScheduler(
         since = at;
         for (final String line in egressReportLines(
           tally.drain(),
+          window: window,
+        )) {
+          write(line);
+        }
+        // NKimp01c_8
+        for (final String line in responseSizeLines(
+          sizes.drain(),
           window: window,
         )) {
           write(line);
