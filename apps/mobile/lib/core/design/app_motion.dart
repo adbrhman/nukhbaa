@@ -24,4 +24,7 @@ abstract final class AppMotion {
   static const Duration dialog = Duration(milliseconds: 200);
   static const Duration snackbarMotion = Duration(milliseconds: 250);
   static const Duration tabSwitch = Duration(milliseconds: 150);
+  static const Duration reveal = Duration(milliseconds: 250);
+  static const Duration fade = Duration(milliseconds: 300);
+  static const Duration blink = Duration(milliseconds: 800);
 }

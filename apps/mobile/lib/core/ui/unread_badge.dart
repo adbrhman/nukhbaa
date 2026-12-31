@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../design/app_motion.dart';
+
 /// The unread count on a notifications bell.
 ///
 /// "9+" above nine, and the label sits out on the icon's top corner: the
@@ -34,7 +36,7 @@ class UnreadBadge extends StatefulWidget {
   static const double _up = 6;
 
   /// One blink: the glyph fades out and back once per two periods.
-  static const Duration blinkPeriod = Duration(milliseconds: 800);
+  static const Duration blinkPeriod = AppMotion.blink;
 
   /// How dim the glyph gets at the low point of a blink.
   static const double dimOpacity = 0.3;
@@ -96,7 +98,7 @@ class _UnreadBadgeState extends State<UnreadBadge> {
       child: AnimatedOpacity(
         key: const Key('unreadBadge.bell'),
         opacity: _dim ? UnreadBadge.dimOpacity : 1,
-        duration: const Duration(milliseconds: 300),
+        duration: AppMotion.fade,
         child: widget.child,
       ),
     );

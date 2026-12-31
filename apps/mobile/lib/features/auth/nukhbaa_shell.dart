@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/ads/ad_banner_slot.dart';
 import '../../core/analytics/screen_views.dart';
 import '../../core/crests/club_crests_provider.dart';
+import '../../core/design/app_motion.dart';
 import '../../core/design/app_typography.dart';
 import '../../core/design/app_sizes.dart';
 import '../../core/design/app_spacing.dart';
@@ -602,7 +603,7 @@ class _NavGlyph extends StatelessWidget {
         alignment: Alignment.center,
         children: <Widget>[
           AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
+            duration: AppMotion.fast,
             curve: Curves.easeOut,
             width: pill.width,
             height: pill.height,
@@ -638,7 +639,7 @@ class _NavBrand extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration: AppMotion.fast,
       curve: Curves.easeOut,
       width: size,
       height: size,

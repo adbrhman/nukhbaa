@@ -17,6 +17,7 @@ import 'dart:ui' as ui;
 import 'package:contracts/contracts.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/design/app_motion.dart';
 import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
@@ -106,7 +107,7 @@ class _H2hCupTreeViewState extends State<H2hCupTreeView> {
       // يتحرك العرض بقدر ما يلزم ليظهر آخر التفاصيل، وإن ظهرت فلا يتحرك.
       Scrollable.ensureVisible(
         target,
-        duration: const Duration(milliseconds: 250),
+        duration: AppMotion.reveal,
         curve: Curves.easeOutCubic,
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
       );

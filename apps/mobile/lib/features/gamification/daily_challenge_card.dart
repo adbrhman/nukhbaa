@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared/shared.dart';
 
+import '../../core/design/app_motion.dart';
 import '../../core/design/app_typography.dart';
 import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
@@ -136,7 +137,7 @@ class _DailyChallengeCardState extends ConsumerState<DailyChallengeCard> {
               TweenAnimationBuilder<double>(
                 key: ValueKey<bool>(complete),
                 tween: Tween<double>(begin: complete ? 0.4 : 1, end: 1),
-                duration: const Duration(milliseconds: 600),
+                duration: AppMotion.lazy,
                 curve: Curves.elasticOut,
                 builder: (context, scale, child) =>
                     Transform.scale(scale: scale, child: child),
