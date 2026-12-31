@@ -1,7 +1,7 @@
 # خطة التحسين (imp)
 
-> **الخطوة التالية:** `imp01b`
-> **آخر تحديث:** 2026-12-31، `imp01a` (سجل توقعات لاعب للمشرف يقرأ درجاته وحده).
+> **الخطوة التالية:** `imp01c`
+> **آخر تحديث:** 2026-12-31، `imp01b` (مجمّع حجم الاستجابة، غير مربوط).
 
 ## 0) ابدأ من هنا (أي حساب)
 
@@ -39,7 +39,7 @@
 |---|---|---|---|---|
 | imp00 | هذه الخطة | هذا الملف، session-log | الآن | ✅ |
 | imp01a | سجل توقعات لاعب (للمشرف) يقرأ درجاته وحده | `admin_get_user_fixture_predictions.dart`، `composition_root.dart`، اختبار حالة الاستخدام | الآن | ✅ |
-| imp01b | مجمّع حجم الاستجابة لكل مسار (غير مربوط) | `apps/server/lib/http/response_size_tally.dart`، اختباره | الآن | ⬜ |
+| imp01b | مجمّع حجم الاستجابة لكل مسار (غير مربوط) | `apps/server/lib/http/response_size_tally.dart`، اختباره | الآن | ✅ |
 | imp01c | ربطه، وطباعته مع تقرير `[db-egress]` | `slow_request_log.dart`، `egress_scheduler.dart`، اختباراهما | بعد imp01b | ⬜ |
 | imp02a | وثيقة الحدود والاحتفاظ | `docs/performance-budget.md` | بعد imp01c | ⬜ |
 | imp03a | رموز الحركة: الغلاف، الشارة، شجرة الكأس، تحدي اليوم | `app_motion.dart`، `nukhbaa_shell.dart`، `unread_badge.dart`، `h2h_cup_tree.dart`، `daily_challenge_card.dart` | الآن | ⬜ |
