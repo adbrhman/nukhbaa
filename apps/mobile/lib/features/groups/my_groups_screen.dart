@@ -10,6 +10,7 @@ import '../../core/design/app_sizes.dart';
 import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../core/ui/app_card.dart';
+import '../../core/ui/app_motion_widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../competition/widgets/async_list_view.dart';
 import 'group_feed_screen.dart';
@@ -137,11 +138,11 @@ class _GroupRow extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(
+              AppCopyButton(
                 key: const Key('myGroups.item.copyButton'),
-                icon: Icon(Icons.copy_outlined, color: tokens.primary),
+                color: tokens.primary,
                 tooltip: l10n.copyInviteCodeButton,
-                onPressed: () => _copyInviteCode(context),
+                onCopy: () => _copyInviteCode(context),
               ),
             ],
           ),

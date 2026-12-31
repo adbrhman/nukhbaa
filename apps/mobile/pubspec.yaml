@@ -73,6 +73,12 @@ dependencies:
   google_mobile_ads: ^9.2.0
 
   image_picker: ^1.2.0
+
+  # UI motion (approved 2026-12-31). Checked on pub.dev that day:
+  # animations (flutter.dev) for Material fade-through between pages,
+  # animated_flip_counter for rolling figures. Both depend on Flutter only.
+  animations: ^2.0.11
+  animated_flip_counter: ^0.3.4
   intl: any
 
   # Internal packages (read-only, per the import_lint boundary above).

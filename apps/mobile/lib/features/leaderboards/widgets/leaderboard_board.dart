@@ -20,6 +20,7 @@ import '../../../core/design/app_radius.dart';
 import '../../../core/design/app_sizes.dart';
 import '../../../core/design/app_spacing.dart';
 import '../../../core/design/app_tokens.dart';
+import '../../../core/ui/app_motion_widgets.dart';
 import '../../../core/ui/user_avatar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../moderation/blocked_players.dart';
@@ -351,21 +352,27 @@ class _SummaryCard extends StatelessWidget {
       fontWeight: FontWeight.w600,
     );
 
-    Widget metric(String label, String value) {
+    Widget metric(String label, String value, {int? rolling}) {
+      final TextStyle? figure = context.text.titleLarge?.copyWith(
+        color: t.textPrimary,
+        fontWeight: FontWeight.w800,
+        height: 1.1,
+      );
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(label, style: labelStyle),
           const SizedBox(height: 2),
-          Text(
-            value,
-            style: context.text.titleLarge?.copyWith(
-              color: t.textPrimary,
-              fontWeight: FontWeight.w800,
-              height: 1.1,
+          if (rolling == null)
+            Text(value, style: figure)
+          else
+            // Keyed: another season's row starts still, not counting.
+            AppRollingNumber(
+              rolling,
+              key: ValueKey<String?>(item?.participantId),
+              style: figure,
             ),
-          ),
         ],
       );
     }
@@ -414,7 +421,13 @@ class _SummaryCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Flexible(child: metric(l10n.boardColPoints, points)),
+                Flexible(
+                  child: metric(
+                    l10n.boardColPoints,
+                    points,
+                    rolling: item?.points,
+                  ),
+                ),
                 const SizedBox(width: AppSpacing.xl),
                 Flexible(child: metric(l10n.boardColAccuracy, accuracy)),
               ],

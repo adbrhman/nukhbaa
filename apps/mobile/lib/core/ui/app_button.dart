@@ -5,6 +5,7 @@ import '../design/app_radius.dart';
 import '../design/app_sizes.dart';
 import '../design/app_spacing.dart';
 import '../design/app_tokens.dart';
+import 'app_motion_widgets.dart';
 
 enum AppButtonVariant { primary, secondary, danger, text }
 
@@ -98,22 +99,25 @@ class AppButton extends StatelessWidget {
       label: label,
       child: Opacity(
         opacity: disabled && !loading ? 0.5 : 1,
-        child: Material(
-          color: bg,
-          borderRadius: AppRadius.brMd,
-          child: InkWell(
+        child: AppPressScale(
+          builder: (onHighlight) => Material(
+            color: bg,
             borderRadius: AppRadius.brMd,
-            onTap: disabled ? null : onPressed,
-            child: Container(
-              height: _height,
-              width: expand ? double.infinity : null,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-              decoration: BoxDecoration(
-                borderRadius: AppRadius.brMd,
-                border: border != null ? Border.all(color: border) : null,
+            child: InkWell(
+              onHighlightChanged: onHighlight,
+              borderRadius: AppRadius.brMd,
+              onTap: disabled ? null : onPressed,
+              child: Container(
+                height: _height,
+                width: expand ? double.infinity : null,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                decoration: BoxDecoration(
+                  borderRadius: AppRadius.brMd,
+                  border: border != null ? Border.all(color: border) : null,
+                ),
+                child: child,
               ),
-              child: child,
             ),
           ),
         ),

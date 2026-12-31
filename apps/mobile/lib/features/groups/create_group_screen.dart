@@ -12,6 +12,7 @@ import '../../core/design/app_spacing.dart';
 import '../../core/design/app_tokens.dart';
 import '../../core/error/error_presenter.dart';
 import '../../core/ui/app_card.dart';
+import '../../core/ui/app_motion_widgets.dart';
 import '../../l10n/app_localizations.dart';
 import 'group_system_options.dart';
 import 'groups_providers.dart';
@@ -187,11 +188,11 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    IconButton(
+                    AppCopyButton(
                       key: const Key('createGroup.copyButton'),
-                      icon: Icon(Icons.copy_outlined, color: tokens.primary),
+                      color: tokens.primary,
                       tooltip: l10n.copyInviteCodeButton,
-                      onPressed: () => _copyInviteCode(group.inviteCode),
+                      onCopy: () => _copyInviteCode(group.inviteCode),
                     ),
                   ],
                 ),
