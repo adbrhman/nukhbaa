@@ -10862,3 +10862,14 @@ The web build signs in with Google's own rendered button (`core/auth/google_web_
 - `0259` (قرار المالك): ترتيب مجموعة الـ12 من يناير 2027 صار 19 خانة: الـ11 السرية ثم 8 دورات مختلفة بسحب جديد، وأولها ليس الدورة الـ11.
 - يبقى كل لاعب يواجه 8 خصوم مرتين و3 مرة. بلا تغيير Dart (`turnOf` يقرأ الخانة برقم الجولة).
 - الترتيبات المحفوظة قبل الهجرة تُطوَّل ما لم تُقفل الجولة 12. تُطبّق من SQL Editor قبل الدفع.
+
+### Improvement plan imp (closed, 2026-12-31)
+
+Plan: docs/handoff/improvement-plan.md (imp00 to imp06a). No behaviour change except where noted.
+
+- imp01: the admin report of one player's predictions reads only that player's rows. `apps/server/lib/http/response_size_tally.dart` tallies response bytes per route and prints them with the `[db-egress]` report.
+- imp02a: docs/performance-budget.md holds the limits and the retention rule.
+- imp03: motion durations come from the `AppMotion` tokens (180 = fast, 600 = lazy). The champion cards fold without motion when the device asks for reduced motion. A test refuses literal motion durations outside `AppMotion`.
+- imp04 and imp05: moves only, into `part` files: the match card (fotmob_match_card.dart), h2h_admin_tabs.dart, champion_spotlight.dart, fixture_predictions_board_page.dart and home_screen.dart in features/auth. Private classes stay private and no importer changed.
+- A script that anchors on one of these files must point at its part files. For example `_MatchHeader` and `_NameCell` are in fixture_predictions_board_cells.dart.
+- Not checked: the effect on a real device (frame statistics, `[slow-request]` and `[db-egress]` lines after the push). See section 4 of the plan.
