@@ -15,6 +15,7 @@ import '../../core/ui/app_badge.dart';
 import '../../core/ui/emoji_mark.dart';
 import '../../core/ui/segmented_pills.dart';
 import '../../l10n/app_localizations.dart';
+import '../competition/team_catalog_index.dart';
 import '../competition/team_identity.dart';
 import '../competition/widgets/async_list_view.dart';
 import '../fixture_prediction/current_month_fixtures_providers.dart';
@@ -474,12 +475,24 @@ class _ScoreLine extends StatelessWidget {
 
     return Row(
       children: <Widget>[
-        Expanded(child: _TeamMini(name: f!.homeTeam, alignEnd: false)),
+        Expanded(
+          child: _TeamMini(
+            name: f!.homeTeam,
+            teamId: f.homeTeamId,
+            alignEnd: false,
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           child: call,
         ),
-        Expanded(child: _TeamMini(name: f.awayTeam, alignEnd: true)),
+        Expanded(
+          child: _TeamMini(
+            name: f.awayTeam,
+            teamId: f.awayTeamId,
+            alignEnd: true,
+          ),
+        ),
       ],
     );
   }
@@ -570,22 +583,31 @@ class _FinalLine extends StatelessWidget {
 }
 
 /// A compact crest + display name for one side of a score line.
-class _TeamMini extends StatelessWidget {
-  const _TeamMini({required this.name, required this.alignEnd});
+class _TeamMini extends ConsumerWidget {
+  const _TeamMini({
+    required this.name,
+    required this.teamId,
+    required this.alignEnd,
+  });
 
   final String? name;
+
+  /// The fixture's team id: the crest the owner uploaded for that team is
+  /// found by it, as on the home page.
+  final String? teamId;
   final bool alignEnd;
 
   static const double _crestSize = 22;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppTokens tokens = context.tokens;
-    // No catalog here: the score line resolves by name, which is what the
-    // season fixture list carries. The name-only branch still yields the
-    // bundled asset path and brand colour.
+    // The same resolution as the home page: the team's id first, then the
+    // name for an older fixture that carries none.
     final ResolvedTeamIdentity identity = resolveTeamIdentity(
       catalog: null,
+      catalogById: ref.watch(teamCatalogByIdProvider),
+      teamId: teamId,
       teamName: name,
     );
     final String display = identity.displayName;

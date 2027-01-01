@@ -1,6 +1,6 @@
 # خطة واجهة نُخبة (top) | 1 يناير 2027
 
-**الخطوة التالية: top01b** (1.2 الشعارات). تم top01a (1.1). top00 (الدفع وAPK واللقطات) معلّق على المالك.
+**الخطوة التالية: top01c** (1.3 المباشرة). تم top01a (1.1) وtop01b (1.2). top00 (الدفع وAPK واللقطات) معلّق على المالك.
 
 ## 1) تشخيص الشاشات (من اللقطات)
 
@@ -164,6 +164,7 @@
 |---|---|---|---|---|
 | البداية | /sdcard/Download/00_top1_plan.sh | session-log.md | (انظر git log) | top00 |
 | top01a | /sdcard/Download/top01a_history_order.sh | session-log.md | (انظر git log) | top01b |
+| top01b | /sdcard/Download/top01b_history_crests.sh | session-log.md | (انظر git log) | top01c |
 
 ## 5) النقل إلى حساب آخر
 1. في الطرفية (مستخدم dev):
