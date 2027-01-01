@@ -1,6 +1,7 @@
 /// The predictions board's headers and names through the real page and a
-/// fake server (scr14): each side has its own line with its recorded goals,
-/// a match without a result shows the names alone, and a player's name takes
+/// fake server (scr14): each side has its own line with the recorded result
+/// under both, a match without one shows the names alone, and a player's name
+/// takes
 /// two lines while they fit the row.
 library;
 
@@ -143,12 +144,30 @@ double _headersHeight(WidgetTester tester) => tester
     .height;
 
 void main() {
-  testWidgets('a recorded result shows beside each side', (tester) async {
+  testWidgets('a recorded result shows under its two sides', (tester) async {
     await _pump(tester);
 
     expect(_inHeader('f-1', find.text('7')), findsOneWidget);
     expect(_inHeader('f-1', find.text('4')), findsOneWidget);
-    expect(_inHeader('f-1', find.byType(Text)), findsNWidgets(4));
+    expect(_inHeader('f-1', find.byType(Text)), findsNWidgets(5));
+    final Finder result = find.byKey(
+      const Key('fixturePredictions.result.f-1'),
+    );
+    expect(
+      tester.getTopLeft(result).dy,
+      greaterThanOrEqualTo(
+        tester.getBottomLeft(_inHeader('f-1', find.textContaining('Away'))).dy,
+      ),
+    );
+    // Arabic reads from the right: the home goals sit there, as in the cells.
+    expect(
+      tester.getCenter(_inHeader('f-1', find.text('7'))).dx,
+      greaterThan(tester.getCenter(_inHeader('f-1', find.text('4'))).dx),
+    );
+    expect(
+      find.byKey(const Key('fixturePredictions.result.f-2')),
+      findsNothing,
+    );
     // No result recorded: the two names alone.
     expect(_inHeader('f-2', find.byType(Text)), findsNWidgets(2));
     expect(_headersHeight(tester), 64);
@@ -175,7 +194,7 @@ void main() {
     await _pump(tester, textScale: 2);
 
     expect(tester.takeException(), isNull);
-    expect(_headersHeight(tester), 100);
+    expect(_headersHeight(tester), 116);
     expect(_name(tester).maxLines, 1);
   });
 }

@@ -69,8 +69,9 @@ class _BoardState extends State<_Board> {
     final List<_Column> columns = widget.columns;
     final List<_Player> players = widget.players;
     final Map<String, DayHero> heroes = widget.heroes;
-    // Two team lines and the column's mark: taller with large text.
-    final double scaled = MediaQuery.textScalerOf(context).scale(40) + 20;
+    // Two team lines, the result and the column's mark: taller with large
+    // text.
+    final double scaled = MediaQuery.textScalerOf(context).scale(52) + 12;
     final double headerHeight = scaled > _headerHeight ? scaled : _headerHeight;
     return SliverMainAxisGroup(
       key: const Key('fixturePredictions.board'),

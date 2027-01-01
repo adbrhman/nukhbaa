@@ -3,11 +3,19 @@
 part of 'fixture_predictions_board_page.dart';
 
 class _HeaderBox extends StatelessWidget {
-  const _HeaderBox({required this.child, required this.height, this.width});
+  const _HeaderBox({
+    required this.child,
+    required this.height,
+    this.width,
+    this.divided = false,
+  });
 
   final Widget child;
   final double height;
   final double? width;
+
+  /// Draws the line the cells below draw between two columns.
+  final bool divided;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +29,15 @@ class _HeaderBox extends StatelessWidget {
         color: tokens.surfaceElevated,
         border: Border(bottom: BorderSide(color: tokens.border)),
       ),
+      // Over the box: as part of the decoration it would push the header
+      // off the centre of its cells.
+      foregroundDecoration: divided
+          ? BoxDecoration(
+              border: Border(
+                left: BorderSide(color: tokens.border.withValues(alpha: 0.5)),
+              ),
+            )
+          : null,
       child: child,
     );
   }
@@ -32,26 +49,32 @@ class _MatchHeader extends StatelessWidget {
   final _Column column;
   final double height;
 
-  /// One side on its own line, its recorded goals at the end: side by side
-  /// in one line, both names were cut, and the table never said the result
-  /// its marks were judged against.
-  Widget _team(String name, int? goals, TextStyle style) {
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: goals == null ? TextAlign.center : TextAlign.start,
-            style: style,
-          ),
-        ),
-        if (goals != null) ...<Widget>[
-          const SizedBox(width: AppSpacing.xs),
-          Text('$goals', style: style.copyWith(fontWeight: FontWeight.w800)),
+  /// One side on its own line: side by side in one line, both names were
+  /// cut.
+  Widget _team(String name, TextStyle style) => Text(
+    name,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    textAlign: TextAlign.center,
+    style: style,
+  );
+
+  /// The recorded result under its two sides, in the cells' own order. At
+  /// the end of each name it read as part of the next column.
+  Widget _result(int home, int away, TextStyle style, Color dash) {
+    final TextStyle digits = style.copyWith(fontWeight: FontWeight.w800);
+    // Scaled down: at large text the three outgrow the column.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        key: Key('fixturePredictions.result.${column.fixture.fixtureId}'),
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text('$home', style: digits),
+          Text(' - ', style: style.copyWith(color: dash)),
+          Text('$away', style: digits),
         ],
-      ],
+      ),
     );
   }
 
@@ -62,6 +85,7 @@ class _MatchHeader extends StatelessWidget {
       color: tokens.textPrimary,
       fontWeight: FontWeight.w700,
       fontSize: AppFontSize.s12,
+      height: 1.3,
     );
     final int? home = column.resultHomeGoals;
     final int? away = column.resultAwayGoals;
@@ -73,6 +97,7 @@ class _MatchHeader extends StatelessWidget {
     return _HeaderBox(
       width: _cellWidth,
       height: height,
+      divided: true,
       // Scaled down rather than overflowing when large text meets the box.
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -91,8 +116,10 @@ class _MatchHeader extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      _team(column.homeName, recorded ? home : null, style),
-                      _team(column.awayName, recorded ? away : null, style),
+                      _team(column.homeName, style),
+                      _team(column.awayName, style),
+                      if (recorded)
+                        _result(home, away, style, tokens.textMuted),
                     ],
                   ),
                 ),
