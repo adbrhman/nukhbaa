@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.nukhbaa",
+      "sha256_cert_fingerprints": [
+        "3C:4C:0C:54:31:A5:96:D4:1B:F8:2D:31:6C:14:98:E3:C1:39:19:98:3D:70:DE:9E:91:A7:53:97:D3:2B:DF:6C"
+      ]
+    }
+  }
+]
