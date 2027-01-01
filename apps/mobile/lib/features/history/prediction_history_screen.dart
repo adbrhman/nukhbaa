@@ -106,9 +106,10 @@ class _PredictionHistoryScreenState
             Expanded(
               child: AsyncListView<FixturePredictionDto>(
                 value: history.whenData(
-                  (items) => items
-                      .where((p) => _passes(p, fixturesById))
-                      .toList(growable: false),
+                  (items) => _orderedByKickoff(
+                    items.where((p) => _passes(p, fixturesById)),
+                    fixturesById,
+                  ),
                 ),
                 emptyMessage: hasAny
                     ? l10n.historyFilterEmpty
@@ -142,6 +143,40 @@ class _PredictionHistoryScreenState
       // A failed reload shows its error through the list itself; the pull
       // gesture still has to finish.
     }
+  }
+
+  /// The server lists by submission time, which no card shows, so the
+  /// kickoffs on screen read out of order. "Upcoming" puts the next match
+  /// first; the other filters put the latest kickoff first. An unknown
+  /// kickoff goes last, and ties keep the server's order.
+  List<FixturePredictionDto> _orderedByKickoff(
+    Iterable<FixturePredictionDto> items,
+    Map<String, SeasonFixtureCardDto> fixturesById,
+  ) {
+    final bool soonestFirst = _filter == _HistoryFilter.upcoming;
+    final List<(int, DateTime?, FixturePredictionDto)> rows =
+        <(int, DateTime?, FixturePredictionDto)>[
+          for (final (int index, FixturePredictionDto p) in items.indexed)
+            (
+              index,
+              DateTime.tryParse(fixturesById[p.fixtureId]?.kickoffAt ?? ''),
+              p,
+            ),
+        ];
+    rows.sort((a, b) {
+      final DateTime? first = a.$2;
+      final DateTime? second = b.$2;
+      if (first != null && second != null) {
+        final int byKickoff = soonestFirst
+            ? first.compareTo(second)
+            : second.compareTo(first);
+        if (byKickoff != 0) return byKickoff;
+      } else if (first != null || second != null) {
+        return first != null ? -1 : 1;
+      }
+      return a.$1.compareTo(b.$1);
+    });
+    return <FixturePredictionDto>[for (final row in rows) row.$3];
   }
 
   bool _passes(
