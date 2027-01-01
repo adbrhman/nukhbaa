@@ -71,6 +71,9 @@ class _PredictionHistoryScreenState
     final Map<String, SeasonFixtureCardDto> fixturesById = ref.watch(
       historyFixturesByIdProvider,
     );
+    final Map<String, CurrentMonthFixtureItemDto> feed = ref.watch(
+      currentMonthItemsByFixtureProvider,
+    );
     final bool hasAny = history.value?.isNotEmpty ?? false;
     return Scaffold(
       // Pushed from the home page since the h2h league took its tab: the
@@ -107,9 +110,13 @@ class _PredictionHistoryScreenState
             Expanded(
               child: AsyncListView<FixturePredictionDto>(
                 value: history.whenData(
-                  (items) => _orderedByKickoff(
-                    items.where((p) => _passes(p, fixturesById)),
+                  (items) => _liveFirst(
+                    _orderedByKickoff(
+                      items.where((p) => _passes(p, fixturesById, feed)),
+                      fixturesById,
+                    ),
                     fixturesById,
+                    feed,
                   ),
                 ),
                 emptyMessage: hasAny
@@ -180,9 +187,24 @@ class _PredictionHistoryScreenState
     return <FixturePredictionDto>[for (final row in rows) row.$3];
   }
 
+  /// A match in play leads the list, whatever the filter's own order is.
+  static List<FixturePredictionDto> _liveFirst(
+    List<FixturePredictionDto> ordered,
+    Map<String, SeasonFixtureCardDto> fixturesById,
+    Map<String, CurrentMonthFixtureItemDto> feed,
+  ) {
+    bool live(FixturePredictionDto p) =>
+        _inPlay(feed[p.fixtureId], fixturesById[p.fixtureId]?.kickoffAt);
+    return <FixturePredictionDto>[
+      ...ordered.where(live),
+      ...ordered.where((p) => !live(p)),
+    ];
+  }
+
   bool _passes(
     FixturePredictionDto prediction,
     Map<String, SeasonFixtureCardDto> fixturesById,
+    Map<String, CurrentMonthFixtureItemDto> feed,
   ) {
     if (_filter == _HistoryFilter.all) return true;
     final String? kickoffAt = fixturesById[prediction.fixtureId]?.kickoffAt;
@@ -191,7 +213,8 @@ class _PredictionHistoryScreenState
         : DateTime.tryParse(kickoffAt)?.toUtc();
     if (kickoff == null) return false;
     final bool finished =
-        !DateTime.now().toUtc().isBefore(kickoff) && !isFixtureLive(kickoffAt);
+        !DateTime.now().toUtc().isBefore(kickoff) &&
+        !_inPlay(feed[prediction.fixtureId], kickoffAt);
     return _filter == _HistoryFilter.completed ? finished : !finished;
   }
 }
@@ -245,15 +268,25 @@ class _FixturePredictionCard extends ConsumerWidget {
     final int? resultHome = myScore?.resultHomeGoals;
     final int? resultAway = myScore?.resultAwayGoals;
     final bool finished = resultHome != null && resultAway != null;
-    // Once the final score is recorded its line carries the verdict and the
-    // points; the first line then keeps the kickoff alone.
-    final AppBadge? status = finished
+    final CurrentMonthFixtureItemDto? item = ref.watch(
+      currentMonthItemsByFixtureProvider.select(
+        (byId) => byId[prediction.fixtureId],
+      ),
+    );
+    final bool inPlay = !finished && _inPlay(item, kickoffAt);
+    final int? liveHome = inPlay ? item?.liveHomeGoals : null;
+    final int? liveAway = inPlay ? item?.liveAwayGoals : null;
+    final bool showLive = liveHome != null && liveAway != null;
+    // A score line (final or running) says where the match stands; the first
+    // line then keeps the kickoff alone.
+    final AppBadge? status = finished || showLive
         ? null
         : _statusBadge(
             l10n,
             grade: grade,
             points: points,
             kickoffAt: kickoffAt,
+            inPlay: inPlay,
           );
     final TextStyle? metaStyle = Theme.of(
       context,
@@ -312,6 +345,14 @@ class _FixturePredictionCard extends ConsumerWidget {
                 fixture: fixture,
               ),
             ),
+            if (showLive) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
+              _LiveLine(
+                key: Key('history.live.${prediction.id}'),
+                home: liveHome,
+                away: liveAway,
+              ),
+            ],
             if (finished) ...<Widget>[
               const SizedBox(height: AppSpacing.xs),
               _FinalLine(
@@ -363,6 +404,7 @@ class _FixturePredictionCard extends ConsumerWidget {
     required String? grade,
     required int? points,
     required String? kickoffAt,
+    required bool inPlay,
   }) {
     final String? pointsText = points == null
         ? null
@@ -403,7 +445,7 @@ class _FixturePredictionCard extends ConsumerWidget {
         icon: Icons.schedule_rounded,
       );
     }
-    if (isFixtureLive(kickoffAt)) {
+    if (inPlay) {
       return AppBadge(
         label: l10n.fixturesLiveLabel,
         tone: AppBadgeTone.danger,
@@ -414,6 +456,49 @@ class _FixturePredictionCard extends ConsumerWidget {
       label: l10n.predictionPendingResultLabel,
       tone: AppBadgeTone.muted,
       icon: Icons.lock_outline,
+    );
+  }
+}
+
+/// Whether the match is in play: inside the same time window as the matches
+/// screen, unless the feed already says it ended.
+bool _inPlay(CurrentMonthFixtureItemDto? item, String? kickoffAt) {
+  if (item != null) {
+    if (item.liveFinished ?? false) return false;
+    if (item.resultHomeGoals != null && item.resultAwayGoals != null) {
+      return false;
+    }
+  }
+  return isFixtureLive(kickoffAt);
+}
+
+/// The running score under a prediction, laid out as the final line is.
+class _LiveLine extends StatelessWidget {
+  const _LiveLine({required this.home, required this.away, super.key});
+
+  final int home;
+  final int away;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppTokens tokens = context.tokens;
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            AppLocalizations.of(context).fixturesLiveLabel,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: tokens.errorText,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          child: ScorePill(home: home, away: away),
+        ),
+        const Spacer(),
+      ],
     );
   }
 }

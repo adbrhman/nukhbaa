@@ -51,6 +51,21 @@ final currentMonthFixturesByIdProvider =
           );
     });
 
+/// The current-month feed's whole items (card, live score, result), keyed by
+/// `fixtureId`. No HTTP of its own.
+final currentMonthItemsByFixtureProvider =
+    Provider<Map<String, CurrentMonthFixtureItemDto>>((ref) {
+      final List<CurrentMonthFixtureItemDto> items =
+          ref.watch(currentMonthFixturesProvider).value ??
+          const <CurrentMonthFixtureItemDto>[];
+      return Map<String, CurrentMonthFixtureItemDto>.unmodifiable(
+        <String, CurrentMonthFixtureItemDto>{
+          for (final CurrentMonthFixtureItemDto item in items)
+            item.fixture.fixtureId: item,
+        },
+      );
+    });
+
 /// The match that holds the caller's double on each Riyadh day of the
 /// feed, keyed by that day (`RiyadhDayTurnover.riyadhDayOf`) -- the day
 /// the server allows one double on (migration 0083). No HTTP of its own:
