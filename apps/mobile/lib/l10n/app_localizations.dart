@@ -401,7 +401,7 @@ abstract class AppLocalizations {
   /// No description provided for @rulesSoloExact.
   ///
   /// In en, this message translates to:
-  /// **'From 1 November 2026: the only player of all to call a match\'s exact score gets 6 points, or 9 on his double'**
+  /// **'The only player of all to call a match\'s exact score gets 6 points, or 9 on his double'**
   String get rulesSoloExact;
 
   /// No description provided for @rulesOneDoublePerDay.

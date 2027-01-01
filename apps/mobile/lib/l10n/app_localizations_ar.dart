@@ -169,7 +169,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rulesSoloExact =>
-      'من 1 نوفمبر 2026: إن كنت الوحيد بين كل المتوقعين الذي أصاب النتيجة الدقيقة لمباراة فلك 6 نقاط، و9 نقاط إن كانت دبلك';
+      'إن كنت الوحيد بين كل المتوقعين الذي أصاب النتيجة الدقيقة لمباراة، تحصل على 6 نقاط، و9 نقاط إن كانت دبلك';
 
   @override
   String get rulesOneDoublePerDay =>

@@ -1,6 +1,6 @@
 # خطة واجهة نُخبة (top) | 1 يناير 2027
 
-**الخطوة التالية: top01e** (1.5 نصوص القواعد وقص الأسماء). تم top01a (1.1) وtop01b (1.2) وtop01c (1.3) وtop01d (1.4). top00 (الدفع وAPK واللقطات) معلّق على المالك.
+**الخطوة التالية: توقف ST-1** (لقطات جديدة من المالك، ثم top02a). تم top01a (1.1) وtop01b (1.2) وtop01c (1.3) وtop01d (1.4) وtop01e (1.5). top00 (الدفع وAPK واللقطات) معلّق على المالك.
 
 ## 1) تشخيص الشاشات (من اللقطات)
 
@@ -167,6 +167,7 @@
 | top01b | /sdcard/Download/top01b_history_crests.sh | session-log.md | (انظر git log) | top01c |
 | top01c | /sdcard/Download/top01c_history_live.sh | session-log.md | (انظر git log) | top01d |
 | top01d | /sdcard/Download/top01d_board_header.sh | session-log.md | (انظر git log) | top01e |
+| top01e | /sdcard/Download/top01e_rules_names.sh | session-log.md | (انظر git log) | ST-1 ثم top02a |
 
 ## 5) النقل إلى حساب آخر
 1. في الطرفية (مستخدم dev):

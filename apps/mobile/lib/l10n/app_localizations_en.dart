@@ -171,7 +171,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rulesSoloExact =>
-      'From 1 November 2026: the only player of all to call a match\'s exact score gets 6 points, or 9 on his double';
+      'The only player of all to call a match\'s exact score gets 6 points, or 9 on his double';
 
   @override
   String get rulesOneDoublePerDay =>
